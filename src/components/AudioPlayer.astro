@@ -1,0 +1,65 @@
+---
+// 音樂播放器：自己的音檔用精緻播放器，SoundCloud 網址用官方播放器
+interface Props { src: string; title: string; }
+const { src, title } = Astro.props;
+const isSoundCloud = /soundcloud\.com/.test(src);
+const scUrl = `https://w.soundcloud.com/player/?url=${encodeURIComponent(src)}&color=%230071e3&auto_play=false&visual=true&show_comments=false`;
+---
+{isSoundCloud ? (
+  <iframe class="sc" src={scUrl} title={title} allow="autoplay" loading="lazy"></iframe>
+) : (
+  <div class="player" data-player>
+    <audio src={src} preload="metadata"></audio>
+    <button class="play" aria-label="播放" data-play>
+      <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+      <svg class="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
+    </button>
+    <div class="body">
+      <p class="name">{title}</p>
+      <input class="bar" type="range" min="0" max="1000" value="0" aria-label="播放進度" data-bar />
+      <div class="time"><span data-cur>0:00</span><span data-dur>0:00</span></div>
+    </div>
+  </div>
+)}
+
+<script>
+  // 讓每個播放器可以播放 / 暫停 / 拖拉進度
+  const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  document.querySelectorAll<HTMLElement>('[data-player]').forEach((el) => {
+    const audio = el.querySelector('audio')!;
+    const btn = el.querySelector<HTMLButtonElement>('[data-play]')!;
+    const bar = el.querySelector<HTMLInputElement>('[data-bar]')!;
+    const cur = el.querySelector('[data-cur]')!;
+    const dur = el.querySelector('[data-dur]')!;
+    const paint = () => bar.style.setProperty('--p', `${Number(bar.value) / 10}%`);
+    btn.addEventListener('click', () => (audio.paused ? audio.play() : audio.pause()));
+    audio.addEventListener('play', () => { el.classList.add('playing'); btn.ariaLabel = '暫停'; });
+    audio.addEventListener('pause', () => { el.classList.remove('playing'); btn.ariaLabel = '播放'; });
+    audio.addEventListener('loadedmetadata', () => (dur.textContent = fmt(audio.duration)));
+    audio.addEventListener('timeupdate', () => {
+      cur.textContent = fmt(audio.currentTime);
+      if (audio.duration) { bar.value = String((audio.currentTime / audio.duration) * 1000); paint(); }
+    });
+    bar.addEventListener('input', () => {
+      if (audio.duration) audio.currentTime = (Number(bar.value) / 1000) * audio.duration;
+      paint();
+    });
+  });
+</script>
+
+<style>
+  .sc { width: 100%; height: 360px; border: 0; border-radius: var(--radius); }
+  .player { display: flex; align-items: center; gap: 20px; padding: 22px 26px; border-radius: var(--radius); background: var(--bg-alt); border: 1px solid var(--line); }
+  .play { flex: none; width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--text); color: var(--bg); cursor: pointer; display: grid; place-items: center; transition: transform 0.2s; }
+  .play:active { transform: scale(0.94); }
+  .play svg { width: 26px; height: 26px; }
+  .i-pause, .playing .i-play { display: none; }
+  .playing .i-pause { display: block; }
+  .body { flex: 1; min-width: 0; }
+  .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .time { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bar { --p: 0%; width: 100%; height: 4px; margin: 10px 0 6px; appearance: none; -webkit-appearance: none; border-radius: 4px; cursor: pointer;
+    background: linear-gradient(to right, var(--text) var(--p), var(--line) var(--p)); }
+  .bar::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--text); }
+  .bar::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--text); }
+</style>

@@ -1,0 +1,34 @@
+---
+// 文章卡片：首頁和展廳列表用
+import { Image } from 'astro:assets';
+import { HALLS, url, formatDate } from '../site';
+import { getImage, type Post } from '../media';
+
+interface Props { post: Post; large?: boolean; }
+const { post, large = false } = Astro.props;
+const { title, summary, date, hall, cover } = post.data;
+const img = getImage(post, cover);
+---
+<a class:list={['card', 'reveal', { large }]} href={url(`posts/${post.id}/`)}>
+  <div class="thumb" style={`--tint:${HALLS[hall].tint}`}>
+    {img && <Image src={img} alt="" widths={[480, 800, 1200, 1600]} sizes={large ? '(max-width: 1080px) 100vw, 1080px' : '(max-width: 720px) 100vw, 540px'} />}
+  </div>
+  <div class="meta">
+    <p class="eyebrow">{HALLS[hall].name}{date && ` · ${formatDate(date)}`}</p>
+    <h3>{title}</h3>
+    {summary && <p class="summary">{summary}</p>}
+  </div>
+</a>
+
+<style>
+  .card { display: block; color: var(--text); border-radius: var(--radius); overflow: hidden; background: var(--bg-alt); transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .card:hover { text-decoration: none; transform: scale(1.012); }
+  .thumb { aspect-ratio: 16 / 10; background: linear-gradient(135deg, var(--tint), #000); overflow: hidden; }
+  .large .thumb { aspect-ratio: 16 / 8; }
+  .thumb :global(img) { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .card:hover .thumb :global(img) { transform: scale(1.04); }
+  .meta { padding: 22px 26px 28px; }
+  h3 { font-size: 24px; line-height: 1.2; letter-spacing: -0.01em; margin-top: 6px; }
+  .large h3 { font-size: clamp(26px, 3.5vw, 36px); }
+  .summary { color: var(--muted); margin-top: 8px; }
+</style>

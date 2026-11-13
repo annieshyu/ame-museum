@@ -1,0 +1,73 @@
+---
+// 每一頁共用的外框：導覽列、頁尾、淡入動畫
+import '../styles/global.css';
+import { SITE, HALLS, url } from '../site';
+
+interface Props { title?: string; description?: string; }
+const { title, description = SITE.intro } = Astro.props;
+const pageTitle = title ? `${title}｜${SITE.title}` : SITE.title;
+---
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={url('favicon.svg')} />
+    <!-- 有 JavaScript 才啟用淡入效果 -->
+    <script is:inline>document.documentElement.classList.add('js')</script>
+  </head>
+  <body>
+    <header class="nav">
+      <nav class="wrap nav-inner">
+        <a class="brand" href={url()}>{SITE.title}</a>
+        <ul>
+          {Object.entries(HALLS).map(([key, h]) => (
+            <li><a href={url(`hall/${key}/`)}>{h.name}</a></li>
+          ))}
+        </ul>
+      </nav>
+    </header>
+
+    <main><slot /></main>
+
+    <footer class="footer">
+      <div class="wrap">
+        <p>© {new Date().getFullYear()} {SITE.title} · {SITE.tagline}</p>
+      </div>
+    </footer>
+
+    <script>
+      // 元素滑進畫面時加上 .in，觸發淡入
+      const io = new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+        }
+      }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+      document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+    </script>
+  </body>
+</html>
+
+<style>
+  .nav {
+    position: sticky; top: 0; z-index: 50;
+    background: var(--nav);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--line);
+    padding-top: env(safe-area-inset-top);
+  }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 48px; }
+  .brand { color: var(--text); font-weight: 600; font-size: 17px; letter-spacing: -0.01em; }
+  .nav ul { display: flex; gap: clamp(16px, 4vw, 32px); list-style: none; }
+  .nav ul a { color: var(--text); opacity: 0.8; font-size: 14px; }
+  .nav a:hover { opacity: 1; text-decoration: none; }
+  .footer { border-top: 1px solid var(--line); margin-top: 120px; padding: 28px 0 calc(28px + env(safe-area-inset-bottom)); font-size: 12px; color: var(--muted); background: var(--bg-alt); }
+</style>

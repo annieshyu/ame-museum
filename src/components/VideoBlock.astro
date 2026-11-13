@@ -1,0 +1,17 @@
+---
+// 影片：YouTube / Vimeo 用嵌入播放器；自己的短片自動靜音循環播放
+interface Props { embed?: string; file?: string; title: string; }
+const { embed, file, title } = Astro.props;
+---
+{embed && (
+  <div class="frame"><iframe src={embed} title={title} loading="lazy" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+)}
+{file && (
+  <video class="loop" src={file} autoplay muted loop playsinline preload="metadata"></video>
+)}
+
+<style>
+  .frame { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: #000; }
+  .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .loop { width: 100%; border-radius: var(--radius); background: #000; }
+</style>

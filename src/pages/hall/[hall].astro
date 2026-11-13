@@ -1,0 +1,35 @@
+---
+// 展廳頁：列出某一類的所有作品
+import Base from '../../layouts/Base.astro';
+import PostCard from '../../components/PostCard.astro';
+import { HALLS, url, type HallKey } from '../../site';
+import { getPosts } from '../../media';
+
+export function getStaticPaths() {
+  return Object.keys(HALLS).map((hall) => ({ params: { hall } }));
+}
+
+const key = Astro.params.hall as HallKey;
+const hall = HALLS[key];
+const posts = (await getPosts()).filter((p) => p.data.hall === key);
+---
+<Base title={hall.name}>
+  <section class="wrap head">
+    <p class="eyebrow reveal">{hall.en}</p>
+    <h1 class="display reveal">{hall.name}</h1>
+  </section>
+  <section class="wrap">
+    {posts.length ? (
+      <div class="grid">{posts.map((p) => <PostCard post={p} />)}</div>
+    ) : (
+      <p class="lead empty">這個展廳還在佈展中。<a href={url()}>回到大廳</a></p>
+    )}
+  </section>
+</Base>
+
+<style>
+  .head { padding: clamp(80px, 12vw, 140px) 0 48px; text-align: center; display: grid; gap: 10px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .empty { text-align: center; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+</style>
