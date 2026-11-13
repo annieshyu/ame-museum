@@ -2,8 +2,7 @@
 
 export const SITE = {
   title: 'AME museum',
-  tagline: '我的雲端美術館',
-  intro: '收藏影像、聲音、畫面與文字。每一篇文章，都是一間展覽室。',
+  intro: '收藏影像、聲音、畫面與文字。', // 只在搜尋結果、分享連結時顯示
 };
 
 // 四個展廳。key 是文章裡 hall: 要填的英文字
