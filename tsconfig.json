@@ -1,5 +1,9 @@
 {
   "extends": "astro/tsconfigs/base",
+  "compilerOptions": {
+    // 內文照片 /uploads/xxx.jpg 會轉成 @uploads/xxx.jpg，指向這個資料夾
+    "paths": { "@uploads/*": ["./src/assets/uploads/*"] }
+  },
   "include": [".astro/types.d.ts", "**/*"],
   "exclude": ["dist"]
 }

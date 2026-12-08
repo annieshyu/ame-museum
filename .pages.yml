@@ -1,0 +1,210 @@
+# 後台設定（Pages CMS）：決定後台有哪些表單。登入 https://app.pagescms.org 使用
+media:
+  input: src/assets/uploads
+  output: /uploads
+
+content:
+  - name: posts
+    label: 文章
+    type: collection
+    path: src/content/posts
+    filename: '/{primary}/index.md'
+    view:
+      fields: [title, hall, date, draft]
+      primary: title
+      layout: tree
+      node:
+        filename: index.md
+        hideDirs: nodes
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        label: 標題
+        type: string
+        required: true
+      - name: date
+        label: 日期
+        type: date
+        required: true
+        options:
+          format: yyyy-MM-dd
+      - name: hall
+        label: 分類
+        type: reference
+        options:
+          collection: halls
+          label: '{fields.name}'
+          search: name
+      - name: summary
+        label: 一句話簡介
+        type: string
+      - name: cover
+        label: 封面照片
+        type: image
+      - name: video
+        label: 影片
+        description: 貼 YouTube 網址，可以加好幾個
+        type: string
+        list: true
+      - name: audio
+        label: 音樂
+        description: 上傳音檔，或貼 SoundCloud 網址
+        type: file
+      - name: draft
+        label: 先不公開
+        type: boolean
+        default: false
+      - name: body
+        label: 內文
+        type: rich-text
+
+  - name: pages
+    label: 分頁
+    type: collection
+    path: src/content/pages
+    filename: '/{primary}/index.md'
+    view:
+      fields: [title, order, draft]
+      primary: title
+      layout: tree
+      node:
+        filename: index.md
+        hideDirs: nodes
+    fields:
+      - name: title
+        label: 標題
+        description: 也是導覽列上顯示的名字
+        type: string
+        required: true
+      - name: order
+        label: 導覽列順序
+        description: 數字小的排前面
+        type: number
+        default: 1
+      - name: cover
+        label: 封面照片
+        type: image
+      - name: draft
+        label: 先不公開
+        type: boolean
+        default: false
+      - name: body
+        label: 內文
+        type: rich-text
+
+  - name: settings
+    label: 網站設定
+    type: file
+    path: src/data/settings.json
+    fields:
+      - name: title
+        label: 網站名稱
+        type: string
+        required: true
+      - name: intro
+        label: 網站簡介
+        description: 分享連結、搜尋結果時顯示
+        type: string
+      - name: titleFont
+        label: 標題字型
+        type: select
+        default: system
+        options:
+          values:
+            - { value: system, label: 預設（蘋方黑體） }
+            - { value: noto-sans, label: 思源黑體 }
+            - { value: noto-serif, label: 思源宋體（明體） }
+            - { value: wenkai, label: 霞鶩文楷（手寫感） }
+            - { value: huninn, label: 粉圓（圓體） }
+      - name: bodyFont
+        label: 內文字型
+        type: select
+        default: system
+        options:
+          values:
+            - { value: system, label: 預設（蘋方黑體） }
+            - { value: noto-sans, label: 思源黑體 }
+            - { value: noto-serif, label: 思源宋體（明體） }
+            - { value: wenkai, label: 霞鶩文楷（手寫感） }
+            - { value: huninn, label: 粉圓（圓體） }
+      - name: hero
+        label: 首頁封面
+        type: object
+        fields:
+          - name: style
+            label: 封面樣式
+            type: select
+            default: image
+            options:
+              values:
+                - { value: image, label: 圖片 }
+                - { value: color, label: 純色 }
+          - { name: image, label: 封面圖片, description: 留空就用原本的照片, type: image }
+          - { name: color, label: 純色底色, description: '樣式選「純色」時使用，例如 #1d1d1f', type: string }
+          - { name: textColor, label: 標題文字顏色, description: '例如 #ffffff', type: string }
+          - { name: title, label: 大標題, description: 留空就用網站名稱, type: string }
+          - { name: subtitle, label: 副標題, description: 標題下方的一句話，可留空, type: string }
+      - name: light
+        label: 淺色模式顏色
+        description: '顏色碼，例如 #fbfbfd'
+        type: object
+        fields:
+          - { name: bg, label: 底色, type: string }
+          - { name: text, label: 文字顏色, type: string }
+          - { name: accent, label: 連結顏色, type: string }
+      - name: dark
+        label: 深色模式顏色
+        type: object
+        fields:
+          - { name: bg, label: 底色, type: string }
+          - { name: text, label: 文字顏色, type: string }
+          - { name: accent, label: 連結顏色, type: string }
+      - name: footer
+        label: 頁尾（封底）
+        type: object
+        fields:
+          - { name: text, label: 頁尾文字, description: 可留空, type: text }
+          - { name: color, label: 底色, description: '留空用預設，例如 #f5f5f7', type: string }
+          - { name: textColor, label: 文字顏色, description: '留空用預設', type: string }
+          - { name: image, label: 背景圖片, description: 可留空, type: image }
+
+  - name: halls
+    label: 分類
+    type: collection
+    path: src/content/halls
+    filename: '{en}.json'
+    view:
+      fields: [name, en, order, nav]
+      primary: name
+      default:
+        sort: order
+        order: asc
+    fields:
+      - name: name
+        label: 名稱
+        type: string
+        required: true
+      - name: en
+        label: 英文名稱
+        description: 只能用英文，新增後也會變成網址，例如 Diary
+        type: string
+        required: true
+      - name: tint
+        label: 沒有圖片時的底色
+        description: '例如 #b5838d'
+        type: string
+      - name: cover
+        label: 入口圖片
+        description: 留空就用這個分類最新一篇文章的封面
+        type: image
+      - name: order
+        label: 順序
+        description: 數字小的排前面
+        type: number
+        default: 9
+      - name: nav
+        label: 顯示在導覽列
+        type: boolean
+        default: true

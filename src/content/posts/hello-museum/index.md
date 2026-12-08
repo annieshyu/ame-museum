@@ -1,7 +1,7 @@
 ---
 title: 開館的話
 date: 2026-11-13
-hall: text
+hall: src/content/halls/text.json
 summary: 一座放在雲端的小美術館，今天開門了。
 cover: ./cover.jpg
 ---

@@ -61,3 +61,20 @@ a:hover { text-decoration: underline; }
   .js .reveal { opacity: 1; transform: none; transition: none; }
   html { scroll-behavior: auto; }
 }
+
+/* 內文排版 */
+.prose { margin-top: clamp(48px, 7vw, 80px); font-size: 19px; line-height: 1.75; }
+.prose > * + * { margin-top: 1.1em; }
+.prose h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; letter-spacing: -0.02em; margin-top: 2em; }
+.prose h3 { font-size: 24px; margin-top: 1.6em; }
+.prose blockquote { font-size: clamp(24px, 3.4vw, 32px); line-height: 1.35; font-weight: 600; letter-spacing: -0.01em; margin: 1.6em 0; }
+.prose blockquote p { margin: 0; }
+.prose ul, .prose ol { padding-left: 1.3em; }
+.prose hr { border: 0; height: 1px; background: var(--line); margin: 3em 0; }
+.prose em { color: var(--muted); }
+/* 內文裡的照片放大成寬版，像展覽牆面 */
+.prose p:has(> img) { width: min(100vw - 44px, var(--max)); margin: 2.4em 0 0; position: relative; left: 50%; transform: translateX(-50%); }
+.prose img { width: 100%; height: auto; border-radius: var(--radius); }
+/* 照片下方的斜體字＝圖說 */
+.prose p:has(> img) + p:has(> em:only-child) { margin: 0.9em 0 2.4em; text-align: center; font-size: 14px; }
+.prose iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius); }

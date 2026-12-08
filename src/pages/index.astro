@@ -3,23 +3,31 @@
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import PostCard from '../components/PostCard.astro';
-import { SITE, HALLS, url, type HallKey } from '../site';
-import { getPosts, getImage } from '../media';
-import hero from '../assets/hero.jpg'; // 首頁大圖，換成自己的照片即可
+import { SITE, HALL_LIST, settings, url } from '../site';
+import { getPosts, getImage, getUpload } from '../media';
+import defaultHero from '../assets/hero.jpg'; // 預設首頁大圖
+
+// 首頁封面：後台「網站設定 → 首頁封面」可選圖片或純色、改標題和文字顏色
+const cover = settings.hero;
+const useColor = cover.style === 'color';
+const hero = getUpload(cover.image) ?? defaultHero; // 沒上傳就用預設大圖
+const heroTitle = cover.title || SITE.title;
+const heroStyle = `--hero-bg:${cover.color || '#1d1d1f'};--hero-text:${cover.textColor || '#fff'}`;
 
 const posts = await getPosts();
 const [featured, ...rest] = posts;
-// 每個展廳用最新一篇文章的封面當入口圖
-const halls = (Object.keys(HALLS) as HallKey[]).map((key) => {
-  const list = posts.filter((p) => p.data.hall === key);
-  return { key, ...HALLS[key], count: list.length, img: list[0] && getImage(list[0], list[0].data.cover) };
+// 每個展廳的入口圖：分類有設定圖片就用它，沒有就用最新一篇文章的封面
+const halls = HALL_LIST.map((h) => {
+  const list = posts.filter((p) => p.data.hall === h.key);
+  return { ...h, count: list.length, img: getUpload(h.cover) ?? (list[0] && getImage(list[0], list[0].data.cover)) };
 });
 ---
 <Base>
-  <section class="hero">
-    <Image class="hero-img" src={hero} alt="" widths={[800, 1400, 2000, 2880]} sizes="100vw" loading="eager" fetchpriority="high" />
+  <section class:list={['hero', { solid: useColor }]} style={heroStyle}>
+    {!useColor && <Image class="hero-img" src={hero} alt="" widths={[800, 1400, 2000, 2880]} sizes="100vw" loading="eager" fetchpriority="high" />}
     <div class="hero-text">
-      <h1 class="display reveal">{SITE.title}</h1>
+      <h1 class="display reveal">{heroTitle}</h1>
+      {cover.subtitle && <p class="lead hero-sub reveal">{cover.subtitle}</p>}
     </div>
     <a class="scroll" href="#halls" aria-label="往下看">
       <svg viewBox="0 0 24 24" width="28" height="28"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
@@ -52,11 +60,13 @@ const halls = (Object.keys(HALLS) as HallKey[]).map((key) => {
 </Base>
 
 <style>
-  .hero { position: relative; height: 100svh; min-height: 560px; margin-top: -49px; display: grid; place-items: center; overflow: hidden; color: #fff; text-align: center; }
+  .hero { position: relative; height: 100svh; min-height: 560px; margin-top: -49px; display: grid; place-items: center; overflow: hidden; color: var(--hero-text); background: var(--hero-bg); text-align: center; }
+  .hero.solid::after { display: none; } /* 純色封面不加暗色漸層 */
+  .hero-sub { color: inherit; opacity: 0.85; max-width: 640px; }
   .hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: drift 24s ease-in-out infinite alternate; }
   .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.15), rgba(0,0,0,.35)); }
   .hero-text { position: relative; z-index: 1; padding: 0 24px; display: grid; gap: 18px; justify-items: center; }
-  .scroll { position: absolute; bottom: calc(28px + env(safe-area-inset-bottom)); z-index: 1; color: #fff; opacity: .8; animation: bob 2.4s ease-in-out infinite; }
+  .scroll { position: absolute; bottom: calc(28px + env(safe-area-inset-bottom)); z-index: 1; color: inherit; opacity: .8; animation: bob 2.4s ease-in-out infinite; }
   @keyframes drift { from { transform: scale(1.02); } to { transform: scale(1.12) translate(-1%, -1%); } }
   @keyframes bob { 50% { transform: translateY(8px); } }
   @media (prefers-reduced-motion: reduce) { .hero-img, .scroll { animation: none; } }

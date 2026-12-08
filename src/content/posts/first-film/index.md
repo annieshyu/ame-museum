@@ -1,7 +1,7 @@
 ---
 title: 第一部影片
 date: 2026-11-02
-hall: video
+hall: src/content/halls/video.json
 summary: 影像展廳的第一件作品。
 cover: ./cover.jpg
 video:
