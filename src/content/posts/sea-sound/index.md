@@ -1,7 +1,7 @@
 ---
 title: 海的聲音
 date: 2026-11-06
-hall: music
+hall: src/content/halls/music.json
 summary: 一段四十秒的聲音筆記。
 cover: ./cover.jpg
 audio: ./tide.mp3

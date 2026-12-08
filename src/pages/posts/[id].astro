@@ -5,7 +5,7 @@ import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import VideoBlock from '../../components/VideoBlock.astro';
 import AudioPlayer from '../../components/AudioPlayer.astro';
-import { HALLS, url, formatDate } from '../../site';
+import { getHall, url, formatDate } from '../../site';
 import { getPosts, getImage, getFile, embedUrl, type Post } from '../../media';
 
 export async function getStaticPaths() {
@@ -28,7 +28,7 @@ const audioSrc = audio && (/^https?:/.test(audio) ? audio : getFile(post, audio)
 <Base title={title} description={summary}>
   <article>
     <header class="wrap head">
-      <p class="eyebrow reveal"><a href={url(`hall/${hall}/`)}>{HALLS[hall].name}</a>{date && ` · ${formatDate(date)}`}</p>
+      <p class="eyebrow reveal"><a href={url(`hall/${hall}/`)}>{getHall(hall).name}</a>{date && ` · ${formatDate(date)}`}</p>
       <h1 class="display reveal">{title}</h1>
       {summary && <p class="lead reveal">{summary}</p>}
     </header>

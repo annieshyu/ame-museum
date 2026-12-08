@@ -2,7 +2,9 @@
 // 每一頁共用的外框：導覽列、頁尾、淡入動畫
 import '../styles/global.css';
 import { getCollection } from 'astro:content';
-import { SITE, HALLS, COLORS, url } from '../site';
+import { getImage } from 'astro:assets';
+import { SITE, HALL_LIST, COLORS, settings, font, url } from '../site';
+import { getUpload } from '../media';
 
 interface Props { title?: string; description?: string; }
 const { title, description = SITE.intro } = Astro.props;
@@ -12,6 +14,25 @@ const pages = (await getCollection('pages', (p) => !p.data.draft)).sort((a, b) =
 // 後台「網站設定」裡的顏色
 const colorCss = `html:root{--bg:${COLORS.light.bg};--text:${COLORS.light.text};--accent:${COLORS.light.accent}}` +
   `@media (prefers-color-scheme: dark){html:root{--bg:${COLORS.dark.bg};--text:${COLORS.dark.text};--accent:${COLORS.dark.accent}}}`;
+
+// 字型：標題和內文各自可選，選了 Google 字型才載入
+const titleFont = font(settings.titleFont);
+const bodyFont = font(settings.bodyFont);
+const families = [...new Set([titleFont.name, bodyFont.name].filter(Boolean))];
+const fontLink = families.length
+  ? `https://fonts.googleapis.com/css2?${families.map((f) => `family=${f.replace(/ /g, '+')}${f === 'Huninn' ? '' : ':wght@400;700'}`).join('&')}&display=swap`
+  : '';
+const fontCss = `body{font-family:${bodyFont.css}}h1,h2,h3,.display,.headline,.brand{font-family:${titleFont.css}}`;
+
+// 頁尾（封底）：底色、文字顏色、背景圖
+const { footer } = settings;
+const footerImg = getUpload(footer.image);
+const footerBg = footerImg ? (await getImage({ src: footerImg, width: 2000, format: 'webp' })).src : '';
+const footerStyle = [
+  footer.color && `--footer-bg:${footer.color}`,
+  footer.textColor && `--footer-text:${footer.textColor}`,
+  footerBg && `background-image:url(${footerBg})`,
+].filter(Boolean).join(';');
 ---
 <!doctype html>
 <html lang="zh-Hant">
@@ -25,6 +46,9 @@ const colorCss = `html:root{--bg:${COLORS.light.bg};--text:${COLORS.light.text};
     <meta name="theme-color" content={COLORS.light.bg} media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content={COLORS.dark.bg} media="(prefers-color-scheme: dark)" />
     <style is:inline set:html={colorCss}></style>
+    {fontLink && <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />}
+    {fontLink && <link rel="stylesheet" href={fontLink} />}
+    <style is:inline set:html={fontCss}></style>
     <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
     <link rel="apple-touch-icon" href={url('favicon.svg')} />
     <!-- 有 JavaScript 才啟用淡入效果 -->
@@ -35,8 +59,8 @@ const colorCss = `html:root{--bg:${COLORS.light.bg};--text:${COLORS.light.text};
       <nav class="wrap nav-inner">
         <a class="brand" href={url()}>{SITE.title}</a>
         <ul>
-          {Object.entries(HALLS).map(([key, h]) => (
-            <li><a href={url(`hall/${key}/`)}>{h.name}</a></li>
+          {HALL_LIST.filter((h) => h.nav).map((h) => (
+            <li><a href={url(`hall/${h.key}/`)}>{h.name}</a></li>
           ))}
           {pages.map((p) => (
             <li><a href={url(`${p.id}/`)}>{p.data.title}</a></li>
@@ -47,8 +71,9 @@ const colorCss = `html:root{--bg:${COLORS.light.bg};--text:${COLORS.light.text};
 
     <main><slot /></main>
 
-    <footer class="footer">
+    <footer class:list={['footer', { 'has-img': footerBg }]} style={footerStyle}>
       <div class="wrap">
+        {footer.text && <p class="footer-text">{footer.text}</p>}
         <p>© {new Date().getFullYear()} {SITE.title}</p>
       </div>
     </footer>
@@ -80,5 +105,7 @@ const colorCss = `html:root{--bg:${COLORS.light.bg};--text:${COLORS.light.text};
   .nav ul::-webkit-scrollbar { display: none; } /* 分頁多時可以左右滑，不顯示捲軸 */
   .nav ul a { color: var(--text); opacity: 0.8; font-size: 14px; }
   .nav a:hover { opacity: 1; text-decoration: none; }
-  .footer { border-top: 1px solid var(--line); margin-top: 120px; padding: 28px 0 calc(28px + env(safe-area-inset-bottom)); font-size: 12px; color: var(--muted); background: var(--bg-alt); }
+  .footer { border-top: 1px solid var(--line); margin-top: 120px; padding: 28px 0 calc(28px + env(safe-area-inset-bottom)); font-size: 12px; color: var(--footer-text, var(--muted)); background-color: var(--footer-bg, var(--bg-alt)); background-size: cover; background-position: center; }
+  .footer.has-img { padding-top: 120px; padding-bottom: calc(40px + env(safe-area-inset-bottom)); border-top: 0; }
+  .footer-text { font-size: 15px; line-height: 1.6; margin-bottom: 12px; white-space: pre-line; } /* 頁尾文字，可以換行 */
 </style>

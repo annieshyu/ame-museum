@@ -2,15 +2,15 @@
 // 展廳頁：列出某一類的所有作品
 import Base from '../../layouts/Base.astro';
 import PostCard from '../../components/PostCard.astro';
-import { HALLS, url, type HallKey } from '../../site';
+import { HALL_LIST, getHall, url } from '../../site';
 import { getPosts } from '../../media';
 
 export function getStaticPaths() {
-  return Object.keys(HALLS).map((hall) => ({ params: { hall } }));
+  return HALL_LIST.map((h) => ({ params: { hall: h.key } }));
 }
 
-const key = Astro.params.hall as HallKey;
-const hall = HALLS[key];
+const key = Astro.params.hall!;
+const hall = getHall(key);
 const posts = (await getPosts()).filter((p) => p.data.hall === key);
 ---
 <Base title={hall.name}>

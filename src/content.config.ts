@@ -9,7 +9,8 @@ const posts = defineCollection({
   schema: z.object({
     title: z.string(), // 標題（必填）
     date: z.coerce.date().optional(), // 日期，例如 2026-11-13
-    hall: z.enum(['video', 'music', 'photo', 'text']).default('text'), // 展廳
+    // 展廳（分類）：填分類的英文檔名，例如 diary；後台會存成檔案路徑，這裡只取檔名
+    hall: z.string().default('text').transform((v) => v.split('/').pop()!.replace(/\.json$/, '')),
     summary: z.string().optional(), // 一句話簡介
     cover: z.string().optional(), // 封面照片，例如 ./cover.jpg
     video: z.union([z.string(), z.array(z.string())]).optional(), // YouTube / Vimeo 網址，或 ./clip.mp4（可放多個）
@@ -29,4 +30,17 @@ const pages = defineCollection({
   }),
 });
 
-export const collections = { posts, pages };
+// 展廳（分類）：每個分類是 src/content/halls/英文名.json，可在後台「分類」新增
+const halls = defineCollection({
+  loader: glob({ pattern: '*.json', base: './src/content/halls' }),
+  schema: z.object({
+    name: z.string(), // 中文名稱
+    en: z.string(), // 英文小字
+    tint: z.string().default('#8a7a66'), // 沒有封面時的底色
+    cover: z.string().optional(), // 入口圖片，留空就用最新一篇的封面
+    order: z.number().default(1), // 排序，數字小的在前
+    nav: z.boolean().default(true), // 是否顯示在導覽列
+  }),
+});
+
+export const collections = { posts, pages, halls };

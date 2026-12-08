@@ -1,20 +1,21 @@
 ---
 // 文章卡片：首頁和展廳列表用
 import { Image } from 'astro:assets';
-import { HALLS, url, formatDate } from '../site';
+import { getHall, url, formatDate } from '../site';
 import { getImage, type Post } from '../media';
 
 interface Props { post: Post; large?: boolean; }
 const { post, large = false } = Astro.props;
 const { title, summary, date, hall, cover } = post.data;
 const img = getImage(post, cover);
+const h = getHall(hall);
 ---
 <a class:list={['card', 'reveal', { large }]} href={url(`posts/${post.id}/`)}>
-  <div class="thumb" style={`--tint:${HALLS[hall].tint}`}>
+  <div class="thumb" style={`--tint:${h.tint}`}>
     {img && <Image src={img} alt="" widths={[480, 800, 1200, 1600]} sizes={large ? '(max-width: 1080px) 100vw, 1080px' : '(max-width: 720px) 100vw, 540px'} />}
   </div>
   <div class="meta">
-    <p class="eyebrow">{HALLS[hall].name}{date && ` · ${formatDate(date)}`}</p>
+    <p class="eyebrow">{h.name}{date && ` · ${formatDate(date)}`}</p>
     <h3>{title}</h3>
     {summary && <p class="summary">{summary}</p>}
   </div>

@@ -8,7 +8,8 @@
 2. 左邊選單：
    - **文章**：新增、修改文章，上傳照片和音樂
    - **分頁**：新增「關於」這類分頁，會出現在導覽列
-   - **網站設定**：網站名稱、首頁大圖、底色、文字顏色、展廳名字
+   - **分類**：新增或修改分類（日記、閱讀、電影、好物⋯），可設定入口圖片、順序、是否放在導覽列
+   - **網站設定**：網站名稱、標題與內文字型、首頁封面（圖片或純色、標題）、底色與文字顏色、頁尾（封底）
 3. 改好按 **Save**，約 2 分鐘後網站自動更新
 
 ## 新增一篇文章（不用後台的方法）
@@ -24,7 +25,7 @@
 ```yaml
 title: 標題
 date: 2026-11-13
-hall: photo        # 展廳：video 影像 / music 音樂 / photo 圖片 / text 文字
+hall: photo        # 分類的英文名：video 影像 / music 音樂 / photo 圖片 / text 文字 / diary 日記 / books 閱讀 / movies 電影 / goods 好物
 summary: 一句話介紹
 cover: ./cover.jpg # 封面照片
 video: https://www.youtube.com/watch?v=...   # YouTube / Vimeo 網址，或 ./短片.mp4
@@ -46,7 +47,8 @@ draft: true        # 先不公開（要公開就刪掉這行）
 
 ## 其他
 
-- 網站名稱、顏色、展廳名字、首頁大圖：後台「網站設定」（存在 `src/data/settings.json`）
+- 網站名稱、字型、顏色、首頁封面、頁尾：後台「網站設定」（存在 `src/data/settings.json`）
+- 分類：`src/content/halls/`
 - 分頁：`src/content/pages/`
 - 後台上傳的檔案：`src/assets/uploads/`
 - 檔案太大（超過 25 MB）的影片請放 YouTube，再貼網址
