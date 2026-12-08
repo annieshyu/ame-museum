@@ -2,7 +2,16 @@
 
 我的雲端美術館 👉 **https://annieshyu.github.io/ame-museum/**
 
-## 新增一篇文章
+## 後台（最簡單）
+
+1. 打開 👉 **[app.pagescms.org](https://app.pagescms.org)**，用 GitHub 帳號登入，選 **ame-museum**
+2. 左邊選單：
+   - **文章**：新增、修改文章，上傳照片和音樂
+   - **分頁**：新增「關於」這類分頁，會出現在導覽列
+   - **網站設定**：網站名稱、首頁大圖、底色、文字顏色、展廳名字
+3. 改好按 **Save**，約 2 分鐘後網站自動更新
+
+## 新增一篇文章（不用後台的方法）
 
 1. 點 👉 **[新增文章](https://github.com/annieshyu/ame-museum/new/main/src/content/posts?filename=my-post/index.md&value=---%0Atitle%3A%20%E6%96%B0%E7%9A%84%E5%B1%95%E8%A6%BD%0Adate%3A%202026-11-13%0Ahall%3A%20photo%0Asummary%3A%20%E4%B8%80%E5%8F%A5%E8%A9%B1%E4%BB%8B%E7%B4%B9%E9%80%99%E7%AF%87%E3%80%82%0Acover%3A%20./cover.jpg%0A---%0A%0A%E5%9C%A8%E9%80%99%E8%A3%A1%E5%AF%AB%E5%85%A7%E6%96%87%E3%80%82%0A%0A%23%23%20%E5%B0%8F%E6%A8%99%E9%A1%8C%0A%0A%3E%20%E6%83%B3%E5%BC%B7%E8%AA%BF%E7%9A%84%E4%B8%80%E5%8F%A5%E8%A9%B1%0A)**（範本已填好）
 2. 最上方的檔名 `my-post` 改成這篇的英文短名，例如 `kyoto-trip`
@@ -37,7 +46,8 @@ draft: true        # 先不公開（要公開就刪掉這行）
 
 ## 其他
 
-- 網站名稱、標語、展廳名字：`src/site.ts`
-- 首頁大圖：替換 `src/assets/hero.jpg`
+- 網站名稱、顏色、展廳名字、首頁大圖：後台「網站設定」（存在 `src/data/settings.json`）
+- 分頁：`src/content/pages/`
+- 後台上傳的檔案：`src/assets/uploads/`
 - 檔案太大（超過 25 MB）的影片請放 YouTube，再貼網址
 - 範例文章在 `src/content/posts/`，不要的整個資料夾刪掉即可

@@ -1,0 +1,34 @@
+---
+// 分頁：例如「關於」。內容在 src/content/pages/資料夾名/index.md，可在後台「分頁」新增
+import { Image } from 'astro:assets';
+import { getCollection, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { getImage } from '../media';
+
+export async function getStaticPaths() {
+  const pages = await getCollection('pages', (p) => !p.data.draft);
+  return pages.map((page) => ({ params: { page: page.id }, props: { page } }));
+}
+
+const { page } = Astro.props;
+const { Content } = await render(page);
+const img = getImage(page, page.data.cover);
+---
+<Base title={page.data.title}>
+  <header class="wrap head">
+    <h1 class="display reveal">{page.data.title}</h1>
+  </header>
+  {img && (
+    <figure class="cover reveal">
+      <Image src={img} alt={page.data.title} widths={[800, 1400, 2000, 2560]} sizes="100vw" loading="eager" />
+    </figure>
+  )}
+  <div class="read prose"><Content /></div>
+</Base>
+
+<style>
+  .head { padding: clamp(72px, 11vw, 130px) 0 clamp(40px, 6vw, 64px); text-align: center; }
+  .cover { width: 100%; max-height: 88vh; overflow: hidden; }
+  .cover :global(img) { width: 100%; height: 100%; max-height: 88vh; object-fit: cover; }
+  .read { width: min(100% - 44px, var(--read)); margin-inline: auto; }
+</style>

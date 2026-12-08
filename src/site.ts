@@ -1,19 +1,19 @@
-// ===== 網站基本資料：想改名稱、展廳名字，改這裡就好 =====
+// ===== 網站基本資料 =====
+// 名稱、展廳名字、顏色都存在 src/data/settings.json，可以在後台「網站設定」直接改
+
+import settings from './data/settings.json';
 
 export const SITE = {
-  title: 'AME museum',
-  intro: '收藏影像、聲音、畫面與文字。', // 只在搜尋結果、分享連結時顯示
+  title: settings.title,
+  intro: settings.intro, // 只在搜尋結果、分享連結時顯示
 };
 
-// 四個展廳。key 是文章裡 hall: 要填的英文字
-export const HALLS = {
-  video: { name: '影像', en: 'Film', tint: '#5b2a86' },
-  music: { name: '音樂', en: 'Sound', tint: '#1e5f8c' },
-  photo: { name: '圖片', en: 'Image', tint: '#e8915a' },
-  text: { name: '文字', en: 'Words', tint: '#8a7a66' },
-} as const;
+// 網站顏色（淺色／深色模式）
+export const COLORS = { light: settings.light, dark: settings.dark };
 
-export type HallKey = keyof typeof HALLS;
+// 四個展廳。key 是文章裡 hall: 要填的英文字（固定不變），名字和顏色可在後台改
+export type HallKey = 'video' | 'music' | 'photo' | 'text';
+export const HALLS: Record<HallKey, { name: string; en: string; tint: string }> = settings.halls;
 
 // 產生站內連結（自動加上 /ame-museum 前綴）
 export function url(path = '') {

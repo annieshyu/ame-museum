@@ -1,0 +1,13 @@
+{
+  "title": "AME museum",
+  "intro": "收藏影像、聲音、畫面與文字。",
+  "hero": "",
+  "light": { "bg": "#fbfbfd", "text": "#1d1d1f", "accent": "#0071e3" },
+  "dark": { "bg": "#000000", "text": "#f5f5f7", "accent": "#2997ff" },
+  "halls": {
+    "video": { "name": "影像", "en": "Film", "tint": "#5b2a86" },
+    "music": { "name": "音樂", "en": "Sound", "tint": "#1e5f8c" },
+    "photo": { "name": "圖片", "en": "Image", "tint": "#e8915a" },
+    "text": { "name": "文字", "en": "Words", "tint": "#8a7a66" }
+  }
+}

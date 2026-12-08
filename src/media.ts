@@ -3,31 +3,43 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 import type { ImageMetadata } from 'astro';
 
 export type Post = CollectionEntry<'posts'>;
+// 文章或分頁都可以（只需要知道檔案在哪個資料夾）
+type Entry = { filePath?: string };
 
-// 所有文章資料夾裡的圖片（會自動壓縮、轉成適合手機的大小）
+// 文章資料夾、分頁資料夾、後台上傳資料夾裡的圖片（會自動壓縮、轉成適合手機的大小）
 const images = import.meta.glob<{ default: ImageMetadata }>(
-  '/src/content/posts/**/*.{jpg,jpeg,png,webp,avif,gif,JPG,JPEG,PNG,WEBP}',
+  ['/src/content/**/*.{jpg,jpeg,png,webp,avif,gif,JPG,JPEG,PNG,WEBP}', '/src/assets/uploads/**/*.{jpg,jpeg,png,webp,avif,gif,JPG,JPEG,PNG,WEBP}'],
   { eager: true },
 );
 
-// 所有文章資料夾裡的影音檔（直接複製到網站）
+// 文章資料夾、後台上傳資料夾裡的影音檔（直接複製到網站）
 const files = import.meta.glob<string>(
-  '/src/content/posts/**/*.{mp4,mov,webm,m4v,mp3,m4a,wav,aac,ogg,MP4,MOV,MP3,M4A}',
+  ['/src/content/**/*.{mp4,mov,webm,m4v,mp3,m4a,wav,aac,ogg,MP4,MOV,MP3,M4A}', '/src/assets/uploads/**/*.{mp4,mov,webm,m4v,mp3,m4a,wav,aac,ogg,MP4,MOV,MP3,M4A}'],
   { eager: true, query: '?url', import: 'default' },
 );
 
-// 把 ./cover.jpg 轉成完整路徑
-function resolvePath(post: Post, rel: string) {
+// 後台上傳的檔案會寫成 /uploads/檔名，實際放在 src/assets/uploads/
+const UPLOAD = /^(?:\/uploads|@uploads)\//;
+
+// 把 ./cover.jpg 或 /uploads/xxx.jpg 轉成完整路徑
+function resolvePath(post: Entry, rel: string) {
+  if (UPLOAD.test(rel)) return rel.replace(UPLOAD, '/src/assets/uploads/');
   const folder = (post.filePath ?? '').replace(/^\.?\/?/, '/').replace(/\/[^/]+$/, '');
   return `${folder}/${rel.replace(/^\.\//, '')}`;
 }
 
-export function getImage(post: Post, rel?: string): ImageMetadata | undefined {
+export function getImage(post: Entry, rel?: string): ImageMetadata | undefined {
   if (!rel) return undefined;
   return images[resolvePath(post, rel)]?.default;
 }
 
-export function getFile(post: Post, rel?: string): string | undefined {
+// 網站設定裡的圖片（例如首頁大圖）
+export function getUpload(rel?: string): ImageMetadata | undefined {
+  if (!rel || !UPLOAD.test(rel)) return undefined;
+  return images[rel.replace(UPLOAD, '/src/assets/uploads/')]?.default;
+}
+
+export function getFile(post: Entry, rel?: string): string | undefined {
   if (!rel || /^https?:/.test(rel)) return undefined;
   return files[resolvePath(post, rel)];
 }

@@ -4,8 +4,12 @@ import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import PostCard from '../components/PostCard.astro';
 import { SITE, HALLS, url, type HallKey } from '../site';
-import { getPosts, getImage } from '../media';
-import hero from '../assets/hero.jpg'; // 首頁大圖，換成自己的照片即可
+import { getPosts, getImage, getUpload } from '../media';
+import defaultHero from '../assets/hero.jpg'; // 預設首頁大圖
+import settings from '../data/settings.json';
+
+// 後台「網站設定」有上傳首頁大圖就用它，沒有就用預設
+const hero = getUpload(settings.hero) ?? defaultHero;
 
 const posts = await getPosts();
 const [featured, ...rest] = posts;

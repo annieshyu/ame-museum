@@ -1,0 +1,163 @@
+# 後台設定（Pages CMS）：決定後台有哪些表單。登入 https://app.pagescms.org 使用
+media:
+  input: src/assets/uploads
+  output: /uploads
+
+content:
+  - name: posts
+    label: 文章
+    type: collection
+    path: src/content/posts
+    filename: '/{primary}/index.md'
+    view:
+      fields: [title, hall, date, draft]
+      primary: title
+      layout: tree
+      node:
+        filename: index.md
+        hideDirs: nodes
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        label: 標題
+        type: string
+        required: true
+      - name: date
+        label: 日期
+        type: date
+        required: true
+        options:
+          format: yyyy-MM-dd
+      - name: hall
+        label: 展廳
+        type: select
+        default: photo
+        options:
+          values:
+            - { value: video, label: 影像 }
+            - { value: music, label: 音樂 }
+            - { value: photo, label: 圖片 }
+            - { value: text, label: 文字 }
+      - name: summary
+        label: 一句話簡介
+        type: string
+      - name: cover
+        label: 封面照片
+        type: image
+      - name: video
+        label: 影片
+        description: 貼 YouTube 網址，可以加好幾個
+        type: string
+        list: true
+      - name: audio
+        label: 音樂
+        description: 上傳音檔，或貼 SoundCloud 網址
+        type: file
+      - name: draft
+        label: 先不公開
+        type: boolean
+        default: false
+      - name: body
+        label: 內文
+        type: rich-text
+
+  - name: pages
+    label: 分頁
+    type: collection
+    path: src/content/pages
+    filename: '/{primary}/index.md'
+    view:
+      fields: [title, order, draft]
+      primary: title
+      layout: tree
+      node:
+        filename: index.md
+        hideDirs: nodes
+    fields:
+      - name: title
+        label: 標題
+        description: 也是導覽列上顯示的名字
+        type: string
+        required: true
+      - name: order
+        label: 導覽列順序
+        description: 數字小的排前面
+        type: number
+        default: 1
+      - name: cover
+        label: 封面照片
+        type: image
+      - name: draft
+        label: 先不公開
+        type: boolean
+        default: false
+      - name: body
+        label: 內文
+        type: rich-text
+
+  - name: settings
+    label: 網站設定
+    type: file
+    path: src/data/settings.json
+    fields:
+      - name: title
+        label: 網站名稱
+        type: string
+        required: true
+      - name: intro
+        label: 網站簡介
+        description: 分享連結、搜尋結果時顯示
+        type: string
+      - name: hero
+        label: 首頁大圖
+        description: 留空就用原本的照片
+        type: image
+      - name: light
+        label: 淺色模式顏色
+        description: '顏色碼，例如 #fbfbfd'
+        type: object
+        fields:
+          - { name: bg, label: 底色, type: string }
+          - { name: text, label: 文字顏色, type: string }
+          - { name: accent, label: 連結顏色, type: string }
+      - name: dark
+        label: 深色模式顏色
+        type: object
+        fields:
+          - { name: bg, label: 底色, type: string }
+          - { name: text, label: 文字顏色, type: string }
+          - { name: accent, label: 連結顏色, type: string }
+      - name: halls
+        label: 展廳
+        type: object
+        fields:
+          - name: video
+            label: 影像展廳
+            type: object
+            fields:
+              - { name: name, label: 名稱, type: string }
+              - { name: en, label: 英文小字, type: string }
+              - { name: tint, label: 沒有封面時的底色, type: string }
+          - name: music
+            label: 音樂展廳
+            type: object
+            fields:
+              - { name: name, label: 名稱, type: string }
+              - { name: en, label: 英文小字, type: string }
+              - { name: tint, label: 沒有封面時的底色, type: string }
+          - name: photo
+            label: 圖片展廳
+            type: object
+            fields:
+              - { name: name, label: 名稱, type: string }
+              - { name: en, label: 英文小字, type: string }
+              - { name: tint, label: 沒有封面時的底色, type: string }
+          - name: text
+            label: 文字展廳
+            type: object
+            fields:
+              - { name: name, label: 名稱, type: string }
+              - { name: en, label: 英文小字, type: string }
+              - { name: tint, label: 沒有封面時的底色, type: string }
