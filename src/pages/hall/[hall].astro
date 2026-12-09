@@ -15,7 +15,7 @@ const posts = (await getPosts()).filter((p) => p.data.hall === key);
 ---
 <Base title={hall.name}>
   <section class="wrap head">
-    <p class="eyebrow reveal">{hall.en}</p>
+    {hall.en && <p class="eyebrow reveal">{hall.en}</p>}
     <h1 class="display reveal">{hall.name}</h1>
   </section>
   <section class="wrap">

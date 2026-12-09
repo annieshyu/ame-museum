@@ -1,9 +1,12 @@
-# 後台設定（Pages CMS）：決定後台有哪些表單。登入 https://app.pagescms.org 使用
+# 後台設定（Pages CMS）：決定後台左邊有哪些項目、每一頁有哪些欄位
+# 登入 https://app.pagescms.org 使用。所有欄位留空都會用預設值，網站不會壞掉
+
 media:
   input: src/assets/uploads
   output: /uploads
 
 content:
+  # ===== 內容 =====
   - name: posts
     label: 文章
     type: collection
@@ -26,12 +29,14 @@ content:
         required: true
       - name: date
         label: 日期
+        description: 文章依日期排序，新的在前面
         type: date
         required: true
         options:
           format: yyyy-MM-dd
       - name: hall
         label: 分類
+        description: 要新增分類，到左邊「分類」
         type: reference
         options:
           collection: halls
@@ -39,26 +44,73 @@ content:
           search: name
       - name: summary
         label: 一句話簡介
+        description: 顯示在卡片和文章標題下方
         type: string
       - name: cover
         label: 封面照片
+        description: 卡片和文章最上方的大圖，建議橫式
         type: image
       - name: video
         label: 影片
-        description: 貼 YouTube 網址，可以加好幾個
+        description: 貼 YouTube 或 Vimeo 網址，可以加好幾個
         type: string
         list: true
       - name: audio
         label: 音樂
-        description: 上傳音檔，或貼 SoundCloud 網址
+        description: 上傳音檔（mp3、m4a），或貼 SoundCloud 網址
         type: file
-      - name: draft
-        label: 先不公開
-        type: boolean
-        default: false
       - name: body
         label: 內文
+        description: 照片可以直接插入；照片下一行寫斜體字就是圖說
         type: rich-text
+      - name: draft
+        label: 先不公開
+        description: 打開就只存著、不顯示在網站上
+        type: boolean
+        default: false
+
+  - name: halls
+    label: 分類
+    type: collection
+    path: src/content/halls
+    filename: '{year}{month}{day}-{hour}{minute}{second}.json'
+    view:
+      fields: [name, order, nav, home]
+      primary: name
+      default:
+        sort: order
+        order: asc
+    fields:
+      - name: name
+        label: 名稱
+        description: 導覽列、首頁和文章上顯示的名字
+        type: string
+        required: true
+      - name: en
+        label: 小字
+        description: 名稱上方的一行小字，可留空
+        type: string
+      - name: order
+        label: 順序
+        description: 數字小的排前面
+        type: number
+        default: 9
+      - name: cover
+        label: 入口圖片
+        description: 首頁展廳卡片的圖，建議直式；留空就用這個分類最新一篇文章的封面
+        type: image
+      - name: tint
+        label: 沒有圖片時的底色
+        description: '色碼，例如 #b5838d'
+        type: string
+      - name: nav
+        label: 顯示在導覽列
+        type: boolean
+        default: true
+      - name: home
+        label: 顯示在首頁展廳區
+        type: boolean
+        default: true
 
   - name: pages
     label: 分頁
@@ -75,129 +127,181 @@ content:
     fields:
       - name: title
         label: 標題
-        description: 也是導覽列上顯示的名字
+        description: 也是導覽列上顯示的名字，例如「關於我」
         type: string
         required: true
       - name: order
         label: 導覽列順序
-        description: 數字小的排前面
+        description: 排在分類後面，數字小的在前
         type: number
         default: 1
       - name: cover
         label: 封面照片
         type: image
+      - name: body
+        label: 內文
+        type: rich-text
       - name: draft
         label: 先不公開
         type: boolean
         default: false
-      - name: body
-        label: 內文
-        type: rich-text
 
-  - name: settings
+  # ===== 網站設定 =====
+  - name: setup
     label: 網站設定
-    type: file
-    path: src/data/settings.json
-    fields:
-      - name: title
-        label: 網站名稱
-        type: string
-        required: true
-      - name: intro
-        label: 網站簡介
-        description: 分享連結、搜尋結果時顯示
-        type: string
-      - name: favicon
-        label: 網站小圖示
-        description: 瀏覽器分頁和加到 iPhone 主畫面時的圖，建議正方形；留空用預設
-        type: image
-      - name: titleFont
-        label: 標題字型
-        type: select
-        default: system
-        options:
-          values:
-            - { value: system, label: 預設（蘋方黑體） }
-            - { value: noto-sans, label: 思源黑體 }
-            - { value: noto-serif, label: 思源宋體（明體） }
-            - { value: wenkai, label: 霞鶩文楷（手寫感） }
-            - { value: huninn, label: 粉圓（圓體） }
-      - name: bodyFont
-        label: 內文字型
-        type: select
-        default: system
-        options:
-          values:
-            - { value: system, label: 預設（蘋方黑體） }
-            - { value: noto-sans, label: 思源黑體 }
-            - { value: noto-serif, label: 思源宋體（明體） }
-            - { value: wenkai, label: 霞鶩文楷（手寫感） }
-            - { value: huninn, label: 粉圓（圓體） }
-      - name: hero
-        label: 首頁封面
-        type: object
+    type: group
+    items:
+      - name: theme
+        label: 外觀：配色與字型
+        type: file
+        path: src/data/theme.json
         fields:
-          - name: style
-            label: 封面樣式
+          - name: preset
+            label: 配色組合
+            description: 一次換好底色、文字、連結、卡片顏色，淺色和深色模式都會配好
             type: select
-            default: image
+            default: classic
             options:
               values:
-                - { value: image, label: 圖片 }
-                - { value: color, label: 純色 }
-          - { name: image, label: 封面圖片, description: 留空就用原本的照片, type: image }
-          - { name: color, label: 純色底色, description: '樣式選「純色」時使用，例如 #1d1d1f', type: string }
-          - { name: textColor, label: 標題文字顏色, description: '例如 #ffffff', type: string }
-          - { name: title, label: 大標題, description: 留空就用網站名稱, type: string }
-          - { name: subtitle, label: 副標題, description: 標題下方的一句話，可留空, type: string }
-          - { name: arrow, label: 顯示往下箭頭, type: boolean, default: true }
-      - name: light
-        label: 淺色模式顏色
-        description: '顏色碼，例如 #fbfbfd'
-        type: object
-        fields:
-          - { name: bg, label: 底色, type: string }
-          - { name: text, label: 文字顏色, type: string }
-          - { name: accent, label: 連結顏色, type: string }
-          - { name: card, label: 卡片底色, type: string }
-          - { name: muted, label: 灰色小字顏色, type: string }
-      - name: dark
-        label: 深色模式顏色
-        type: object
-        fields:
-          - { name: bg, label: 底色, type: string }
-          - { name: text, label: 文字顏色, type: string }
-          - { name: accent, label: 連結顏色, type: string }
-          - { name: card, label: 卡片底色, type: string }
-          - { name: muted, label: 灰色小字顏色, type: string }
-      - name: footer
-        label: 頁尾（封底）
-        type: object
-        fields:
-          - { name: text, label: 頁尾文字, description: 可留空, type: text }
-          - { name: color, label: 底色, description: '留空用預設，例如 #f5f5f7', type: string }
-          - { name: textColor, label: 文字顏色, description: '留空用預設', type: string }
-          - { name: image, label: 背景圖片, description: 可留空, type: image }
-          - { name: copyright, label: 最下面一行, description: 留空就顯示「© 年份 網站名稱」, type: string }
+                - { value: classic, label: 經典白（Apple 風） }
+                - { value: warm, label: 暖米色 }
+                - { value: paper, label: 紙本灰（黑白極簡） }
+                - { value: mist, label: 霧藍 }
+                - { value: sakura, label: 櫻花粉 }
+                - { value: ink, label: 墨黑（永遠深色） }
+          - name: titleFont
+            label: 標題字型
+            type: select
+            default: system
+            options:
+              values:
+                - { value: system, label: 預設（蘋方黑體） }
+                - { value: noto-sans, label: 思源黑體 }
+                - { value: noto-serif, label: 思源宋體（明體） }
+                - { value: wenkai, label: 霞鶩文楷（手寫感） }
+                - { value: huninn, label: 粉圓（圓體） }
+          - name: bodyFont
+            label: 內文字型
+            type: select
+            default: system
+            options:
+              values:
+                - { value: system, label: 預設（蘋方黑體） }
+                - { value: noto-sans, label: 思源黑體 }
+                - { value: noto-serif, label: 思源宋體（明體） }
+                - { value: wenkai, label: 霞鶩文楷（手寫感） }
+                - { value: huninn, label: 粉圓（圓體） }
+          - name: radius
+            label: 卡片圓角
+            type: select
+            default: large
+            options:
+              values:
+                - { value: large, label: 大圓角（Apple 風） }
+                - { value: medium, label: 小圓角 }
+                - { value: none, label: 直角 }
+          - name: light
+            label: 自訂顏色：淺色模式
+            description: '想微調配色組合才填，留空就用配色組合的顏色。填色碼，例如 #fbfbfd'
+            type: object
+            fields:
+              - { name: bg, label: 底色, type: string }
+              - { name: text, label: 文字, type: string }
+              - { name: accent, label: 連結與強調, type: string }
+              - { name: card, label: 卡片底色, type: string }
+              - { name: muted, label: 灰色小字, type: string }
+          - name: dark
+            label: 自訂顏色：深色模式
+            description: iPhone 或 Mac 開深色模式時使用；留空就用配色組合的顏色
+            type: object
+            fields:
+              - { name: bg, label: 底色, type: string }
+              - { name: text, label: 文字, type: string }
+              - { name: accent, label: 連結與強調, type: string }
+              - { name: card, label: 卡片底色, type: string }
+              - { name: muted, label: 灰色小字, type: string }
 
       - name: home
-        label: 首頁區塊
-        type: object
+        label: 首頁
+        type: file
+        path: src/data/home.json
         fields:
-          - { name: showHalls, label: 顯示展廳區, type: boolean, default: true }
-          - { name: hallsTitle, label: 展廳區標題, description: 留空顯示「展廳」, type: string }
-          - { name: countText, label: 作品數量後面的字, description: 留空顯示「件作品」, type: string }
-          - { name: showLatest, label: 顯示最新文章區, type: boolean, default: true }
-          - { name: latestTitle, label: 最新文章區標題, description: 留空顯示「最新展覽」, type: string }
+          - name: hero
+            label: 封面（最上方大圖）
+            type: object
+            fields:
+              - name: style
+                label: 樣式
+                type: select
+                default: image
+                options:
+                  values:
+                    - { value: image, label: 圖片 }
+                    - { value: color, label: 純色 }
+              - { name: image, label: 封面圖片, description: 樣式選「圖片」時使用；留空用原本的照片, type: image }
+              - { name: color, label: 純色底色, description: '樣式選「純色」時使用，例如 #f3e9dc', type: string }
+              - { name: title, label: 大標題, description: 留空就用網站名稱, type: string }
+              - { name: subtitle, label: 副標題, description: 大標題下方的一句話，可留空, type: string }
+              - { name: textColor, label: 標題文字顏色, description: '例如 #ffffff', type: string }
+              - name: height
+                label: 高度
+                type: select
+                default: full
+                options:
+                  values:
+                    - { value: full, label: 滿版 }
+                    - { value: tall, label: 四分之三 }
+                    - { value: medium, label: 一半 }
+              - { name: arrow, label: 顯示往下箭頭, type: boolean, default: true }
+          - name: halls
+            label: 展廳區
+            type: object
+            fields:
+              - { name: show, label: 顯示展廳區, type: boolean, default: true }
+              - { name: title, label: 標題, description: 留空顯示「展廳」, type: string }
+              - { name: countText, label: 數量後面的字, description: 留空顯示「件作品」, type: string }
+              - { name: hideEmpty, label: 隱藏沒有文章的分類, type: boolean, default: false }
+          - name: latest
+            label: 最新文章區
+            type: object
+            fields:
+              - { name: show, label: 顯示最新文章區, type: boolean, default: true }
+              - { name: title, label: 標題, description: 留空顯示「最新展覽」, type: string }
+              - { name: count, label: 顯示幾篇, type: number, default: 7 }
+              - { name: moreText, label: 「查看全部」連結文字, type: string }
+
+      - name: footer
+        label: 頁尾（封底）
+        type: file
+        path: src/data/footer.json
+        fields:
+          - { name: text, label: 頁尾文字, description: 可以換行，可留空, type: text }
+          - { name: links, label: 顯示分類與分頁連結, type: boolean, default: true }
+          - { name: image, label: 背景圖片, description: 可留空, type: image }
+          - { name: color, label: 底色, description: '留空用配色組合的卡片底色，例如 #f5f5f7', type: string }
+          - { name: textColor, label: 文字顏色, description: 留空用配色組合的灰色小字, type: string }
+          - { name: copyright, label: 最下面一行, description: 留空就顯示「© 年份 網站名稱」, type: string }
+
+      - name: site
+        label: 基本資料
+        type: file
+        path: src/data/site.json
+        fields:
+          - { name: title, label: 網站名稱, description: 導覽列左上角和瀏覽器分頁上顯示, type: string, required: true }
+          - { name: intro, label: 網站簡介, description: 分享連結、搜尋結果時顯示, type: string }
+          - { name: favicon, label: 網站小圖示, description: 瀏覽器分頁和加到 iPhone 主畫面時的圖，建議正方形；留空用預設, type: image }
 
       - name: labels
-        label: 其他前台文字
-        type: object
+        label: 其他文字
+        type: file
+        path: src/data/labels.json
         fields:
-          - { name: emptyHall, label: 展廳沒有文章時的文字, description: 留空顯示「這個展廳還在佈展中。」, type: string }
-          - { name: backHome, label: 回首頁連結文字, description: 留空顯示「回到大廳」, type: string }
-          - { name: prev, label: 文章底部「上一篇」文字, description: 留空顯示「上一間」, type: string }
-          - { name: next, label: 文章底部「下一篇」文字, description: 留空顯示「下一間」, type: string }
+          - { name: allPosts, label: 「所有文章」頁標題, type: string }
+          - { name: emptyHall, label: 分類沒有文章時的文字, type: string }
+          - { name: backHome, label: 回首頁連結, type: string }
+          - { name: prev, label: 文章底部「上一篇」, type: string }
+          - { name: next, label: 文章底部「下一篇」, type: string }
+          - { name: menu, label: 手機選單按鈕的說明文字, description: 給螢幕閱讀器用，畫面上看不到, type: string }
           - name: dateFormat
             label: 日期顯示方式
             type: select
@@ -207,45 +311,3 @@ content:
                 - { value: zh, label: '2026 年 12 月 9 日' }
                 - { value: dot, label: '2026.12.09' }
                 - { value: en, label: 'Dec 9, 2026' }
-
-  - name: halls
-    label: 分類
-    type: collection
-    path: src/content/halls
-    filename: '{year}{month}{day}-{hour}{minute}{second}.json'
-    view:
-      fields: [name, en, order, nav]
-      primary: name
-      default:
-        sort: order
-        order: asc
-    fields:
-      - name: name
-        label: 名稱
-        type: string
-        required: true
-      - name: en
-        label: 小字
-        description: 顯示在名稱上方的一行小字，可留空
-        type: string
-      - name: tint
-        label: 沒有圖片時的底色
-        description: '例如 #b5838d'
-        type: string
-      - name: cover
-        label: 入口圖片
-        description: 留空就用這個分類最新一篇文章的封面
-        type: image
-      - name: order
-        label: 順序
-        description: 數字小的排前面
-        type: number
-        default: 9
-      - name: nav
-        label: 顯示在導覽列
-        type: boolean
-        default: true
-      - name: home
-        label: 顯示在首頁展廳區
-        type: boolean
-        default: true
