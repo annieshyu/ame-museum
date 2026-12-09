@@ -1,0 +1,29 @@
+# 後台左側「發佈到正式網站」按鈕：把預覽版（main）複製到正式版（live），再重新發佈網站
+name: Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      payload:
+        description: Pages CMS 傳來的資料（用不到，但必須接收）
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: 預覽版 → 正式版
+        run: git push --force origin HEAD:refs/heads/live
+      - name: 重新發佈網站
+        run: gh workflow run deploy.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

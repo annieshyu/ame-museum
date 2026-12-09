@@ -5,6 +5,21 @@ media:
   input: src/assets/uploads
   output: /uploads
 
+# 左側「發佈到正式網站」按鈕：在預覽網站確認沒問題後按它，正式網站約 1～2 分鐘後更新
+#   預覽網站 https://annieshyu.github.io/ame-museum/preview/
+#   正式網站 https://annieshyu.github.io/ame-museum/
+actions:
+  - name: publish
+    label: 發佈到正式網站
+    workflow: publish.yml
+    ref: main
+    icon: Rocket01
+    scope: sidebar
+    confirm:
+      title: 發佈到正式網站？
+      message: 預覽網站目前的樣子會變成正式網站，約 1～2 分鐘後生效。
+      button: 發佈
+
 content:
   # ===== 內容 =====
   - name: posts

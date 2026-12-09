@@ -14,7 +14,8 @@ function uploadsImages() {
 
 export default defineConfig({
   site: 'https://annieshyu.github.io',
-  base: '/ame-museum',
+  // 預覽網站建置時會改成 /ame-museum/preview（見 .github/workflows/deploy.yml）
+  base: process.env.SITE_BASE || '/ame-museum',
   // 文章裡的照片自動產生多種尺寸，手機載入更快
   image: { layout: 'constrained', responsiveStyles: false },
   markdown: { remarkPlugins: [uploadsImages] },
