@@ -2,7 +2,7 @@
 // 展廳頁：列出某一類的所有作品
 import Base from '../../layouts/Base.astro';
 import PostCard from '../../components/PostCard.astro';
-import { HALL_LIST, getHall, url } from '../../site';
+import { HALL_LIST, getHall, settings, url } from '../../site';
 import { getPosts } from '../../media';
 
 export function getStaticPaths() {
@@ -22,7 +22,7 @@ const posts = (await getPosts()).filter((p) => p.data.hall === key);
     {posts.length ? (
       <div class="grid">{posts.map((p) => <PostCard post={p} />)}</div>
     ) : (
-      <p class="lead empty">這個展廳還在佈展中。<a href={url()}>回到大廳</a></p>
+      <p class="lead empty">{settings.labels.emptyHall}<a href={url()}>{settings.labels.backHome}</a></p>
     )}
   </section>
 </Base>
