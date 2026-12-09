@@ -1,0 +1,20 @@
+{
+  "preset": "classic",
+  "titleFont": "wenkai",
+  "bodyFont": "huninn",
+  "radius": "large",
+  "light": {
+    "bg": "",
+    "text": "",
+    "accent": "",
+    "card": "",
+    "muted": ""
+  },
+  "dark": {
+    "bg": "",
+    "text": "",
+    "accent": "",
+    "card": "",
+    "muted": ""
+  }
+}

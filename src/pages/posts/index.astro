@@ -1,0 +1,33 @@
+---
+// 所有文章：依日期由新到舊，上方可以點分類
+import Base from '../../layouts/Base.astro';
+import PostCard from '../../components/PostCard.astro';
+import { HALL_LIST, settings, url } from '../../site';
+import { getPosts } from '../../media';
+
+const posts = await getPosts();
+const title = settings.labels.allPosts;
+// 只列出有文章的分類
+const halls = HALL_LIST.filter((h) => posts.some((p) => p.data.hall === h.key));
+---
+<Base title={title}>
+  <section class="wrap head">
+    <h1 class="display reveal">{title}</h1>
+    {halls.length > 0 && (
+      <nav class="chips reveal">
+        {halls.map((h) => <a href={url(`hall/${h.key}/`)}>{h.name}</a>)}
+      </nav>
+    )}
+  </section>
+  <section class="wrap">
+    <div class="grid">{posts.map((p) => <PostCard post={p} />)}</div>
+  </section>
+</Base>
+
+<style>
+  .head { padding: clamp(80px, 12vw, 140px) 0 48px; text-align: center; display: grid; gap: 28px; justify-items: center; }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .chips a { padding: 8px 18px; border-radius: 999px; background: var(--bg-alt); color: var(--text); font-size: 14px; }
+  .chips a:hover { text-decoration: none; background: var(--line); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+</style>

@@ -1,0 +1,24 @@
+{
+  "hero": {
+    "style": "image",
+    "image": "",
+    "color": "#1d1d1f",
+    "textColor": "#ffffff",
+    "title": "",
+    "subtitle": "",
+    "height": "full",
+    "arrow": true
+  },
+  "halls": {
+    "show": true,
+    "title": "展廳",
+    "countText": "件作品",
+    "hideEmpty": false
+  },
+  "latest": {
+    "show": true,
+    "title": "最新展覽",
+    "count": 7,
+    "moreText": "查看全部"
+  }
+}

@@ -1,34 +1,42 @@
 ---
-// 每一頁共用的外框：導覽列、頁尾、淡入動畫
+// 每一頁共用的外框：導覽列（手機版是選單按鈕）、頁尾、配色、字型、淡入動畫
 import '../styles/global.css';
-import { getCollection } from 'astro:content';
 import { getImage } from 'astro:assets';
-import { SITE, HALL_LIST, COLORS, settings, font, url } from '../site';
+import { SITE, COLORS, RADIUS, settings, font, url, getNavLinks } from '../site';
 import { getUpload } from '../media';
 
 interface Props { title?: string; description?: string; }
 const { title, description = SITE.intro } = Astro.props;
 const pageTitle = title ? `${title}｜${SITE.title}` : SITE.title;
-// 導覽列上的分頁（依 order 排序）
-const pages = (await getCollection('pages', (p) => !p.data.draft)).sort((a, b) => a.data.order - b.data.order);
-// 後台「網站設定」裡的顏色
-const vars = (c: typeof COLORS.light) => `--bg:${c.bg};--text:${c.text};--accent:${c.accent};--bg-alt:${c.card};--muted:${c.muted}`;
-const colorCss = `html:root{${vars(COLORS.light)}}@media (prefers-color-scheme: dark){html:root{${vars(COLORS.dark)}}}`;
+const links = await getNavLinks(); // 導覽列：分類 + 分頁
 
-// 網站小圖示（瀏覽器分頁、加到 iPhone 主畫面時的圖）：後台有上傳就用它
-const iconImg = getUpload(settings.favicon);
-const icon = iconImg ? (await getImage({ src: iconImg, width: 180, height: 180, format: 'png' })).src : url('favicon.svg');
+// ===== 配色：後台「網站：外觀」選的配色組合 =====
+// 由底色和文字顏色自動算出導覽列半透明底、分隔線
+const alpha = (hex: string, a: number) => {
+  const n = parseInt(hex.replace('#', '').padEnd(6, '0').slice(0, 6), 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+};
+const vars = (c: typeof COLORS.light) =>
+  `--bg:${c.bg};--text:${c.text};--accent:${c.accent};--bg-alt:${c.card};--muted:${c.muted};` +
+  `--nav:${alpha(c.bg, 0.72)};--line:${alpha(c.text, 0.12)}`;
+const themeCss =
+  `html:root{${vars(COLORS.light)};--radius:${RADIUS}}` +
+  `@media (prefers-color-scheme: dark){html:root{${vars(COLORS.dark)}}}`;
 
-// 字型：標題和內文各自可選，選了 Google 字型才載入
-const titleFont = font(settings.titleFont);
-const bodyFont = font(settings.bodyFont);
+// ===== 字型：標題和內文各自可選，選了 Google 字型才載入 =====
+const titleFont = font(settings.theme.titleFont);
+const bodyFont = font(settings.theme.bodyFont);
 const families = [...new Set([titleFont.name, bodyFont.name].filter(Boolean))];
 const fontLink = families.length
   ? `https://fonts.googleapis.com/css2?${families.map((f) => `family=${f.replace(/ /g, '+')}${f === 'Huninn' ? '' : ':wght@400;700'}`).join('&')}&display=swap`
   : '';
 const fontCss = `body{font-family:${bodyFont.css}}h1,h2,h3,.display,.headline,.brand{font-family:${titleFont.css}}`;
 
-// 頁尾（封底）：底色、文字顏色、背景圖
+// ===== 網站小圖示：後台有上傳就用它 =====
+const iconImg = getUpload(settings.site.favicon);
+const icon = iconImg ? (await getImage({ src: iconImg, width: 180, height: 180, format: 'png' })).src : url('favicon.svg');
+
+// ===== 頁尾（封底）=====
 const { footer } = settings;
 const footerImg = getUpload(footer.image);
 const footerBg = footerImg ? (await getImage({ src: footerImg, width: 2000, format: 'webp' })).src : '';
@@ -49,7 +57,7 @@ const footerStyle = [
     <meta property="og:description" content={description} />
     <meta name="theme-color" content={COLORS.light.bg} media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content={COLORS.dark.bg} media="(prefers-color-scheme: dark)" />
-    <style is:inline set:html={colorCss}></style>
+    <style is:inline set:html={themeCss}></style>
     {fontLink && <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />}
     {fontLink && <link rel="stylesheet" href={fontLink} />}
     <style is:inline set:html={fontCss}></style>
@@ -60,17 +68,23 @@ const footerStyle = [
   </head>
   <body>
     <header class="nav">
-      <nav class="wrap nav-inner">
+      <nav class="wrap nav-inner" aria-label="主選單">
         <a class="brand" href={url()}>{SITE.title}</a>
-        <ul>
-          {HALL_LIST.filter((h) => h.nav && h.name).map((h) => (
-            <li><a href={url(`hall/${h.key}/`)}>{h.name}</a></li>
-          ))}
-          {pages.map((p) => (
-            <li><a href={url(`${p.id}/`)}>{p.data.title}</a></li>
-          ))}
+        <ul class="links">
+          {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
         </ul>
+        {links.length > 0 && (
+          <button class="menu-btn" aria-label={settings.labels.menu} aria-expanded="false" data-menu-btn>
+            <span></span><span></span>
+          </button>
+        )}
       </nav>
+      <!-- 手機版選單：按右上角按鈕展開 -->
+      <div class="menu" data-menu hidden>
+        <ul class="wrap">
+          {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+        </ul>
+      </div>
     </header>
 
     <main><slot /></main>
@@ -78,7 +92,13 @@ const footerStyle = [
     <footer class:list={['footer', { 'has-img': footerBg }]} style={footerStyle}>
       <div class="wrap">
         {footer.text && <p class="footer-text">{footer.text}</p>}
-        <p>{footer.copyright || `© ${new Date().getFullYear()} ${SITE.title}`}</p>
+        {footer.links && links.length > 0 && (
+          <ul class="footer-links">
+            <li><a href={url('posts/')}>{settings.labels.allPosts}</a></li>
+            {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+          </ul>
+        )}
+        <p class="copyright">{footer.copyright || `© ${new Date().getFullYear()} ${SITE.title}`}</p>
       </div>
     </footer>
 
@@ -90,6 +110,16 @@ const footerStyle = [
         }
       }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
       document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+
+      // 手機版選單：按按鈕打開／關閉
+      const btn = document.querySelector<HTMLButtonElement>('[data-menu-btn]');
+      const menu = document.querySelector<HTMLElement>('[data-menu]');
+      btn?.addEventListener('click', () => {
+        const open = btn.getAttribute('aria-expanded') !== 'true';
+        btn.setAttribute('aria-expanded', String(open));
+        menu!.hidden = !open;
+        document.documentElement.classList.toggle('menu-open', open);
+      });
     </script>
   </body>
 </html>
@@ -103,13 +133,40 @@ const footerStyle = [
     border-bottom: 1px solid var(--line);
     padding-top: env(safe-area-inset-top);
   }
-  .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 48px; }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 48px; }
   .brand { flex-shrink: 0; color: var(--text); font-weight: 600; font-size: 17px; letter-spacing: -0.01em; }
-  .nav ul { display: flex; gap: clamp(16px, 4vw, 32px); list-style: none; overflow-x: auto; white-space: nowrap; scrollbar-width: none; margin-left: 20px; }
-  .nav ul::-webkit-scrollbar { display: none; } /* 分頁多時可以左右滑，不顯示捲軸 */
-  .nav ul a { color: var(--text); opacity: 0.8; font-size: 14px; }
-  .nav a:hover { opacity: 1; text-decoration: none; }
-  .footer { border-top: 1px solid var(--line); margin-top: 120px; padding: 28px 0 calc(28px + env(safe-area-inset-bottom)); font-size: 12px; color: var(--footer-text, var(--muted)); background-color: var(--footer-bg, var(--bg-alt)); background-size: cover; background-position: center; }
-  .footer.has-img { padding-top: 120px; padding-bottom: calc(40px + env(safe-area-inset-bottom)); border-top: 0; }
-  .footer-text { font-size: 15px; line-height: 1.6; margin-bottom: 12px; white-space: pre-line; } /* 頁尾文字，可以換行 */
+  .brand:hover { text-decoration: none; }
+  .links { display: flex; gap: clamp(16px, 2.4vw, 32px); list-style: none; overflow: hidden; }
+  .links a, .menu a { color: var(--text); white-space: nowrap; }
+  .links a { opacity: 0.8; font-size: 13px; }
+  .links a:hover { opacity: 1; text-decoration: none; }
+
+  /* 手機版選單按鈕（兩條線，打開時變成 X） */
+  .menu-btn { display: none; width: 44px; height: 44px; margin-right: -12px; border: 0; background: none; color: var(--text); cursor: pointer; position: relative; }
+  .menu-btn span { position: absolute; left: 14px; width: 16px; height: 1.5px; background: currentColor; transition: transform 0.3s ease; }
+  .menu-btn span:first-child { top: 18px; }
+  .menu-btn span:last-child { top: 25px; }
+  .menu-btn[aria-expanded='true'] span:first-child { transform: translateY(3.5px) rotate(45deg); }
+  .menu-btn[aria-expanded='true'] span:last-child { transform: translateY(-3.5px) rotate(-45deg); }
+  .menu { height: calc(100dvh - 48px); overflow-y: auto; background: var(--bg); }
+  .menu ul { list-style: none; padding: 20px 0 60px; }
+  .menu li { animation: menu-in 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .menu a { display: block; padding: 8px 0; font-size: 28px; font-weight: 600; letter-spacing: -0.01em; }
+  .menu a:hover { text-decoration: none; opacity: 0.7; }
+  @keyframes menu-in { from { opacity: 0; transform: translateY(-8px); } }
+  :global(html.menu-open) { overflow: hidden; } /* 選單打開時，後面的頁面不會跟著捲 */
+
+  /* 螢幕不夠寬（手機、直立 iPad）時，改用選單按鈕 */
+  @media (max-width: 833px) {
+    .links { display: none; }
+    .menu-btn { display: block; }
+  }
+
+  /* 頁尾 */
+  .footer { border-top: 1px solid var(--line); margin-top: 120px; padding: 40px 0 calc(32px + env(safe-area-inset-bottom)); font-size: 12px; color: var(--footer-text, var(--muted)); background-color: var(--footer-bg, var(--bg-alt)); background-size: cover; background-position: center; }
+  .footer.has-img { padding-top: 140px; border-top: 0; }
+  .footer-text { font-size: 15px; line-height: 1.6; margin-bottom: 24px; white-space: pre-line; } /* 頁尾文字，可以換行 */
+  .footer-links { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 24px; padding-bottom: 20px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+  .footer-links a { color: inherit; font-size: 13px; }
+  .copyright { opacity: 0.9; }
 </style>
