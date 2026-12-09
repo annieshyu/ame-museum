@@ -1,8 +1,7 @@
 {
-  "name": "日記",
-  "en": "Diary",
+  "name": "diary",
+  "en": "diary",
   "tint": "#b5838d",
-  "cover": "",
   "order": 5,
   "nav": true
 }
