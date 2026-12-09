@@ -1,8 +1,7 @@
 {
-  "name": "影像",
+  "name": "Film",
   "en": "Film",
   "tint": "#5b2a86",
-  "cover": "",
   "order": 1,
   "nav": true
 }
