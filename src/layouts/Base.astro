@@ -12,8 +12,12 @@ const pageTitle = title ? `${title}｜${SITE.title}` : SITE.title;
 // 導覽列上的分頁（依 order 排序）
 const pages = (await getCollection('pages', (p) => !p.data.draft)).sort((a, b) => a.data.order - b.data.order);
 // 後台「網站設定」裡的顏色
-const colorCss = `html:root{--bg:${COLORS.light.bg};--text:${COLORS.light.text};--accent:${COLORS.light.accent}}` +
-  `@media (prefers-color-scheme: dark){html:root{--bg:${COLORS.dark.bg};--text:${COLORS.dark.text};--accent:${COLORS.dark.accent}}}`;
+const vars = (c: typeof COLORS.light) => `--bg:${c.bg};--text:${c.text};--accent:${c.accent};--bg-alt:${c.card};--muted:${c.muted}`;
+const colorCss = `html:root{${vars(COLORS.light)}}@media (prefers-color-scheme: dark){html:root{${vars(COLORS.dark)}}}`;
+
+// 網站小圖示（瀏覽器分頁、加到 iPhone 主畫面時的圖）：後台有上傳就用它
+const iconImg = getUpload(settings.favicon);
+const icon = iconImg ? (await getImage({ src: iconImg, width: 180, height: 180, format: 'png' })).src : url('favicon.svg');
 
 // 字型：標題和內文各自可選，選了 Google 字型才載入
 const titleFont = font(settings.titleFont);
@@ -49,8 +53,8 @@ const footerStyle = [
     {fontLink && <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />}
     {fontLink && <link rel="stylesheet" href={fontLink} />}
     <style is:inline set:html={fontCss}></style>
-    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
-    <link rel="apple-touch-icon" href={url('favicon.svg')} />
+    <link rel="icon" href={icon} />
+    <link rel="apple-touch-icon" href={icon} />
     <!-- 有 JavaScript 才啟用淡入效果 -->
     <script is:inline>document.documentElement.classList.add('js')</script>
   </head>
@@ -59,7 +63,7 @@ const footerStyle = [
       <nav class="wrap nav-inner">
         <a class="brand" href={url()}>{SITE.title}</a>
         <ul>
-          {HALL_LIST.filter((h) => h.nav).map((h) => (
+          {HALL_LIST.filter((h) => h.nav && h.name).map((h) => (
             <li><a href={url(`hall/${h.key}/`)}>{h.name}</a></li>
           ))}
           {pages.map((p) => (
@@ -74,7 +78,7 @@ const footerStyle = [
     <footer class:list={['footer', { 'has-img': footerBg }]} style={footerStyle}>
       <div class="wrap">
         {footer.text && <p class="footer-text">{footer.text}</p>}
-        <p>© {new Date().getFullYear()} {SITE.title}</p>
+        <p>{footer.copyright || `© ${new Date().getFullYear()} ${SITE.title}`}</p>
       </div>
     </footer>
 

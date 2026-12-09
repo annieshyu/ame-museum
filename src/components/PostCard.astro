@@ -15,7 +15,7 @@ const h = getHall(hall);
     {img && <Image src={img} alt="" widths={[480, 800, 1200, 1600]} sizes={large ? '(max-width: 1080px) 100vw, 1080px' : '(max-width: 720px) 100vw, 540px'} />}
   </div>
   <div class="meta">
-    <p class="eyebrow">{h.name}{date && ` · ${formatDate(date)}`}</p>
+    <p class="eyebrow">{[h.name, date && formatDate(date)].filter(Boolean).join(' · ')}</p>
     <h3>{title}</h3>
     {summary && <p class="summary">{summary}</p>}
   </div>

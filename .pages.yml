@@ -8,7 +8,7 @@ content:
     label: 文章
     type: collection
     path: src/content/posts
-    filename: '/{primary}/index.md'
+    filename: '/{year}{month}{day}-{hour}{minute}{second}/index.md'
     view:
       fields: [title, hall, date, draft]
       primary: title
@@ -64,7 +64,7 @@ content:
     label: 分頁
     type: collection
     path: src/content/pages
-    filename: '/{primary}/index.md'
+    filename: '/{year}{month}{day}-{hour}{minute}{second}/index.md'
     view:
       fields: [title, order, draft]
       primary: title
@@ -107,6 +107,10 @@ content:
         label: 網站簡介
         description: 分享連結、搜尋結果時顯示
         type: string
+      - name: favicon
+        label: 網站小圖示
+        description: 瀏覽器分頁和加到 iPhone 主畫面時的圖，建議正方形；留空用預設
+        type: image
       - name: titleFont
         label: 標題字型
         type: select
@@ -146,6 +150,7 @@ content:
           - { name: textColor, label: 標題文字顏色, description: '例如 #ffffff', type: string }
           - { name: title, label: 大標題, description: 留空就用網站名稱, type: string }
           - { name: subtitle, label: 副標題, description: 標題下方的一句話，可留空, type: string }
+          - { name: arrow, label: 顯示往下箭頭, type: boolean, default: true }
       - name: light
         label: 淺色模式顏色
         description: '顏色碼，例如 #fbfbfd'
@@ -154,6 +159,8 @@ content:
           - { name: bg, label: 底色, type: string }
           - { name: text, label: 文字顏色, type: string }
           - { name: accent, label: 連結顏色, type: string }
+          - { name: card, label: 卡片底色, type: string }
+          - { name: muted, label: 灰色小字顏色, type: string }
       - name: dark
         label: 深色模式顏色
         type: object
@@ -161,6 +168,8 @@ content:
           - { name: bg, label: 底色, type: string }
           - { name: text, label: 文字顏色, type: string }
           - { name: accent, label: 連結顏色, type: string }
+          - { name: card, label: 卡片底色, type: string }
+          - { name: muted, label: 灰色小字顏色, type: string }
       - name: footer
         label: 頁尾（封底）
         type: object
@@ -169,12 +178,41 @@ content:
           - { name: color, label: 底色, description: '留空用預設，例如 #f5f5f7', type: string }
           - { name: textColor, label: 文字顏色, description: '留空用預設', type: string }
           - { name: image, label: 背景圖片, description: 可留空, type: image }
+          - { name: copyright, label: 最下面一行, description: 留空就顯示「© 年份 網站名稱」, type: string }
+
+      - name: home
+        label: 首頁區塊
+        type: object
+        fields:
+          - { name: showHalls, label: 顯示展廳區, type: boolean, default: true }
+          - { name: hallsTitle, label: 展廳區標題, description: 留空顯示「展廳」, type: string }
+          - { name: countText, label: 作品數量後面的字, description: 留空顯示「件作品」, type: string }
+          - { name: showLatest, label: 顯示最新文章區, type: boolean, default: true }
+          - { name: latestTitle, label: 最新文章區標題, description: 留空顯示「最新展覽」, type: string }
+
+      - name: labels
+        label: 其他前台文字
+        type: object
+        fields:
+          - { name: emptyHall, label: 展廳沒有文章時的文字, description: 留空顯示「這個展廳還在佈展中。」, type: string }
+          - { name: backHome, label: 回首頁連結文字, description: 留空顯示「回到大廳」, type: string }
+          - { name: prev, label: 文章底部「上一篇」文字, description: 留空顯示「上一間」, type: string }
+          - { name: next, label: 文章底部「下一篇」文字, description: 留空顯示「下一間」, type: string }
+          - name: dateFormat
+            label: 日期顯示方式
+            type: select
+            default: zh
+            options:
+              values:
+                - { value: zh, label: '2026 年 12 月 9 日' }
+                - { value: dot, label: '2026.12.09' }
+                - { value: en, label: 'Dec 9, 2026' }
 
   - name: halls
     label: 分類
     type: collection
     path: src/content/halls
-    filename: '{en}.json'
+    filename: '{year}{month}{day}-{hour}{minute}{second}.json'
     view:
       fields: [name, en, order, nav]
       primary: name
@@ -187,10 +225,9 @@ content:
         type: string
         required: true
       - name: en
-        label: 英文名稱
-        description: 只能用英文，新增後也會變成網址，例如 Diary
+        label: 小字
+        description: 顯示在名稱上方的一行小字，可留空
         type: string
-        required: true
       - name: tint
         label: 沒有圖片時的底色
         description: '例如 #b5838d'
@@ -206,5 +243,9 @@ content:
         default: 9
       - name: nav
         label: 顯示在導覽列
+        type: boolean
+        default: true
+      - name: home
+        label: 顯示在首頁展廳區
         type: boolean
         default: true

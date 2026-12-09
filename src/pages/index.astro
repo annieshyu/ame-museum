@@ -1,5 +1,5 @@
 ---
-// 首頁＝展覽大廳：主視覺、四個展廳入口、最新展覽
+// 首頁＝展覽大廳：封面、展廳入口、最新展覽（每一區都可以在後台開關、改標題）
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import PostCard from '../components/PostCard.astro';
@@ -17,7 +17,8 @@ const heroStyle = `--hero-bg:${cover.color || '#1d1d1f'};--hero-text:${cover.tex
 const posts = await getPosts();
 const [featured, ...rest] = posts;
 // 每個展廳的入口圖：分類有設定圖片就用它，沒有就用最新一篇文章的封面
-const halls = HALL_LIST.map((h) => {
+const { home } = settings;
+const halls = HALL_LIST.filter((h) => h.home).map((h) => {
   const list = posts.filter((p) => p.data.hall === h.key);
   return { ...h, count: list.length, img: getUpload(h.cover) ?? (list[0] && getImage(list[0], list[0].data.cover)) };
 });
@@ -29,13 +30,15 @@ const halls = HALL_LIST.map((h) => {
       <h1 class="display reveal">{heroTitle}</h1>
       {cover.subtitle && <p class="lead hero-sub reveal">{cover.subtitle}</p>}
     </div>
-    <a class="scroll" href="#halls" aria-label="往下看">
+    {cover.arrow && <a class="scroll" href="#main" aria-label="往下看">
       <svg viewBox="0 0 24 24" width="28" height="28"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
-    </a>
+    </a>}
   </section>
+  <div id="main"></div> {/* 往下箭頭會捲到這裡 */}
 
+  {home.showHalls && halls.length > 0 && (
   <section id="halls" class="wrap section">
-    <h2 class="headline reveal">展廳</h2>
+    {home.hallsTitle && <h2 class="headline reveal">{home.hallsTitle}</h2>}
     <div class="halls">
       {halls.map((h) => (
         <a class="hall reveal" href={url(`hall/${h.key}/`)} style={`--tint:${h.tint}`}>
@@ -43,16 +46,17 @@ const halls = HALL_LIST.map((h) => {
           <div class="hall-text">
             <p class="hall-en">{h.en}</p>
             <h3>{h.name}</h3>
-            <p class="hall-count">{h.count} 件作品</p>
+            {home.countText && <p class="hall-count">{h.count} {home.countText}</p>}
           </div>
         </a>
       ))}
     </div>
   </section>
+  )}
 
-  {featured && (
+  {home.showLatest && featured && (
     <section class="wrap section">
-      <h2 class="headline reveal">最新展覽</h2>
+      {home.latestTitle && <h2 class="headline reveal">{home.latestTitle}</h2>}
       <PostCard post={featured} large />
       <div class="grid">{rest.map((p) => <PostCard post={p} />)}</div>
     </section>

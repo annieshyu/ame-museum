@@ -5,7 +5,7 @@ import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import VideoBlock from '../../components/VideoBlock.astro';
 import AudioPlayer from '../../components/AudioPlayer.astro';
-import { getHall, url, formatDate } from '../../site';
+import { getHall, settings, url, formatDate } from '../../site';
 import { getPosts, getImage, getFile, embedUrl, type Post } from '../../media';
 
 export async function getStaticPaths() {
@@ -21,6 +21,7 @@ const { post, newer, older } = Astro.props;
 const { title, summary, date, hall, cover, video, audio } = post.data;
 const { Content } = await render(post);
 const img = getImage(post, cover);
+const hallName = getHall(hall).name; // 分類被刪掉時是空的，就不顯示
 // video 可以是一個或多個：網址用嵌入播放器，檔案用循環短片
 const videos = [video ?? []].flat().map((v) => ({ embed: embedUrl(v), file: getFile(post, v) })).filter((v) => v.embed || v.file);
 const audioSrc = audio && (/^https?:/.test(audio) ? audio : getFile(post, audio));
@@ -28,7 +29,7 @@ const audioSrc = audio && (/^https?:/.test(audio) ? audio : getFile(post, audio)
 <Base title={title} description={summary}>
   <article>
     <header class="wrap head">
-      <p class="eyebrow reveal"><a href={url(`hall/${hall}/`)}>{getHall(hall).name}</a>{date && ` · ${formatDate(date)}`}</p>
+      <p class="eyebrow reveal">{hallName && <a href={url(`hall/${hall}/`)}>{hallName}</a>}{hallName && date && ' · '}{date && formatDate(date)}</p>
       <h1 class="display reveal">{title}</h1>
       {summary && <p class="lead reveal">{summary}</p>}
     </header>
@@ -49,8 +50,8 @@ const audioSrc = audio && (/^https?:/.test(audio) ? audio : getFile(post, audio)
     <div class="read prose"><Content /></div>
 
     <nav class="wrap pager">
-      {older ? <a href={url(`posts/${older.id}/`)}><span>上一間</span>{older.data.title}</a> : <span />}
-      {newer && <a class="next" href={url(`posts/${newer.id}/`)}><span>下一間</span>{newer.data.title}</a>}
+      {older ? <a href={url(`posts/${older.id}/`)}><span>{settings.labels.prev}</span>{older.data.title}</a> : <span />}
+      {newer && <a class="next" href={url(`posts/${newer.id}/`)}><span>{settings.labels.next}</span>{newer.data.title}</a>}
     </nav>
   </article>
 </Base>
