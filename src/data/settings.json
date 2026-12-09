@@ -1,8 +1,8 @@
 {
   "title": "AME museum",
   "intro": "amazing me amelie",
-  "titleFont": "noto-serif",
-  "bodyFont": "system",
+  "titleFont": "wenkai",
+  "bodyFont": "huninn",
   "hero": {
     "style": "image",
     "color": "#1d1d1f",
