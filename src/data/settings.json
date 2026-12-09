@@ -1,15 +1,12 @@
 {
   "title": "AME museum",
-  "intro": "收藏影像、聲音、畫面與文字。",
-  "titleFont": "system",
+  "intro": "amazing me amelie",
+  "titleFont": "noto-serif",
   "bodyFont": "system",
   "hero": {
     "style": "image",
-    "image": "",
     "color": "#1d1d1f",
-    "textColor": "#ffffff",
-    "title": "",
-    "subtitle": ""
+    "textColor": "#ffffff"
   },
   "light": {
     "bg": "#fbfbfd",
@@ -20,11 +17,5 @@
     "bg": "#000000",
     "text": "#f5f5f7",
     "accent": "#2997ff"
-  },
-  "footer": {
-    "text": "",
-    "color": "",
-    "textColor": "",
-    "image": ""
   }
 }
