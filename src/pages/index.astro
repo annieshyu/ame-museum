@@ -30,7 +30,7 @@ const halls = HALL_LIST.filter((h) => h.home)
   })
   .filter((h) => !hallsOpt.hideEmpty || h.count > 0); // 可選擇隱藏沒有文章的分類
 ---
-<Base>
+<Base edit="file/home">
   <section class:list={['hero', { solid: useColor }]} style={heroStyle}>
     {!useColor && <Image class="hero-img" src={heroImg} alt="" widths={[800, 1400, 2000, 2880]} sizes="100vw" loading="eager" fetchpriority="high" />}
     <div class="hero-text">

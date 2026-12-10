@@ -5,11 +5,13 @@ import { getImage } from 'astro:assets';
 import { SITE, COLORS, RADIUS, settings, font, url, getNavLinks } from '../site';
 import { getUpload } from '../media';
 
-interface Props { title?: string; description?: string; }
-const { title, description = SITE.intro } = Astro.props;
+// edit：預覽網站「編輯這頁」要打開的後台位置（沒給就打開後台首頁）
+interface Props { title?: string; description?: string; edit?: string; }
+const { title, description = SITE.intro, edit = '' } = Astro.props;
 // 預覽網站（網址有 /preview）：顯示提示條、不讓搜尋引擎收錄
 const isPreview = import.meta.env.BASE_URL.replace(/\/$/, '').endsWith('/preview');
 const liveHref = isPreview ? import.meta.env.BASE_URL.replace(/\/preview\/?$/, '/') : '';
+const editHref = `https://app.pagescms.org/github/annieshyu/ame-museum/main/${edit}`;
 const pageTitle = title ? `${title}｜${SITE.title}` : SITE.title;
 const links = await getNavLinks(); // 導覽列：分類 + 分頁
 
@@ -107,7 +109,11 @@ const footerStyle = [
     </footer>
 
     {isPreview && (
-      <a class="preview-bar" href={liveHref}>預覽版・尚未發佈　<u>看正式網站</u></a>
+      <div class="preview-bar">
+        預覽版・尚未發佈
+        <a href={editHref} target="_blank" rel="noopener">編輯這頁</a>
+        <a href={liveHref}>看正式網站</a>
+      </div>
     )}
 
     <script>
@@ -141,7 +147,7 @@ const footerStyle = [
     background: rgba(0,0,0,.78); color: #fff;
     backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   }
-  .preview-bar:hover { text-decoration: none; }
+  .preview-bar a { color: #fff; text-decoration: underline; margin-left: 12px; }
   .nav {
     position: sticky; top: 0; z-index: 50;
     background: var(--nav);
