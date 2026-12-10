@@ -14,7 +14,7 @@ const { page } = Astro.props;
 const { Content } = await render(page);
 const img = getImage(page, page.data.cover);
 ---
-<Base title={page.data.title}>
+<Base title={page.data.title} edit={`collection/pages/entry/${page.filePath}`}>
   <header class="wrap head">
     <h1 class="display reveal">{page.data.title}</h1>
   </header>

@@ -10,7 +10,7 @@ const title = settings.labels.allPosts;
 // 只列出有文章的分類
 const halls = HALL_LIST.filter((h) => posts.some((p) => p.data.hall === h.key));
 ---
-<Base title={title}>
+<Base title={title} edit="collection/posts">
   <section class="wrap head">
     <h1 class="display reveal">{title}</h1>
     {halls.length > 0 && (
