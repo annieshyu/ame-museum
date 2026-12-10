@@ -1,13 +1,15 @@
 # AME museum
 
 我的雲端美術館 👉 **https://annieshyu.github.io/ame-museum/**
+預覽網站（只有自己看）👉 https://annieshyu.github.io/ame-museum/preview/
 
 ## 後台（最簡單）
 
-打開 👉 **[app.pagescms.org](https://app.pagescms.org)**，用 GitHub 登入，選 **ame-museum**。改好按 **Save**，約 2 分鐘後網站自動更新。
+打開 👉 **[app.pagescms.org](https://app.pagescms.org)**，用 GitHub 登入，選 **ame-museum**。改好按 **Save**，約 2 分鐘後**預覽網站**更新。確認沒問題，按左邊 **發佈到正式網站**，正式網站約 1～2 分鐘後跟著更新。
 
 | 左邊選單 | 可以做什麼 |
 |---|---|
+| 發佈到正式網站 | 把預覽網站目前的樣子發佈成正式網站 |
 | 文章 | 寫日記、心得、好物分享；放照片、影片、音樂；選分類 |
 | 分類 | 新增、改名、刪除分類；入口圖片、順序、要不要放導覽列和首頁 |
 | 分頁 | 「關於我」這類獨立頁面，會出現在導覽列 |

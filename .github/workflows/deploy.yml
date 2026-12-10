@@ -1,4 +1,6 @@
-# 每次在 GitHub 上存檔（commit）到 main，就自動重建並發佈網站
+# 自動建置並發佈兩個網站：
+#   正式網站  https://annieshyu.github.io/ame-museum/          ← live 分支（按後台「發佈到正式網站」才更新）
+#   預覽網站  https://annieshyu.github.io/ame-museum/preview/  ← main 分支（後台每次存檔就更新）
 name: Deploy
 
 on:
@@ -19,8 +21,36 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # 取得後台最新內容（main），連同所有分支
       - uses: actions/checkout@v7
-      - uses: withastro/action@v6
+        with:
+          path: preview
+          fetch-depth: 0
+      # 正式版用 live 分支；還沒發佈過就先用 main
+      - name: 取得正式版內容
+        working-directory: preview
+        run: |
+          if git rev-parse --verify -q origin/live; then REF=origin/live; else REF=HEAD; fi
+          git worktree add ../live "$REF"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - name: 建置正式網站
+        working-directory: live
+        run: npm ci && npx astro build
+      - name: 建置預覽網站
+        working-directory: preview
+        run: npm ci && npx astro build
+        env:
+          SITE_BASE: /ame-museum/preview
+      - name: 合併成一個網站
+        run: |
+          mkdir site
+          cp -r live/dist/. site/
+          cp -r preview/dist site/preview
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+        with:
+          path: site
   deploy:
     needs: build
     runs-on: ubuntu-latest
