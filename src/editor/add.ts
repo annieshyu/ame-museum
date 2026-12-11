@@ -13,7 +13,7 @@ const today = () => {
 const minOrder = (list: { order: number }[]) => Math.min(1, ...list.map((x) => Number(x.order) || 0)) - 1;
 
 // 輸入框：按 done（或點旁邊）就建立，空白就取消
-function nameInput(placeholder: string, create: (name: string) => void, cancel: () => void) {
+export function nameInput(placeholder: string, create: (name: string) => void, cancel: () => void) {
   const i = h('input.ed-input.ed-newname', { placeholder, enterkeyhint: 'done' }) as HTMLInputElement;
   let done = false;
   const go = () => {
@@ -52,7 +52,7 @@ function addPost(grid: HTMLElement) {
   const card = h('div.card.ed-newcard', {}, h('p.eyebrow', {}, '新文章'));
   const input = nameInput('文章標題', (title) => {
     const path = `src/content/posts/${stamp()}/index.md`;
-    const hall = CFG.allHalls[0]?.file;
+    const hall = grid.dataset.hall || CFG.allHalls[0]?.file; // 在分類頁新增＝歸到這個分類
     save({ kind: 'put', path, text: serialize({ path, fm: { title, date: today(), ...(hall ? { hall } : {}), draft: true }, body: '\n' }) }, '新增文章');
     card.replaceChildren(h('p.eyebrow', {}, '新文章・先不公開'), h('h3', {}, title), h('p.ed-hint', {}, '建立好了，約 1 分鐘後這張卡片可以點進去寫內文。'));
   }, () => card.remove());

@@ -203,3 +203,25 @@ footer.footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); } /* �
 .ed-fmt-link .ed-input { flex: 4; }
 
 @media print { .ed-bar, .ed-dots, .ed-plus, .ed-panel { display: none !important; } }
+
+/* 選單：像 iPhone 資料夾／Notion 一樣整理分類和分頁 */
+@media (min-width: 834px) { html.ed-menu-always .menu-btn { display: block !important; } }
+.menu li[data-file], .ed-menu-new, .ed-menu-done { display: flex; align-items: center; gap: 10px; }
+.menu li[data-file] > a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.menu li[data-file] .ed-grip { margin-left: -6px; opacity: .45; }
+.menu li.ed-dragging { background: var(--bg); box-shadow: 0 8px 24px rgba(0,0,0,.18); border-radius: 12px; }
+.ed-x { border: 0; background: none; color: var(--ed-muted); font-size: 15px; padding: 8px; cursor: pointer; white-space: nowrap; opacity: .6; }
+.ed-x.armed { color: #e5484d; opacity: 1; font-size: 13px; font-weight: 600; }
+@media (hover: hover) {
+  .menu li[data-file] .ed-grip, .ed-x:not(.armed) { opacity: 0; transition: opacity .15s; }
+  .menu li[data-file]:hover .ed-grip { opacity: .45; }
+  .menu li[data-file]:hover .ed-x { opacity: .6; }
+}
+.ed-menu-add { padding: 4px 0 8px; }
+.ed-menu-new { flex-wrap: wrap; padding: 8px 0 12px; }
+.ed-menu-new .ed-seg { flex: 0 0 auto; }
+.ed-menu-new .ed-input { flex: 1 1 200px; font-size: 22px; font-weight: 600; }
+.ed-menu-done .ed-menu-t { font-size: 28px; font-weight: 600; }
+.ed-menu-done { flex-wrap: wrap; padding: 8px 0; }
+.ed-menu-add .ed-plus { margin-left: 0; }
+html.ed-menu-always .menu ul { padding-bottom: 140px; } /* 最後一列不被下方發佈列蓋住 */
