@@ -1,7 +1,7 @@
 ---
 // 後台編輯程式：只有預覽網站（/preview）會放進頁面，正式網站完全沒有
-// 這裡把編輯時要用的資料（100 色、配色組合、分類與分頁清單…）寫進頁面，程式在 src/editor/
-import { BUILD_ID, PALETTES, FONTS, HALL_LIST, getPages, url } from '../site';
+// 這裡把編輯時要用的資料（100 色、原本顏色、分類與分頁清單…）寫進頁面，程式在 src/editor/
+import { BUILD_ID, BASE_COLORS, FONTS, HALL_LIST, getPages, url } from '../site';
 import { COLOR_LIST } from '../colors';
 
 const pages = await getPages();
@@ -12,7 +12,7 @@ const config = {
   live: import.meta.env.BASE_URL.replace(/\/preview\/?$/, '/'),
   build: BUILD_ID,
   colors: COLOR_LIST,
-  palettes: PALETTES,
+  colorBase: BASE_COLORS, // 沒選顏色時用的原本顏色
   fonts: FONTS,
   radius: { large: '22px', medium: '12px', none: '0px' },
   halls: HALL_LIST.map((h) => ({ file: h.file, key: h.key, name: h.name, order: h.order })),

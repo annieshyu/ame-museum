@@ -55,32 +55,94 @@ export function chips(label: string, opts: Opt[], value: string, change: (v: str
   return row(label, box, hint, true);
 }
 
-// 色塊：100 色左右滑；第一格（斜線）＝用預設
-export function swatches(label: string, value: string, change: (v: string) => void, hint = '') {
-  const name = h('span.ed-cname');
-  const setName = (v: string) => (name.textContent = v ? CFG.colors.find((c) => c[0] === v)?.[1] ?? v : '預設');
-  setName(value);
-  const box = h('div.ed-swatches', { role: 'radiogroup', 'aria-label': label });
-  const add = (v: string, title: string) => {
-    const b = h('button', { role: 'radio', 'aria-checked': String(v === (value || '')), title, 'aria-label': title, style: v ? `background:${v}` : '' });
-    if (!v) b.classList.add('none');
-    b.addEventListener('click', () => {
-      box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
-      setName(v);
-      change(v);
-    });
-    box.append(b);
+// 顏色：右邊一個色塊，點一下在下面展開選色（最近用過／常用色／自訂色譜＋色碼），按「完成」收起
+// 同一時間只展開一個；def＝沒選時用的原本顏色（顯示在色塊上，選「原本」就回到它）
+let openPicker: { close: () => void } | null = null;
+const RECENT = 'ame-recent-colors';
+const recent = (): string[] => JSON.parse(localStorage.getItem(RECENT) || '[]');
+const remember = (v: string) => v && localStorage.setItem(RECENT, JSON.stringify([v, ...recent().filter((x) => x !== v)].slice(0, 12)));
+const nameOf = (v: string) => CFG.colors.find((c) => c[0] === v)?.[1] ?? v;
+
+export function swatches(label: string, value: string, change: (v: string) => void, hint = '', def = '', onOpen?: () => void) {
+  const chip = h('button.ed-chip', { 'aria-label': `選${label}` });
+  const paint = () => {
+    chip.style.background = value || def || '';
+    chip.classList.toggle('none', !value && !def);
+    chip.title = value ? nameOf(value) : '原本的顏色';
   };
-  add('', '預設');
-  for (const [hex, n] of CFG.colors) add(hex, n);
-  // 打開時，色塊列捲到選中的顏色（只捲這一列，不動整頁）
-  requestAnimationFrame(() => {
-    const on = box.querySelector<HTMLElement>('[aria-checked="true"]');
-    if (on) box.scrollLeft = on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2;
+  paint();
+  const r = h('div.ed-row.ed-colorrow', {},
+    h('div.ed-ctext', {}, h('label', {}, label), hint ? h('p.ed-hint', {}, hint) : null),
+    chip,
+  );
+  let pk: HTMLElement | null = null;
+  const set = (v: string) => { value = v; paint(); change(v); mark(); };
+  const mark = () => pk?.querySelectorAll<HTMLElement>('.ed-sq').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === value)));
+  const close = () => { pk?.remove(); pk = null; r.classList.remove('open'); if (openPicker?.close === close) openPicker = null; };
+  chip.addEventListener('click', () => {
+    if (pk) return close();
+    openPicker?.close();
+    onOpen?.();
+    const sq = (v: string, t = nameOf(v)) => {
+      const b = h('button.ed-sq', { 'data-v': v, title: t, 'aria-label': t, style: `background:${v}` });
+      b.addEventListener('click', () => { set(v); hex.value = v; box.style.background = v; });
+      return b;
+    };
+    const hex = h('input.ed-input.ed-hex', { value: value || def, placeholder: '#000000', enterkeyhint: 'done', autocapitalize: 'off', spellcheck: 'false' }) as HTMLInputElement;
+    const box = h('div.ed-cbox', { style: `background:${value || def}` });
+    const spec = h('div.ed-spectrum');
+    const knob = h('span.ed-knob');
+    spec.append(knob);
+    // 色譜：左右＝色相，上半加白、下半加黑
+    const pickAt = (ev: PointerEvent) => {
+      const rc = spec.getBoundingClientRect();
+      const x = Math.min(1, Math.max(0, (ev.clientX - rc.left) / rc.width));
+      const y = Math.min(1, Math.max(0, (ev.clientY - rc.top) / rc.height));
+      knob.style.left = `${x * 100}%`; knob.style.top = `${y * 100}%`;
+      const v = specColor(x, y);
+      hex.value = v; box.style.background = v; knob.style.background = v;
+      set(v);
+    };
+    spec.addEventListener('pointerdown', (ev) => { ev.preventDefault(); spec.setPointerCapture(ev.pointerId); pickAt(ev); spec.onpointermove = pickAt; });
+    spec.addEventListener('pointerup', () => { spec.onpointermove = null; });
+    const fromHex = () => {
+      let v = hex.value.trim();
+      if (!v.startsWith('#')) v = '#' + v;
+      if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) { v = v.toLowerCase(); box.style.background = v; set(v); }
+    };
+    hex.addEventListener('change', fromHex);
+    hex.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); fromHex(); hex.blur(); } });
+    const rc = recent();
+    pk = h('div.ed-picker', {},
+      rc.length ? h('p.ed-plab', {}, '最近用過') : null,
+      rc.length ? h('div.ed-sqs', {}, ...rc.map((v) => sq(v))) : null,
+      h('p.ed-plab', {}, '常用色'),
+      h('div.ed-sqs', {}, ...CFG.colors.map(([v, n]) => sq(v, n))),
+      h('p.ed-plab', {}, '自訂'),
+      h('div.ed-custom', {}, spec, box),
+      h('div.ed-pfoot', {},
+        hex,
+        h('button.ed-link', { onclick: () => { set(''); hex.value = def; box.style.background = def; } }, '原本'),
+        h('button.ed-btn.ed-done', { onclick: () => { remember(value); close(); } }, '完成'),
+      ),
+    );
+    r.after(pk);
+    r.classList.add('open');
+    mark();
+    openPicker = { close };
+    requestAnimationFrame(() => pk?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   });
-  const r = row(label, box, hint, true);
-  r.querySelector('.ed-row-top')!.append(name);
   return r;
+}
+
+// 色譜上的一點 → 色碼
+function specColor(x: number, y: number) {
+  const hh = x * 360;
+  const f = (n: number) => { const k = (n + hh / 60) % 6; return 1 - Math.max(0, Math.min(k, 4 - k, 1)); };
+  let [r, g, b] = [f(5), f(3), f(1)];
+  if (y < 0.5) { const w = 1 - y * 2; [r, g, b] = [r, g, b].map((c) => c + (1 - c) * w); }
+  else { const k = 1 - (y - 0.5) * 2; [r, g, b] = [r, g, b].map((c) => c * k); }
+  return '#' + [r, g, b].map((c) => Math.round(c * 255).toString(16).padStart(2, '0')).join('');
 }
 
 // 照片：點縮圖換；有照片時可以「移除」回到預設

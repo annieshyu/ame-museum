@@ -1,5 +1,6 @@
 // ===== 改完畫面先立刻變成新樣子（網站約 1 分鐘後才真的重建好）=====
 import { CFG } from './config';
+import { themeCss } from '../theme-css';
 
 // 文字：畫面上所有同一個欄位的地方一起換；清空就顯示預設字或淡淡的提示
 export function applyText(key: string, value: string) {
@@ -17,29 +18,19 @@ export function showImage(img: HTMLImageElement, url: string) {
   img.src = url;
 }
 
-// ---- 配色、字型、圓角（和 Base.astro 同一套算法）----
-const alpha = (hex: string, a: number) => {
-  let x = (hex || '').replace('#', '').trim();
-  if (x.length === 3) x = [...x].map((c) => c + c).join('');
-  const n = parseInt(x.padEnd(6, '0').slice(0, 6), 16) || 0;
-  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
-};
-const vars = (c: Record<string, string>) =>
-  `--bg:${c.bg};--text:${c.text};--accent:${c.accent};--bg-alt:${c.card};--muted:${c.muted};` +
-  `--nav:${alpha(c.bg, 0.72)};--line:${alpha(c.text, 0.12)}`;
+// ---- 配色、字型、圓角（和 Base.astro 用同一套算法 src/theme-css.ts）----
 const pick = (base: Record<string, string>, over: Record<string, string> = {}) => {
   const out = { ...base };
   for (const k of Object.keys(base)) if (over?.[k]) out[k] = over[k];
   return out;
 };
 
-export function applyTheme(t: any) {
-  const p = CFG.palettes[t.preset] ?? CFG.palettes.classic;
-  const light = pick(p.light, t.light);
-  const dark = pick(p.dark, t.dark);
+// force：暫時用淺色或深色顯示（在後台改「深色時」的顏色時才看得到效果）
+export function applyTheme(t: any, force?: 'light' | 'dark') {
+  const light = pick(CFG.colorBase.light, t.light);
+  const dark = pick(CFG.colorBase.dark, t.dark);
   const radius = CFG.radius[t.radius] ?? '22px';
-  document.getElementById('ed-theme')!.textContent =
-    `html:root{${vars(light)};--radius:${radius}}@media (prefers-color-scheme: dark){html:root{${vars(dark)}}}`;
+  document.getElementById('ed-theme')!.textContent = themeCss(light, dark, radius, force || t.mode || 'auto');
   // 字型：選了 Google 字型就載入
   const tf = CFG.fonts[t.titleFont] ?? CFG.fonts.system;
   const bf = CFG.fonts[t.bodyFont] ?? CFG.fonts.system;

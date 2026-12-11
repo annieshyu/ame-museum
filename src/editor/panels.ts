@@ -5,9 +5,8 @@ import { CFG } from './config';
 import { h, requireLogin, toast } from './ui';
 import { load, save, saveField, getField, flush, type Doc } from './store';
 import { uploadImage, uploadAudio } from './files';
-import { applyTheme, showImage } from './live';
+import { applyTheme, applyText, showImage } from './live';
 import { sortable, dragging } from './drag';
-import { addPage } from './add';
 import { token } from './gh';
 import * as C from './controls';
 
@@ -19,7 +18,7 @@ const FILES = {
   labels: 'src/data/labels.json',
 };
 
-let open: { blk: HTMLElement; panel: HTMLElement; dots: HTMLElement } | null = null;
+let open: { blk: HTMLElement; panel: HTMLElement; dots: HTMLElement; dim: HTMLElement } | null = null;
 export const panelOpen = () => !!open;
 
 // 每個區塊放一顆 ⋮
@@ -66,43 +65,61 @@ function saveHallOrder(items: HTMLElement[]) {
   });
 }
 
+// 抽屜的標題
+const TITLE: Record<string, string> = { site: '設計', hero: '首頁封面', halls: '展廳區', latest: '最新文章區', hall: '分類', post: '文章', page: '分頁', footer: '頁尾' };
+
+// 打開設定：Mac 從右邊滑出、iPhone 從下面升起；永遠蓋在最上層
+// 按 ✕、點旁邊、按 Esc、或（iPhone）把上面的小橫條往下拉，都會關
 async function toggle(blk: HTMLElement, dots: HTMLElement) {
   const same = open?.blk === blk;
   close();
   if (same) return;
   if (!(await requireLogin())) return;
-  const panel = h('div.ed-panel', { role: 'region', 'aria-label': '設定' }, h('p.ed-loading', {}, '讀取中…'));
-  place(blk, panel);
+  // 選單開著的話先收起來，抽屜才不會被蓋住
+  const mb = document.querySelector<HTMLButtonElement>('[data-menu-btn][aria-expanded="true"]');
+  mb?.click();
+  const body = h('div.ed-dbody', {}, h('p.ed-loading', {}, '讀取中…'));
+  const grab = h('div.ed-grab');
+  const panel = h('div.ed-panel.ed-drawer', { role: 'dialog', 'aria-label': TITLE[blk.dataset.blk!] || '設定' },
+    grab,
+    h('div.ed-dhead', {}, h('b', {}, TITLE[blk.dataset.blk!] || '設定'), h('button.ed-close', { 'aria-label': '關閉', onclick: () => close() }, '✕')),
+    body,
+  );
+  const dim = h('div.ed-ddim', { onclick: () => close() });
+  document.body.append(dim, panel);
+  document.documentElement.classList.add('ed-drawer-open');
+  swipeToClose(grab, panel);
   dots.classList.add('on');
   dots.setAttribute('aria-expanded', 'true');
-  open = { blk, panel, dots };
+  open = { blk, panel, dots, dim };
   try {
-    const body = await build(blk);
+    const kids = await build(blk);
     if (open?.panel !== panel) return;
-    panel.replaceChildren(...body);
+    body.replaceChildren(...kids);
   } catch {
-    panel.replaceChildren(h('p.ed-loading', {}, '讀不到資料，請確認網路後再按一次 ⋮'));
+    body.replaceChildren(h('p.ed-loading', {}, '讀不到資料，請確認網路後再按一次 ⋮'));
   }
 }
 
 export function close() {
   if (!open) return;
   open.panel.remove();
+  open.dim.remove();
   open.dots.classList.remove('on');
   open.dots.setAttribute('aria-expanded', 'false');
   open = null;
+  document.documentElement.classList.remove('ed-drawer-open');
+  onClose.splice(0).forEach((f) => f());
 }
+const onClose: (() => void)[] = []; // 關抽屜時要做的事（例如顏色預覽回到平常）
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && open && !(e.target as HTMLElement).closest?.('input,[contenteditable]')) close(); });
 
-// 面板放在哪：區塊的正下方
-function place(blk: HTMLElement, panel: HTMLElement) {
-  const t = blk.dataset.blk;
-  if (t === 'site') { blk.append(panel); panel.classList.add('ed-panel-nav'); }
-  else if (t === 'hall') blk.parentElement!.after(panel); // 分類卡在左右滑的列裡，面板放在整列下面
-  else if (t === 'halls') blk.querySelector('h2')!.after(panel);
-  else if (t === 'latest') blk.querySelector('.section-head')!.after(panel);
-  else if (t === 'footer') blk.prepend(panel);
-  else blk.after(panel);
-  if (t !== 'site') requestAnimationFrame(() => panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+// iPhone：把抽屜上面的小橫條往下拉就關
+function swipeToClose(grab: HTMLElement, panel: HTMLElement) {
+  let y0 = 0;
+  grab.addEventListener('pointerdown', (e) => { y0 = e.clientY; grab.setPointerCapture(e.pointerId); });
+  grab.addEventListener('pointermove', (e) => { if (y0) panel.style.transform = `translateY(${Math.max(0, e.clientY - y0)}px)`; });
+  grab.addEventListener('pointerup', (e) => { const d = e.clientY - y0; y0 = 0; if (d > 80) close(); else panel.style.transform = ''; });
 }
 
 // ---- 各區塊的內容 ----
@@ -152,10 +169,10 @@ function hero(blk: HTMLElement, d: Doc): Node[] {
       v('image', '') ? () => set('hero.image', '') : null,
       '橫式 16:9，寬至少 2880 像素；主角放中間。也可以直接點封面換。'));
   } else {
-    out.push(C.swatches('純色底色', v('color', '#1d1d1f'), (c) => { set('hero.color', c); blk.style.setProperty('--hero-bg', c || '#1d1d1f'); }));
+    out.push(C.swatches('封面底色', v('color', ''), (c) => { set('hero.color', c); blk.style.setProperty('--hero-bg', c || '#1d1d1f'); }, '', '#1d1d1f'));
   }
   out.push(
-    C.swatches('標題文字顏色', v('textColor', '#ffffff'), (c) => { set('hero.textColor', c); blk.style.setProperty('--hero-text', c || '#ffffff'); }, '用圖片時建議純白'),
+    C.swatches('標題文字顏色', v('textColor', ''), (c) => { set('hero.textColor', c); blk.style.setProperty('--hero-text', c || '#ffffff'); }, '用照片時建議白色', '#ffffff'),
     C.seg('高度', [['full', '滿版'], ['tall', '四分之三'], ['medium', '一半']], v('height', 'full'), (s) => {
       set('hero.height', s);
       blk.style.setProperty('--hero-h', ({ full: '100svh', tall: '75svh', medium: '55svh' } as any)[s]);
@@ -201,7 +218,7 @@ function hallCard(blk: HTMLElement, d: Doc): Node[] {
       if (!i) { i = document.createElement('img'); blk.prepend(i); }
       showImage(i, u);
     }), getField(d, 'cover') ? () => set('cover', '') : null, '直式 4:5，例如 1200×1500 像素。留空用這個分類最新一篇的封面'),
-    C.swatches('沒有圖片時的底色', getField(d, 'tint') || '', (c) => { set('tint', c); blk.style.setProperty('--tint', c || '#8a7a66'); }),
+    C.swatches('沒有圖片時的底色', getField(d, 'tint') || '', (c) => { set('tint', c); blk.style.setProperty('--tint', c || '#8a7a66'); }, '', '#8a7a66'),
     C.toggle('顯示在導覽列', getField(d, 'nav') !== false, (on) => set('nav', on)),
     C.toggle('顯示在首頁', getField(d, 'home') !== false, (on) => { set('home', on); markOff(blk, !on, '首頁不顯示'); }),
     hintRow('名稱、小字直接長按修改；點卡片進入這個分類。'),
@@ -248,7 +265,7 @@ function page(d: Doc): Node[] {
   const set = setter(d, '分頁');
   return [
     C.toggle('先不公開', getField(d, 'draft') === true, (on) => set('draft', on), '打開就只在後台看得到，導覽列不會出現'),
-    hintRow('標題、內文直接長按修改；點封面照片換照片。導覽列上的順序在導覽列的 ⋮ 裡拖曳。'),
+    hintRow('標題、內文直接長按修改；點封面照片換照片。導覽列上的順序：打開右上角選單，按住 ≡ 拖曳。'),
     C.danger('刪除這個分頁', async () => {
       save({ kind: 'removeDir', dir: d.path.replace(/\/index\.md$/, '') }, '刪除分頁');
       await flush();
@@ -269,61 +286,158 @@ function footer(blk: HTMLElement, d: Doc): Node[] {
     C.photo('背景圖片', getField(d, 'image') ? (getComputedStyle(blk).backgroundImage.match(/url\("?(.*?)"?\)/)?.[1] ?? '') : '', photoPicker(d, 'image', '頁尾背景圖片', (u) => { blk.style.backgroundImage = `url("${u}")`; blk.classList.add('has-img'); }),
       getField(d, 'image') ? () => { set('image', ''); blk.style.backgroundImage = ''; blk.classList.remove('has-img'); } : null,
       '橫式，寬至少 2000 像素；文字會疊在上面，選顏色單純的圖'),
-    C.swatches('底色', getField(d, 'color') || '', (c) => { set('color', c); c ? blk.style.setProperty('--footer-bg', c) : blk.style.removeProperty('--footer-bg'); }, '預設＝配色組合的卡片底色'),
-    C.swatches('文字顏色', getField(d, 'textColor') || '', (c) => { set('textColor', c); c ? blk.style.setProperty('--footer-text', c) : blk.style.removeProperty('--footer-text'); }, '預設＝配色組合的灰色小字'),
+    C.swatches('底色', getField(d, 'color') || '', (c) => { set('color', c); c ? blk.style.setProperty('--footer-bg', c) : blk.style.removeProperty('--footer-bg'); }, '沒選＝用「設計 → 配色」的卡片背景'),
+    C.swatches('文字顏色', getField(d, 'textColor') || '', (c) => { set('textColor', c); c ? blk.style.setProperty('--footer-text', c) : blk.style.removeProperty('--footer-text'); }, '沒選＝用「設計 → 配色」的說明小字顏色'),
+    C.list('自己加的連結', ((getField(d, 'extraLinks') as any[]) || []).map((x) => `${x.label} ${x.url}`.trim()), '名稱＋網址，例如 Instagram https://instagram.com/…',
+      (v) => set('extraLinks', v.map(parseLink)), (v) => parseLink(v).label || v, '排在分類連結後面；按住 ≡ 排順序'),
     hintRow('頁尾文字、最下面一行直接長按修改（清空＝用預設）。'),
   ];
 }
+// 「Instagram https://…」→ { label, url }
+function parseLink(v: string) {
+  const m = v.match(/(https?:\/\/\S+)/);
+  const url = m ? m[1] : '';
+  const label = v.replace(url, '').trim() || url.replace(/^https?:\/\/(www\.)?/, '');
+  return { label, url };
+}
 
-// 導覽列的 ⋮：全站設定（外觀、網站資料、其他、分頁）
-function site([theme, siteDoc, labels]: Doc[]): Node[] {
-  const t = theme.json;
-  const setT = (k: string, v: any) => { saveField(theme.path, k, v, '外觀'); setDeep(t, k, v); applyTheme(t); };
-  const fonts: [string, string][] = [['system', '預設'], ['noto-sans', '思源黑體'], ['noto-serif', '思源宋體'], ['wenkai', '霞鶩文楷'], ['huninn', '粉圓']];
-  const parts: [string, string][] = [['bg', '底色'], ['text', '文字'], ['accent', '連結與強調'], ['card', '卡片底色'], ['muted', '灰色小字']];
-  // 自訂顏色：先選淺色或深色模式，再點色塊
-  const custom = h('div');
-  const showMode = (mode: string) => {
-    custom.replaceChildren(...parts.map(([k, n]) => C.swatches(n, t?.[mode]?.[k] || '', (c) => setT(`${mode}.${k}`, c))));
+// 導覽列的 ⋮：「設計」—— 配色／字型／版型／網站資料 四個分頁
+let tab = 'color';
+function site(docs: Doc[]): Node[] {
+  const tabs: [string, string, () => Node[]][] = [
+    ['color', '配色', () => colorTab(docs[0])],
+    ['font', '字型', () => fontTab(docs[0])],
+    ['layout', '版型', () => layoutTab(docs[0])],
+    ['data', '網站資料', () => dataTab(docs[1], docs[2])],
+  ];
+  const content = h('div');
+  const bar = h('div.ed-seg.ed-tabs', { role: 'tablist' });
+  const show = (k: string) => {
+    tab = k;
+    bar.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String((x as HTMLElement).dataset.k === k)));
+    content.replaceChildren(...tabs.find((t) => t[0] === k)![2]());
   };
-  showMode('light');
+  for (const [k, n] of tabs) bar.append(h('button', { role: 'tab', 'data-k': k, onclick: () => show(k) }, n));
+  show(tab);
+  return [bar, content];
+}
+
+// 存外觀設定（theme.json），畫面立刻跟著換
+function themeSetter(theme: Doc) {
+  return (k: string, v: any) => { saveField(theme.path, k, v, '外觀'); setDeep(theme.json, k, v); applyTheme(theme.json); };
+}
+
+// 配色：外觀模式＋每一格顏色（白話名稱、點了網站上那裡會閃橘色）
+const PARTS: [string, string, string, string][] = [
+  ['bg', '整頁背景', '網頁最底下那一層', 'bg'],
+  ['text', '文字', '標題、內文', 'text'],
+  ['accent', '連結、按鈕', '「查看全部」、文章裡的連結', 'accent'],
+  ['card', '卡片背景', '文章卡片、分類卡沒放照片時、頁尾', 'card'],
+  ['muted', '說明小字', '日期、分類上方小字、頁尾小字', 'muted'],
+];
+function colorTab(theme: Doc): Node[] {
+  const t = theme.json;
+  const setT = themeSetter(theme);
+  const sysDark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const mode = t.mode || 'auto';
+  let editing: 'light' | 'dark' = mode === 'dark' ? 'dark' : mode === 'light' ? 'light' : sysDark ? 'dark' : 'light';
+  const list = h('div');
+  const paint = () => {
+    // 改深色時的顏色時，網站先暫時用深色顯示，看得到效果；關掉抽屜就回到平常
+    applyTheme(t, mode === 'auto' ? editing : undefined);
+    list.replaceChildren(...PARTS.map(([k, n, desc, part]) =>
+      C.swatches(n, t?.[editing]?.[k] || '', (c) => { setT(`${editing}.${k}`, c); applyTheme(t, mode === 'auto' ? editing : undefined); }, desc, CFG.colorBase[editing][k], () => flash(part)),
+    ));
+  };
+  onClose.push(() => applyTheme(t));
+  paint();
+  const which = mode === 'auto'
+    ? C.seg('正在改', [['light', '淺色時'], ['dark', '深色時']], editing, (v) => { editing = v as any; paint(); }, '裝置開淺色或深色外觀時，各用一組顏色')
+    : null;
   return [
-    C.head('外觀'),
-    C.chips('配色組合', [['classic', '經典白'], ['warm', '暖米色'], ['paper', '紙本灰'], ['mist', '霧藍'], ['sakura', '櫻花粉'], ['ink', '墨黑（永遠深色）']], t.preset || 'classic', (v) => setT('preset', v), '一次換好底色、文字、連結、卡片顏色'),
-    C.chips('標題字型', fonts, t.titleFont || 'system', (v) => setT('titleFont', v)),
-    C.chips('內文字型', fonts, t.bodyFont || 'system', (v) => setT('bodyFont', v)),
+    C.seg('外觀', [['auto', '跟著裝置'], ['light', '永遠淺色'], ['dark', '永遠深色']], mode, (v) => { setT('mode', v); rebuildTab(); }),
+    which,
+    C.head('每一格顏色（點色塊選色；網站上對應的地方會閃一下橘色）'),
+    list,
+  ].filter(Boolean) as Node[];
+}
+
+// 網站上閃一下橘色，讓人知道這個顏色用在哪
+function flash(part: string) {
+  const html = document.documentElement;
+  html.classList.remove(...[...html.classList].filter((c) => c.startsWith('ed-flash')));
+  void html.offsetWidth;
+  html.classList.add('ed-flash', `ed-flash-${part}`);
+  setTimeout(() => html.classList.remove('ed-flash', `ed-flash-${part}`), 1300);
+}
+
+// 字型：每個選項直接用那個字型顯示
+function fontTab(theme: Doc): Node[] {
+  const t = theme.json;
+  const setT = themeSetter(theme);
+  loadAllFonts();
+  const opts: [string, string][] = [['system', '系統預設'], ['noto-sans', '思源黑體'], ['noto-serif', '思源宋體'], ['wenkai', '霞鶩文楷'], ['huninn', '粉圓']];
+  const pickFont = (label: string, key: string) => {
+    const box = h('div.ed-fonts', { role: 'radiogroup', 'aria-label': label });
+    for (const [v, n] of opts) {
+      const b = h('button', { role: 'radio', 'aria-checked': String((t[key] || 'system') === v), style: `font-family:${CFG.fonts[v]?.css}` },
+        h('span.ed-fsample', {}, 'AME museum 我的雲端博物館'), h('small', {}, n));
+      b.addEventListener('click', () => { box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); setT(key, v); });
+      box.append(b);
+    }
+    return C.row(label, box, '', true);
+  };
+  return [pickFont('標題字型', 'titleFont'), pickFont('內文字型', 'bodyFont')];
+}
+function loadAllFonts() {
+  if (document.getElementById('ed-allfonts')) return;
+  const fams = Object.values(CFG.fonts).map((f) => f.name).filter(Boolean);
+  document.head.append(h('link', { id: 'ed-allfonts', rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?${fams.map((f) => `family=${f.replace(/ /g, '+')}${f === 'Huninn' ? '' : ':wght@400;700'}`).join('&')}&display=swap` }));
+}
+
+// 版型：導覽列、選單、圓角（每個選項畫成小圖）
+function layoutTab(theme: Doc): Node[] {
+  const t = theme.json;
+  const setT = themeSetter(theme);
+  const nav = document.querySelector<HTMLElement>('.nav')!;
+  const menu = document.querySelector<HTMLElement>('[data-menu]');
+  const pics = (label: string, key: string, def: string, opts: [string, string, string][], apply: (v: string) => void) => {
+    const box = h('div.ed-lays', { role: 'radiogroup', 'aria-label': label });
+    for (const [v, n, pic] of opts) {
+      const b = h('button', { role: 'radio', 'aria-checked': String((t[key] || def) === v) }, h('span.ed-sk', { 'data-pic': pic }), h('small', {}, n));
+      b.addEventListener('click', () => { box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); setT(key, v); apply(v); });
+      box.append(b);
+    }
+    return C.row(label, box, '', true);
+  };
+  return [
+    pics('導覽列（最上面那條）', 'navLayout', 'split', [['split', '名稱左、連結右', 'split'], ['center', '置中兩行', 'center'], ['menu', '只有選單鈕', 'menu']], (v) => (nav.dataset.layout = v)),
+    C.seg('導覽列背景', [['blur', '半透明'], ['solid', '實色'], ['clear', '透明']], t.navBg || 'blur', (v) => { setT('navBg', v); nav.dataset.bg = v; }, '透明：在最上面時看得到封面，往下捲才出現底色'),
+    pics('選單打開的樣子', 'menuStyle', 'full', [['full', '整頁大字', 'full'], ['drawer', '側邊抽屜', 'drawer']], (v) => menu && (menu.dataset.style = v)),
+    C.seg('選單文字大小', [['s', '小'], ['m', '中'], ['l', '大']], t.menuSize || 'l', (v) => { setT('menuSize', v); if (menu) menu.dataset.size = v; }),
     C.seg('卡片圓角', [['large', '大圓角'], ['medium', '小圓角'], ['none', '直角']], t.radius || 'large', (v) => setT('radius', v)),
-    C.seg('自訂顏色', [['light', '淺色模式'], ['dark', '深色模式']], 'light', showMode, '想微調配色組合才點；斜線＝用配色組合的顏色。深色模式在 iPhone、Mac 開深色外觀時使用'),
-    custom,
-    C.head('網站資料'),
+  ];
+}
+
+// 網站資料：簡介、小圖示、日期、選單說明、登出
+function dataTab(siteDoc: Doc, labels: Doc): Node[] {
+  return [
+    C.textInput('網站名稱', String(getField(siteDoc, 'title') || ''), 'AME museum', (v) => { saveField(siteDoc.path, 'title', v, '網站名稱'); applyText(`${siteDoc.path}#title`, v); }, '左上角和瀏覽器分頁上顯示（也可以直接長按左上角改）'),
     C.textInput('網站簡介', String(getField(siteDoc, 'intro') || ''), '一句話介紹這個網站', (v) => saveField(siteDoc.path, 'intro', v, '網站簡介'), '分享連結、搜尋結果時顯示，建議 60 字以內'),
     C.photo('網站小圖示', getField(siteDoc, 'favicon') ? (document.querySelector('link[rel=icon]') as HTMLLinkElement)?.href : '', photoPicker(siteDoc, 'favicon', '網站小圖示'),
       getField(siteDoc, 'favicon') ? () => saveField(siteDoc.path, 'favicon', '', '網站小圖示') : null,
       '瀏覽器分頁和加到 iPhone 主畫面的圖。正方形，至少 512×512 像素'),
     C.seg('日期顯示', [['zh', '2026 年 12 月 9 日'], ['dot', '2026.12.09'], ['en', 'Dec 9, 2026']], getField(labels, 'dateFormat') || 'zh', (v) => saveField(labels.path, 'dateFormat', v, '日期顯示')),
-    C.textInput('手機選單按鈕的說明', String(getField(labels, 'menu') || ''), '選單', (v) => saveField(labels.path, 'menu', v, '選單說明'), '給視障者的朗讀軟體用，畫面上看不到'),
-    pagesList(),
-    hintRow('網站名稱：長按左上角那行字修改。'),
+    C.textInput('選單按鈕的說明', String(getField(labels, 'menu') || ''), '選單', (v) => saveField(labels.path, 'menu', v, '選單說明'), '給視障者的朗讀軟體用，畫面上看不到'),
+    hintRow('分類和分頁的新增、改名、排序、刪除：打開右上角選單。'),
     h('button.ed-link.ed-logout', { onclick: () => { token.clear(); close(); toast('這台裝置已登出'); } }, '這台裝置登出 GitHub'),
   ];
 }
 
-// 分頁清單：最上面 ＋ 新增；按住 ≡ 拖曳排導覽列順序；點名字進去改
-function pagesList() {
-  const ul = h('div.ed-list');
-  const add = h('button.ed-plus.small', { 'aria-label': '新增分頁' }, '＋');
-  for (const p of CFG.pages) {
-    ul.append(h('div.ed-item', { 'data-file': p.file },
-      h('a.ed-item-t', { href: p.href }, p.title || '（沒有標題）'),
-      p.draft ? h('span.ed-hint', {}, '先不公開') : null,
-      h('span.ed-grip', { 'aria-label': '按住拖曳' }, '≡'),
-    ));
-  }
-  add.addEventListener('click', () => addPage(ul));
-  sortable(ul, '.ed-item', '.ed-grip', (items) => {
-    items.forEach((el, i) => el.dataset.file && save({ kind: 'edit', path: el.dataset.file, fn: (d) => (d.fm.order = i + 1) }, '分頁順序'));
-  });
-  return h('div', {}, C.head('分頁', add), ul, CFG.pages.length ? null : h('p.ed-hint.pad', {}, '還沒有分頁，按 ＋ 新增（例如「關於我」）'));
+// 換了外觀模式後，配色分頁重畫（「正在改」那排要跟著出現／消失）
+function rebuildTab() {
+  const blk = open?.blk;
+  if (blk) rebuild(blk);
 }
 
 // 小工具
@@ -341,5 +455,5 @@ async function rebuild(blk: HTMLElement) {
   if (!open || open.blk !== blk) return;
   const panel = open.panel;
   const nodes = await build(blk);
-  if (open?.panel === panel) panel.replaceChildren(...nodes);
+  if (open?.panel === panel) panel.querySelector('.ed-dbody')!.replaceChildren(...nodes);
 }

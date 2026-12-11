@@ -5,6 +5,7 @@ import { getImage } from 'astro:assets';
 import { SITE, COLORS, RADIUS, settings, font, url, getNavLinks, IS_PREVIEW, FILES, ed, ph, blk } from '../site';
 import { getUpload } from '../media';
 import Editor from '../components/Editor.astro';
+import { themeCss as themeCssOf } from '../theme-css';
 
 interface Props { title?: string; description?: string; }
 const { title, description = SITE.intro } = Astro.props;
@@ -13,20 +14,9 @@ const isPreview = IS_PREVIEW;
 const pageTitle = title ? `${title}｜${SITE.title}` : SITE.title;
 const links = await getNavLinks(); // 導覽列：分類 + 分頁
 
-// ===== 配色：後台「網站：外觀」選的配色組合 =====
-// 由底色和文字顏色自動算出導覽列半透明底、分隔線
-const alpha = (hex: string, a: number) => {
-  let h = hex.replace('#', '').trim();
-  if (h.length === 3) h = [...h].map((c) => c + c).join(''); // #abc 也能用
-  const n = parseInt(h.padEnd(6, '0').slice(0, 6), 16) || 0;
-  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
-};
-const vars = (c: typeof COLORS.light) =>
-  `--bg:${c.bg};--text:${c.text};--accent:${c.accent};--bg-alt:${c.card};--muted:${c.muted};` +
-  `--nav:${alpha(c.bg, 0.72)};--line:${alpha(c.text, 0.12)}`;
-const themeCss =
-  `html:root{${vars(COLORS.light)};--radius:${RADIUS}}` +
-  `@media (prefers-color-scheme: dark){html:root{${vars(COLORS.dark)}}}`;
+// ===== 配色：後台「設計 → 配色」每一格自己選的顏色 =====
+const themeCss = themeCssOf(COLORS.light, COLORS.dark, RADIUS, settings.theme.mode);
+const { navLayout, navBg, menuStyle, menuSize } = settings.theme; // 後台「設計 → 版型」
 
 // ===== 字型：標題和內文各自可選，選了 Google 字型才載入 =====
 const titleFont = font(settings.theme.titleFont);
@@ -73,11 +63,11 @@ const footerStyle = [
     <script is:inline>document.documentElement.classList.add('js')</script>
   </head>
   <body>
-    <header class="nav" {...blk('site')}>
+    <header class="nav" data-layout={navLayout} data-bg={navBg} {...blk('site')}>
       <nav class="wrap nav-inner" aria-label="主選單">
         <a class="brand" href={url()} {...ed(FILES.site, 'title', 'AME museum')}>{SITE.title}</a>
         <ul class="links">
-          {links.map((l) => <li><a href={l.href} class:list={{ 'ed-off': l.off }} {...ed(l.file, l.field)}>{l.label}</a></li>)}
+          {links.map((l) => <li><a href={l.href} class:list={{ 'ed-off': l.off, 'ed-empty': !l.label }} {...ph('未命名')} {...ed(l.file, l.field)}>{l.label}</a></li>)}
         </ul>
         {links.length > 0 && (
           <button class="menu-btn" aria-label={settings.labels.menu} aria-expanded="false" data-menu-btn>
@@ -86,9 +76,9 @@ const footerStyle = [
         )}
       </nav>
       <!-- 手機版選單：按右上角按鈕展開 -->
-      <div class="menu" data-menu hidden>
+      <div class="menu" data-menu data-style={menuStyle} data-size={menuSize} hidden>
         <ul class="wrap">
-          {links.map((l) => <li {...(isPreview ? { 'data-file': l.file, 'data-kind': l.kind } : {})}><a href={l.href} class:list={{ 'ed-off': l.off }} {...ed(l.file, l.field)}>{l.label}</a></li>)}
+          {links.map((l) => <li {...(isPreview ? { 'data-file': l.file, 'data-kind': l.kind } : {})}><a href={l.href} class:list={{ 'ed-off': l.off, 'ed-empty': !l.label }} {...ph('未命名')} {...ed(l.file, l.field)}>{l.label}</a></li>)}
         </ul>
       </div>
     </header>
@@ -103,6 +93,7 @@ const footerStyle = [
           <ul class:list={['footer-links', { 'ed-off': !footer.links }]} data-tag={footer.links ? undefined : '已隱藏'}>
             <li><a href={url('posts/')} {...ed(FILES.labels, 'allPosts', '所有文章')}>{settings.labels.allPosts}</a></li>
             {links.map((l) => <li><a href={l.href} class:list={{ 'ed-off': l.off }} {...ed(l.file, l.field)}>{l.label}</a></li>)}
+            {footer.extraLinks.filter((x) => x?.url).map((x) => <li><a href={x.url} target="_blank" rel="noopener">{x.label || x.url}</a></li>)}
           </ul>
         )}
         <p class="copyright" {...ed(FILES.footer, 'copyright', `© ${new Date().getFullYear()} ${SITE.title}`)}>{footer.copyright || `© ${new Date().getFullYear()} ${SITE.title}`}</p>
@@ -129,6 +120,17 @@ const footerStyle = [
         menu!.hidden = !open;
         document.documentElement.classList.toggle('menu-open', open);
       });
+      // 側邊抽屜：點旁邊就關
+      document.addEventListener('click', (e) => {
+        if (!menu || menu.hidden || menu.dataset.style !== 'drawer') return;
+        const t = e.target as Node;
+        if (!menu.contains(t) && !btn?.contains(t)) btn?.click();
+      });
+      // 透明導覽列：往下捲才出現底色
+      const nav = document.querySelector<HTMLElement>('.nav');
+      const onScroll = () => nav?.classList.toggle('scrolled', scrollY > 10);
+      addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
     </script>
   </body>
 </html>
@@ -170,6 +172,31 @@ const footerStyle = [
     .links { display: none; }
     .menu-btn { display: block; }
   }
+
+  /* ===== 版型（後台「設計 → 版型」）===== */
+  /* 導覽列背景：實色／透明（往下捲才出現底色） */
+  .nav[data-bg='solid'] { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .nav[data-bg='clear']:not(.scrolled) { background: transparent; border-bottom-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .nav[data-bg='clear'] { transition: background 0.3s, border-color 0.3s; }
+  /* 置中兩行：名稱在上、連結在下 */
+  .nav[data-layout='center'] .nav-inner { position: relative; flex-direction: column; justify-content: center; gap: 4px; height: auto; min-height: 48px; padding-top: 10px; padding-bottom: 8px; }
+  .nav[data-layout='center'] .links { justify-content: center; flex-wrap: wrap; row-gap: 4px; }
+  .nav[data-layout='center'] .menu-btn { position: absolute; right: 0; top: 2px; }
+  @media (max-width: 833px) { .nav[data-layout='center'] .nav-inner { padding: 0; } }
+  /* 只有選單鈕：名稱置中，連結收進選單 */
+  .nav[data-layout='menu'] .links { display: none; }
+  .nav[data-layout='menu'] .menu-btn { display: block; }
+  .nav[data-layout='menu'] .brand { position: absolute; left: 50%; transform: translateX(-50%); }
+  .nav[data-layout='menu'] .nav-inner { position: relative; justify-content: flex-end; }
+  /* 選單文字大小 */
+  .menu[data-size='s'] a { font-size: 19px; }
+  .menu[data-size='m'] a { font-size: 23px; }
+  /* 選單：側邊抽屜 */
+  .menu[data-style='drawer'] {
+    position: fixed; top: calc(48px + env(safe-area-inset-top)); right: 0; width: min(82vw, 380px); height: auto; bottom: 0;
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.28); border-left: 1px solid var(--line);
+  }
+  .menu[data-style='drawer'] .wrap { width: auto; padding-left: 28px; padding-right: 20px; }
 
   /* 頁尾 */
   .footer { border-top: 1px solid var(--line); margin-top: 120px; padding: 40px 0 calc(32px + env(safe-area-inset-bottom)); font-size: 12px; color: var(--footer-text, var(--muted)); background-color: var(--footer-bg, var(--bg-alt)); background-size: cover; background-position: center; }

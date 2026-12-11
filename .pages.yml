@@ -286,19 +286,19 @@ content:
         type: file
         path: src/data/theme.json
         fields:
-          - name: preset
-            label: 配色組合
-            description: 一次換好底色、文字、連結、卡片顏色，淺色和深色模式都會配好
+          - name: mode
+            label: 外觀
             type: select
-            default: classic
+            default: auto
             options:
               values:
-                - { value: classic, label: 經典白（Apple 風） }
-                - { value: warm, label: 暖米色 }
-                - { value: paper, label: 紙本灰（黑白極簡） }
-                - { value: mist, label: 霧藍 }
-                - { value: sakura, label: 櫻花粉 }
-                - { value: ink, label: 墨黑（永遠深色） }
+                - { value: auto, label: 跟著裝置 }
+                - { value: light, label: 永遠淺色 }
+                - { value: dark, label: 永遠深色 }
+          - { name: navLayout, label: 導覽列排法, type: select, default: split, options: { values: [{ value: split, label: 名稱左、連結右 }, { value: center, label: 置中兩行 }, { value: menu, label: 只有選單鈕 }] } }
+          - { name: navBg, label: 導覽列背景, type: select, default: blur, options: { values: [{ value: blur, label: 半透明 }, { value: solid, label: 實色 }, { value: clear, label: 透明 }] } }
+          - { name: menuStyle, label: 選單打開的樣子, type: select, default: full, options: { values: [{ value: full, label: 整頁大字 }, { value: drawer, label: 側邊抽屜 }] } }
+          - { name: menuSize, label: 選單文字大小, type: select, default: l, options: { values: [{ value: s, label: 小 }, { value: m, label: 中 }, { value: l, label: 大 }] } }
           - name: titleFont
             label: 標題字型
             type: select
@@ -332,7 +332,7 @@ content:
                 - { value: none, label: 直角 }
           - name: light
             label: 自訂顏色：淺色模式
-            description: '想微調配色組合才選，留空就用配色組合的顏色。[看色票](https://annieshyu.github.io/ame-museum/preview/colors/)'
+            description: '留空就用原本的顏色。[看色票](https://annieshyu.github.io/ame-museum/preview/colors/)'
             type: object
             fields:
               - { name: bg, label: 底色, type: select, options: { placeholder: 選顏色, values: *colors } }

@@ -212,11 +212,6 @@ footer.footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); } /* �
 .menu li.ed-dragging { background: var(--bg); box-shadow: 0 8px 24px rgba(0,0,0,.18); border-radius: 12px; }
 .ed-x { border: 0; background: none; color: var(--ed-muted); font-size: 15px; padding: 8px; cursor: pointer; white-space: nowrap; opacity: .6; }
 .ed-x.armed { color: #e5484d; opacity: 1; font-size: 13px; font-weight: 600; }
-@media (hover: hover) {
-  .menu li[data-file] .ed-grip, .ed-x:not(.armed) { opacity: 0; transition: opacity .15s; }
-  .menu li[data-file]:hover .ed-grip { opacity: .45; }
-  .menu li[data-file]:hover .ed-x { opacity: .6; }
-}
 .ed-menu-add { padding: 4px 0 8px; }
 .ed-menu-new { flex-wrap: wrap; padding: 8px 0 12px; }
 .ed-menu-new .ed-seg { flex: 0 0 auto; }
@@ -225,3 +220,96 @@ footer.footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); } /* �
 .ed-menu-done { flex-wrap: wrap; padding: 8px 0; }
 .ed-menu-add .ed-plus { margin-left: 0; }
 html.ed-menu-always .menu ul { padding-bottom: 140px; } /* 最後一列不被下方發佈列蓋住 */
+
+/* ===== 設定抽屜：Mac 從右邊滑出、iPhone 從下面升起；永遠在最上層 ===== */
+.ed-ddim { position: fixed; inset: 0; z-index: 998; background: rgba(0, 0, 0, .22); animation: ed-fade .2s; }
+@keyframes ed-fade { from { opacity: 0; } }
+.ed-panel.ed-drawer {
+  position: fixed; z-index: 999; margin: 0; width: auto; display: flex; flex-direction: column; padding: 0;
+  overscroll-behavior: contain; transition: transform .2s;
+}
+.ed-dhead { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
+.ed-dhead b { font-size: 20px; font-weight: 700; }
+.ed-close { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--ed-field); color: var(--ed-muted) !important; font-size: 14px !important; display: grid; place-items: center; }
+.ed-dbody { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(90px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling: touch; }
+.ed-grab { width: 40px; height: 5px; border-radius: 3px; background: var(--ed-line); margin: 8px auto 0; flex-shrink: 0; touch-action: none; cursor: grab; position: relative; }
+.ed-grab::after { content: ''; position: absolute; inset: -12px -40px; }
+@media (max-width: 833px) {
+  .ed-panel.ed-drawer { left: 0; right: 0; bottom: 0; top: calc(44px + env(safe-area-inset-top)); border-radius: 18px 18px 0 0; animation: ed-up .28s cubic-bezier(.2, .7, .2, 1); }
+  @keyframes ed-up { from { transform: translateY(40%); opacity: 0; } }
+}
+@media (min-width: 834px) {
+  .ed-panel.ed-drawer { top: 0; right: 0; bottom: 0; width: 420px; border-radius: 0; box-shadow: -10px 0 40px rgba(0, 0, 0, .18); animation: ed-left .28s cubic-bezier(.2, .7, .2, 1); }
+  @keyframes ed-left { from { transform: translateX(40%); opacity: 0; } }
+  .ed-grab { display: none; }
+}
+html.ed-drawer-open { overflow: hidden; }
+html.ed-drawer-open .ed-bar { z-index: 1000; }
+/* 分頁標籤（配色／字型／版型／網站資料） */
+.ed-tabs { margin: 0 16px 8px; }
+.ed-tabs button { padding: 8px 6px; font-size: 14px; }
+
+/* ===== 顏色：右邊色塊，點了在下面展開 ===== */
+.ed-colorrow { cursor: pointer; flex-wrap: nowrap; }
+.ed-colorrow.open { background: var(--ed-field); }
+.ed-ctext { flex: 1; display: grid; gap: 2px; }
+.ed-ctext label { font-weight: 600; }
+.ed-chip { width: 44px; height: 44px; border-radius: 12px; border: 0; padding: 0; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
+.ed-chip.none, .ed-sq.none { background: linear-gradient(135deg, transparent 46%, var(--ed-red) 46% 54%, transparent 54%), var(--ed-field); }
+.ed-picker { margin: 0 12px 12px; padding: 12px 14px 14px; border-radius: 16px; background: var(--ed-panel); box-shadow: 0 6px 24px rgba(0, 0, 0, .14), 0 0 0 .5px var(--ed-line); }
+.ed-plab { font-size: 13px; color: var(--ed-muted); margin: 6px 0 6px; }
+.ed-sqs { display: flex; flex-wrap: wrap; gap: 7px; }
+.ed-sq { width: 30px; height: 30px; border-radius: 8px; border: 0; padding: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); }
+.ed-sq[aria-checked='true'] { box-shadow: 0 0 0 2px var(--ed-panel), 0 0 0 4px var(--ed-blue); }
+.ed-custom { display: flex; gap: 10px; }
+.ed-spectrum {
+  position: relative; flex: 1; height: 120px; border-radius: 12px; touch-action: none; cursor: crosshair;
+  background: linear-gradient(to bottom, #fff 0%, rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, 0) 50%, #000 100%),
+    linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+.ed-knob { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); pointer-events: none; }
+.ed-cbox { width: 44px; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
+.ed-pfoot { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.ed-hex { flex: 1; font-family: ui-monospace, Menlo, monospace; }
+.ed-done { padding: 9px 18px; }
+
+/* ===== 字型：選項用那個字型顯示 ===== */
+.ed-fonts { display: grid; gap: 8px; }
+.ed-fonts button { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; text-align: left; border: 2px solid var(--ed-line); border-radius: 12px; padding: 10px 14px; background: none; }
+.ed-fonts button[aria-checked='true'] { border-color: var(--ed-blue); }
+.ed-fsample { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-fonts small, .ed-lays small { font-family: var(--ed-font); font-size: 12px; color: var(--ed-muted); white-space: nowrap; }
+
+/* ===== 版型：每個選項畫成小圖 ===== */
+.ed-lays { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.ed-lays button { border: 2px solid var(--ed-line); border-radius: 12px; padding: 8px; background: none; display: grid; gap: 6px; justify-items: center; }
+.ed-lays button[aria-checked='true'] { border-color: var(--ed-blue); }
+.ed-sk { display: block; width: 100%; height: 48px; border-radius: 6px; background: var(--ed-field); position: relative; overflow: hidden; }
+.ed-sk::before, .ed-sk::after { content: ''; position: absolute; height: 5px; border-radius: 3px; background: var(--ed-muted); opacity: .7; }
+.ed-sk[data-pic='split']::before { left: 8px; top: 10px; width: 26%; }
+.ed-sk[data-pic='split']::after { right: 8px; top: 10px; width: 36%; height: 3px; top: 11px; }
+.ed-sk[data-pic='center']::before { left: 35%; top: 8px; width: 30%; }
+.ed-sk[data-pic='center']::after { left: 18%; top: 20px; width: 64%; height: 3px; }
+.ed-sk[data-pic='menu']::before { left: 35%; top: 10px; width: 30%; }
+.ed-sk[data-pic='menu']::after { right: 8px; top: 9px; width: 10px; height: 7px; border-radius: 1px; }
+.ed-sk[data-pic='full']::before { left: 10px; top: 9px; width: 40%; height: 6px; box-shadow: 0 11px 0 var(--ed-muted), 0 22px 0 var(--ed-muted); }
+.ed-sk[data-pic='drawer'] { background: linear-gradient(to right, rgba(0, 0, 0, .2) 45%, var(--ed-field) 45%); }
+.ed-sk[data-pic='drawer']::before { left: 54%; top: 10px; width: 30%; box-shadow: 0 11px 0 var(--ed-muted); }
+
+/* ===== 點顏色時，網站上用到這個顏色的地方閃橘色 ===== */
+@keyframes ed-flash { 0%, 100% { outline-color: transparent; } 20%, 60% { outline-color: #ff9f0a; } }
+@keyframes ed-flash-bg { 0%, 100% { box-shadow: inset 0 0 0 0 #ff9f0a; } 20%, 60% { box-shadow: inset 0 0 0 10px #ff9f0a; } }
+html.ed-flash-bg body { animation: ed-flash-bg 1.2s; }
+html.ed-flash-text :is(main h1, main h2, main h3, main p, .brand),
+html.ed-flash-accent :is(main a:not(.card):not(.hall), .more),
+html.ed-flash-card :is(.card, .hall, .footer),
+html.ed-flash-muted :is(.eyebrow, time, .date, .hall-count, .copyright) { outline: 3px solid transparent; outline-offset: 3px; animation: ed-flash 1.2s; }
+.ed-done { width: auto; margin: 0; }
+@media (min-width: 834px) { html.ed-drawer-open .ed-bar { right: 440px; } }
+.ed-toast { z-index: 1001; }
+.ed-lays { align-items: start; }
+.ed-lays button { align-content: start; height: auto; }
+@media (max-width: 833px) { html.ed-drawer-open .ed-bar { display: none; } }
+.nav[data-layout='center'] .nav-inner > .ed-dots { position: absolute; right: 48px; top: 8px; }
+@media (min-width: 834px) { .nav[data-layout='center'] .nav-inner > .ed-dots { right: 52px; } }
+.ed-row.col { flex-wrap: nowrap; }
