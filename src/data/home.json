@@ -7,14 +7,14 @@
     "arrow": true
   },
   "halls": {
-    "show": false,
+    "show": true,
     "countText": "件作品",
     "hideEmpty": false
   },
   "latest": {
     "show": true,
-    "title": "最新展覽",
-    "count": 7,
+    "title": "new post!",
+    "count": 3,
     "moreText": "查看全部"
   }
 }
