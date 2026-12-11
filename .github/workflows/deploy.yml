@@ -28,14 +28,25 @@ jobs:
           fetch-depth: 0
       # 正式版用 live 分支；還沒發佈過就先用 main
       - name: 取得正式版內容
+        id: live
         working-directory: preview
         run: |
           if git rev-parse --verify -q origin/live; then REF=origin/live; else REF=HEAD; fi
           git worktree add ../live "$REF"
+          echo "sha=$(git rev-parse "$REF")" >> "$GITHUB_OUTPUT"
+      # 正式版沒變就直接用上次建好的，省時間
+      - id: live-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: live/dist
+          key: live-site-${{ steps.live.outputs.sha }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: preview/package-lock.json
       - name: 建置正式網站
+        if: steps.live-cache.outputs.cache-hit != 'true'
         working-directory: live
         run: npm ci && npx astro build
       - name: 建置預覽網站
