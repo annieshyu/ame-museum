@@ -5,7 +5,7 @@ import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import VideoBlock from '../../components/VideoBlock.astro';
 import AudioPlayer from '../../components/AudioPlayer.astro';
-import { getHall, settings, url, formatDate } from '../../site';
+import { getHall, settings, url, formatDate, IS_PREVIEW, FILES, ed, ph, blk, edImg } from '../../site';
 import { getPosts, getImage, getFile, embedUrl, type Post } from '../../media';
 
 export async function getStaticPaths() {
@@ -18,7 +18,8 @@ export async function getStaticPaths() {
 
 interface Props { post: Post; newer?: Post; older?: Post; }
 const { post, newer, older } = Astro.props;
-const { title, summary, date, hall, cover, video, audio, audioLink } = post.data;
+const { title, summary, date, hall, cover, video, audio, audioLink, draft } = post.data;
+const file = post.filePath; // 這篇文章的檔案（後台編輯用）
 const { Content } = await render(post);
 const img = getImage(post, cover);
 const hallName = getHall(hall).name; // 分類被刪掉時是空的，就不顯示
@@ -27,18 +28,20 @@ const videos = [video ?? []].flat().map((v) => ({ embed: embedUrl(v), file: getF
 // 有 SoundCloud 網址就用它，否則用上傳的音檔
 const audioSrc = audioLink || (audio && (/^https?:/.test(audio) ? audio : getFile(post, audio)));
 ---
-<Base title={title} description={summary} edit={`collection/posts/entry/${post.filePath}`}>
+<Base title={title} description={summary}>
   <article>
-    <header class="wrap head">
+    <header class:list={['wrap head', { 'ed-off': draft }]} data-tag={draft ? '先不公開' : undefined} {...blk('post', file)}>
       <p class="eyebrow reveal">{hallName && <a href={url(`hall/${hall}/`)}>{hallName}</a>}{hallName && date && ' · '}{date && formatDate(date)}</p>
-      <h1 class="display reveal">{title}</h1>
-      {summary && <p class="lead reveal">{summary}</p>}
+      <h1 class="display reveal" {...ed(file, 'title')}>{title}</h1>
+      {(summary || IS_PREVIEW) && <p class:list={['lead reveal', { 'ed-empty': !summary }]} {...ph('一句話簡介')} {...ed(file, 'summary')}>{summary}</p>}
     </header>
 
-    {img && (
-      <figure class="cover reveal">
+    {img ? (
+      <figure class="cover reveal" {...edImg(file, 'cover')}>
         <Image src={img} alt={title} widths={[800, 1400, 2000, 2560]} sizes="100vw" loading="eager" fetchpriority="high" />
       </figure>
+    ) : IS_PREVIEW && (
+      <figure class="cover ed-addimg" {...edImg(file, 'cover')} {...ph('點這裡加封面照片')}></figure>
     )}
 
     {videos.map((v) => (
@@ -48,11 +51,11 @@ const audioSrc = audioLink || (audio && (/^https?:/.test(audio) ? audio : getFil
       <div class="read media reveal"><AudioPlayer src={audioSrc} title={title} /></div>
     )}
 
-    <div class="read prose"><Content /></div>
+    <div class="read prose" {...ed(file, 'body')}><Content /></div>
 
     <nav class="wrap pager">
-      {older ? <a href={url(`posts/${older.id}/`)}><span>{settings.labels.prev}</span>{older.data.title}</a> : <span />}
-      {newer && <a class="next" href={url(`posts/${newer.id}/`)}><span>{settings.labels.next}</span>{newer.data.title}</a>}
+      {older ? <a href={url(`posts/${older.id}/`)}><span {...ed(FILES.labels, 'prev', '上一間')}>{settings.labels.prev}</span>{older.data.title}</a> : <span />}
+      {newer && <a class="next" href={url(`posts/${newer.id}/`)}><span {...ed(FILES.labels, 'next', '下一間')}>{settings.labels.next}</span>{newer.data.title}</a>}
     </nav>
   </article>
 </Base>

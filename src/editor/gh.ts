@@ -1,0 +1,117 @@
+// ===== 和 GitHub 溝通：讀檔、存檔（一次存好幾個檔案＝一次 commit）=====
+// 登入用的 token 存在這台裝置的瀏覽器裡（localStorage），只給 ame-museum 這個 repo 的權限
+import { CFG } from './config';
+
+const API = 'https://api.github.com';
+const KEY = 'ame-token';
+
+export const token = {
+  get: () => localStorage.getItem(KEY) || '',
+  set: (t: string) => localStorage.setItem(KEY, t.trim()),
+  clear: () => localStorage.removeItem(KEY),
+};
+
+// 登入失效（token 被刪或過期）時通知畫面跳出登入卡
+export class AuthError extends Error {}
+
+async function api(path: string, init: RequestInit = {}, raw = false): Promise<any> {
+  const r = await fetch(API + path, {
+    ...init,
+    cache: 'no-store',
+    headers: {
+      Authorization: `Bearer ${token.get()}`,
+      Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+    },
+  });
+  if (r.status === 401 || r.status === 403) throw new AuthError(String(r.status));
+  if (!r.ok) {
+    const e: any = new Error(`GitHub ${r.status}`);
+    e.status = r.status;
+    throw e;
+  }
+  if (r.status === 204) return null;
+  return raw ? r.text() : r.json();
+}
+
+const repo = () => `/repos/${CFG.repo}`;
+
+// 確認 token 能不能改這個 repo（登入時用）
+export async function checkToken(): Promise<boolean> {
+  try {
+    const r = await api(repo());
+    return !!r.permissions?.push;
+  } catch {
+    return false;
+  }
+}
+
+// main 分支目前最新的版本號
+export async function headSha(): Promise<string> {
+  const r = await api(`${repo()}/git/ref/heads/${CFG.branch}`);
+  return r.object.sha;
+}
+
+// 讀一個文字檔（不存在回傳 null）
+export async function readText(path: string, ref: string): Promise<string | null> {
+  try {
+    return await api(`${repo()}/contents/${encodePath(path)}?ref=${ref}`, {}, true);
+  } catch (e: any) {
+    if (e.status === 404) return null;
+    throw e;
+  }
+}
+
+// 列出資料夾裡的檔案（刪除整篇文章時用）
+export async function listDir(dir: string, ref: string): Promise<string[]> {
+  try {
+    const r = await api(`${repo()}/git/trees/${ref}:${encodePath(dir)}?recursive=1`);
+    return r.tree.filter((t: any) => t.type === 'blob').map((t: any) => `${dir}/${t.path}`);
+  } catch (e: any) {
+    if (e.status === 404) return [];
+    throw e;
+  }
+}
+
+const encodePath = (p: string) => p.split('/').map(encodeURIComponent).join('/');
+
+// 一次 commit 的內容：text＝文字檔、base64＝照片等檔案、null＝刪除
+export type Change = { path: string; text?: string; base64?: string; remove?: boolean };
+
+// 存檔：把好幾個檔案的修改做成一次 commit，推到 main（預覽網站會自動重建）
+// build(ref) 依照最新版本算出要改的檔案；有人同時存檔時，會拿新的版本重算一次再存
+export async function commit(build: (ref: string) => Promise<Change[]>, message: string): Promise<string> {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const parent = await headSha();
+    const changes = await build(parent);
+    if (!changes.length) return parent;
+    const pc = await api(`${repo()}/git/commits/${parent}`);
+    const tree = [];
+    for (const c of changes) {
+      if (c.remove) { tree.push({ path: c.path, mode: '100644', type: 'blob', sha: null }); continue; }
+      const blob = await api(`${repo()}/git/blobs`, {
+        method: 'POST',
+        body: JSON.stringify(c.base64 != null ? { content: c.base64, encoding: 'base64' } : { content: c.text ?? '', encoding: 'utf-8' }),
+      });
+      tree.push({ path: c.path, mode: '100644', type: 'blob', sha: blob.sha });
+    }
+    const t = await api(`${repo()}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: pc.tree.sha, tree }) });
+    const c = await api(`${repo()}/git/commits`, { method: 'POST', body: JSON.stringify({ message, tree: t.sha, parents: [parent] }) });
+    try {
+      await api(`${repo()}/git/refs/heads/${CFG.branch}`, { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) });
+      return c.sha;
+    } catch (e: any) {
+      if (e.status !== 422 && e.status !== 409) throw e; // 422＝別人剛好也存了，重來一次
+    }
+  }
+  throw new Error('存檔衝突');
+}
+
+// 發佈到正式網站：執行 publish.yml（把預覽版複製到正式版）
+export async function publish() {
+  await api(`${repo()}/actions/workflows/publish.yml/dispatches`, {
+    method: 'POST',
+    body: JSON.stringify({ ref: CFG.branch, inputs: { payload: 'editor' } }),
+  });
+}

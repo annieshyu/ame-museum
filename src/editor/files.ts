@@ -1,0 +1,89 @@
+// ===== 選照片、音檔，上傳前先整理好 =====
+// 照片：太大的自動縮到長邊 3200 像素、轉成 JPG（iPhone 選照片時會自動把 HEIC 轉成 JPG），網站讀得到
+// 檔案放在 src/assets/uploads/，欄位裡寫 /uploads/檔名（和舊後台一樣）
+import { save } from './store';
+import { toast } from './ui';
+
+const MAX = 20 * 1024 * 1024; // 20MB
+const LONG = 3200;
+
+// 打開選檔視窗（一定要在點擊的當下呼叫，iPhone 才會打開）
+export function pick(accept: string): Promise<File | null> {
+  return new Promise((done) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = accept;
+    input.style.display = 'none';
+    input.addEventListener('change', () => { done(input.files?.[0] ?? null); input.remove(); });
+    input.addEventListener('cancel', () => { done(null); input.remove(); });
+    document.body.append(input);
+    input.click();
+  });
+}
+
+const stamp = () => {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+};
+export { stamp };
+
+const toBase64 = (blob: Blob) =>
+  new Promise<string>((done, fail) => {
+    const r = new FileReader();
+    r.onload = () => done(String(r.result).split(',')[1]);
+    r.onerror = fail;
+    r.readAsDataURL(blob);
+  });
+
+// 整理照片：回傳要上傳的檔案和副檔名
+async function prepareImage(file: File): Promise<{ blob: Blob; ext: string }> {
+  const type = file.type.toLowerCase();
+  if (type === 'image/gif') return { blob: file, ext: 'gif' }; // 動圖保持原樣
+  const keepPng = type === 'image/png' && file.size < 6 * 1024 * 1024;
+  let bmp: ImageBitmap | null = null;
+  try { bmp = await createImageBitmap(file); } catch {}
+  if (!bmp) {
+    if (/image\/(jpe?g|png|webp|avif)/.test(type)) return { blob: file, ext: type.split('/')[1].replace('jpeg', 'jpg') };
+    throw new Error('讀不了這張照片');
+  }
+  const scale = Math.min(1, LONG / Math.max(bmp.width, bmp.height));
+  if (scale === 1 && (keepPng || (/jpe?g/.test(type) && file.size < 8 * 1024 * 1024))) {
+    return { blob: file, ext: keepPng ? 'png' : 'jpg' };
+  }
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * scale);
+  c.height = Math.round(bmp.height * scale);
+  c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+  const out = keepPng ? 'image/png' : 'image/jpeg';
+  const blob = await new Promise<Blob>((done) => c.toBlob((b) => done(b!), out, 0.88));
+  return { blob, ext: keepPng ? 'png' : 'jpg' };
+}
+
+// 選一張照片並排進上傳佇列；回傳 { url: 畫面先顯示用, value: 存進欄位的 /uploads/… }
+export async function uploadImage(): Promise<{ url: string; value: string } | null> {
+  const file = await pick('image/jpeg,image/png,image/webp,image/gif,image/avif');
+  if (!file) return null;
+  try {
+    const { blob, ext } = await prepareImage(file);
+    if (blob.size > MAX) { toast('照片超過 20MB，請換一張小一點的'); return null; }
+    const name = `${stamp()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
+    save({ kind: 'put', path: `src/assets/uploads/${name}`, base64: await toBase64(blob) }, '上傳照片');
+    return { url: URL.createObjectURL(blob), value: `/uploads/${name}` };
+  } catch {
+    toast('這張照片讀不了，請換 JPG 或 PNG');
+    return null;
+  }
+}
+
+// 選一個音檔並排進上傳佇列
+export async function uploadAudio(): Promise<{ name: string; value: string } | null> {
+  const file = await pick('audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/aac,.mp3,.m4a,.wav,.aac');
+  if (!file) return null;
+  const ext = (file.name.split('.').pop() || 'mp3').toLowerCase();
+  if (!['mp3', 'm4a', 'wav', 'aac'].includes(ext)) { toast('音檔請用 MP3、M4A、WAV 或 AAC'); return null; }
+  if (file.size > MAX) { toast('音檔超過 20MB，請換小一點的'); return null; }
+  const name = `${stamp()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
+  save({ kind: 'put', path: `src/assets/uploads/${name}`, base64: await toBase64(file) }, '上傳音檔');
+  return { name: file.name, value: `/uploads/${name}` };
+}

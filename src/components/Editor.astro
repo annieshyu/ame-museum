@@ -1,0 +1,26 @@
+---
+// 後台編輯程式：只有預覽網站（/preview）會放進頁面，正式網站完全沒有
+// 這裡把編輯時要用的資料（100 色、配色組合、分類與分頁清單…）寫進頁面，程式在 src/editor/
+import { BUILD_ID, PALETTES, FONTS, HALL_LIST, getPages, url } from '../site';
+import { COLOR_LIST } from '../colors';
+
+const pages = await getPages();
+const config = {
+  repo: 'annieshyu/ame-museum',
+  branch: 'main',
+  base: import.meta.env.BASE_URL.replace(/\/$/, ''),
+  live: import.meta.env.BASE_URL.replace(/\/preview\/?$/, '/'),
+  build: BUILD_ID,
+  colors: COLOR_LIST,
+  palettes: PALETTES,
+  fonts: FONTS,
+  radius: { large: '22px', medium: '12px', none: '0px' },
+  halls: HALL_LIST.map((h) => ({ file: h.file, key: h.key, name: h.name, order: h.order })),
+  pages: pages.map((p) => ({ file: p.filePath, title: p.data.title, order: p.data.order, draft: p.data.draft, href: url(`${p.id}/`) })),
+  allHalls: HALL_LIST.map((h) => ({ file: h.file, name: h.name })), // 文章選分類用（照分類順序）
+};
+---
+<script type="application/json" id="ed-config" set:html={JSON.stringify(config)}></script>
+<script>
+  import '../editor/main';
+</script>

@@ -2,7 +2,7 @@
 // 展廳頁：列出某一類的所有作品
 import Base from '../../layouts/Base.astro';
 import PostCard from '../../components/PostCard.astro';
-import { HALL_LIST, getHall, settings, url } from '../../site';
+import { HALL_LIST, getHall, settings, url, IS_PREVIEW, FILES, ed, ph } from '../../site';
 import { getPosts } from '../../media';
 import { getEntry } from 'astro:content';
 
@@ -12,19 +12,19 @@ export function getStaticPaths() {
 
 const key = Astro.params.hall!;
 const hall = getHall(key);
-const file = (await getEntry('halls', key))?.filePath; // 後台編輯用
+const file = (await getEntry('halls', key))?.filePath; // 這個分類的檔案（後台編輯用）
 const posts = (await getPosts()).filter((p) => p.data.hall === key);
 ---
-<Base title={hall.name} edit={file ? `collection/halls/entry/${file}` : 'collection/halls'}>
+<Base title={hall.name}>
   <section class="wrap head">
-    {hall.en && <p class="eyebrow reveal">{hall.en}</p>}
-    <h1 class="display reveal">{hall.name}</h1>
+    {(hall.en || IS_PREVIEW) && <p class:list={['eyebrow reveal', { 'ed-empty': !hall.en }]} {...ph('小字')} {...ed(file, 'en')}>{hall.en}</p>}
+    <h1 class="display reveal" {...ed(file, 'name')}>{hall.name}</h1>
   </section>
   <section class="wrap">
     {posts.length ? (
       <div class="grid">{posts.map((p) => <PostCard post={p} />)}</div>
     ) : (
-      <p class="lead empty">{settings.labels.emptyHall}<a href={url()}>{settings.labels.backHome}</a></p>
+      <p class="lead empty"><span {...ed(FILES.labels, 'emptyHall', '這個展廳還在佈展中。')}>{settings.labels.emptyHall}</span><a href={url()} {...ed(FILES.labels, 'backHome', '回到大廳')}>{settings.labels.backHome}</a></p>
     )}
   </section>
 </Base>

@@ -2,16 +2,14 @@
 // 每一頁共用的外框：導覽列（手機版是選單按鈕）、頁尾、配色、字型、淡入動畫
 import '../styles/global.css';
 import { getImage } from 'astro:assets';
-import { BUILD_ID, SITE, COLORS, RADIUS, settings, font, url, getNavLinks } from '../site';
+import { SITE, COLORS, RADIUS, settings, font, url, getNavLinks, IS_PREVIEW, FILES, ed, ph, blk } from '../site';
 import { getUpload } from '../media';
+import Editor from '../components/Editor.astro';
 
-// edit：預覽網站「編輯這頁」要打開的後台位置（沒給就打開後台首頁）
-interface Props { title?: string; description?: string; edit?: string; }
-const { title, description = SITE.intro, edit = '' } = Astro.props;
-// 預覽網站（網址有 /preview）：顯示提示條、不讓搜尋引擎收錄
-const isPreview = import.meta.env.BASE_URL.replace(/\/$/, '').endsWith('/preview');
-const liveHref = isPreview ? import.meta.env.BASE_URL.replace(/\/preview\/?$/, '/') : '';
-const editHref = `https://app.pagescms.org/github/annieshyu/ame-museum/main/${edit}`;
+interface Props { title?: string; description?: string; }
+const { title, description = SITE.intro } = Astro.props;
+// 後台（預覽網站，網址有 /preview）：載入編輯程式、不讓搜尋引擎收錄
+const isPreview = IS_PREVIEW;
 const pageTitle = title ? `${title}｜${SITE.title}` : SITE.title;
 const links = await getNavLinks(); // 導覽列：分類 + 分頁
 
@@ -65,21 +63,21 @@ const footerStyle = [
     <meta property="og:description" content={description} />
     <meta name="theme-color" content={COLORS.light.bg} media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content={COLORS.dark.bg} media="(prefers-color-scheme: dark)" />
-    <style is:inline set:html={themeCss}></style>
+    <style is:inline id={isPreview ? 'ed-theme' : undefined} set:html={themeCss}></style>
     {fontLink && <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />}
-    {fontLink && <link rel="stylesheet" href={fontLink} />}
-    <style is:inline set:html={fontCss}></style>
+    {fontLink && <link rel="stylesheet" href={fontLink} id={isPreview ? 'ed-fontlink' : undefined} />}
+    <style is:inline id={isPreview ? 'ed-font' : undefined} set:html={fontCss}></style>
     <link rel="icon" href={icon} />
     <link rel="apple-touch-icon" href={icon} />
     <!-- 有 JavaScript 才啟用淡入效果 -->
     <script is:inline>document.documentElement.classList.add('js')</script>
   </head>
   <body>
-    <header class="nav">
+    <header class="nav" {...blk('site')}>
       <nav class="wrap nav-inner" aria-label="主選單">
-        <a class="brand" href={url()}>{SITE.title}</a>
+        <a class="brand" href={url()} {...ed(FILES.site, 'title', 'AME museum')}>{SITE.title}</a>
         <ul class="links">
-          {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+          {links.map((l) => <li><a href={l.href} class:list={{ 'ed-off': l.off }} {...ed(l.file, l.field)}>{l.label}</a></li>)}
         </ul>
         {links.length > 0 && (
           <button class="menu-btn" aria-label={settings.labels.menu} aria-expanded="false" data-menu-btn>
@@ -90,53 +88,28 @@ const footerStyle = [
       <!-- 手機版選單：按右上角按鈕展開 -->
       <div class="menu" data-menu hidden>
         <ul class="wrap">
-          {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+          {links.map((l) => <li><a href={l.href} class:list={{ 'ed-off': l.off }} {...ed(l.file, l.field)}>{l.label}</a></li>)}
         </ul>
       </div>
     </header>
 
     <main><slot /></main>
 
-    <footer class:list={['footer', { 'has-img': footerBg }]} style={footerStyle}>
+    {/* 頁尾：後台裡沒填的文字會顯示淡淡的提示，長按就能填 */}
+    <footer class:list={['footer', { 'has-img': footerBg }]} style={footerStyle} {...blk('footer')}>
       <div class="wrap">
-        {footer.text && <p class="footer-text">{footer.text}</p>}
-        {footer.links && links.length > 0 && (
-          <ul class="footer-links">
-            <li><a href={url('posts/')}>{settings.labels.allPosts}</a></li>
-            {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+        {(footer.text || isPreview) && <p class:list={['footer-text', { 'ed-empty': !footer.text }]} {...ph('頁尾文字', true)} {...ed(FILES.footer, 'text')}>{footer.text}</p>}
+        {(footer.links || isPreview) && links.length > 0 && (
+          <ul class:list={['footer-links', { 'ed-off': !footer.links }]} data-tag={footer.links ? undefined : '已隱藏'}>
+            <li><a href={url('posts/')} {...ed(FILES.labels, 'allPosts', '所有文章')}>{settings.labels.allPosts}</a></li>
+            {links.map((l) => <li><a href={l.href} class:list={{ 'ed-off': l.off }} {...ed(l.file, l.field)}>{l.label}</a></li>)}
           </ul>
         )}
-        <p class="copyright">{footer.copyright || `© ${new Date().getFullYear()} ${SITE.title}`}</p>
+        <p class="copyright" {...ed(FILES.footer, 'copyright', `© ${new Date().getFullYear()} ${SITE.title}`)}>{footer.copyright || `© ${new Date().getFullYear()} ${SITE.title}`}</p>
       </div>
     </footer>
 
-    {isPreview && (
-      <div class="preview-bar">
-        預覽版・尚未發佈
-        <a href={editHref} target="_blank" rel="noopener">編輯這頁</a>
-        <a href={liveHref}>看正式網站</a>
-      </div>
-    )}
-    {isPreview && (
-      <script is:inline define:vars={{ build: BUILD_ID, versionUrl: url('version.txt') }}>
-        // 預覽網站：每 10 秒檢查一次，後台存檔後新版好了就自動重新整理
-        const check = async () => {
-          if (document.hidden) return;
-          try {
-            const r = await fetch(versionUrl + '?t=' + Date.now(), { cache: 'no-store' });
-            const v = (await r.text()).trim();
-            // 網址加上版本號，避免瀏覽器拿舊的；同一版只換一次，不會一直重整
-            if (r.ok && v && v !== build && sessionStorage.getItem('ame-v') !== v) {
-              sessionStorage.setItem('ame-v', v);
-              location.replace(location.pathname + '?v=' + v + location.hash);
-            }
-          } catch {}
-        };
-        check();
-        setInterval(check, 10000);
-        document.addEventListener('visibilitychange', check);
-      </script>
-    )}
+    {isPreview && <Editor />}
 
     <script>
       // 元素滑進畫面時加上 .in，觸發淡入
@@ -161,15 +134,6 @@ const footerStyle = [
 </html>
 
 <style>
-  /* 預覽網站底部的提示條 */
-  .preview-bar {
-    position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 60;
-    transform: translateX(-50%); white-space: nowrap;
-    padding: 8px 16px; border-radius: 999px; font-size: 13px;
-    background: rgba(0,0,0,.78); color: #fff;
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  }
-  .preview-bar a { color: #fff; text-decoration: underline; margin-left: 12px; }
   .nav {
     position: sticky; top: 0; z-index: 50;
     background: var(--nav);

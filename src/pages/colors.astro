@@ -1,11 +1,10 @@
 ---
 // 色票：後台每個顏色選單的顏色都在這裡，看得到真正的色塊
-// 顏色清單直接讀 .pages.yml（只維護一份），每行格式：value: '#xxxxxx', label: '表情 名稱 #xxxxxx'
-import fs from 'node:fs';
+// 顏色清單在 src/colors.ts（只維護一份）
 import Base from '../layouts/Base.astro';
+import { COLOR_LIST } from '../colors';
 
-const yml = fs.readFileSync('.pages.yml', 'utf8');
-const colors = [...yml.matchAll(/value: '(#[0-9a-f]{6})', label: '(\S+) (\S+) #/g)].map((m) => ({ hex: m[1], emoji: m[2], name: m[3] }));
+const colors = COLOR_LIST.map(([hex, name, emoji]) => ({ hex, emoji, name }));
 const GROUPS: Record<string, string> = {
   '🤍': '白・米色',
   '🩶': '灰色',
@@ -25,7 +24,7 @@ const groups = Object.entries(GROUPS).map(([emoji, title]) => ({ title, emoji, l
 <Base title="色票">
   <section class="wrap head">
     <h1 class="display">色票</h1>
-    <p>在後台顏色選單裡找同樣的名字就能選到這個顏色。</p>
+    <p>後台的色塊就是這 100 色，點色塊下面會顯示名字。</p>
   </section>
   {groups.map((g) => (
     <section class="wrap group">
