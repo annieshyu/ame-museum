@@ -12,8 +12,8 @@
 |---|---|
 | 改文字 | 長按那段字 → 直接打字 → 鍵盤的 ✓ 或「完成」 |
 | 換照片 | 點照片 → 選新照片 |
-| 改詳細設定 | 點區塊右上角的 **⋮**，設定會在下面展開 |
-| 改整個網站（配色、字型、分頁、簡介…） | 導覽列右邊的 **⋮** |
+| 改詳細設定 | 點區塊右上角的 **⋮**：Mac 從右邊滑出、iPhone 從下面升起；按 ✕、點旁邊或往下拉就關 |
+| 改整個網站的設計 | 導覽列右邊的 **⋮** →「設計」：配色／字型／版型／網站資料 |
 | 換順序 | 按住 **≡**（或分類卡、首頁區塊的 ⋮）不放，拖到新位置 |
 | 整理分類和分頁（像 iPhone 資料夾） | 打開右上角選單（兩條線）：最上面 **＋** 新增分類或分頁、長按改名、按住 **≡** 拖曳排序、**✕** 按兩次刪除 |
 | 新增文章 | 「所有文章」或分類頁標題旁的 **＋**（在分類頁新增的會直接歸到那個分類） |
@@ -30,21 +30,22 @@
 
 「後台」欄是在網站上怎麼改，「檔案」欄是它存在 GitHub 的哪個檔案。點檔案名稱可以直接打開。
 
-### 整個網站共用（導覽列 ⋮）
+### 整個網站共用（導覽列 ⋮ →「設計」）
 
 | 網站上看到的 | 後台 | 檔案 |
 |---|---|---|
 | 網站名稱（左上角、瀏覽器分頁標題） | 長按左上角名稱 | [`src/data/site.json`](src/data/site.json) `title` |
-| 網站簡介（分享連結時顯示） | 導覽列 ⋮ → 網站簡介 | [`src/data/site.json`](src/data/site.json) `intro` |
-| 網站小圖示 | 導覽列 ⋮ → 網站小圖示 | [`src/data/site.json`](src/data/site.json) `favicon`，沒設定時用 `public/favicon.svg` |
-| 配色組合 | 導覽列 ⋮ → 配色組合 | [`src/data/theme.json`](src/data/theme.json) `preset` |
-| 自訂顏色（淺色、深色模式各 5 色） | 導覽列 ⋮ → 自訂顏色 | [`src/data/theme.json`](src/data/theme.json) `light`、`dark` |
-| 標題字型、內文字型 | 導覽列 ⋮ → 標題字型、內文字型 | [`src/data/theme.json`](src/data/theme.json) `titleFont`、`bodyFont` |
-| 卡片圓角 | 導覽列 ⋮ → 卡片圓角 | [`src/data/theme.json`](src/data/theme.json) `radius` |
-| 日期顯示方式 | 導覽列 ⋮ → 日期顯示 | [`src/data/labels.json`](src/data/labels.json) `dateFormat` |
-| 手機選單按鈕說明（畫面上看不到） | 導覽列 ⋮ → 手機選單按鈕的說明 | [`src/data/labels.json`](src/data/labels.json) `menu` |
+| 網站簡介（分享連結時顯示） | 設計 → 網站資料 | [`src/data/site.json`](src/data/site.json) `intro` |
+| 網站小圖示 | 設計 → 網站資料 | [`src/data/site.json`](src/data/site.json) `favicon`，沒設定時用 `public/favicon.svg` |
+| 外觀（跟著裝置／永遠淺色／永遠深色） | 設計 → 配色 | [`src/data/theme.json`](src/data/theme.json) `mode` |
+| 顏色：整頁背景、文字、連結和按鈕、卡片背景、說明小字（淺色、深色各一組） | 設計 → 配色：點右邊色塊選色，網站上用到的地方會閃橘色 | [`src/data/theme.json`](src/data/theme.json) `light`、`dark`；沒選的用 `src/site.ts` 的 `BASE_COLORS` |
+| 標題字型、內文字型 | 設計 → 字型 | [`src/data/theme.json`](src/data/theme.json) `titleFont`、`bodyFont` |
+| 卡片圓角 | 設計 → 版型 | [`src/data/theme.json`](src/data/theme.json) `radius` |
+| 導覽列排法、導覽列背景、選單樣子、選單文字大小 | 設計 → 版型 | [`src/data/theme.json`](src/data/theme.json) `navLayout`、`navBg`、`menuStyle`、`menuSize` |
+| 日期顯示方式 | 設計 → 網站資料 | [`src/data/labels.json`](src/data/labels.json) `dateFormat` |
+| 選單按鈕說明（畫面上看不到） | 設計 → 網站資料 | [`src/data/labels.json`](src/data/labels.json) `menu` |
 | 導覽列上的分類 | 分類卡 ⋮ → 顯示在導覽列 | `src/content/halls/*.json` `nav` |
-| 導覽列上的分頁、分頁順序 | 導覽列 ⋮ → 分頁（拖 ≡ 排序） | `src/content/pages/*/index.md` `order` |
+| 導覽列上的分頁、分頁順序 | 右上角選單（拖 ≡ 排序） | `src/content/pages/*/index.md` `order` |
 | 所有文章、回到大廳、上一間、下一間、展廳沒文章時的話 | 長按那段字 | [`src/data/labels.json`](src/data/labels.json) |
 
 ### 首頁
@@ -108,7 +109,7 @@
 | 網站上看到的 | 後台 | 檔案 |
 |---|---|---|
 | 頁尾文字、最下面一行 | 長按那段字 | [`src/data/footer.json`](src/data/footer.json) `text`、`copyright` |
-| 分類連結、背景圖、底色、文字顏色 | 頁尾 ⋮ | [`src/data/footer.json`](src/data/footer.json) |
+| 分類連結、背景圖、底色、文字顏色、自己加的連結 | 頁尾 ⋮ | [`src/data/footer.json`](src/data/footer.json)（自己加的連結是 `extraLinks`） |
 
 ### 照片和音檔
 
@@ -125,8 +126,9 @@
 | `src/pages/` | 每種頁面長怎樣：首頁、文章、分類、分頁、所有文章 |
 | `src/layouts/Base.astro` | 每頁共用的外框：導覽列、頁尾、配色 |
 | `src/components/` | 小零件：文章卡片、影片、音樂播放器 |
-| `src/site.ts` | 讀設定、補預設值、配色組合 |
-| `src/colors.ts` | 100 種顏色（色塊和色票頁都用它） |
+| `src/site.ts` | 讀設定、補預設值、原本的顏色 |
+| `src/theme-css.ts` | 把顏色設定變成網頁的 CSS（網站和後台共用） |
+| `src/colors.ts` | 100 種常用色（選色時的「常用色」和色票頁都用它） |
 | `src/editor/` | 後台的編輯程式，只放進後台，正式網站沒有 |
 | `.github/workflows/deploy.yml` | 每次存檔後自動建好後台和正式網站（約 1 分鐘） |
 | `.github/workflows/publish.yml` | 按「發佈」時，把後台的樣子複製到正式網站 |

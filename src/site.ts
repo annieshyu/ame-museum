@@ -29,7 +29,15 @@ const blankColors = { bg: '', text: '', accent: '', card: '', muted: '' };
 export const settings = {
   site: merge({ title: 'AME museum', intro: '', favicon: '' }, siteRaw),
   theme: merge(
-    { preset: 'classic', titleFont: 'system', bodyFont: 'system', radius: 'large', light: blankColors, dark: blankColors },
+    {
+      mode: 'auto', // 外觀：auto 跟著裝置｜light 永遠淺色｜dark 永遠深色
+      titleFont: 'system', bodyFont: 'system', radius: 'large',
+      light: blankColors, dark: blankColors, // 每一格顏色，沒選就用 BASE_COLORS
+      navLayout: 'split', // 導覽列排法：split 名稱左、連結右｜center 置中兩行｜menu 只有選單鈕
+      navBg: 'blur', // 導覽列背景：blur 半透明｜solid 實色｜clear 透明（往下捲才出現底色）
+      menuStyle: 'full', // 選單打開的樣子：full 整頁大字｜drawer 側邊抽屜
+      menuSize: 'l', // 選單文字大小：s｜m｜l
+    },
     themeRaw,
   ),
   home: merge(
@@ -41,7 +49,7 @@ export const settings = {
     },
     homeRaw,
   ),
-  footer: merge({ text: '', links: true, color: '', textColor: '', image: '', copyright: '' }, footerRaw),
+  footer: merge({ text: '', links: true, extraLinks: [] as { label: string; url: string }[], color: '', textColor: '', image: '', copyright: '' }, footerRaw),
   labels: merge(
     { allPosts: '所有文章', emptyHall: '這個展廳還在佈展中。', backHome: '回到大廳', prev: '上一間', next: '下一間', menu: '選單', dateFormat: 'zh' },
     labelsRaw,
@@ -93,41 +101,17 @@ export const SITE = {
   intro: settings.site.intro, // 只在搜尋結果、分享連結時顯示
 };
 
-// ===== 配色組合（淺色／深色模式各一組）=====
-// bg 底色、text 文字、accent 連結與強調、card 卡片底色、muted 灰色小字
+// ===== 顏色（淺色／深色各一組）=====
+// bg 整頁背景、text 文字、accent 連結和按鈕、card 卡片背景、muted 日期和說明小字
+// 沒選的格子用這裡的原本顏色；每一格都在後台「設計 → 配色」自己選
 type Palette = typeof blankColors;
-export const PALETTES: Record<string, { light: Palette; dark: Palette }> = {
-  classic: { // 經典白（Apple 風）
-    light: { bg: '#fbfbfd', text: '#1d1d1f', accent: '#0071e3', card: '#f5f5f7', muted: '#6e6e73' },
-    dark: { bg: '#000000', text: '#f5f5f7', accent: '#2997ff', card: '#161617', muted: '#a1a1a6' },
-  },
-  warm: { // 暖米色
-    light: { bg: '#f7f3ec', text: '#3b2f25', accent: '#b5651d', card: '#efe7da', muted: '#7a6a5a' },
-    dark: { bg: '#1c1814', text: '#f1e9dd', accent: '#e0a96d', card: '#28221c', muted: '#b0a393' },
-  },
-  paper: { // 紙本灰（黑白極簡）
-    light: { bg: '#f4f4f2', text: '#2b2b2b', accent: '#2b2b2b', card: '#e9e9e6', muted: '#76766f' },
-    dark: { bg: '#161616', text: '#ececea', accent: '#ececea', card: '#222221', muted: '#9a9a95' },
-  },
-  mist: { // 霧藍
-    light: { bg: '#f2f5f8', text: '#1f2a36', accent: '#3a6ea5', card: '#e6ecf2', muted: '#66788a' },
-    dark: { bg: '#0e141a', text: '#e7eef5', accent: '#7fb0e3', card: '#18212a', muted: '#8fa1b3' },
-  },
-  sakura: { // 櫻花粉
-    light: { bg: '#fbf6f6', text: '#3a2a2e', accent: '#c0587a', card: '#f3e8ea', muted: '#8a7076' },
-    dark: { bg: '#1a1214', text: '#f5e9ec', accent: '#e89ab3', card: '#261b1e', muted: '#b39aa1' },
-  },
-  ink: { // 墨黑（永遠深色）
-    light: { bg: '#0b0b0c', text: '#f2f2f2', accent: '#d4af37', card: '#18181a', muted: '#9b9b9b' },
-    dark: { bg: '#0b0b0c', text: '#f2f2f2', accent: '#d4af37', card: '#18181a', muted: '#9b9b9b' },
-  },
+export const BASE_COLORS: { light: Palette; dark: Palette } = {
+  light: { bg: '#fbfbfd', text: '#1d1d1f', accent: '#0071e3', card: '#f5f5f7', muted: '#6e6e73' },
+  dark: { bg: '#000000', text: '#f5f5f7', accent: '#2997ff', card: '#161617', muted: '#a1a1a6' },
 };
-
-// 最後用的顏色：選好的配色組合，再蓋上「自訂顏色」有填的格子
-const base = PALETTES[settings.theme.preset] ?? PALETTES.classic;
 export const COLORS = {
-  light: merge(base.light, settings.theme.light),
-  dark: merge(base.dark, settings.theme.dark),
+  light: merge(BASE_COLORS.light, settings.theme.light),
+  dark: merge(BASE_COLORS.dark, settings.theme.dark),
 };
 
 // 圓角大小

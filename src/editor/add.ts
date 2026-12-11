@@ -74,17 +74,3 @@ function addHall(shelf: HTMLElement) {
   shelf.scrollLeft = 0;
   input.focus();
 }
-
-export function addPage(ul: HTMLElement) {
-  if (ul.querySelector('.ed-newname')) return;
-  const li = h('div.ed-item');
-  const input = nameInput('分頁標題，例如「關於我」', (title) => {
-    const path = `src/content/pages/${stamp()}/index.md`;
-    save({ kind: 'put', path, text: serialize({ path, fm: { title, order: minOrder(CFG.pages), draft: true }, body: '\n' }) }, '新增分頁');
-    li.replaceChildren(h('span.ed-item-t', {}, title), h('span.ed-hint', {}, '先不公開・約 1 分鐘後可以點進去'));
-    toast('分頁建立好了；寫好後在分頁的 ⋮ 把「先不公開」關掉');
-  }, () => li.remove());
-  li.append(input);
-  ul.prepend(li);
-  input.focus();
-}
