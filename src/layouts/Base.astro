@@ -18,7 +18,9 @@ const links = await getNavLinks(); // 導覽列：分類 + 分頁
 // ===== 配色：後台「網站：外觀」選的配色組合 =====
 // 由底色和文字顏色自動算出導覽列半透明底、分隔線
 const alpha = (hex: string, a: number) => {
-  const n = parseInt(hex.replace('#', '').padEnd(6, '0').slice(0, 6), 16);
+  let h = hex.replace('#', '').trim();
+  if (h.length === 3) h = [...h].map((c) => c + c).join(''); // #abc 也能用
+  const n = parseInt(h.padEnd(6, '0').slice(0, 6), 16) || 0;
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
 };
 const vars = (c: typeof COLORS.light) =>
