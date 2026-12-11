@@ -75,6 +75,8 @@ export function requireLogin(): Promise<boolean> {
       h('div.ed-grab'),
       h('h3', {}, '連結 GitHub（只要一次）'),
       h('p.ed-hint', {}, '讓這台裝置可以直接修改網站，之後不用再登入。'),
+      h('p.ed-tip', {}, '已經有那串字（例如別台裝置用過的）？直接貼到最下面的框，按「完成」就好。'),
+      h('p.ed-hint', {}, '還沒有的話：'),
       h('ol', {},
         h('li', {}, '按下面藍色按鈕，GitHub 會打開一張已經填好的單子'),
         h('li', {}, '「Repository access」選 ', h('b', {}, 'Only select repositories'), ' → ', h('b', {}, 'ame-museum')),

@@ -313,3 +313,4 @@ html.ed-flash-muted :is(.eyebrow, time, .date, .hall-count, .copyright) { outlin
 .nav[data-layout='center'] .nav-inner > .ed-dots { position: absolute; right: 48px; top: 8px; }
 @media (min-width: 834px) { .nav[data-layout='center'] .nav-inner > .ed-dots { right: 52px; } }
 .ed-row.col { flex-wrap: nowrap; }
+.ed-tip { margin: 10px 0 4px; padding: 10px 12px; border-radius: 10px; background: var(--ed-field); font-size: 14px; font-weight: 600; }
