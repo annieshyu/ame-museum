@@ -2,7 +2,7 @@
 // 每一頁共用的外框：導覽列（手機版是選單按鈕）、頁尾、配色、字型、淡入動畫
 import '../styles/global.css';
 import { getImage } from 'astro:assets';
-import { SITE, COLORS, RADIUS, settings, font, url, getNavLinks } from '../site';
+import { BUILD_ID, SITE, COLORS, RADIUS, settings, font, url, getNavLinks } from '../site';
 import { getUpload } from '../media';
 
 // edit：預覽網站「編輯這頁」要打開的後台位置（沒給就打開後台首頁）
@@ -116,6 +116,26 @@ const footerStyle = [
         <a href={editHref} target="_blank" rel="noopener">編輯這頁</a>
         <a href={liveHref}>看正式網站</a>
       </div>
+    )}
+    {isPreview && (
+      <script is:inline define:vars={{ build: BUILD_ID, versionUrl: url('version.txt') }}>
+        // 預覽網站：每 10 秒檢查一次，後台存檔後新版好了就自動重新整理
+        const check = async () => {
+          if (document.hidden) return;
+          try {
+            const r = await fetch(versionUrl + '?t=' + Date.now(), { cache: 'no-store' });
+            const v = (await r.text()).trim();
+            // 網址加上版本號，避免瀏覽器拿舊的；同一版只換一次，不會一直重整
+            if (r.ok && v && v !== build && sessionStorage.getItem('ame-v') !== v) {
+              sessionStorage.setItem('ame-v', v);
+              location.replace(location.pathname + '?v=' + v + location.hash);
+            }
+          } catch {}
+        };
+        check();
+        setInterval(check, 10000);
+        document.addEventListener('visibilitychange', check);
+      </script>
     )}
 
     <script>

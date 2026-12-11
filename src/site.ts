@@ -45,6 +45,9 @@ export const settings = {
   ),
 };
 
+// 這次建置的編號：預覽網站用它判斷有沒有新版本
+export const BUILD_ID = String(Date.now());
+
 export const SITE = {
   title: settings.site.title,
   intro: settings.site.intro, // 只在搜尋結果、分享連結時顯示
