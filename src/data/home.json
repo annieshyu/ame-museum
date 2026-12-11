@@ -8,7 +8,6 @@
   },
   "halls": {
     "show": false,
-    "title": "展廳",
     "countText": "件作品",
     "hideEmpty": false
   },
