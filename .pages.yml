@@ -356,6 +356,15 @@ content:
         type: file
         path: src/data/home.json
         fields:
+          - name: first
+            label: 區塊順序
+            description: 封面下面先放哪一區
+            type: select
+            default: halls
+            options:
+              values:
+                - { value: halls, label: 展廳在前，最新文章在後 }
+                - { value: latest, label: 最新文章在前，展廳在後 }
           - name: hero
             label: 封面（最上方大圖）
             type: object
