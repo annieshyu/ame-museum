@@ -33,7 +33,8 @@ export function toast(msg: string, ms = 3200) {
 const TOKEN_URL =
   'https://github.com/settings/personal-access-tokens/new?' +
   new URLSearchParams({
-    name: 'AME museum 後台',
+    // GitHub 的鑰匙名稱不能重複：每台裝置各做一把，名稱後面加上裝置和日期
+    name: `AME museum 後台 ${/iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Mac/.test(navigator.userAgent) ? 'Mac' : '裝置'} ${new Date().toISOString().slice(0, 10)}`,
     description: '在 AME museum 預覽網站上直接編輯用',
     target_name: CFG.repo.split('/')[0],
     expires_in: 'none',
