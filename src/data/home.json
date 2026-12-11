@@ -1,16 +1,13 @@
 {
   "hero": {
     "style": "image",
-    "image": "",
     "color": "#1d1d1f",
     "textColor": "#ffffff",
-    "title": "",
-    "subtitle": "",
     "height": "full",
     "arrow": true
   },
   "halls": {
-    "show": true,
+    "show": false,
     "title": "展廳",
     "countText": "件作品",
     "hideEmpty": false
