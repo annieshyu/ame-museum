@@ -1,6 +1,6 @@
 {
   "preset": "classic",
-  "titleFont": "noto-serif",
-  "bodyFont": "noto-serif",
+  "titleFont": "system",
+  "bodyFont": "system",
   "radius": "large"
 }
