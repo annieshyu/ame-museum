@@ -78,6 +78,7 @@ export function requireLogin(): Promise<boolean> {
         h('li', {}, '按下面藍色按鈕，GitHub 會打開一張已經填好的單子'),
         h('li', {}, '「Repository access」選 ', h('b', {}, 'Only select repositories'), ' → ', h('b', {}, 'ame-museum')),
         h('li', {}, '按最下面綠色 ', h('b', {}, 'Generate token'), '，再按旁邊的複製圖示'),
+        h('li', {}, '回到這裡，貼到下面的框，按 ', h('b', {}, '完成'), '（這串字不要貼給任何人）'),
       ),
       h('a.ed-btn', { href: TOKEN_URL, target: '_blank', rel: 'noopener' }, '打開 GitHub'),
       input,
