@@ -8,7 +8,7 @@
     "color": "#1d1d1f",
     "textColor": "#ffffff",
     "height": "full",
-    "arrow": true
+    "arrow": false
   },
   "halls": {
     "show": true,
