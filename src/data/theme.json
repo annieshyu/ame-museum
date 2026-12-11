@@ -1,5 +1,5 @@
 {
-  "preset": "mist",
+  "preset": "classic",
   "titleFont": "system",
   "bodyFont": "system",
   "radius": "large"
