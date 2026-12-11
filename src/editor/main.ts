@@ -5,6 +5,7 @@ import { initText } from './text';
 import { initPhotos } from './photos';
 import { initPanels, panelOpen } from './panels';
 import { initAdd } from './add';
+import { initNav } from './nav';
 import { hasPending, myShas } from './store';
 import css from './editor.css?inline';
 
@@ -14,6 +15,7 @@ document.head.append(Object.assign(document.createElement('style'), { textConten
 initBar();
 initPanels();
 initAdd();
+initNav();
 initText();
 initPhotos();
 

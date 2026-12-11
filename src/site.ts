@@ -164,8 +164,8 @@ export async function getPages() {
 export async function getNavLinks() {
   const pages = await getPages();
   return [
-    ...HALL_LIST.filter((h) => h.nav).map((h) => ({ href: url(`hall/${h.key}/`), label: h.name, file: h.file, field: 'name', off: false })),
-    ...pages.map((p) => ({ href: url(`${p.id}/`), label: p.data.title, file: p.filePath, field: 'title', off: p.data.draft })),
+    ...HALL_LIST.filter((h) => h.nav).map((h) => ({ href: url(`hall/${h.key}/`), label: h.name, file: h.file, field: 'name', off: false, kind: 'hall' })),
+    ...pages.map((p) => ({ href: url(`${p.id}/`), label: p.data.title, file: p.filePath, field: 'title', off: p.data.draft, kind: 'page' })),
   ];
 }
 

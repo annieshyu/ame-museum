@@ -88,7 +88,7 @@ const footerStyle = [
       <!-- 手機版選單：按右上角按鈕展開 -->
       <div class="menu" data-menu hidden>
         <ul class="wrap">
-          {links.map((l) => <li><a href={l.href} class:list={{ 'ed-off': l.off }} {...ed(l.file, l.field)}>{l.label}</a></li>)}
+          {links.map((l) => <li {...(isPreview ? { 'data-file': l.file, 'data-kind': l.kind } : {})}><a href={l.href} class:list={{ 'ed-off': l.off }} {...ed(l.file, l.field)}>{l.label}</a></li>)}
         </ul>
       </div>
     </header>
