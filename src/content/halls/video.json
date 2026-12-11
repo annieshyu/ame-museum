@@ -1,7 +1,7 @@
 {
   "name": "Film",
-  "en": "Film",
-  "tint": "#5b2a86",
   "order": 1,
-  "nav": true
+  "tint": "#5b2a86",
+  "nav": false,
+  "home": false
 }

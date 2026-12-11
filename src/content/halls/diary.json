@@ -1,7 +1,7 @@
 {
-  "name": "diary",
-  "en": "diary",
+  "name": "dear diary",
+  "order": 1,
   "tint": "#b5838d",
-  "order": 5,
-  "nav": true
+  "nav": true,
+  "home": true
 }
