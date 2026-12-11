@@ -4,26 +4,32 @@ import { Image } from 'astro:assets';
 import { getCollection, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import { getImage } from '../media';
+import { IS_PREVIEW, ed, ph, blk, edImg } from '../site';
 
 export async function getStaticPaths() {
-  const pages = await getCollection('pages', (p) => !p.data.draft);
+  // 後台連「先不公開」的分頁也建出來，才能點進去改
+  const preview = import.meta.env.BASE_URL.replace(/\/$/, '').endsWith('/preview');
+  const pages = await getCollection('pages', (p) => preview || !p.data.draft);
   return pages.map((page) => ({ params: { page: page.id }, props: { page } }));
 }
 
 const { page } = Astro.props;
 const { Content } = await render(page);
 const img = getImage(page, page.data.cover);
+const file = page.filePath; // 這個分頁的檔案（後台編輯用）
 ---
-<Base title={page.data.title} edit={`collection/pages/entry/${page.filePath}`}>
-  <header class="wrap head">
-    <h1 class="display reveal">{page.data.title}</h1>
+<Base title={page.data.title}>
+  <header class:list={['wrap head', { 'ed-off': page.data.draft }]} data-tag={page.data.draft ? '先不公開' : undefined} {...blk('page', file)}>
+    <h1 class="display reveal" {...ed(file, 'title')}>{page.data.title}</h1>
   </header>
-  {img && (
-    <figure class="cover reveal">
+  {img ? (
+    <figure class="cover reveal" {...edImg(file, 'cover')}>
       <Image src={img} alt={page.data.title} widths={[800, 1400, 2000, 2560]} sizes="100vw" loading="eager" />
     </figure>
+  ) : IS_PREVIEW && (
+    <figure class="cover ed-addimg" {...edImg(file, 'cover')} {...ph('點這裡加封面照片')}></figure>
   )}
-  <div class="read prose"><Content /></div>
+  <div class="read prose" {...ed(file, 'body')}><Content /></div>
 </Base>
 
 <style>

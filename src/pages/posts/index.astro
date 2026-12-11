@@ -2,7 +2,7 @@
 // 所有文章：依日期由新到舊，上方可以點分類
 import Base from '../../layouts/Base.astro';
 import PostCard from '../../components/PostCard.astro';
-import { HALL_LIST, settings, url } from '../../site';
+import { HALL_LIST, settings, url, FILES, ed, IS_PREVIEW } from '../../site';
 import { getPosts } from '../../media';
 
 const posts = await getPosts();
@@ -10,9 +10,9 @@ const title = settings.labels.allPosts;
 // 只列出有文章的分類
 const halls = HALL_LIST.filter((h) => posts.some((p) => p.data.hall === h.key));
 ---
-<Base title={title} edit="collection/posts">
+<Base title={title}>
   <section class="wrap head">
-    <h1 class="display reveal">{title}</h1>
+    <h1 class="display reveal"><span {...ed(FILES.labels, 'allPosts', '所有文章')}>{title}</span></h1>
     {halls.length > 0 && (
       <nav class="chips reveal">
         {halls.map((h) => <a href={url(`hall/${h.key}/`)}>{h.name}</a>)}
@@ -20,7 +20,7 @@ const halls = HALL_LIST.filter((h) => posts.some((p) => p.data.hall === h.key));
     )}
   </section>
   <section class="wrap">
-    <div class="grid">{posts.map((p) => <PostCard post={p} />)}</div>
+    <div class="grid" {...(IS_PREVIEW ? { 'data-add': 'post' } : {})}>{posts.map((p) => <PostCard post={p} />)}</div>
   </section>
 </Base>
 

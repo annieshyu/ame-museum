@@ -44,9 +44,10 @@ export function getFile(post: Entry, rel?: string): string | undefined {
   return files[resolvePath(post, rel)];
 }
 
-// 取得公開的文章，新的排前面
+// 取得公開的文章，新的排前面（後台連「先不公開」的也列出來，標成半透明）
 export async function getPosts() {
-  const all = await getCollection('posts', (p) => !p.data.draft);
+  const preview = import.meta.env.BASE_URL.replace(/\/$/, '').endsWith('/preview');
+  const all = await getCollection('posts', (p) => preview || !p.data.draft);
   return all.sort((a, b) => (b.data.date?.getTime() ?? 0) - (a.data.date?.getTime() ?? 0));
 }
 
