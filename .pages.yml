@@ -356,15 +356,16 @@ content:
         type: file
         path: src/data/home.json
         fields:
-          - name: first
+          - name: order
             label: 區塊順序
-            description: 封面下面先放哪一區
+            description: 封面下面各區由上到下的順序。按住每一項左邊的 ⋮⋮ 上下拖曳就能調整
             type: select
-            default: halls
+            list: { min: 2, max: 2 }
+            default: [halls, latest]
             options:
               values:
-                - { value: halls, label: 展廳在前，最新文章在後 }
-                - { value: latest, label: 最新文章在前，展廳在後 }
+                - { value: halls, label: 展廳區 }
+                - { value: latest, label: 最新文章區 }
           - name: hero
             label: 封面（最上方大圖）
             type: object

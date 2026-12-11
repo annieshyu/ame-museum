@@ -29,6 +29,9 @@ const halls = HALL_LIST.filter((h) => h.home)
     return { ...h, count: list.length, img: getUpload(h.cover) ?? (list[0] && getImage(list[0], list[0].data.cover)) };
   })
   .filter((h) => !hallsOpt.hideEmpty || h.count > 0); // 可選擇隱藏沒有文章的分類
+// 區塊在後台清單裡的位置；清單沒列到的排最後
+const order = [settings.home.order ?? []].flat();
+const pos = (key: string) => (order.includes(key) ? order.indexOf(key) : 99);
 ---
 <Base edit="file/home">
   <section class:list={['hero', { solid: useColor }]} style={heroStyle}>
@@ -45,10 +48,10 @@ const halls = HALL_LIST.filter((h) => h.home)
   </section>
   <div id="main"></div>
 
-  <!-- 展廳區和最新文章區：順序由後台「首頁 → 區塊順序」決定 -->
-  <div class:list={['sections', { 'latest-first': settings.home.first === 'latest' }]}>
+  <!-- 展廳區和最新文章區：順序照後台「首頁 → 區塊順序」拖曳的結果 -->
+  <div class="sections" style={`--halls:${pos('halls')};--latest:${pos('latest')}`}>
   {hallsOpt.show && halls.length > 0 && (
-    <section class="section">
+    <section class="section halls-sec">
       <h2 class="wrap headline reveal">{hallsOpt.title}</h2>
       <!-- 手機左右滑動，電腦排成格子 -->
       <div class="shelf">
@@ -94,7 +97,8 @@ const halls = HALL_LIST.filter((h) => h.home)
 
   /* ===== 區塊 ===== */
   .sections { display: flex; flex-direction: column; }
-  .latest-first .latest { order: -1; }
+  .halls-sec { order: var(--halls); }
+  .latest { order: var(--latest); }
   .section { padding-top: clamp(80px, 11vw, 130px); }
   .section .headline { margin-bottom: 32px; }
   .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }

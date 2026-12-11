@@ -1,5 +1,8 @@
 {
-  "first": "latest",
+  "order": [
+    "latest",
+    "halls"
+  ],
   "hero": {
     "style": "image",
     "color": "#1d1d1f",
