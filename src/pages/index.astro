@@ -45,6 +45,8 @@ const halls = HALL_LIST.filter((h) => h.home)
   </section>
   <div id="main"></div>
 
+  <!-- 展廳區和最新文章區：順序由後台「首頁 → 區塊順序」決定 -->
+  <div class:list={['sections', { 'latest-first': settings.home.first === 'latest' }]}>
   {hallsOpt.show && halls.length > 0 && (
     <section class="section">
       <h2 class="wrap headline reveal">{hallsOpt.title}</h2>
@@ -65,7 +67,7 @@ const halls = HALL_LIST.filter((h) => h.home)
   )}
 
   {latest.show && featured && (
-    <section class="wrap section">
+    <section class="wrap section latest">
       <div class="section-head">
         <h2 class="headline reveal">{latest.title}</h2>
         {posts.length > 1 && <a class="more reveal" href={url('posts/')}>{latest.moreText} ›</a>}
@@ -74,6 +76,7 @@ const halls = HALL_LIST.filter((h) => h.home)
       {rest.length > 0 && <div class="grid">{rest.map((p) => <PostCard post={p} />)}</div>}
     </section>
   )}
+  </div>
 </Base>
 
 <style>
@@ -90,6 +93,8 @@ const halls = HALL_LIST.filter((h) => h.home)
   @media (prefers-reduced-motion: reduce) { .hero-img, .scroll { animation: none; } }
 
   /* ===== 區塊 ===== */
+  .sections { display: flex; flex-direction: column; }
+  .latest-first .latest { order: -1; }
   .section { padding-top: clamp(80px, 11vw, 130px); }
   .section .headline { margin-bottom: 32px; }
   .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }

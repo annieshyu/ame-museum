@@ -32,6 +32,7 @@ export const settings = {
   ),
   home: merge(
     {
+      first: 'halls', // 封面下面先放哪一區：halls 展廳／latest 最新文章
       hero: { style: 'image', image: '', color: '#1d1d1f', textColor: '#ffffff', title: '', subtitle: '', height: 'full', arrow: true },
       halls: { show: true, title: '展廳', countText: '件作品', hideEmpty: false },
       latest: { show: true, title: '最新展覽', count: 7, moreText: '查看全部' },
