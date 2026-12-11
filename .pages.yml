@@ -1,9 +1,13 @@
 # 後台設定（Pages CMS）：決定後台左邊有哪些項目、每一頁有哪些欄位
 # 登入 https://app.pagescms.org 使用。所有欄位留空都會用預設值，網站不會壞掉
 
+# 上傳限制：照片 JPG／PNG／WebP／GIF／AVIF，音檔 MP3／M4A／WAV／AAC，每個檔案 20MB 以內
+# （網站建置工具讀不了 iPhone 的 HEIC，所以不開放）
 media:
   input: src/assets/uploads
   output: /uploads
+  extensions: [jpg, jpeg, png, webp, gif, avif, mp3, m4a, wav, aac]
+  maxsize: 20MB
 
 # 左側「發佈到正式網站」按鈕：在預覽網站確認沒問題後按它，正式網站約 1～2 分鐘後更新
 #   預覽網站 https://annieshyu.github.io/ame-museum/preview/
@@ -40,6 +44,7 @@ content:
     fields:
       - name: title
         label: 標題
+        description: 建議 25 字以內
         type: string
         required: true
       - name: date
@@ -59,24 +64,28 @@ content:
           search: name
       - name: summary
         label: 一句話簡介
-        description: 顯示在卡片和文章標題下方
+        description: 顯示在卡片和文章標題下方，建議 40 字以內
         type: string
       - name: cover
         label: 封面照片
-        description: 卡片和文章最上方的大圖，建議橫式
+        description: 卡片和文章最上方的大圖。橫式 3:2 或 16:10，寬至少 2000 像素；四邊會被裁切，主角放中間。支援 JPG、PNG、WebP、GIF，20MB 以內；iPhone 的 HEIC 不支援
         type: image
       - name: video
         label: 影片
-        description: 貼 YouTube 或 Vimeo 網址，可以加好幾個
+        description: 貼 YouTube（含 Shorts、直播）或 Vimeo 的網址，按 + 可以加好幾支；以 16:9 播放器顯示，其他網站的影片不會播放
         type: string
         list: true
       - name: audio
-        label: 音樂
-        description: 上傳音檔（mp3、m4a），或貼 SoundCloud 網址
+        label: 音樂：上傳音檔
+        description: MP3、M4A、WAV、AAC，20MB 以內（一首歌約 3～10MB）
         type: file
+      - name: audioLink
+        label: 音樂：SoundCloud 網址
+        description: 貼 SoundCloud 歌曲網址；和上傳音檔二選一，兩個都填時用這個
+        type: string
       - name: body
         label: 內文
-        description: 照片可以直接插入；照片下一行寫斜體字就是圖說
+        description: 照片可以直接插入，任何比例都完整顯示、和文字同寬，寬至少 1600 像素；支援 JPG、PNG、WebP、GIF，20MB 以內；iPhone 的 HEIC 不支援。照片下一行寫斜體字就是圖說
         type: rich-text
       - name: draft
         label: 先不公開
@@ -98,12 +107,12 @@ content:
     fields:
       - name: name
         label: 名稱
-        description: 導覽列、首頁和文章上顯示的名字
+        description: 導覽列、首頁和文章上顯示的名字，建議 6 字以內
         type: string
         required: true
       - name: en
         label: 小字
-        description: 名稱上方的一行小字，可留空
+        description: 名稱上方的一行小字（例如英文名），建議 20 字以內，可留空
         type: string
       - name: order
         label: 順序
@@ -112,11 +121,11 @@ content:
         default: 9
       - name: cover
         label: 入口圖片
-        description: 首頁展廳卡片的圖，建議直式；留空就用這個分類最新一篇文章的封面
+        description: 首頁展廳卡片的圖。直式 4:5，例如 1200×1500 像素；支援 JPG、PNG、WebP、GIF，20MB 以內；iPhone 的 HEIC 不支援。留空就用這個分類最新一篇文章的封面
         type: image
       - name: tint
         label: 沒有圖片時的底色
-        description: '色碼，例如 #b5838d'
+        description: '6 碼色碼，例如 #b5838d（可 Google 搜尋「color picker」挑色後複製 HEX）'
         type: string
       - name: nav
         label: 顯示在導覽列
@@ -142,7 +151,7 @@ content:
     fields:
       - name: title
         label: 標題
-        description: 也是導覽列上顯示的名字，例如「關於我」
+        description: 也是導覽列上顯示的名字，例如「關於我」，建議 6 字以內
         type: string
         required: true
       - name: order
@@ -152,12 +161,15 @@ content:
         default: 1
       - name: cover
         label: 封面照片
+        description: 頁面最上方的大圖，可留空。橫式 3:2 或 16:10，寬至少 2000 像素；四邊會被裁切，主角放中間。支援 JPG、PNG、WebP、GIF，20MB 以內；iPhone 的 HEIC 不支援
         type: image
       - name: body
         label: 內文
+        description: 照片可以直接插入，任何比例都完整顯示，寬至少 1600 像素；支援 JPG、PNG、WebP、GIF，20MB 以內；iPhone 的 HEIC 不支援
         type: rich-text
       - name: draft
         label: 先不公開
+        description: 打開就只存著、不顯示在網站上
         type: boolean
         default: false
 
@@ -217,7 +229,7 @@ content:
                 - { value: none, label: 直角 }
           - name: light
             label: 自訂顏色：淺色模式
-            description: '想微調配色組合才填，留空就用配色組合的顏色。填色碼，例如 #fbfbfd'
+            description: '想微調配色組合才填，留空就用配色組合的顏色。填 6 碼色碼，例如 #fbfbfd（可 Google 搜尋「color picker」挑色後複製 HEX）'
             type: object
             fields:
               - { name: bg, label: 底色, type: string }
@@ -227,7 +239,7 @@ content:
               - { name: muted, label: 灰色小字, type: string }
           - name: dark
             label: 自訂顏色：深色模式
-            description: iPhone 或 Mac 開深色模式時使用；留空就用配色組合的顏色
+            description: iPhone 或 Mac 開深色模式時使用；留空就用配色組合的顏色。填 6 碼色碼，例如 #000000
             type: object
             fields:
               - { name: bg, label: 底色, type: string }
@@ -253,11 +265,11 @@ content:
                   values:
                     - { value: image, label: 圖片 }
                     - { value: color, label: 純色 }
-              - { name: image, label: 封面圖片, description: 樣式選「圖片」時使用；留空用原本的照片, type: image }
-              - { name: color, label: 純色底色, description: '樣式選「純色」時使用，例如 #f3e9dc', type: string }
-              - { name: title, label: 大標題, description: 留空就用網站名稱, type: string }
-              - { name: subtitle, label: 副標題, description: 大標題下方的一句話，可留空, type: string }
-              - { name: textColor, label: 標題文字顏色, description: '例如 #ffffff', type: string }
+              - { name: image, label: 封面圖片, description: '樣式選「圖片」時使用，留空用原本的照片。橫式 16:9，寬至少 2880 像素；會填滿整個畫面，iPhone 直拿時只看得到中間，主角放中間；標題疊在圖中央，背景單純比較好讀。支援 JPG、PNG、WebP、GIF，20MB 以內；iPhone 的 HEIC 不支援', type: image }
+              - { name: color, label: 純色底色, description: '樣式選「純色」時使用，6 碼色碼，例如 #f3e9dc', type: string }
+              - { name: title, label: 大標題, description: 留空就用網站名稱；字很大，建議 12 字以內, type: string }
+              - { name: subtitle, label: 副標題, description: 大標題下方的一句話，建議 30 字以內，可留空, type: string }
+              - { name: textColor, label: 標題文字顏色, description: '6 碼色碼，例如 #ffffff；用圖片時建議白色', type: string }
               - name: height
                 label: 高度
                 type: select
@@ -282,8 +294,8 @@ content:
             fields:
               - { name: show, label: 顯示最新文章區, type: boolean, default: true }
               - { name: title, label: 標題, description: 留空顯示「最新展覽」, type: string }
-              - { name: count, label: 顯示幾篇, type: number, default: 7 }
-              - { name: moreText, label: 「查看全部」連結文字, type: string }
+              - { name: count, label: 顯示幾篇, description: 第一篇會用大卡片；建議 3～13 篇（單數排起來最整齊）, type: number, default: 7 }
+              - { name: moreText, label: 「查看全部」連結文字, description: 留空顯示「查看全部」, type: string }
 
       - name: footer
         label: 頁尾（封底）
@@ -292,9 +304,9 @@ content:
         fields:
           - { name: text, label: 頁尾文字, description: 可以換行，可留空, type: text }
           - { name: links, label: 顯示分類與分頁連結, type: boolean, default: true }
-          - { name: image, label: 背景圖片, description: 可留空, type: image }
-          - { name: color, label: 底色, description: '留空用配色組合的卡片底色，例如 #f5f5f7', type: string }
-          - { name: textColor, label: 文字顏色, description: 留空用配色組合的灰色小字, type: string }
+          - { name: image, label: 背景圖片, description: '可留空。橫式，寬至少 2000 像素；文字會疊在上面，選顏色單純的圖。支援 JPG、PNG、WebP、GIF，20MB 以內；iPhone 的 HEIC 不支援', type: image }
+          - { name: color, label: 底色, description: '6 碼色碼，留空用配色組合的卡片底色，例如 #f5f5f7', type: string }
+          - { name: textColor, label: 文字顏色, description: '6 碼色碼，留空用配色組合的灰色小字，例如 #6e6e73', type: string }
           - { name: copyright, label: 最下面一行, description: 留空就顯示「© 年份 網站名稱」, type: string }
 
       - name: site
@@ -302,20 +314,20 @@ content:
         type: file
         path: src/data/site.json
         fields:
-          - { name: title, label: 網站名稱, description: 導覽列左上角和瀏覽器分頁上顯示, type: string, required: true }
-          - { name: intro, label: 網站簡介, description: 分享連結、搜尋結果時顯示, type: string }
-          - { name: favicon, label: 網站小圖示, description: 瀏覽器分頁和加到 iPhone 主畫面時的圖，建議正方形；留空用預設, type: image }
+          - { name: title, label: 網站名稱, description: 導覽列左上角和瀏覽器分頁上顯示，建議 15 字以內, type: string, required: true }
+          - { name: intro, label: 網站簡介, description: 分享連結、搜尋結果時顯示，建議 60 字以內, type: string }
+          - { name: favicon, label: 網站小圖示, description: '瀏覽器分頁和加到 iPhone 主畫面時的圖。正方形 1:1，至少 512×512 像素，PNG 或 JPG；留空用預設', type: image }
 
       - name: labels
         label: 其他文字
         type: file
         path: src/data/labels.json
         fields:
-          - { name: allPosts, label: 「所有文章」頁標題, type: string }
-          - { name: emptyHall, label: 分類沒有文章時的文字, type: string }
-          - { name: backHome, label: 回首頁連結, type: string }
-          - { name: prev, label: 文章底部「上一篇」, type: string }
-          - { name: next, label: 文章底部「下一篇」, type: string }
+          - { name: allPosts, label: 「所有文章」頁標題, description: 留空顯示「所有文章」；也是頁尾第一個連結, type: string }
+          - { name: emptyHall, label: 分類沒有文章時的文字, description: 留空顯示「這個展廳還在佈展中。」, type: string }
+          - { name: backHome, label: 回首頁連結, description: 留空顯示「回到大廳」, type: string }
+          - { name: prev, label: 文章底部「上一篇」, description: 留空顯示「上一間」, type: string }
+          - { name: next, label: 文章底部「下一篇」, description: 留空顯示「下一間」, type: string }
           - { name: menu, label: 手機選單按鈕的說明文字, description: 給螢幕閱讀器用，畫面上看不到, type: string }
           - name: dateFormat
             label: 日期顯示方式

@@ -18,13 +18,14 @@ export async function getStaticPaths() {
 
 interface Props { post: Post; newer?: Post; older?: Post; }
 const { post, newer, older } = Astro.props;
-const { title, summary, date, hall, cover, video, audio } = post.data;
+const { title, summary, date, hall, cover, video, audio, audioLink } = post.data;
 const { Content } = await render(post);
 const img = getImage(post, cover);
 const hallName = getHall(hall).name; // 分類被刪掉時是空的，就不顯示
 // video 可以是一個或多個：網址用嵌入播放器，檔案用循環短片
 const videos = [video ?? []].flat().map((v) => ({ embed: embedUrl(v), file: getFile(post, v) })).filter((v) => v.embed || v.file);
-const audioSrc = audio && (/^https?:/.test(audio) ? audio : getFile(post, audio));
+// 有 SoundCloud 網址就用它，否則用上傳的音檔
+const audioSrc = audioLink || (audio && (/^https?:/.test(audio) ? audio : getFile(post, audio)));
 ---
 <Base title={title} description={summary} edit={`collection/posts/entry/${post.filePath}`}>
   <article>

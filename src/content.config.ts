@@ -14,7 +14,8 @@ const posts = defineCollection({
     summary: z.string().optional(), // 一句話簡介
     cover: z.string().optional(), // 封面照片，例如 ./cover.jpg
     video: z.union([z.string(), z.array(z.string())]).optional(), // YouTube / Vimeo 網址，或 ./clip.mp4（可放多個）
-    audio: z.string().optional(), // ./song.mp3 或 SoundCloud 網址
+    audio: z.string().optional(), // 上傳的音檔（舊文章也可能是 SoundCloud 網址）
+    audioLink: z.string().optional(), // SoundCloud 網址（後台另一個欄位）
     draft: z.boolean().default(false), // true = 先不公開
   }),
 });
