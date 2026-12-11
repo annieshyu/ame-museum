@@ -1,0 +1,55 @@
+---
+// 色票：後台每個顏色選單的顏色都在這裡，看得到真正的色塊
+// 顏色清單直接讀 .pages.yml（只維護一份），每行格式：value: '#xxxxxx', label: '表情 名稱 #xxxxxx'
+import fs from 'node:fs';
+import Base from '../layouts/Base.astro';
+
+const yml = fs.readFileSync('.pages.yml', 'utf8');
+const colors = [...yml.matchAll(/value: '(#[0-9a-f]{6})', label: '(\S+) (\S+) #/g)].map((m) => ({ hex: m[1], emoji: m[2], name: m[3] }));
+const GROUPS: Record<string, string> = {
+  '🤍': '白・米色',
+  '🩶': '灰色',
+  '🖤': '黑色',
+  '❤️': '紅色',
+  '🩷': '粉色',
+  '🧡': '橘色',
+  '💛': '黃色',
+  '💚': '綠色',
+  '🩵': '青色・淺藍',
+  '💙': '藍色',
+  '💜': '紫色',
+  '🤎': '棕色',
+};
+const groups = Object.entries(GROUPS).map(([emoji, title]) => ({ title, emoji, list: colors.filter((c) => c.emoji === emoji) }));
+---
+<Base title="色票">
+  <section class="wrap head">
+    <h1 class="display">色票</h1>
+    <p>在後台顏色選單裡找同樣的名字就能選到這個顏色。</p>
+  </section>
+  {groups.map((g) => (
+    <section class="wrap group">
+      <h2>{g.emoji} {g.title}</h2>
+      <ul class="grid">
+        {g.list.map((c) => (
+          <li>
+            <span class="chip" style={`background:${c.hex}`}></span>
+            <b>{c.name}</b>
+            <small>{c.hex}</small>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Base>
+
+<style>
+  .head { padding: 64px 0 24px; }
+  .head p { color: var(--muted); margin-top: 8px; }
+  .group { padding: 24px 0; }
+  .group h2 { font-size: 24px; margin-bottom: 16px; }
+  .grid { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 14px 10px; }
+  .grid li { display: grid; gap: 2px; font-size: 13px; }
+  .chip { aspect-ratio: 1; border-radius: var(--radius); border: 1px solid var(--line); }
+  .grid small { color: var(--muted); font-family: ui-monospace, monospace; }
+</style>

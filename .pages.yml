@@ -125,8 +125,111 @@ content:
         type: image
       - name: tint
         label: 沒有圖片時的底色
-        description: '6 碼色碼，例如 #b5838d（可 Google 搜尋「color picker」挑色後複製 HEX）'
-        type: string
+        description: '入口卡片沒有圖片時的漸層底色。[看色票](https://annieshyu.github.io/ame-museum/preview/colors/)'
+        type: select
+        options:
+          placeholder: 選顏色
+          values: &colors
+          - { value: '#ffffff', label: '🤍 純白 #ffffff' }
+          - { value: '#fbfbfd', label: '🤍 雪白 #fbfbfd' }
+          - { value: '#f5f5f7', label: '🤍 珍珠白 #f5f5f7' }
+          - { value: '#fffff0', label: '🤍 象牙白 #fffff0' }
+          - { value: '#fdf6e3', label: '🤍 奶油白 #fdf6e3' }
+          - { value: '#f5efe6', label: '🤍 米白 #f5efe6' }
+          - { value: '#ede4d3', label: '🤍 亞麻 #ede4d3' }
+          - { value: '#e6dccb', label: '🤍 燕麥 #e6dccb' }
+          - { value: '#f3e9dc', label: '🤍 沙色 #f3e9dc' }
+          - { value: '#e8e8ed', label: '🩶 淺霧灰 #e8e8ed' }
+          - { value: '#d2d2d7', label: '🩶 銀灰 #d2d2d7' }
+          - { value: '#b0b0b8', label: '🩶 雲灰 #b0b0b8' }
+          - { value: '#a1a1a6', label: '🩶 霧銀灰 #a1a1a6' }
+          - { value: '#86868b', label: '🩶 中灰 #86868b' }
+          - { value: '#6e6e73', label: '🩶 石板灰 #6e6e73' }
+          - { value: '#8a7a66', label: '🩶 灰褐 #8a7a66' }
+          - { value: '#48484a', label: '🩶 石墨灰 #48484a' }
+          - { value: '#2c2c2e', label: '🩶 深灰 #2c2c2e' }
+          - { value: '#1d1d1f', label: '🩶 炭灰 #1d1d1f' }
+          - { value: '#161617', label: '🖤 夜幕黑 #161617' }
+          - { value: '#111111', label: '🖤 墨黑 #111111' }
+          - { value: '#000000', label: '🖤 純黑 #000000' }
+          - { value: '#0b1320', label: '🖤 夜藍黑 #0b1320' }
+          - { value: '#1a1410', label: '🖤 咖啡黑 #1a1410' }
+          - { value: '#f8c8c0', label: '❤️ 淺珊瑚 #f8c8c0' }
+          - { value: '#f08a7e', label: '❤️ 珊瑚紅 #f08a7e' }
+          - { value: '#e5533d', label: '❤️ 番茄紅 #e5533d' }
+          - { value: '#d93025', label: '❤️ 正紅 #d93025' }
+          - { value: '#c0272d', label: '❤️ 中國紅 #c0272d' }
+          - { value: '#a7443a', label: '❤️ 磚紅 #a7443a' }
+          - { value: '#8e1b2b', label: '❤️ 酒紅 #8e1b2b' }
+          - { value: '#6d1a2a', label: '❤️ 勃艮第 #6d1a2a' }
+          - { value: '#fbe4e8', label: '🩷 櫻花粉 #fbe4e8' }
+          - { value: '#f9d0c4', label: '🩷 蜜桃粉 #f9d0c4' }
+          - { value: '#f6c1cc', label: '🩷 嬰兒粉 #f6c1cc' }
+          - { value: '#e8a0b0', label: '🩷 玫瑰粉 #e8a0b0' }
+          - { value: '#b5838d', label: '🩷 乾燥玫瑰 #b5838d' }
+          - { value: '#d6638a', label: '🩷 莓果粉 #d6638a' }
+          - { value: '#e0457b', label: '🩷 桃紅 #e0457b' }
+          - { value: '#c2185b', label: '🩷 洋紅 #c2185b' }
+          - { value: '#fde2c8', label: '🧡 杏桃 #fde2c8' }
+          - { value: '#fbc093', label: '🧡 蜜桃橘 #fbc093' }
+          - { value: '#e8915a', label: '🧡 蜜柑 #e8915a' }
+          - { value: '#f59e4c', label: '🧡 柑橘 #f59e4c' }
+          - { value: '#f57c00', label: '🧡 正橘 #f57c00' }
+          - { value: '#d9661f', label: '🧡 南瓜橘 #d9661f' }
+          - { value: '#b5603f', label: '🧡 赤陶 #b5603f' }
+          - { value: '#8f3f1f', label: '🧡 鐵鏽橘 #8f3f1f' }
+          - { value: '#fff4c2', label: '💛 奶油黃 #fff4c2' }
+          - { value: '#fbe7a1', label: '💛 香草黃 #fbe7a1' }
+          - { value: '#f7d94c', label: '💛 檸檬黃 #f7d94c' }
+          - { value: '#f4c430', label: '💛 向日葵 #f4c430' }
+          - { value: '#d8a31a', label: '💛 芥末黃 #d8a31a' }
+          - { value: '#c9a227', label: '💛 金黃 #c9a227' }
+          - { value: '#b8860b', label: '💛 琥珀 #b8860b' }
+          - { value: '#8a7f3a', label: '💛 橄欖黃 #8a7f3a' }
+          - { value: '#d7f0e2', label: '💚 薄荷綠 #d7f0e2' }
+          - { value: '#b5c99a', label: '💚 抹茶綠 #b5c99a' }
+          - { value: '#9caf88', label: '💚 鼠尾草 #9caf88' }
+          - { value: '#5cb85c', label: '💚 青草綠 #5cb85c' }
+          - { value: '#2e8b57', label: '💚 翡翠綠 #2e8b57' }
+          - { value: '#6b7b3a', label: '💚 橄欖綠 #6b7b3a' }
+          - { value: '#6b705c', label: '💚 苔蘚綠 #6b705c' }
+          - { value: '#2f5233', label: '💚 森林綠 #2f5233' }
+          - { value: '#1e3b2f', label: '💚 墨綠 #1e3b2f' }
+          - { value: '#e3f2fb', label: '🩵 冰藍 #e3f2fb' }
+          - { value: '#bfe0f5', label: '🩵 天空藍 #bfe0f5' }
+          - { value: '#a7c7e7', label: '🩵 粉藍 #a7c7e7' }
+          - { value: '#8fa9c4', label: '🩵 霧藍 #8fa9c4' }
+          - { value: '#5fb3c9', label: '🩵 湖水藍 #5fb3c9' }
+          - { value: '#2a9d8f', label: '🩵 青綠 #2a9d8f' }
+          - { value: '#00777a', label: '🩵 孔雀藍 #00777a' }
+          - { value: '#0f5257', label: '🩵 深藍綠 #0f5257' }
+          - { value: '#2997ff', label: '💙 亮藍 #2997ff' }
+          - { value: '#0071e3', label: '💙 蘋果藍 #0071e3' }
+          - { value: '#1d4ed8', label: '💙 寶藍 #1d4ed8' }
+          - { value: '#0047ab', label: '💙 鈷藍 #0047ab' }
+          - { value: '#1e5f8c', label: '💙 海港藍 #1e5f8c' }
+          - { value: '#3b5b8c', label: '💙 牛仔藍 #3b5b8c' }
+          - { value: '#2c3e75', label: '💙 靛藍 #2c3e75' }
+          - { value: '#1b2a4a', label: '💙 海軍藍 #1b2a4a' }
+          - { value: '#0e1a2b', label: '💙 午夜藍 #0e1a2b' }
+          - { value: '#e6e0f8', label: '💜 薰衣草 #e6e0f8' }
+          - { value: '#c8b6e2', label: '💜 丁香紫 #c8b6e2' }
+          - { value: '#b39eb5', label: '💜 藕紫 #b39eb5' }
+          - { value: '#8e6cc4', label: '💜 紫羅蘭 #8e6cc4' }
+          - { value: '#5b2a86', label: '💜 葡萄紫 #5b2a86' }
+          - { value: '#7b3f61', label: '💜 梅子紫 #7b3f61' }
+          - { value: '#3d405b', label: '💜 灰靛 #3d405b' }
+          - { value: '#4a2545', label: '💜 茄子紫 #4a2545' }
+          - { value: '#2e1a47', label: '💜 深紫 #2e1a47' }
+          - { value: '#d9c2a7', label: '🤎 拿鐵 #d9c2a7' }
+          - { value: '#d4a373', label: '🤎 奶茶 #d4a373' }
+          - { value: '#b8a07e', label: '🤎 卡其 #b8a07e' }
+          - { value: '#c19a6b', label: '🤎 駝色 #c19a6b' }
+          - { value: '#a0703c', label: '🤎 焦糖 #a0703c' }
+          - { value: '#7b4b2a', label: '🤎 可可 #7b4b2a' }
+          - { value: '#5c3a21', label: '🤎 咖啡 #5c3a21' }
+          - { value: '#3d2516', label: '🤎 巧克力 #3d2516' }
+          - { value: '#2a1b12', label: '🤎 深咖啡 #2a1b12' }
       - name: nav
         label: 顯示在導覽列
         type: boolean
@@ -229,24 +332,24 @@ content:
                 - { value: none, label: 直角 }
           - name: light
             label: 自訂顏色：淺色模式
-            description: '想微調配色組合才填，留空就用配色組合的顏色。填 6 碼色碼，例如 #fbfbfd（可 Google 搜尋「color picker」挑色後複製 HEX）'
+            description: '想微調配色組合才選，留空就用配色組合的顏色。[看色票](https://annieshyu.github.io/ame-museum/preview/colors/)'
             type: object
             fields:
-              - { name: bg, label: 底色, type: string }
-              - { name: text, label: 文字, type: string }
-              - { name: accent, label: 連結與強調, type: string }
-              - { name: card, label: 卡片底色, type: string }
-              - { name: muted, label: 灰色小字, type: string }
+              - { name: bg, label: 底色, type: select, options: { placeholder: 選顏色, values: *colors } }
+              - { name: text, label: 文字, type: select, options: { placeholder: 選顏色, values: *colors } }
+              - { name: accent, label: 連結與強調, type: select, options: { placeholder: 選顏色, values: *colors } }
+              - { name: card, label: 卡片底色, type: select, options: { placeholder: 選顏色, values: *colors } }
+              - { name: muted, label: 灰色小字, type: select, options: { placeholder: 選顏色, values: *colors } }
           - name: dark
             label: 自訂顏色：深色模式
-            description: iPhone 或 Mac 開深色模式時使用；留空就用配色組合的顏色。填 6 碼色碼，例如 #000000
+            description: 'iPhone 或 Mac 開深色模式時使用；留空就用配色組合的顏色。[看色票](https://annieshyu.github.io/ame-museum/preview/colors/)'
             type: object
             fields:
-              - { name: bg, label: 底色, type: string }
-              - { name: text, label: 文字, type: string }
-              - { name: accent, label: 連結與強調, type: string }
-              - { name: card, label: 卡片底色, type: string }
-              - { name: muted, label: 灰色小字, type: string }
+              - { name: bg, label: 底色, type: select, options: { placeholder: 選顏色, values: *colors } }
+              - { name: text, label: 文字, type: select, options: { placeholder: 選顏色, values: *colors } }
+              - { name: accent, label: 連結與強調, type: select, options: { placeholder: 選顏色, values: *colors } }
+              - { name: card, label: 卡片底色, type: select, options: { placeholder: 選顏色, values: *colors } }
+              - { name: muted, label: 灰色小字, type: select, options: { placeholder: 選顏色, values: *colors } }
 
       - name: home
         label: 首頁
@@ -266,10 +369,10 @@ content:
                     - { value: image, label: 圖片 }
                     - { value: color, label: 純色 }
               - { name: image, label: 封面圖片, description: '樣式選「圖片」時使用，留空用原本的照片。橫式 16:9，寬至少 2880 像素；會填滿整個畫面，iPhone 直拿時只看得到中間，主角放中間；標題疊在圖中央，背景單純比較好讀。支援 JPG、PNG、WebP、GIF，20MB 以內；iPhone 的 HEIC 不支援', type: image }
-              - { name: color, label: 純色底色, description: '樣式選「純色」時使用，6 碼色碼，例如 #f3e9dc', type: string }
+              - { name: color, label: 純色底色, description: '樣式選「純色」時使用。[看色票](https://annieshyu.github.io/ame-museum/preview/colors/)', type: select, options: { placeholder: 選顏色, values: *colors } }
               - { name: title, label: 大標題, description: 留空就用網站名稱；字很大，建議 12 字以內, type: string }
               - { name: subtitle, label: 副標題, description: 大標題下方的一句話，建議 30 字以內，可留空, type: string }
-              - { name: textColor, label: 標題文字顏色, description: '6 碼色碼，例如 #ffffff；用圖片時建議白色', type: string }
+              - { name: textColor, label: 標題文字顏色, description: '用圖片時建議純白。[看色票](https://annieshyu.github.io/ame-museum/preview/colors/)', type: select, options: { placeholder: 選顏色, values: *colors } }
               - name: height
                 label: 高度
                 type: select
@@ -305,8 +408,8 @@ content:
           - { name: text, label: 頁尾文字, description: 可以換行，可留空, type: text }
           - { name: links, label: 顯示分類與分頁連結, type: boolean, default: true }
           - { name: image, label: 背景圖片, description: '可留空。橫式，寬至少 2000 像素；文字會疊在上面，選顏色單純的圖。支援 JPG、PNG、WebP、GIF，20MB 以內；iPhone 的 HEIC 不支援', type: image }
-          - { name: color, label: 底色, description: '6 碼色碼，留空用配色組合的卡片底色，例如 #f5f5f7', type: string }
-          - { name: textColor, label: 文字顏色, description: '6 碼色碼，留空用配色組合的灰色小字，例如 #6e6e73', type: string }
+          - { name: color, label: 底色, description: '留空用配色組合的卡片底色。[看色票](https://annieshyu.github.io/ame-museum/preview/colors/)', type: select, options: { placeholder: 選顏色, values: *colors } }
+          - { name: textColor, label: 文字顏色, description: '留空用配色組合的灰色小字。[看色票](https://annieshyu.github.io/ame-museum/preview/colors/)', type: select, options: { placeholder: 選顏色, values: *colors } }
           - { name: copyright, label: 最下面一行, description: 留空就顯示「© 年份 網站名稱」, type: string }
 
       - name: site
