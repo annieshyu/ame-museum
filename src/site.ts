@@ -61,7 +61,6 @@ export const settings = {
       light: blankColors, dark: blankColors, // 每一格顏色，沒選就用 BASE_COLORS
       navLayout: 'split', // 導覽列排法：split 名稱左、連結右｜center 置中兩行｜menu 只有選單鈕
       navAlign: 'end', // 連結位置：start 緊接名稱｜center 置中｜end 靠右
-      brandAlign: 'start', // 手機上名稱位置：start 靠左｜center 置中
       navBg: 'blur', // 導覽列背景：blur 毛玻璃｜solid 實色（舊的 clear＝毛玻璃＋在封面上透明）
       navClear: false, // 在封面上透明：最上面時透明，往下捲才出現底色
       menuStyle: 'full', // 選單打開的樣子：full 整頁大字｜drawer 側邊抽屜

@@ -1,11 +1,11 @@
 // ===== 後台側欄：所有後台的東西都在這裡，網站本身跟正式網站長得一模一樣 =====
 // Mac（寬螢幕）：左邊一條白色側欄（像 Notion），網站往右讓出位置；« 收起、左上「後台」打開
 // iPhone（窄螢幕）：最下面一條「後台」，點一下從下面升起整張（像 iPhone 的分享選單）
-// 內容由上到下：發佈列｜（文章）｜首頁（封面）｜資料夾（一份清單，順序全站共用）｜外觀（配色、字型、版型、頁首、頁尾）｜設定（網站資料）
+// 內容由上到下：發佈列｜（文章）｜網站的四個部位，照網站由上到下：頁首／首頁／資料夾／頁尾｜全站共用：外觀（配色、字型、圓角）／設定（網站資料、瀏覽方式）
 // 規則：每一列都是一個東西的名字；每個東西只出現一次；每一組只放同一類東西
 import { CFG } from './config';
 import { h, initBar, canEdit, statusDot, icon } from './ui';
-import { openPanel, panelBlk, close, secEl, saveSectionOrder, removeBlock, showBlock, blockBase, BLOCK_NAMES } from './panels';
+import { openPanel, openPart, panelBlk, close, secEl, saveSectionOrder, removeBlock, showBlock, blockBase, BLOCK_NAMES } from './panels';
 import { pageTree } from './nav';
 import { sortable } from './drag';
 import { toast } from './ui';
@@ -113,8 +113,8 @@ function homeGroup() {
     paint();
   });
   paint();
-  const hero = srow('home', '封面', 'hero', () => openHome('hero', () => document.querySelector<HTMLElement>('.hero[data-blk]')));
-  return group('首頁', hero, list);
+  const hero = srow('', '封面', 'hero', () => openHome('hero', () => document.querySelector<HTMLElement>('.hero[data-blk]')));
+  return group('首頁', hero, siteRow('layout', '捲動方式', '首頁'), list);
 }
 
 // ---- 文章（正在看某一篇文章時）：這一篇的設定 ----
@@ -126,16 +126,19 @@ function postGroup(): HTMLElement | null {
 
 // ---- 外觀、設定：每一列打開自己的那一份設定（全站共用）----
 const sitePanels = new Map<string, HTMLElement>();
-function siteRow(tab: string, name: string) {
-  const v = h('div', { 'data-blk': 'site', 'data-tab': tab, 'data-name': name, hidden: true });
-  sitePanels.set(tab, v);
-  return srow('', name, `site:${tab}`, () => { sheet(false); openPanel(v); });
+function siteRow(tab: string, name: string, part = '') {
+  const v = h('div', { 'data-blk': 'site', 'data-tab': tab, 'data-name': name, 'data-part': part || null, hidden: true });
+  sitePanels.set(tab + part, v);
+  return srow('', name, `site:${tab}:${part}`, () => { sheet(false); openPanel(v); });
 }
+// 頁尾的一列（part＝頁尾設定裡的哪幾區）
+const footRow = (name: string, part: string) =>
+  srow('', name, `footer:${part}`, () => { sheet(false); openPart(document.querySelector<HTMLElement>('[data-blk="footer"]')!, part, name); });
 
 // 現在打開設定的那一項：側欄那一列標藍
 function mark() {
   const b = panelBlk();
-  const key = !b ? '' : b.dataset.sec ? `sec:${b.dataset.sec}` : b.dataset.blk === 'hero' ? 'hero' : b.dataset.blk === 'site' ? `site:${b.dataset.tab}` : b.dataset.blk === 'footer' ? 'footer' : `${b.dataset.blk}:${b.dataset.file}`;
+  const key = !b ? '' : b.dataset.sec ? `sec:${b.dataset.sec}` : b.dataset.blk === 'hero' ? 'hero' : b.dataset.blk === 'site' ? `site:${b.dataset.tab}:${b.dataset.part || ''}` : b.dataset.blk === 'footer' ? `footer:${b.dataset.part || ''}` : `${b.dataset.blk}:${b.dataset.file}`;
   document.querySelectorAll<HTMLElement>('.ed-side .srow').forEach((r) => r.classList.toggle('sel', !!key && r.dataset.key === key));
 }
 
@@ -151,13 +154,14 @@ export function initSide() {
   const closeSheet = btn('ed-sclose', '關閉', '✕', () => sheet(false));
   const body = h('div.ed-sbody', {},
     postGroup(),
+    // 網站的四個部位，照網站由上到下：頁首 → 首頁 → 資料夾 → 頁尾；每一組裡面是那個部位自己的東西
+    group('頁首', siteRow('head', '頁首樣式', '版面'), siteRow('head', '選單', '選單'), siteRow('head', '搜尋', '搜尋')),
     homeGroup(),
     group('資料夾', pageTree()),
-    group('外觀',
-      siteRow('color', '配色'), siteRow('font', '字型'), siteRow('layout', '版型'), siteRow('head', '頁首'),
-      srow('', '頁尾', 'footer', () => { sheet(false); openPanel(document.querySelector<HTMLElement>('[data-blk="footer"]')!); }),
-    ),
-    group('設定', siteRow('data', '網站資料')),
+    group('頁尾', footRow('頁尾內容', '內容'), footRow('頁尾樣式', '版面,外觀')),
+    // 全站共用
+    group('外觀', siteRow('color', '配色'), siteRow('font', '字型'), siteRow('layout', '圓角', '卡片')),
+    group('設定', siteRow('data', '網站資料'), siteRow('layout', '瀏覽方式', '瀏覽')),
   );
   const side = h('aside.ed-side', { 'aria-label': '後台' },
     h('div.ed-shead', {}, h('span.ed-badge', {}, '後台'), h('b', {}, CFG.siteTitle), collapse, closeSheet),
@@ -181,14 +185,6 @@ export function initSide() {
     localStorage.setItem(COLLAPSED, off ? '1' : '');
     dispatchEvent(new Event('resize')); // 網站寬度變了：輪盤等重新排
   }
-  // iPhone：「後台」鈕跟 Safari 下面的網址列一樣，往下捲收起來、往上捲（或到最上面、最下面）就回來，才不會一直蓋住文章
-  let lastY = scrollY;
-  addEventListener('scroll', () => {
-    const y = scrollY, end = y + innerHeight >= document.documentElement.scrollHeight - 40;
-    if (y < 80 || end || y < lastY - 6) html.classList.remove('ed-mbar-away');
-    else if (y > lastY + 6) html.classList.add('ed-mbar-away');
-    lastY = y;
-  }, { passive: true });
   html.classList.add('ed-side-on');
   if (localStorage.getItem(COLLAPSED)) html.classList.add('ed-side-off');
   addEventListener('ame:panel', () => { mark(); if (panelBlk()) sheet(false); }); // iPhone：打開設定時，側欄先收下去

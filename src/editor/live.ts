@@ -42,7 +42,6 @@ export function applyTheme(t: any, force?: 'light' | 'dark') {
     nav.dataset.bg = t.navBg === 'solid' ? 'solid' : 'blur';
     nav.toggleAttribute('data-clear', t.navClear === true || t.navBg === 'clear');
     nav.dataset.align = t.navAlign || 'end';
-    nav.dataset.brand = t.brandAlign || 'start';
     nav.dataset.search = t.search === false ? 'off' : t.searchPos === 'menu' ? 'menu' : 'nav';
   }
   // 點文章先展開預覽

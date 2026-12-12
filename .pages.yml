@@ -310,7 +310,6 @@ content:
                 - { value: dark, label: 永遠深色 }
           - { name: navLayout, label: 導覽列排法, type: select, default: split, options: { values: [{ value: split, label: 名稱左、連結右 }, { value: center, label: 置中兩行 }, { value: menu, label: 只有選單鈕 }, { value: logo, label: 只有 Logo }] } }
           - { name: navAlign, label: 導覽列：連結位置, type: select, default: end, options: { values: [{ value: start, label: 緊接名稱 }, { value: center, label: 置中 }, { value: end, label: 靠右 }] } }
-          - { name: brandAlign, label: 導覽列：手機上名稱位置, type: select, default: start, options: { values: [{ value: start, label: 靠左 }, { value: center, label: 置中 }] } }
           - { name: navBg, label: 導覽列：毛玻璃, type: select, default: blur, options: { values: [{ value: blur, label: 毛玻璃 }, { value: solid, label: 實色 }] } }
           - { name: navClear, label: 導覽列：在封面上透明, description: 最上面時透明，往下捲才出現底色, type: boolean, default: false }
           - { name: menuStyle, label: 選單：打開的樣子, type: select, default: full, options: { values: [{ value: full, label: 整頁大字 }, { value: drawer, label: 側邊抽屜 }] } }

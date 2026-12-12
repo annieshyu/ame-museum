@@ -3,12 +3,12 @@
 // 網站本身（頁首、選單、頁尾）只顯示最後的樣子；隱藏的資料夾只在這個清單裡（變淡＋🙈，點一下就顯示）
 // 操作（跟 Notion 一樣）：
 //   點一下＝打開這一頁的設定｜▶＝展開子頁面｜點兩下名字＝改名
-//   滑鼠移上去：👁 隱藏／顯示、⋯ 更多、＋ 在裡面新增｜按右鍵＝選單（設定、打開、新增、改名、隱藏、複製、刪除）
+//   滑鼠移上去：眼睛＝整個資料夾隱藏／顯示、⋯ 更多｜按右鍵＝選單（設定、打開、在裡面新增資料夾、改名、隱藏、複製、刪除）
 //   拖曳：藍線＝放在這裡；拖到另一頁上變藍框＝放進去；往左拖＝拿出來（iPhone：按住一下再拖；按住不動＝選單）
 // 順序和層級存在 src/data/nav.json（全站共用：導覽列、首頁分類卡都照這個順序）；隱藏＝頁面的「導覽列」關掉
 import { CFG, type NavItem } from './config';
 import { h, canEdit, toast, icon } from './ui';
-import { openPanel, panelBlk, secEl, showBlock, blockBase } from './panels';
+import { openPanel, panelBlk, secEl, showBlock, blockBase, topicBlock, refresh } from './panels';
 import { save, saveField, serialize, load, recentDocsList } from './store';
 import { stamp } from './files';
 import { nameInput } from './add';
@@ -112,21 +112,26 @@ function render() {
   }
   renderSide();
 }
-// ---- 後台側欄的頁面清單 ----
+// ---- 後台側欄的資料夾清單 ----
+// 眼睛＝整個資料夾顯示／隱藏：頁首選單、首頁、頁尾三個地方一起開或關（個別開關在資料夾設定的「顯示」）
+// 三個地方都關掉了，這一列才變淡
+const hallKey = (x: NavItem) => x.file.split('/').pop()!.replace(/\.json$/, '');
+const topicOf = (x: NavItem) => (x.kind === 'hall' ? topicBlock(hallKey(x)) : null);
+const allOff = (x: NavItem) => x.off && (x.kind !== 'hall' || (x.foot === false && !topicOf(x)?.show));
 const ul = h('ul.ed-ptree');
 let selected = ''; // 現在打開設定的那一頁
 function row(x: NavItem, top: boolean): HTMLElement {
   const kids = x.children.length > 0;
   const open = kids && opened.has(x.file);
   const btn = (cls: string, label: string, kid: Node | string) => h(`button.${cls}`, { type: 'button', 'aria-label': label, title: label }, kid);
-  const r = h(`div.prow${x.off ? '.off' : ''}${x.file === selected ? '.sel' : ''}`, {},
+  const dim = allOff(x);
+  const r = h(`div.prow${dim ? '.off' : ''}${x.file === selected ? '.sel' : ''}`, {},
     kids ? btn('car', open ? '收起' : '展開', '▶') : h('span.car'),
     h('span.pic', {}, icon('folder')),
     h(`span.nm${x.label ? '' : '.empty'}`, {}, x.label || '未命名'),
     h('span.acts', {},
-      btn('eye', x.off ? '顯示（目前隱藏）' : '隱藏', icon(x.off ? 'eyeoff' : 'eye')),
-      btn('more', '更多', icon('more')),
-      top && x.kind !== 'latest' ? btn('addin', '在裡面新增資料夾', icon('plus')) : null),
+      btn('eye', dim ? '顯示（目前隱藏）' : '隱藏', icon(dim ? 'eyeoff' : 'eye')),
+      btn('more', '更多', icon('more'))),
   );
   return h(`li${kids ? '.kids' : ''}${open ? '.open' : ''}`, meta(x), r,
     kids ? h('ul.sub', {}, ...x.children.map((c): HTMLElement => row(c, false))) : null);
@@ -207,7 +212,7 @@ function menu(x: NavItem, at: { x: number; y: number }) {
     real ? item('打開', () => (location.href = x.href)) : null,
     real && top ? item('在裡面新增資料夾', () => { if (canEdit()) addRow(x); }) : null,
     real ? item('重新命名', () => rename(x), '', '點兩下') : null,
-    item(x.off ? '顯示' : '隱藏', () => hide(x)),
+    item(allOff(x) ? '顯示' : '隱藏', () => hide(x)),
     real ? item('複製', () => copy(x)) : null,
     real ? h('hr') : null,
     real ? item('刪除', () => remove(x), '.red', '可復原') : null,
@@ -258,11 +263,24 @@ function hide(x: NavItem) {
     renderSide();
     return toast(x.off ? '已隱藏：首頁看不到，清單裡還在（變淡）' : '已顯示');
   }
-  if (x.kind === 'hall') saveField(x.file, 'nav', !x.off, x.off ? '隱藏資料夾' : '顯示資料夾');
-  else saveField(x.file, 'draft', x.off, x.off ? '隱藏資料夾' : '顯示資料夾');
+  if (x.kind === 'hall') {
+    // 資料夾：頁首選單、首頁、頁尾一起開或關（有任何一個開著＝先全部關掉）
+    x.off = !x.off; // 上面先反過來了，這裡照「全部」重新算
+    const on = allOff(x);
+    const t = topicOf(x);
+    x.off = !on;
+    x.foot = on;
+    save({ kind: 'edit', path: x.file, fn: (d) => { d.json.nav = on; d.json.footer = on; } }, on ? '顯示資料夾' : '隱藏資料夾');
+    if (t && t.show !== on) { t.show = on; showBlock(t.id, blockBase(t.id), on); }
+    sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree }));
+    render();
+    refresh();
+    return toast(on ? '已顯示' : '已隱藏：頁首選單、首頁、頁尾都看不到，清單裡還在（變淡）');
+  }
+  saveField(x.file, 'draft', x.off, x.off ? '隱藏資料夾' : '顯示資料夾');
   sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree }));
   render();
-  toast(x.off ? '已隱藏：頁首選單看不到，清單裡還在（變淡）' : '已顯示');
+  toast(x.off ? '已隱藏：清單裡還在（變淡）' : '已顯示');
 }
 
 async function copy(x: NavItem) {
@@ -424,7 +442,6 @@ function initTreeGestures() {
     if (t.closest('.car')) { opened.has(x.file) ? opened.delete(x.file) : opened.add(x.file); renderSide(); return; }
     if (t.closest('.eye')) return hide(x);
     if (t.closest('.more')) { const b = t.closest('.more')!.getBoundingClientRect(); return menu(x, { x: b.left, y: b.bottom + 4 }); }
-    if (t.closest('.addin')) { if (canEdit()) addRow(x); return; }
     openPage(x.file);
   });
   ul.addEventListener('dblclick', (e) => {
