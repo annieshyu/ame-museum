@@ -68,8 +68,8 @@ function saveHallOrder(items: HTMLElement[]) {
 // 抽屜的標題
 const TITLE: Record<string, string> = { site: '設計', hero: '首頁封面', halls: '展廳區', latest: '最新文章區', hall: '分類', post: '文章', page: '分頁', footer: '頁尾' };
 
-// 打開設定：Mac 從右邊滑出、iPhone 從下面升起；永遠蓋在最上層
-// 按 ✕、點旁邊、按 Esc、或（iPhone）把上面的小橫條往下拉，都會關
+// 打開設定：寬螢幕從右邊滑出、窄螢幕從下面升起一半；網站露在旁邊／上面，改了馬上看得到
+// 按 ✕、按 Esc 關；窄螢幕把上面的小橫條往上拉＝放大、往下拉＝縮小或關掉
 async function toggle(blk: HTMLElement, dots: HTMLElement) {
   const same = open?.blk === blk;
   close();
@@ -85,7 +85,7 @@ async function toggle(blk: HTMLElement, dots: HTMLElement) {
     h('div.ed-dhead', {}, h('b', {}, TITLE[blk.dataset.blk!] || '設定'), h('button.ed-close', { 'aria-label': '關閉', onclick: () => close() }, '✕')),
     body,
   );
-  const dim = h('div.ed-ddim', { onclick: () => close() });
+  const dim = h('div.ed-ddim');
   document.body.append(dim, panel);
   document.documentElement.classList.add('ed-drawer-open');
   swipeToClose(grab, panel);
@@ -114,12 +114,20 @@ export function close() {
 const onClose: (() => void)[] = []; // 關抽屜時要做的事（例如顏色預覽回到平常）
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && open && !(e.target as HTMLElement).closest?.('input,[contenteditable]')) close(); });
 
-// iPhone：把抽屜上面的小橫條往下拉就關
+// 窄螢幕：小橫條往上拉＝放大到整頁、往下拉＝縮回一半；已經是一半再往下拉＝關掉；點一下＝放大／縮回
 function swipeToClose(grab: HTMLElement, panel: HTMLElement) {
   let y0 = 0;
   grab.addEventListener('pointerdown', (e) => { y0 = e.clientY; grab.setPointerCapture(e.pointerId); });
-  grab.addEventListener('pointermove', (e) => { if (y0) panel.style.transform = `translateY(${Math.max(0, e.clientY - y0)}px)`; });
-  grab.addEventListener('pointerup', (e) => { const d = e.clientY - y0; y0 = 0; if (d > 80) close(); else panel.style.transform = ''; });
+  grab.addEventListener('pointermove', (e) => { if (y0 && e.clientY > y0 && !panel.classList.contains('tall')) panel.style.transform = `translateY(${e.clientY - y0}px)`; });
+  grab.addEventListener('pointerup', (e) => {
+    const d = e.clientY - y0;
+    y0 = 0;
+    panel.style.transform = '';
+    if (Math.abs(d) < 8) panel.classList.toggle('tall');
+    else if (d < 0) panel.classList.add('tall');
+    else if (panel.classList.contains('tall')) panel.classList.remove('tall');
+    else if (d > 80) close();
+  });
 }
 
 // ---- 各區塊的內容 ----
@@ -357,7 +365,7 @@ function colorTab(theme: Doc): Node[] {
   return [
     C.seg('外觀', [['auto', '跟著裝置'], ['light', '永遠淺色'], ['dark', '永遠深色']], mode, (v) => { setT('mode', v); rebuildTab(); }),
     which,
-    C.head('每一格顏色（點色塊選色；網站上對應的地方會閃一下橘色）'),
+    C.head('每一格顏色（點一下打開、再點一下收起；網站上用到的地方會閃橘色）'),
     list,
   ].filter(Boolean) as Node[];
 }

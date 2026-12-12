@@ -79,7 +79,8 @@ export function swatches(label: string, value: string, change: (v: string) => vo
   const set = (v: string) => { value = v; paint(); change(v); mark(); };
   const mark = () => pk?.querySelectorAll<HTMLElement>('.ed-sq').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === value)));
   const close = () => { pk?.remove(); pk = null; r.classList.remove('open'); if (openPicker?.close === close) openPicker = null; };
-  chip.addEventListener('click', () => {
+  // 點整列（名稱或色塊都可以）＝打開；再點一次＝收起；同一時間只開一個
+  r.addEventListener('click', () => {
     if (pk) return close();
     openPicker?.close();
     onOpen?.();
@@ -113,12 +114,10 @@ export function swatches(label: string, value: string, change: (v: string) => vo
     hex.addEventListener('change', fromHex);
     hex.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); fromHex(); hex.blur(); } });
     const rc = recent();
+    // 精簡：最近用過＋常用色排成一條，左右滑；下面是小色譜
+    const strip = h('div.ed-sqs', {}, ...rc.map((v) => sq(v)), rc.length ? h('span.ed-sqsep') : null, ...CFG.colors.map(([v, n]) => sq(v, n)));
     pk = h('div.ed-picker', {},
-      rc.length ? h('p.ed-plab', {}, '最近用過') : null,
-      rc.length ? h('div.ed-sqs', {}, ...rc.map((v) => sq(v))) : null,
-      h('p.ed-plab', {}, '常用色'),
-      h('div.ed-sqs', {}, ...CFG.colors.map(([v, n]) => sq(v, n))),
-      h('p.ed-plab', {}, '自訂'),
+      strip,
       h('div.ed-custom', {}, spec, box),
       h('div.ed-pfoot', {},
         hex,
@@ -129,6 +128,8 @@ export function swatches(label: string, value: string, change: (v: string) => vo
     r.after(pk);
     r.classList.add('open');
     mark();
+    // 色塊列捲到目前選的顏色
+    requestAnimationFrame(() => { const on = strip.querySelector<HTMLElement>('[aria-checked="true"]'); if (on) strip.scrollLeft = on.offsetLeft - strip.clientWidth / 2; });
     openPicker = { close };
     requestAnimationFrame(() => pk?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   });
