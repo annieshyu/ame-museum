@@ -10,9 +10,14 @@ export function initSmooth() {
     autoRaf: true,
     anchors: true,
     lerp: 0.09,
-    // 這些地方用它自己的捲動：選單、搜尋、文章預覽、後台設定、左右滑的輪盤和分類卡
-    prevent: (node) => !!node.closest?.('.menu, .search, .peek, .ed-panel, .ed-drawer, .wheel, .shelf'),
+    // 這些地方用它自己的捲動：選單、搜尋、文章預覽、後台設定
+    prevent: (node) => !!node.closest?.('.menu, .search, .peek, .ed-panel, .ed-drawer, .ed-side'),
   });
+  // 左右滑的輪盤和分類卡：先看手勢方向——左右＝滑卡片（原生），上下＝整頁照樣平滑捲動
+  // （以前整塊交給原生捲動，滑鼠停在輪盤上往下捲時，整頁會跟平滑捲動搶位置而亂跳）
+  const mark = () => document.querySelectorAll('.wheel, .shelf').forEach((el) => el.setAttribute('data-lenis-prevent-horizontal', ''));
+  mark();
+  new MutationObserver(mark).observe(document.body, { childList: true, subtree: true });
   addEventListener('ame:lock', () => lenis.stop());
   addEventListener('ame:unlock', () => lenis.start());
   (window as any).__lenis = lenis;
