@@ -45,6 +45,8 @@ const halls = defineCollection({
     home: z.boolean().default(true), // 是否顯示在首頁的分類卡
     posts: z.boolean().default(true), // 這一頁放文章（像分類）；關掉＝只有文字的頁面（像「關於」）
     intro: z.string().default(''), // 頁面上的文字（標題下面）
+    book: z.boolean().default(false), // 做成一本小書（手撕紙、縫線、便利貼書籤）
+    tabs: z.array(z.string()).default([]), // 小書的書籤（每個書籤一頁，數量就是頁數）
   }),
 });
 
