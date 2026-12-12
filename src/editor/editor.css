@@ -180,6 +180,8 @@ html.ed-dragmode, html.ed-dragmode * { cursor: grabbing !important; -webkit-user
   position: fixed; z-index: 999; margin: 0; width: auto; display: flex; flex-direction: column; padding: 0;
   overscroll-behavior: contain; transition: transform .2s;
 }
+.ed-back { display: none; border: 0; background: none; color: var(--ed-blue); font: inherit; font-size: 17px; padding: 4px 16px 0; cursor: pointer; text-align: left; }
+@media (max-width: 833px) { .ed-back { display: block; } .ed-back + .ed-dhead { padding-top: 2px; } }
 .ed-dhead { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
 .ed-dhead b { font-size: 20px; font-weight: 700; }
 .ed-close { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--ed-field); color: var(--ed-muted) !important; font-size: 14px !important; display: grid; place-items: center; }
