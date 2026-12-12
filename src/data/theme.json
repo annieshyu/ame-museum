@@ -1,6 +1,6 @@
 {
   "titleFont": "noto-sans",
-  "bodyFont": "system",
+  "bodyFont": "noto-sans",
   "radius": "large",
   "mode": "auto",
   "dark": {
