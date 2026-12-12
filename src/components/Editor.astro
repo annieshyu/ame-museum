@@ -28,7 +28,7 @@ const config = {
   siteTitle: SITE.title,
   goatcounter: String(settings.site.goatcounter || ''),
   // 首頁區塊（後台側欄的「首頁」清單用）：名稱、顯示或隱藏、放哪一頁的文章
-  blocks: homeBlocks().map((b) => ({ id: b.id, type: b.type, name: String(b.opt.title || ''), show: b.opt.show !== false, hall: String(b.opt.hall || '') })),
+  blocks: homeBlocks().map((b) => ({ id: b.id, type: b.type, name: b.type === 'halls' ? '' : String(b.opt.title || ''), layout: String(b.opt.layout || ''), show: b.opt.show !== false, hall: String(b.opt.hall || '') })),
   hallInfo: HALL_LIST.map((h) => ({ file: h.file, key: h.key, posts: h.posts !== false })),
   // 文章清單：What's new!「自訂順序」、頁面設定裡的文章清單用（hall＝放在哪一頁的檔名）
   posts: (await getPosts()).map((p) => ({ id: p.id, title: p.data.title, hall: String((p.data.hall as any)?.id ?? p.data.hall ?? '').split('/').pop()!.replace(/\.json$/, ''), draft: !!p.data.draft, href: url(`posts/${p.id}/`), file: p.filePath })),
