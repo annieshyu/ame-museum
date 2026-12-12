@@ -1,6 +1,9 @@
 {
   "items": [
     {
+      "file": "src/content/halls/diary.json"
+    },
+    {
       "file": "src/content/halls/photo.json"
     },
     {
@@ -8,9 +11,6 @@
       "children": [
         "src/content/halls/video.json"
       ]
-    },
-    {
-      "file": "src/content/halls/diary.json"
     }
   ]
 }
