@@ -52,7 +52,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
     // 一次看到幾篇（手機自動少一點）
     const visible = () => {
       const v = Math.max(1, num(el.dataset.visible, 3));
-      return innerWidth < 834 ? Math.max(1, Math.min(v, Math.round(v * 0.6))) : v;
+      return innerWidth < 834 ? Math.min(v, 3) : v; // 手機最多中間一張＋兩旁各露一點
     };
     // 依瀏覽數排序：跟 GoatCounter 要每篇的次數（要先在後台填代碼）
     let views: Record<string, number> | null = null;
@@ -104,7 +104,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
     }
     function size() {
       const W = el.clientWidth;
-      cw = Math.min(W / visible(), 640);
+      cw = innerWidth < 834 ? W * 0.62 : Math.min(W / Math.max(1, visible() * 0.8), 560); // 疊在一起比較省位置，每張可以大一點
       el.style.setProperty('--w', cw + 'px');
       el.style.setProperty('--pad', (W - cw) / 2 + 'px');
     }
@@ -118,14 +118,19 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
       const zoom = num(el.dataset.zoom, 25) / 100, tuck = num(el.dataset.curve, 40) / 100;
       const near = visible() / 2 + 1;
       const playOk = !el.classList.contains('novideo');
+      // 一次看到幾篇：中間 1 篇，兩旁各 lim 篇；再外面的藏到後面
+      const lim = Math.max(0, (visible() - 1) / 2);
       cards().forEach((card, i) => {
-        const d = i - c, a = Math.min(Math.abs(d), 3);
-        const s = Math.max(0.4, 1 + zoom * 0.5 - zoom * Math.min(a, 1.5) * (1 - tuck * 0.25));
-        // 往中間靠，靠越遠疊越多（像一疊卡片往後退）
-        const tx = -Math.sign(d) * Math.min(a, 2.5) * cw * tuck * 0.5;
-        card.style.transform = `translateX(${tx}px) scale(${s})`;
-        card.style.filter = a > 0.05 && (zoom > 0 || tuck > 0) ? `brightness(${1 - Math.min(a, 2) * 0.18})` : '';
-        card.style.opacity = String(a < 1.6 ? 1 : Math.max(0, 1 - (a - 1.6) * 0.9));
+        const d = i - c, a = Math.min(Math.abs(d), 4);
+        const side = Math.max(0.4, 1 - zoom); // 兩旁的大小
+        const s = a <= 1 ? 1 - (1 - side) * a : side * Math.pow(0.88, a - 1);
+        // 往中間靠：旁邊那張被中間壓住一部分（tuck 越大壓越多），更外面的一張張疊在後面
+        const p1 = cw * (1 - side) / 2 + tuck * 0.5 * side * cw;
+        const pull = a <= 1 ? a * p1 : p1 + (a - 1) * cw * (1 - 0.3 * side);
+        card.style.transform = `translateX(${-Math.sign(d) * pull}px) scale(${s})`;
+        card.style.filter = a > 0.05 ? `brightness(${1 - Math.min(a, 2) * 0.16})` : '';
+        card.style.opacity = String(a <= lim ? 1 : Math.max(0, 1 - (a - lim) / 0.6));
+        card.style.visibility = a > lim + 0.6 ? 'hidden' : '';
         card.style.zIndex = String(100 - Math.round(a * 10));
         const v = card.querySelector('video');
         if (v) (playOk && Math.abs(d) < near ? v.play().catch(() => {}) : v.pause());
