@@ -104,7 +104,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
     }
     function size() {
       const W = el.clientWidth;
-      cw = innerWidth < 834 ? W * 0.78 : W / visible(); // 平常就是一般的一排，平均分
+      cw = innerWidth < 834 ? W * 0.88 : W / visible(); // 手機：一張幾乎滿版、兩旁露一點；電腦：一般的一排，平均分
       el.style.setProperty('--w', cw + 'px');
       el.style.setProperty('--pad', innerWidth < 834 ? (W - cw) / 2 + 'px' : '0px');
       el.classList.toggle('row', innerWidth >= 834); // 電腦：從左邊對齊一排；手機：一張置中、兩旁露一點
