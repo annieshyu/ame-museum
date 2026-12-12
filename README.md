@@ -65,11 +65,11 @@
 | 封面照片 | 點照片 | [`src/data/home.json`](src/data/home.json) `hero.image`，沒設定時用 `src/assets/hero.jpg` |
 | 封面：背景（照片／純色、底色、圖片變暗 %）、文字（顏色、標題大小 %、上下位置、左右對齊）、版面（高度 %、往下箭頭） | 封面 ⋮ | [`src/data/home.json`](src/data/home.json) `hero` |
 | 封面：顯示封面、水波互動、平常的微波 %、波紋大小 %、平靜下來的速度 % | 封面 ⋮ → 版面、水波 | [`src/data/home.json`](src/data/home.json) `hero.show`、`hero.water`、`hero.idle`、`hero.ripple`、`hero.calm` |
-| 封面下面有哪些區、上下順序 | 最下面「＋ 新增區塊」；按住每區的 ⋮ 拖曳 | [`src/data/home.json`](src/data/home.json) `blocks`（`latest`＝文章區、`halls`＝分類區；自己加的區設定寫在區塊裡） |
+| 封面下面有哪些區、上下順序 | 最下面「＋ 新增區塊」；按住每區的 ⋮ 拖曳 | [`src/data/home.json`](src/data/home.json) `blocks`（`latest`＝What's new!、`halls`＝分類區；自己加的區設定寫在區塊裡） |
 | 分類區標題、「articles」字樣 | 長按那段字 | [`src/data/home.json`](src/data/home.json) `halls.title`、`halls.countText` |
 | 分類區：顯示、隱藏沒文章的分類、顯示文章數量、卡片大小 % | 分類區標題旁 ⋮ | [`src/data/home.json`](src/data/home.json) `halls` |
-| 文章區標題、「See all」字樣 | 長按那段字 | [`src/data/home.json`](src/data/home.json) `latest.title`、`latest.moreText` |
-| 文章區：放哪些文章、最多幾篇、輪盤或格子、一次看到幾篇、中間放大 %、兩旁疊到後面 %、自動換下一篇和秒數、影片自動播放、封面照片、分類和日期、簡介、排序（發布時間／瀏覽數／自訂） | 文章區標題旁 ⋮ | [`src/data/home.json`](src/data/home.json) `latest`（輪盤程式在 `src/components/PostWheel.astro`） |
+| What's new!標題、「See all」字樣 | 長按那段字 | [`src/data/home.json`](src/data/home.json) `latest.title`、`latest.moreText` |
+| What's new!：放哪些文章、最多幾篇、輪盤或格子、一次看到幾篇、中間放大 %、兩旁疊到後面 %、自動換下一篇和秒數、影片自動播放、封面照片、分類和日期、簡介、排序（發布時間／瀏覽數／自訂） | What's new!標題旁 ⋮ | [`src/data/home.json`](src/data/home.json) `latest`（輪盤程式在 `src/components/PostWheel.astro`） |
 | 文字區、照片區、影片區 | 長按字；點照片；⋮ 上傳影片或貼 YouTube | [`src/data/home.json`](src/data/home.json) `blocks` 裡那一區 |
 
 ### 分類

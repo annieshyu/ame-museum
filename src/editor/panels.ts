@@ -1,6 +1,6 @@
 // ===== 每個區塊右上角的 ⋮：點一下，這一區的細節在正下方展開；按住拖曳＝排順序 =====
 // 區塊種類（data-blk）：site 導覽列＝全站設定、hero 封面、
-// 首頁區塊 posts 文章區／halls 分類區／text 文字區／photo 照片區／video 影片區（data-base＝設定存在 home.json 哪裡）、
+// 首頁區塊 posts What's new!／halls 分類區／text 文字區／photo 照片區／video 影片區（data-base＝設定存在 home.json 哪裡）、
 // hall 分類卡、post 文章、page 分頁、footer 頁尾
 import { CFG } from './config';
 import { h, requireLogin, toast } from './ui';
@@ -89,7 +89,7 @@ function removeBlock(blk: HTMLElement) {
   });
 }
 // 新增區塊：「＋ 新增區塊」這一列點下去，原地變成種類選擇
-const BLOCK_NAMES: Record<string, string> = { posts: '文章', halls: '分類', text: '文字', photo: '照片', video: '影片' };
+const BLOCK_NAMES: Record<string, string> = { posts: "What's new!", halls: '分類', text: '文字', photo: '照片', video: '影片' };
 const BLOCK_DESC: Record<string, string> = { posts: '一排左右滑的文章輪盤', halls: '分類卡片', text: '標題＋一段文字', photo: '一張大照片', video: '上傳影片或 YouTube' };
 function addBlockRow(secs: HTMLElement) {
   const row = h('div.wrap.ed-addblk');
@@ -125,7 +125,7 @@ function saveHallOrder(items: HTMLElement[]) {
 }
 
 // 抽屜的標題
-const TITLE: Record<string, string> = { folder: '選單', site: '設計', hero: '首頁封面', posts: '文章區', halls: '分類區', text: '文字區', photo: '照片區', video: '影片區', hall: '分類', post: '文章', page: '分頁', footer: '頁尾' };
+const TITLE: Record<string, string> = { folder: '選單', site: '設計', hero: '首頁封面', posts: "What's new!", halls: '分類區', text: '文字區', photo: '照片區', video: '影片區', hall: '分類', post: '文章', page: '分頁', footer: '頁尾' };
 
 // 打開設定：寬螢幕從右邊滑出、窄螢幕從下面升起一半；網站露在旁邊／上面，改了馬上看得到
 // 按 ✕、按 Esc 關；窄螢幕把上面的小橫條往上拉＝放大、往下拉＝縮小或關掉
@@ -273,9 +273,9 @@ function blockIO(blk: HTMLElement, d: Doc, label: string) {
   return { get, set, show, del };
 }
 
-// 文章區：顯示／排法／輪盤／卡片／排序
+// What's new!：顯示／排法／輪盤／卡片／排序
 function postsSec(blk: HTMLElement, d: Doc): Node[] {
-  const { get, set, show, del } = blockIO(blk, d, '文章區');
+  const { get, set, show, del } = blockIO(blk, d, "What's new!");
   const wheel = blk.querySelector<HTMLElement & { _wheel?: { refresh: () => void } }>('[data-wheel]');
   // 輪盤的設定：畫面立刻跟著變
   const wset = (k: string, v: any, saveIt = true) => {
@@ -664,7 +664,7 @@ function dataTab(siteDoc: Doc, labels: Doc): Node[] {
       getField(siteDoc, 'favicon') ? () => saveField(siteDoc.path, 'favicon', '', '網站小圖示') : null,
       '瀏覽器分頁和加到 iPhone 主畫面的圖。正方形，至少 512×512 像素'),
     C.textInput('瀏覽數：GoatCounter 代碼', String(getField(siteDoc, 'goatcounter') || ''), '例如 ame-museum', (v) => saveField(siteDoc.path, 'goatcounter', v.toLowerCase().replace(/^https?:\/\//, '').replace(/\.goatcounter\.com.*$/, '').replace(/[^a-z0-9-]/g, ''), 'GoatCounter 代碼'),
-      '免費、沒有廣告。註冊時取的名字（xxx.goatcounter.com 的 xxx）。填了才算得到瀏覽數，文章區才能照瀏覽數排'),
+      '免費、沒有廣告。註冊時取的名字（xxx.goatcounter.com 的 xxx）。填了才算得到瀏覽數，What’s new! 才能照瀏覽數排'),
     C.textInput('瀏覽數後面的字', String(getField(labels, 'views') || ''), 'views', (v) => saveField(labels.path, 'views', v, '瀏覽數文字'), '照瀏覽數排時，卡片上顯示「123 views」'),
     C.seg('日期顯示', [['zh', '2026 年 12 月 9 日'], ['dot', '2026.12.09'], ['en', 'Dec 9, 2026']], getField(labels, 'dateFormat') || 'zh', (v) => saveField(labels.path, 'dateFormat', v, '日期顯示')),
     hintRow('分類和分頁的新增、改名、排序、子分頁、隱藏、刪除：在「選單」側欄直接操作（導覽列的資料夾按鈕）。'),

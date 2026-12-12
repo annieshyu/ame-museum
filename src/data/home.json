@@ -17,7 +17,7 @@
   },
   "latest": {
     "show": true,
-    "title": "new post!",
+    "title": "What's new!",
     "count": 4,
     "moreText": "See all",
     "showMeta": false

@@ -23,7 +23,7 @@ const heroShow = cover.show !== false;
 const posts = await getPosts();
 const blocks = homeBlocks().filter((b) => b.opt.show || IS_PREVIEW);
 
-// 文章區：選分類、排序（發布時間／自訂；瀏覽數在瀏覽器裡再排）
+// What's new!：選分類、排序（發布時間／自訂；瀏覽數在瀏覽器裡再排）
 function postsFor(opt: any) {
   let list = opt.hall ? posts.filter((p) => p.data.hall === opt.hall) : posts;
   if (opt.sort === 'custom') {
@@ -89,7 +89,7 @@ const dots = IS_PREVIEW ? { 'data-dots': '' } : {};
       return (
         <section class:list={['section latest', { 'ed-off': !o.show, flat: !o.bigFirst, 'no-meta': !o.showMeta, 'no-sum': !o.showSummary, 'is-wheel': o.layout !== 'grid' }]} {...secAttrs(b)}>
           <div class="wrap section-head" {...dots}>
-            <h2 class="headline reveal" {...ed(FILES.home, f('title'), 'Latest')}>{o.title}</h2>
+            <h2 class="headline reveal" {...ed(FILES.home, f('title'), "What's new!")}>{o.title}</h2>
             {list.length > 1 && <a class="more reveal" href={url(o.hall ? `hall/${o.hall}/` : 'posts/')}><span {...ed(FILES.home, f('moreText'), 'See all')}>{o.moreText}</span> ›</a>}
           </div>
           {!featured ? <p class="wrap ed-hint">這個分類還沒有文章</p>

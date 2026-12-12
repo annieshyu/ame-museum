@@ -358,7 +358,7 @@ content:
         fields:
           - name: blocks
             label: 封面下面的區塊
-            description: 由上到下的順序。latest＝文章區、halls＝分類區（這兩個的設定在下面）；自己加的文字、照片、影片、文章區設定寫在區塊裡。在後台（預覽網站）按「＋ 新增區塊」、按住 ⋮ 拖曳比較方便
+            description: 由上到下的順序。latest＝What's new!、halls＝分類區（這兩個的設定在下面）；自己加的文字、照片、影片、What's new!設定寫在區塊裡。在後台（預覽網站）按「＋ 新增區塊」、按住 ⋮ 拖曳比較方便
             type: object
             list: true
             fields:
@@ -373,21 +373,21 @@ content:
               - { name: video, label: 影片（影片區：上傳的檔案或 YouTube 網址）, type: string }
               - { name: caption, label: 說明文字（照片、影片區）, type: string }
               - { name: width, label: 寬度（照片、影片區）, type: select, options: { values: [{ value: wide, label: 內縮 }, { value: full, label: 滿版 }] } }
-              - { name: hall, label: 只放某個分類（文章區，填分類檔名）, type: string }
-              - { name: count, label: 最多幾篇（文章區）, type: number }
-              - { name: moreText, label: 「See all」文字（文章區）, type: string }
-              - { name: layout, label: 樣子（文章區）, type: select, options: { values: [{ value: wheel, label: 輪盤 }, { value: grid, label: 格子 }] } }
-              - { name: sort, label: 排序（文章區）, type: select, options: { values: [{ value: date, label: 發布時間 }, { value: views, label: 瀏覽數 }, { value: custom, label: 自訂 }] } }
-              - { name: custom, label: 自訂順序（文章區，文章資料夾名）, type: string, list: true }
-              - { name: visible, label: 一次看到幾篇（文章區）, type: number }
-              - { name: zoom, label: 中間放大 %（文章區）, type: number }
-              - { name: curve, label: 兩旁疊到後面 %（文章區）, type: number }
-              - { name: auto, label: 自動換下一篇（文章區）, type: boolean }
-              - { name: speed, label: 幾秒換一篇（文章區）, type: number }
-              - { name: cover, label: 顯示封面照片（文章區）, type: boolean }
-              - { name: bigFirst, label: 格子：第一篇大卡片（文章區）, type: boolean }
-              - { name: showMeta, label: 顯示分類和日期（文章區）, type: boolean }
-              - { name: showSummary, label: 顯示簡介（文章區）, type: boolean }
+              - { name: hall, label: 只放某個分類（What's new!，填分類檔名）, type: string }
+              - { name: count, label: 最多幾篇（What's new!）, type: number }
+              - { name: moreText, label: 「See all」文字（What's new!）, type: string }
+              - { name: layout, label: 樣子（What's new!）, type: select, options: { values: [{ value: wheel, label: 輪盤 }, { value: grid, label: 格子 }] } }
+              - { name: sort, label: 排序（What's new!）, type: select, options: { values: [{ value: date, label: 發布時間 }, { value: views, label: 瀏覽數 }, { value: custom, label: 自訂 }] } }
+              - { name: custom, label: 自訂順序（What's new!，文章資料夾名）, type: string, list: true }
+              - { name: visible, label: 一次看到幾篇（What's new!）, type: number }
+              - { name: zoom, label: 中間放大 %（What's new!）, type: number }
+              - { name: curve, label: 兩旁疊到後面 %（What's new!）, type: number }
+              - { name: auto, label: 自動換下一篇（What's new!）, type: boolean }
+              - { name: speed, label: 幾秒換一篇（What's new!）, type: number }
+              - { name: cover, label: 顯示封面照片（What's new!）, type: boolean }
+              - { name: bigFirst, label: 格子：第一篇大卡片（What's new!）, type: boolean }
+              - { name: showMeta, label: 顯示分類和日期（What's new!）, type: boolean }
+              - { name: showSummary, label: 顯示簡介（What's new!）, type: boolean }
           - name: hero
             label: 封面（最上方大圖）
             type: object
@@ -427,11 +427,11 @@ content:
               - { name: showCount, label: 顯示文章數量, type: boolean, default: true }
               - { name: cardSize, label: 卡片大小（%）, description: 60～150, type: number, default: 100 }
           - name: latest
-            label: 文章區（內建的那一個）
+            label: What's new!（內建的那一個）
             type: object
             fields:
-              - { name: show, label: 顯示文章區, type: boolean, default: true }
-              - { name: title, label: 標題, description: 留空顯示「Latest」, type: string }
+              - { name: show, label: 顯示What's new!, type: boolean, default: true }
+              - { name: title, label: 標題, description: 留空顯示「What's new!」, type: string }
               - { name: hall, label: 只放某個分類, description: 填分類檔名；留空＝全部, type: string }
               - { name: count, label: 最多幾篇, type: number, default: 7 }
               - { name: moreText, label: 「See all」連結文字, description: 留空顯示「See all」, type: string }
