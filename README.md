@@ -145,7 +145,7 @@
 | `src/pages/` | 每種頁面長怎樣：首頁、文章、分類、分頁、所有文章 |
 | `src/layouts/Base.astro` | 每頁共用的外框：頁首、頁尾、配色 |
 | `src/components/` | 小零件：文章卡片、文章輪盤（`PostWheel.astro`）、影片、音樂播放器 |
-| `src/water.ts` | 首頁封面的水波（像 jQuery Ripples：平常隔幾秒落下一滴水、滑鼠滑過隔一段距離留一圈水波、點一下一圈水波） |
+| `src/water.ts` | 首頁封面的水波（一區一畫面時只鋪第一個畫面，整張照片都看得到；像 jQuery Ripples：平常隔幾秒落下一滴水、滑鼠滑過隔一段距離留一圈水波、點一下一圈水波） |
 | `src/search.ts`、`src/pages/search.json.ts` | 搜尋（放大鏡）和它用的資料 |
 | `src/arrow.ts` | 電腦上滑鼠移到文章上變成圓形箭頭；點文章時照片放大成文章頁的封面（瀏覽器的換頁動畫，`src/styles/global.css` 的 `@view-transition`） |
 | `src/peek.ts` | 點文章時展開的大張預覽（設定→瀏覽方式打開才用；現在關著，改用照片放大成文章頁）（✕、點旁邊、往右滑、在最上面往下拉、上一頁 都能關） |
