@@ -9,5 +9,6 @@
   "navLayout": "split",
   "menuStyle": "drawer",
   "menuSize": "l",
-  "navBg": "blur"
+  "navBg": "blur",
+  "navAlign": "center"
 }
