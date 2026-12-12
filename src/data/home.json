@@ -19,6 +19,7 @@
     "show": true,
     "title": "new post!",
     "count": 4,
-    "moreText": "See all"
+    "moreText": "See all",
+    "showMeta": false
   }
 }
