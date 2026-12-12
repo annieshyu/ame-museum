@@ -7,9 +7,9 @@
     "bg": "#0b1320"
   },
   "navLayout": "center",
-  "menuStyle": "drawer",
+  "menuStyle": "full",
   "menuSize": "l",
   "navBg": "blur",
   "navAlign": "center",
-  "navClear": false
+  "navClear": true
 }
