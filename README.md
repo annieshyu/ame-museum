@@ -43,6 +43,7 @@
 | 網站小圖示 | 設定 → 網站資料 | [`src/data/site.json`](src/data/site.json) `favicon`，沒設定時用 `public/favicon.svg` |
 | 外觀（跟著裝置／永遠淺色／永遠深色） | 外觀 → 配色 | [`src/data/theme.json`](src/data/theme.json) `mode` |
 | 顏色：整頁背景、文字、連結和按鈕、卡片背景、說明小字（淺色、深色各一組） | 外觀 → 配色：點右邊色塊選色，網站上用到的地方會閃橘色 | [`src/data/theme.json`](src/data/theme.json) `light`、`dark`；沒選的用 `src/site.ts` 的 `BASE_COLORS` |
+| 照片顏色：網站上所有照片、影片、封面一起變淡（降低彩度、稍微提亮，不會變灰） | 外觀 → 配色 → 照片顏色 | [`src/data/theme.json`](src/data/theme.json) `photoColor`（`src/theme-css.ts` 的 `photoFilter`） |
 | 標題字型、內文字型 | 外觀 → 字型 | [`src/data/theme.json`](src/data/theme.json) `titleFont`、`bodyFont` |
 | 頁首：排法（名稱左連結右／置中兩行／只有選單鈕／只有 Logo）、連結位置、資料夾間距 %（`navGap`）、毛玻璃、在封面上透明。每一種排法：首頁往下捲時封面大標題都會縮成左上的網站名稱（`src/logo-nav.ts`） | 頁首 → 頁首樣式（手機上資料夾也排在最上面那一條：名稱最左、資料夾平均排在右邊；只有「只有選單鈕」才收進選單） | [`src/data/theme.json`](src/data/theme.json) `navLayout`、`navAlign`、`brandAlign`、`navBg`、`navClear` |
 | 選單：打開的樣子、文字大小（%）、子分頁先收起來 | 頁首 → 選單（排法是「只有選單鈕」時才有） | [`src/data/theme.json`](src/data/theme.json) `menuStyle`、`menuSize`、`menuCollapse` |

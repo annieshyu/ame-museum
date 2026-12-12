@@ -134,3 +134,6 @@ html.in-peek main { padding-top: 12px; }
 @media (hover: hover) and (pointer: fine) { [data-arrow], [data-arrow] * { cursor: none; } }
 .arrow-cursor { position: fixed; left: -38px; top: -38px; z-index: 3000; width: 76px; height: 76px; border-radius: 50%; background: var(--text); color: var(--bg); /* 圓形用文字色，深淺模式都看得清楚 */ display: grid; place-items: center; pointer-events: none; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3); scale: 0; transition: scale 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .arrow-cursor.on { scale: 1; }
+
+/* 照片顏色（外觀 → 配色 →「照片顏色」）：網站上所有照片、影片、封面一起變淡 */
+main img, main video, .hero-water { filter: var(--photo, none); }

@@ -1,6 +1,6 @@
 // ===== 改完畫面先立刻變成新樣子（網站約 1 分鐘後才真的重建好）=====
 import { CFG } from './config';
-import { themeCss, radiusCss, menuScale, heroH, navGap } from '../theme-css';
+import { themeCss, radiusCss, menuScale, heroH, navGap, photoFilter } from '../theme-css';
 
 // 文字改了要通知的地方（例如選單記住新名字）
 export const textHooks: ((key: string, value: string) => void)[] = [];
@@ -34,6 +34,7 @@ export function applyTheme(t: any, force?: 'light' | 'dark') {
   const dark = pick(CFG.colorBase.dark, t.dark);
   const radius = radiusCss(t.radius);
   document.getElementById('ed-theme')!.textContent = themeCss(light, dark, radius, force || t.mode || 'auto');
+  document.documentElement.style.setProperty('--photo', photoFilter(t.photoColor));
   // 版型
   const nav = document.querySelector<HTMLElement>('.nav');
   const menu = document.querySelector<HTMLElement>('[data-menu]');
