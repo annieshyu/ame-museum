@@ -11,12 +11,15 @@ void main(){
   float u=texture2D(ht,uv-vec2(0.,px.y)).r,d=texture2D(ht,uv+vec2(0.,px.y)).r;
   vec2 g=vec2(r-l,d-u);
   /* 平常的微波：幾道很慢、很淺的波疊在一起 */
-  vec2 w=vec2(sin(uv.y*11.+t*.55)+.6*sin(uv.x*7.+uv.y*5.+t*.8),cos(uv.x*9.-t*.5)+.6*cos(uv.y*6.-uv.x*4.+t*.7))*amb*.0055;
+  vec2 w=vec2(sin(uv.y*11.+t*.55)+.6*sin(uv.x*7.+uv.y*5.+t*.8),cos(uv.x*9.-t*.5)+.6*cos(uv.y*6.-uv.x*4.+t*.7))*amb*.009;
   vec3 c=texture2D(img,clamp((uv-.5)*fit+.5+g*.03+w,0.,1.)).rgb;  /* 透過水面輕輕折射 */
   vec3 n=normalize(vec3(-g*3.,1.));
   float spec=pow(max(dot(n,normalize(vec3(-.4,-.5,1.))),0.),90.)*.08; /* 很淡的反光 */
   float shade=(dot(n,normalize(vec3(.3,.4,1.)))-.985)*.15; /* 波的暗面：只淡淡一點，不會出現深色的線 */
-  gl_FragColor=vec4(c+spec+shade,1.);
+  /* 水底的光紋：細細的亮線慢慢流動（只加亮、不加暗，所以不會有深色條紋） */
+  float q=sin(uv.x*13.+t*.45+1.6*sin(uv.y*7.-t*.35))*sin(uv.y*10.-t*.4+1.6*sin(uv.x*6.+t*.3));
+  float glow=pow(1.-abs(q),10.)*amb*.16;
+  gl_FragColor=vec4(c+spec+shade+glow,1.);
 }`;
 
 export function initWater(hero: HTMLElement) {

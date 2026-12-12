@@ -58,7 +58,9 @@ export function initLogoNav() {
     const meet = Math.max(40, r.top + scrollY + r.height / 2 - (b.top + b.height / 2)); // 什麼都不做時，標題跟著頁面捲到網站名稱的高度
     // 拉長到整個封面：手指滑完一整個封面才剛好縮到左上角（跟著手指走，不會一下子就播完）
     // 多出來的距離用往下推補回來，標題才會剛好停在網站名稱上；封面底部會裁掉超出的部分，所以停在封面底下一點點之前
-    const heroEnd = hero.getBoundingClientRect().bottom + scrollY - nav!.getBoundingClientRect().height - 4;
+    const hb = hero.getBoundingClientRect().bottom + scrollY;
+    // 一區一畫面時封面比螢幕高：能跟著手指捲的只到「封面底部碰到螢幕底部」，之後就吸到下一區，所以在那裡縮完
+    const heroEnd = document.documentElement.classList.contains('snap') && hb > innerHeight * 1.2 ? hb - innerHeight : hb - nav!.getBoundingClientRect().height - 4;
     range = Math.max(meet, heroEnd);
     dy = range - meet;
     sc = bfs / fs;

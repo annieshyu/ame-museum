@@ -68,7 +68,7 @@
 | 頁面卡片區標題、「articles」字樣 | 側欄「首頁」點那一區 | [`src/data/home.json`](src/data/home.json) `halls.title`、`halls.countText` |
 | 頁面卡片區：顯示、隱藏沒文章的頁面、顯示文章數量、卡片大小 % | 側欄「首頁」點那一區 | [`src/data/home.json`](src/data/home.json) `halls` |
 | What's new! 標題、「See all」字樣 | 側欄「資料夾 → What's new!」 | [`src/data/home.json`](src/data/home.json) `latest.title`、`latest.moreText` |
-| 樣子：畫廊（超大標題、後面照片跟著捲動或滑鼠切換；下面一排卡片像輪盤一樣輪換，第一張最大、後面越來越小，輪換時由遠變近，「後面越來越小」可調；`src/components/PostGallery.astro`，那一排用 `PostWheel.astro` 的 `look="gallery"`）、三欄錯落（中間欄捲動速度不同、手機兩欄，`src/components/PostColumns.astro`）、輪盤、格子。目前 what's new! 是畫廊，dear diary、reviews 是三欄錯落 | 側欄「資料夾」點那一個 → 樣子 | [`src/data/home.json`](src/data/home.json) 每一區的 `layout` |
+| 樣子：畫廊（超大標題、後面照片跟著捲動或滑鼠切換；照片換的時候淡入、不閃；下面一排卡片像輪盤一樣輪換，第一張最大、後面越來越小，輪換時由遠變近，「後面越來越小」可調；`src/components/PostGallery.astro`，那一排用 `PostWheel.astro` 的 `look="gallery"`）、三欄錯落（中間欄捲動速度不同、手機兩欄，`src/components/PostColumns.astro`）、輪盤、格子。目前 what's new! 是畫廊，dear diary、reviews 是三欄錯落 | 側欄「資料夾」點那一個 → 樣子 | [`src/data/home.json`](src/data/home.json) 每一區的 `layout` |
 | （手機、一區一個畫面時，輪盤卡片幾乎滿版、拉長到畫面底，`src/pages/index.astro`）What's new! 和每個主題分區：放哪些文章、最多幾篇、輪盤或格子、一次看到幾篇、滑動時兩旁縮小 %、自動換下一篇和秒數、影片自動播放、封面照片、分類和日期、簡介、排序（發布時間／瀏覽數／自訂） | 側欄「首頁」點那一區 | [`src/data/home.json`](src/data/home.json) `latest`（輪盤程式在 `src/components/PostWheel.astro`） |
 | 文字區、照片區、影片區 | 側欄「首頁」點那一區：文字、照片、上傳影片或貼 YouTube、說明文字 | [`src/data/home.json`](src/data/home.json) `blocks` 裡那一區 |
 
@@ -143,11 +143,11 @@
 | `src/pages/` | 每種頁面長怎樣：首頁、文章、分類、分頁、所有文章 |
 | `src/layouts/Base.astro` | 每頁共用的外框：頁首、頁尾、配色 |
 | `src/components/` | 小零件：文章卡片、文章輪盤（`PostWheel.astro`）、影片、音樂播放器 |
-| `src/water.ts` | 首頁封面的水波 |
+| `src/water.ts` | 首頁封面的水波（平常有淡淡流動的光紋，強弱＝封面設定「平常的微波」） |
 | `src/search.ts`、`src/pages/search.json.ts` | 搜尋（放大鏡）和它用的資料 |
 | `src/arrow.ts` | 電腦上滑鼠移到文章上變成圓形箭頭；點文章時照片放大成文章頁的封面（瀏覽器的換頁動畫，`src/styles/global.css` 的 `@view-transition`） |
 | `src/peek.ts` | 點文章時展開的大張預覽（設定→瀏覽方式打開才用；現在關著，改用照片放大成文章頁）（✕、點旁邊、往右滑、在最上面往下拉、上一頁 都能關） |
-| `src/logo-nav.ts` | 頁首「只有 Logo」排法（封面標題縮成 Logo、分類從下面出現） |
+| `src/logo-nav.ts` | 首頁往下捲時封面標題縮成左上的網站名稱；一區一畫面時封面多一段（`index.astro` 的 `--run`），跟著手指慢慢縮 |
 | `src/smooth.ts` | 電腦上的平滑捲動 |
 | `src/snap.ts` | 首頁一區一個畫面（電腦滾輪換區；手機用 `index.astro` 裡的吸附樣式） |
 | `src/site.ts` | 讀設定、補預設值、原本的顏色 |

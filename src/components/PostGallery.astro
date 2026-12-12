@@ -1,6 +1,6 @@
 ---
 // What's new! 的「畫廊」樣子（照 Ann 給的錄影）：
-//   中間一行超大標題，標題後面疊一張文章照片；捲動、滑鼠移動、手指滑動時換成下一篇（不會自己動）
+//   中間一行超大標題，標題後面疊一張文章照片；捲動、滑鼠移動、手指滑動時淡淡地換成下一篇（不會自己動）
 //   下面一排卡片：照片、引號標題、一行細框格子（資料夾、日期）；用輪盤（PostWheel）的動法輪換
 //   點照片或卡片：照片放大成文章頁（Base.astro 的換頁動畫）
 import { Image } from 'astro:assets';
@@ -38,9 +38,7 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
       if (n === i) return;
       pics[i].classList.remove('on');
       i = n;
-      const p = pics[i];
-      p.classList.remove('swap'); void p.offsetWidth; // 重播換圖的閃動
-      p.classList.add('on', 'swap');
+      pics[i].classList.add('on');
     };
     const inView = () => { const r = gal.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
     // 捲動頁面：每捲 140px 換一張
@@ -87,15 +85,8 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
   .gpic { position: absolute; inset: 0; display: block; overflow: hidden; opacity: 0; pointer-events: none; background: linear-gradient(135deg, var(--tint), #000); }
   .gpic.on { opacity: 1; pointer-events: auto; z-index: 1; }
   .gpic :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; }
-  /* 換照片：一瞬間像訊號干擾一樣切片、錯開，再定下來 */
-  .gpic.swap { animation: gswap 0.32s steps(5, end); }
-  @keyframes gswap {
-    0% { clip-path: inset(0 0 70% 0); transform: translateX(-6%); filter: contrast(1.6) saturate(1.6); }
-    25% { clip-path: inset(40% 0 20% 0); transform: translateX(5%); }
-    50% { clip-path: inset(10% 0 50% 0); transform: translateX(-3%); }
-    75% { clip-path: inset(0 0 10% 0); transform: translateX(2%); }
-    100% { clip-path: inset(0); transform: none; filter: none; }
-  }
+  /* 換照片：輕輕淡入（不閃） */
+  .gpic { transition: opacity 0.6s ease; }
   /* 超大標題：跟照片重疊的地方顏色反過來 */
   .gtitle { position: relative; z-index: 2; pointer-events: none; margin: 0; text-align: center; color: #fff; mix-blend-mode: difference;
     font-size: clamp(64px, 13vw, 200px); font-weight: 800; line-height: 0.9; letter-spacing: -0.045em; text-wrap: balance; }
