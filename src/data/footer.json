@@ -4,5 +4,6 @@
   "color": "",
   "textColor": "",
   "image": "",
-  "copyright": "© AME museum"
+  "copyright": "© AME museum",
+  "showCopyright": false
 }
