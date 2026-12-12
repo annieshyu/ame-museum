@@ -380,7 +380,7 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
   .ed-scollapse { display: none; }
   .ed-mbar { display: flex; align-items: center; justify-content: center; gap: 8px; position: fixed; z-index: 1001; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); border: 0; border-radius: 99px; padding: 11px 22px; background: var(--ed-panel); color: var(--ed-text); font: 600 15px var(--ed-font); box-shadow: 0 6px 24px rgba(0,0,0,.22), 0 0 0 .5px var(--ed-line); cursor: pointer; transition: transform .3s, opacity .3s; }
   .ed-mbar span { color: var(--ed-muted); font-size: 12px; }
-  html.ed-side-on body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  html.ed-side-on .footer { padding-bottom: calc(32px * var(--footer-space, 1) + 64px + env(safe-area-inset-bottom)); } /* 「後台」按鈕的空間算在頁尾裡，底色才會接到最下面 */
   .ed-side { left: 0; right: 0; bottom: 0; height: 86dvh; border-radius: 16px 16px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.25); transform: translateY(105%); transition: transform .3s cubic-bezier(.2,.7,.2,1); padding-bottom: env(safe-area-inset-bottom); }
   html.ed-sheet-open .ed-side { transform: none; }
   html.ed-sheet-open .ed-sdim { display: block; position: fixed; inset: 0; z-index: 1001; background: rgba(0,0,0,.3); }
