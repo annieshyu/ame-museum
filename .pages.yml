@@ -121,7 +121,7 @@ content:
         default: 9
       - name: cover
         label: 入口圖片
-        description: 首頁展廳卡片的圖。直式 4:5，例如 1200×1500 像素；支援 JPG、PNG、WebP、GIF，20MB 以內；iPhone 的 HEIC 不支援。留空就用這個分類最新一篇文章的封面
+        description: 首頁分類卡片的圖。直式 4:5，例如 1200×1500 像素；支援 JPG、PNG、WebP、GIF，20MB 以內；iPhone 的 HEIC 不支援。留空就用這個分類最新一篇文章的封面
         type: image
       - name: tint
         label: 沒有圖片時的底色
@@ -235,7 +235,7 @@ content:
         type: boolean
         default: true
       - name: home
-        label: 顯示在首頁展廳區
+        label: 顯示在首頁分類區
         type: boolean
         default: true
 
@@ -295,7 +295,7 @@ content:
                 - { value: auto, label: 跟著裝置 }
                 - { value: light, label: 永遠淺色 }
                 - { value: dark, label: 永遠深色 }
-          - { name: navLayout, label: 導覽列排法, type: select, default: split, options: { values: [{ value: split, label: 名稱左、連結右 }, { value: center, label: 置中兩行 }, { value: menu, label: 只有選單鈕 }] } }
+          - { name: navLayout, label: 導覽列排法, type: select, default: split, options: { values: [{ value: split, label: 名稱左、連結右 }, { value: center, label: 置中兩行 }, { value: menu, label: 只有選單鈕 }, { value: logo, label: 只有 Logo }] } }
           - { name: navAlign, label: 導覽列：連結位置, type: select, default: end, options: { values: [{ value: start, label: 緊接名稱 }, { value: center, label: 置中 }, { value: end, label: 靠右 }] } }
           - { name: brandAlign, label: 導覽列：手機上名稱位置, type: select, default: start, options: { values: [{ value: start, label: 靠左 }, { value: center, label: 置中 }] } }
           - { name: navBg, label: 導覽列：毛玻璃, type: select, default: blur, options: { values: [{ value: blur, label: 毛玻璃 }, { value: solid, label: 實色 }] } }
@@ -303,6 +303,10 @@ content:
           - { name: menuStyle, label: 選單：打開的樣子, type: select, default: full, options: { values: [{ value: full, label: 整頁大字 }, { value: drawer, label: 側邊抽屜 }] } }
           - { name: menuSize, label: 選單：文字大小（%）, description: 100 是原本大小，50～150，每 5 一格, type: number, default: 100 }
           - { name: menuCollapse, label: 選單：子分頁先收起來, type: boolean, default: true }
+          - { name: search, label: 搜尋（放大鏡）, type: boolean, default: true }
+          - { name: searchPos, label: 搜尋：放大鏡放在, type: select, default: nav, options: { values: [{ value: nav, label: 導覽列 }, { value: menu, label: 選單裡 }] } }
+          - { name: preview, label: 點文章先展開預覽, description: 卡片放大成大張預覽，點旁邊縮回；關掉＝直接換頁, type: boolean, default: true }
+          - { name: smooth, label: 平滑捲動（電腦）, type: boolean, default: true }
           - name: titleFont
             label: 標題字型
             type: select
@@ -352,16 +356,38 @@ content:
         type: file
         path: src/data/home.json
         fields:
-          - name: order
-            label: 區塊順序
-            description: 封面下面各區由上到下的順序。按住每一項左邊的 ⋮⋮ 上下拖曳就能調整
-            type: select
-            list: { min: 2, max: 2 }
-            default: [halls, latest]
-            options:
-              values:
-                - { value: halls, label: 展廳區 }
-                - { value: latest, label: 最新文章區 }
+          - name: blocks
+            label: 封面下面的區塊
+            description: 由上到下的順序。latest＝文章區、halls＝分類區（這兩個的設定在下面）；自己加的文字、照片、影片、文章區設定寫在區塊裡。在後台（預覽網站）按「＋ 新增區塊」、按住 ⋮ 拖曳比較方便
+            type: object
+            list: true
+            fields:
+              - { name: id, label: 代號, type: string }
+              - { name: type, label: 種類, type: select, options: { values: [{ value: posts, label: 文章 }, { value: halls, label: 分類 }, { value: text, label: 文字 }, { value: photo, label: 照片 }, { value: video, label: 影片 }] } }
+              - { name: show, label: 顯示, type: boolean, default: true }
+              - { name: title, label: 標題, type: string }
+              - { name: text, label: 文字（文字區）, type: text }
+              - { name: align, label: 對齊（文字區）, type: select, options: { values: [{ value: start, label: 靠左 }, { value: center, label: 置中 }] } }
+              - { name: size, label: 文字大小 %（文字區）, type: number }
+              - { name: image, label: 照片（照片區）, type: image }
+              - { name: video, label: 影片（影片區：上傳的檔案或 YouTube 網址）, type: string }
+              - { name: caption, label: 說明文字（照片、影片區）, type: string }
+              - { name: width, label: 寬度（照片、影片區）, type: select, options: { values: [{ value: wide, label: 內縮 }, { value: full, label: 滿版 }] } }
+              - { name: hall, label: 只放某個分類（文章區，填分類檔名）, type: string }
+              - { name: count, label: 最多幾篇（文章區）, type: number }
+              - { name: moreText, label: 「See all」文字（文章區）, type: string }
+              - { name: layout, label: 樣子（文章區）, type: select, options: { values: [{ value: wheel, label: 輪盤 }, { value: grid, label: 格子 }] } }
+              - { name: sort, label: 排序（文章區）, type: select, options: { values: [{ value: date, label: 發布時間 }, { value: views, label: 瀏覽數 }, { value: custom, label: 自訂 }] } }
+              - { name: custom, label: 自訂順序（文章區，文章資料夾名）, type: string, list: true }
+              - { name: visible, label: 一次看到幾篇（文章區）, type: number }
+              - { name: zoom, label: 中間放大 %（文章區）, type: number }
+              - { name: curve, label: 輪盤彎度 %（文章區）, type: number }
+              - { name: auto, label: 自動換下一篇（文章區）, type: boolean }
+              - { name: speed, label: 幾秒換一篇（文章區）, type: number }
+              - { name: cover, label: 顯示封面照片（文章區）, type: boolean }
+              - { name: bigFirst, label: 格子：第一篇大卡片（文章區）, type: boolean }
+              - { name: showMeta, label: 顯示分類和日期（文章區）, type: boolean }
+              - { name: showSummary, label: 顯示簡介（文章區）, type: boolean }
           - name: hero
             label: 封面（最上方大圖）
             type: object
@@ -385,25 +411,40 @@ content:
               - { name: textPos, label: 文字上下位置, type: select, default: center, options: { values: [{ value: top, label: 上 }, { value: center, label: 中 }, { value: bottom, label: 下 }] } }
               - { name: textAlign, label: 文字左右對齊, type: select, default: center, options: { values: [{ value: start, label: 靠左 }, { value: center, label: 置中 }, { value: end, label: 靠右 }] } }
               - { name: arrow, label: 顯示往下箭頭, type: boolean, default: true }
+              - { name: show, label: 顯示封面, type: boolean, default: true }
+              - { name: water, label: 水波互動, description: 點一下、按住拖曳封面照片，像水面一樣被撥動, type: boolean, default: true }
+              - { name: ripple, label: 波紋大小（%）, description: 50～200, type: number, default: 100 }
+              - { name: calm, label: 平靜下來的速度（%）, description: 0～100，0 ＝水波盪很久, type: number, default: 30 }
           - name: halls
-            label: 展廳區
+            label: 分類區
             type: object
             fields:
-              - { name: show, label: 顯示展廳區, type: boolean, default: true }
-              - { name: title, label: 標題, description: 留空顯示「展廳」, type: string }
-              - { name: countText, label: 數量後面的字, description: 留空顯示「件作品」, type: string }
+              - { name: show, label: 顯示分類區, type: boolean, default: true }
+              - { name: title, label: 標題, description: 留空顯示「Categories」, type: string }
+              - { name: countText, label: 數量後面的字, description: 留空顯示「articles」, type: string }
               - { name: hideEmpty, label: 隱藏沒有文章的分類, type: boolean, default: false }
-              - { name: showCount, label: 顯示作品數量, type: boolean, default: true }
+              - { name: showCount, label: 顯示文章數量, type: boolean, default: true }
               - { name: cardSize, label: 卡片大小（%）, description: 60～150, type: number, default: 100 }
           - name: latest
-            label: 最新文章區
+            label: 文章區（內建的那一個）
             type: object
             fields:
-              - { name: show, label: 顯示最新文章區, type: boolean, default: true }
-              - { name: title, label: 標題, description: 留空顯示「最新展覽」, type: string }
-              - { name: count, label: 顯示幾篇, description: 第一篇會用大卡片；建議 3～13 篇（單數排起來最整齊）, type: number, default: 7 }
-              - { name: moreText, label: 「查看全部」連結文字, description: 留空顯示「查看全部」, type: string }
-              - { name: bigFirst, label: 第一篇用大卡片, type: boolean, default: true }
+              - { name: show, label: 顯示文章區, type: boolean, default: true }
+              - { name: title, label: 標題, description: 留空顯示「Latest」, type: string }
+              - { name: hall, label: 只放某個分類, description: 填分類檔名；留空＝全部, type: string }
+              - { name: count, label: 最多幾篇, type: number, default: 7 }
+              - { name: moreText, label: 「See all」連結文字, description: 留空顯示「See all」, type: string }
+              - { name: layout, label: 樣子, type: select, default: wheel, options: { values: [{ value: wheel, label: 輪盤（一排左右滑） }, { value: grid, label: 格子 }] } }
+              - { name: sort, label: 排序, type: select, default: date, options: { values: [{ value: date, label: 發布時間 }, { value: views, label: 瀏覽數 }, { value: custom, label: 自訂 }] } }
+              - { name: custom, label: 自訂順序, description: 文章資料夾名，由前到後, type: string, list: true }
+              - { name: visible, label: 一次看到幾篇, description: 1～7（手機自動少一點）, type: number, default: 3 }
+              - { name: zoom, label: 中間放大、兩旁縮小（%）, description: 0～60, type: number, default: 25 }
+              - { name: curve, label: 輪盤彎度（%）, description: 0～100，0＝平的一排, type: number, default: 40 }
+              - { name: auto, label: 自動換下一篇, type: boolean, default: true }
+              - { name: speed, label: 幾秒換一篇, description: 2～12, type: number, default: 4 }
+              - { name: cover, label: 顯示封面照片, type: boolean, default: true }
+              - { name: video, label: 影片自動播放, type: boolean, default: true }
+              - { name: bigFirst, label: 格子：第一篇用大卡片, type: boolean, default: true }
               - { name: showMeta, label: 顯示分類和日期, type: boolean, default: true }
               - { name: showSummary, label: 顯示簡介, type: boolean, default: true }
 
@@ -436,6 +477,7 @@ content:
         fields:
           - { name: title, label: 網站名稱, description: 導覽列左上角和瀏覽器分頁上顯示，建議 15 字以內, type: string, required: true }
           - { name: intro, label: 網站簡介, description: 分享連結、搜尋結果時顯示，建議 60 字以內, type: string }
+          - { name: goatcounter, label: 瀏覽數：GoatCounter 代碼, description: 免費的瀏覽數服務，註冊時取的名字（xxx.goatcounter.com 的 xxx）, type: string }
           - { name: favicon, label: 網站小圖示, description: '瀏覽器分頁和加到 iPhone 主畫面時的圖。正方形 1:1，至少 512×512 像素，PNG 或 JPG；留空用預設', type: image }
 
       - name: labels
@@ -443,16 +485,20 @@ content:
         type: file
         path: src/data/labels.json
         fields:
-          - { name: allPosts, label: 「所有文章」頁標題, description: 留空顯示「所有文章」；也是頁尾第一個連結, type: string }
-          - { name: emptyHall, label: 分類沒有文章時的文字, description: 留空顯示「這個展廳還在佈展中。」, type: string }
-          - { name: backHome, label: 回首頁連結, description: 留空顯示「回到大廳」, type: string }
-          - { name: prev, label: 文章底部「上一篇」, description: 留空顯示「上一間」, type: string }
-          - { name: next, label: 文章底部「下一篇」, description: 留空顯示「下一間」, type: string }
+          - { name: allPosts, label: 「All articles」頁標題, description: 留空顯示「All articles」；也是頁尾第一個連結, type: string }
+          - { name: emptyHall, label: 分類沒有文章時的文字, description: 留空顯示「Nothing here yet.」, type: string }
+          - { name: backHome, label: 回首頁連結, description: 留空顯示「Home」, type: string }
+          - { name: prev, label: 文章底部「上一篇」, description: 留空顯示「Previous」, type: string }
+          - { name: next, label: 文章底部「下一篇」, description: 留空顯示「Next」, type: string }
           - { name: menu, label: 手機選單按鈕的說明文字, description: 給螢幕閱讀器用，畫面上看不到, type: string }
+          - { name: search, label: 搜尋框提示字, description: 留空顯示「Search」, type: string }
+          - { name: quickLinks, label: 搜尋：沒打字時的連結標題, description: 留空顯示「Quick links」, type: string }
+          - { name: noResults, label: 搜尋：找不到時的字, description: 留空顯示「No results」, type: string }
+          - { name: views, label: 瀏覽數後面的字, description: 留空顯示「views」, type: string }
           - name: dateFormat
             label: 日期顯示方式
             type: select
-            default: zh
+            default: en
             options:
               values:
                 - { value: zh, label: '2026 年 12 月 9 日' }

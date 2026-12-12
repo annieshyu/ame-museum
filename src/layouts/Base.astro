@@ -22,13 +22,8 @@ const themeCss = themeCssOf(COLORS.light, COLORS.dark, RADIUS, settings.theme.mo
 const { navLayout, navAlign, brandAlign, menuStyle, menuSize, menuCollapse } = settings.theme;
 const navBg = settings.theme.navBg === 'solid' ? 'solid' : 'blur';
 const navClear = settings.theme.navClear === true || settings.theme.navBg === 'clear'; // 舊設定 clear＝在封面上透明
-// 一個連結：後台多帶「哪個檔案、哪一種」，隱藏的變淡
-const linkAttrs = (l: (typeof tree)[number]) => ({
-  href: l.href,
-  class: [l.off && 'ed-off', !l.label && 'ed-empty'].filter(Boolean).join(' ') || undefined,
-  ...ph('未命名'),
-  ...ed(l.file, l.field),
-});
+// 一個連結（改名、排順序、隱藏都在後台的「選單」側欄，這裡只顯示最後的樣子）
+const linkAttrs = (l: (typeof tree)[number]) => ({ href: l.href });
 const itemAttrs = (l: (typeof tree)[number]) => (isPreview ? { 'data-file': l.file, 'data-kind': l.kind } : {});
 
 // ===== 字型：標題和內文各自可選，選了 Google 字型才載入 =====
@@ -58,6 +53,13 @@ const footerStyle = [
   footerBg && `background-image:url(${footerBg})`,
 ].filter(Boolean).join(';');
 const extras = footer.extraLinks.filter((x) => x?.url);
+
+// ===== 搜尋、點文章預覽、平滑捲動、瀏覽數（後台「設計 → 版型」）=====
+const { search, searchPos, smooth, preview } = settings.theme;
+const searchAt = search === false ? 'off' : searchPos === 'menu' ? 'menu' : 'nav';
+const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0-9-]/g, ''); // 只在正式網站算瀏覽數
+const L = settings.labels;
+const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg>';
 ---
 <!doctype html>
 <html lang="zh-Hant">
@@ -79,10 +81,18 @@ const extras = footer.extraLinks.filter((x) => x?.url);
     <link rel="apple-touch-icon" href={icon} />
     <!-- 有 JavaScript 才啟用淡入效果 -->
     <script is:inline>document.documentElement.classList.add('js')</script>
+    <!-- 文章在「預覽」裡打開時（網址有 ?peek），不顯示導覽列和頁尾 -->
+    <script is:inline>if (window.self !== window.top && /[?&]peek\b/.test(location.search)) document.documentElement.classList.add('in-peek')</script>
+    {!isPreview && gc && (
+      <Fragment>
+        <script is:inline>window.goatcounter = { path: location.pathname }</script>
+        <script is:inline data-goatcounter={`https://${gc}.goatcounter.com/count`} async src="//gc.zgo.at/count.js"></script>
+      </Fragment>
+    )}
   </head>
   <body>
-    <header class="nav" data-layout={navLayout} data-bg={navBg} data-clear={navClear ? '' : undefined} data-align={navAlign} data-brand={brandAlign} {...blk('site')}>
-      <nav class="wrap nav-inner" aria-label="主選單">
+    <header class="nav" data-search={searchAt} data-layout={navLayout} data-bg={navBg} data-clear={navClear ? '' : undefined} data-align={navAlign} data-brand={brandAlign} {...blk('site')}>
+      <nav class="wrap nav-inner" aria-label="Main menu">
         <a class="brand" href={url()} {...ed(FILES.site, 'title', 'AME museum')}>{SITE.title}</a>
         <!-- 電腦版連結：有子分頁的，滑鼠移上去往下展開 -->
         <ul class="links">
@@ -95,6 +105,7 @@ const extras = footer.extraLinks.filter((x) => x?.url);
             </li>
           ))}
         </ul>
+        <button class="search-btn" aria-label={L.search} data-search-btn set:html={searchIcon}></button>
         {tree.length > 0 && (
           <button class="menu-btn" aria-label={settings.labels.menu} aria-expanded="false" data-menu-btn>
             <span></span><span></span>
@@ -103,11 +114,12 @@ const extras = footer.extraLinks.filter((x) => x?.url);
       </nav>
       <!-- 選單：按右上角按鈕展開；有子分頁的點 ▸ 展開 -->
       <div class="menu" data-menu data-style={menuStyle} style={`--menu-scale:${menuScale(menuSize)}`} hidden>
+        <button class="msearch" data-search-btn><Fragment set:html={searchIcon} /><span>{L.search}</span></button>
         <ul class="wrap">
           {tree.map((l) => (
             <li class:list={{ 'has-kids': l.children.length, open: l.children.length && !menuCollapse }} {...itemAttrs(l)}>
               <div class="mrow">
-                {l.children.length > 0 && <button class="mtog" aria-label="展開子分頁" aria-expanded={String(!menuCollapse)}>▸</button>}
+                {l.children.length > 0 && <button class="mtog" aria-label="Show sub-pages" aria-expanded={String(!menuCollapse)}>▸</button>}
                 <a {...linkAttrs(l)}>{l.label}</a>
               </div>
               {l.children.length > 0 && (
@@ -130,8 +142,8 @@ const extras = footer.extraLinks.filter((x) => x?.url);
         <div class="footer-side">
           {(footer.links || isPreview) && links.length > 0 && (
             <ul class:list={['footer-links', { 'ed-off': !footer.links }]} data-tag={footer.links ? undefined : '已隱藏'}>
-              <li><a href={url('posts/')} {...ed(FILES.labels, 'allPosts', '所有文章')}>{settings.labels.allPosts}</a></li>
-              {links.map((l) => <li><a href={l.href} class:list={{ 'ed-off': l.off }} {...ed(l.file, l.field)}>{l.label}</a></li>)}{/* 子分頁也攤平列出 */}
+              <li><a href={url('posts/')} {...ed(FILES.labels, 'allPosts', 'All articles')}>{settings.labels.allPosts}</a></li>
+              {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}{/* 子分頁也攤平列出 */}
             </ul>
           )}
           {/* 自己加的連結：可以顯示成小圖示（照網址自動認出 Instagram、YouTube…） */}
@@ -147,9 +159,45 @@ const extras = footer.extraLinks.filter((x) => x?.url);
       </div>
     </footer>
 
+    <!-- 搜尋：像 Apple 官網，按放大鏡從上面展開 -->
+    <div class="search" data-search-box hidden role="dialog" aria-label={L.search} data-base={url()} data-empty={L.noResults} data-quick={L.quickLinks}>
+      <div class="search-in">
+        <div class="sbox">
+          <Fragment set:html={searchIcon} />
+          <input type="search" placeholder={L.search} autocomplete="off" enterkeyhint="search" aria-label={L.search} />
+          <button class="sclose" aria-label="Close">✕</button>
+        </div>
+        <div class="sres" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <!-- 點文章：卡片放大成預覽，點旁邊縮回原位 -->
+    <div class="peek" data-peek data-on={preview !== false ? '' : undefined} hidden>
+      <div class="peek-dim"></div>
+      <div class="peek-sheet" role="dialog" aria-modal="true">
+        <div class="peek-bar">
+          <span class="peek-grab"></span>
+          <a class="peek-full" aria-label="Open" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+          <button class="peek-x" aria-label="Close">✕</button>
+        </div>
+        <img class="peek-ph" alt="" />
+        <iframe class="peek-frame" title="Article"></iframe>
+      </div>
+    </div>
+
     {isPreview && <Editor />}
 
+    <script is:inline define:vars={{ smoothOn: smooth !== false }}>window.__smooth = smoothOn;</script>
     <script>
+      import { initSearch } from '../search';
+      import { initPeek } from '../peek';
+      import { initSmooth } from '../smooth';
+      import { initLogoNav } from '../logo-nav';
+      initSearch();
+      initPeek();
+      initSmooth();
+      initLogoNav();
+
       // 元素滑進畫面時加上 .in，觸發淡入
       const io = new IntersectionObserver((entries) => {
         for (const e of entries) {
@@ -171,6 +219,8 @@ const extras = footer.extraLinks.filter((x) => x?.url);
         btn.setAttribute('aria-expanded', String(open));
         menu!.hidden = !open;
         document.documentElement.classList.toggle('menu-open', open);
+        dispatchEvent(new Event(open ? 'ame:lock' : 'ame:unlock')); // 平滑捲動先停
+
       });
       // 選單裡有子分頁的：點 ▸ 展開、再點收起（事件掛在選單上，後台重畫選單也能用）
       menu?.addEventListener('click', (e) => {
@@ -249,11 +299,24 @@ const extras = footer.extraLinks.filter((x) => x?.url);
   @keyframes menu-in { from { opacity: 0; transform: translateY(-8px); } }
   :global(html.menu-open) { overflow: hidden; } /* 選單打開時，後面的頁面不會跟著捲 */
 
+  /* 搜尋放大鏡：導覽列上／選單裡 */
+  .search-btn { width: 40px; height: 44px; flex: 0 0 auto; border: 0; background: none; color: var(--text); opacity: 0.8; cursor: pointer; display: grid; place-items: center; margin: 0 -10px; }
+  .search-btn:hover { opacity: 1; }
+  .nav[data-search='off'] .search-btn, .nav:not([data-search='menu']) .msearch { display: none; }
+  .msearch { display: flex; align-items: center; gap: 10px; border: 0; background: var(--bg-alt); color: var(--muted); border-radius: 12px; padding: 10px 14px; margin: 18px 0 0 32px; font-size: 17px; cursor: pointer; }
+  .menu[data-style='drawer'] .msearch { margin: 18px 20px 0 28px; }
+  /* 名稱左、連結右：名稱把其他東西推到右邊（連結位置「緊接名稱」時改由連結推） */
+  .nav[data-layout='split'] .nav-inner { justify-content: flex-start; }
+  .nav[data-layout='split'] .brand { margin-right: auto; }
+  .nav[data-layout='split'][data-align='start'] .brand { margin-right: 0; }
+
   /* 螢幕不夠寬（手機、直立 iPad）時，改用選單按鈕 */
   @media (max-width: 833px) {
     .links { display: none; }
     .menu-btn { display: block; }
+    .nav[data-search='menu'] .search-btn { display: none; } /* 放在選單裡：手機上收進選單 */
   }
+  .nav[data-layout='menu'][data-search='menu'] .search-btn { display: none; }
 
   /* ===== 版型（後台「設計 → 版型」）===== */
   /* 導覽列背景：毛玻璃（預設）／實色；在封面上透明（往下捲才出現底色） */
@@ -269,12 +332,30 @@ const extras = footer.extraLinks.filter((x) => x?.url);
   .nav[data-layout='center'] .nav-inner { position: relative; flex-direction: column; justify-content: center; gap: 4px; height: auto; min-height: 48px; padding-top: 10px; padding-bottom: 8px; }
   .nav[data-layout='center'] .links { justify-content: center; flex-wrap: wrap; row-gap: 4px; }
   .nav[data-layout='center'] .menu-btn { position: absolute; right: 0; top: 2px; }
+  .nav[data-layout='center'] .search-btn { position: absolute; right: 0; top: 2px; margin: 0; }
+  @media (max-width: 833px) { .nav[data-layout='center'] .search-btn { right: 36px; } }
   @media (max-width: 833px) { .nav[data-layout='center'] .nav-inner { padding: 0; } }
   /* 只有選單鈕：名稱置中，連結收進選單 */
   .nav[data-layout='menu'] .links { display: none; }
   .nav[data-layout='menu'] .menu-btn { display: block; }
   .nav[data-layout='menu'] .brand { position: absolute; left: 50%; transform: translateX(-50%); }
   .nav[data-layout='menu'] .nav-inner { position: relative; justify-content: flex-end; }
+  /* 只有 Logo：名稱在中間，分類連結藏在下面（滑鼠靠近、往上捲、手機點 Logo 才出現） */
+  .nav[data-layout='logo'] .nav-inner { position: relative; flex-direction: column; justify-content: center; gap: 0; height: auto; min-height: 48px; }
+  .nav[data-layout='logo'] .brand { font-size: 20px; line-height: 24px; padding: 12px 0; transition: opacity 0.2s; }
+  /* 分類連結：從 Logo 下面滑出來的一條（蓋在網頁上，不會把網頁往下推） */
+  .nav[data-layout='logo'] .links { position: absolute; top: calc(100% + 8px); left: 50%; max-width: calc(100vw - 24px); display: flex; justify-content: center; flex-wrap: wrap; row-gap: 6px; padding: 10px 22px; border-radius: 999px; background: var(--nav); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12); opacity: 0; visibility: hidden; transform: translate(-50%, -8px); transition: opacity 0.3s, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.3s; }
+  .nav[data-layout='logo'].show-links .links { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+  .nav[data-layout='logo'] .menu-btn { display: none; }
+  .nav[data-layout='logo']:not([data-search='off']) .search-btn { display: grid; } /* 沒有選單鈕：放大鏡一定在導覽列 */
+  .nav[data-layout='logo'] .search-btn { position: absolute; right: 0; top: 2px; margin: 0; }
+  .nav[data-layout='logo'].over-hero:not(.show-links) { background: transparent; border-bottom-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .nav[data-layout='logo'].over-hero .search-btn { color: #fff; }
+  @media (max-width: 833px) {
+    .nav[data-layout='logo'] .links { display: flex; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; gap: 20px; }
+    .nav[data-layout='logo'] .links a { font-size: 15px; }
+  }
+
   /* 選單文字大小 */
   .menu .mrow { font-size: calc(28px * var(--menu-scale, 1)); } /* 選單文字大小（後台滑桿 %） */
   /* 選單：側邊抽屜 */

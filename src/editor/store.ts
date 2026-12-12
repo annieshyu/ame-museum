@@ -20,8 +20,10 @@ export function serialize(d: Doc): string {
 }
 
 // 讀寫欄位：hero.title 這種有點的路徑；Markdown 的 body 是內文，其他是上面的欄位
+// 「@名字」＝清單裡 id 是這個名字的那一項（例如 blocks.@b123.title：首頁區塊 b123 的標題，換順序也找得到）
+const step = (o: any, k: string) => (o == null ? undefined : k.startsWith('@') && Array.isArray(o) ? o.find((x) => x?.id === k.slice(1)) : o[k]);
 export function getField(d: Doc, field: string): any {
-  if (d.json) return field.split('.').reduce((o, k) => (o == null ? undefined : o[k]), d.json);
+  if (d.json) return field.split('.').reduce(step, d.json);
   return field === 'body' ? d.body : d.fm?.[field];
 }
 export function setField(d: Doc, field: string, value: any) {
@@ -33,7 +35,10 @@ export function setField(d: Doc, field: string, value: any) {
   }
   const keys = field.split('.');
   let o = d.json;
-  for (const k of keys.slice(0, -1)) o = o[k] && typeof o[k] === 'object' ? o[k] : (o[k] = {});
+  for (const k of keys.slice(0, -1)) {
+    if (k.startsWith('@')) { o = step(o, k); if (!o) return; continue; } // 那一區已經刪掉了
+    o = o[k] && typeof o[k] === 'object' ? o[k] : (o[k] = {});
+  }
   o[keys[keys.length - 1]] = value;
 }
 

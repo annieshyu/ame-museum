@@ -1,0 +1,19 @@
+// ===== 整頁平滑捲動：電腦用滑鼠滾輪、觸控板捲動時像影片一樣順（手機本來就很順，不動它）=====
+// 後台「設計 → 版型 → 整頁」可以關掉
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
+
+export function initSmooth() {
+  if (!(window as any).__smooth || window.self !== window.top) return;
+  if (!matchMedia('(pointer: fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const lenis = new Lenis({
+    autoRaf: true,
+    anchors: true,
+    lerp: 0.09,
+    // 這些地方用它自己的捲動：選單、搜尋、文章預覽、後台設定、左右滑的輪盤和分類卡
+    prevent: (node) => !!node.closest?.('.menu, .search, .peek, .ed-panel, .ed-drawer, .wheel, .shelf'),
+  });
+  addEventListener('ame:lock', () => lenis.stop());
+  addEventListener('ame:unlock', () => lenis.start());
+  (window as any).__lenis = lenis;
+}

@@ -26,10 +26,33 @@ function merge<T>(base: T, over: any): T {
   return out;
 }
 
+// ===== 首頁區塊的種類和預設值 =====
+// posts 文章（輪盤或格子）｜halls 分類卡｜text 文字｜photo 照片｜video 影片
+export type BlockType = 'posts' | 'halls' | 'text' | 'photo' | 'video';
+export type HomeBlockRaw = { id: string; type: BlockType; [k: string]: any };
+export const BLOCK_DEFAULTS = {
+  posts: {
+    show: true, title: 'Latest', moreText: 'See all', count: 7, // 最多幾篇
+    hall: '', // 只放某個分類（空白＝全部）
+    layout: 'wheel', // wheel 輪盤（一排左右滑）｜grid 格子
+    sort: 'date', // date 發布時間｜views 瀏覽數｜custom 自訂
+    custom: [] as string[], // 自訂順序：文章資料夾名
+    visible: 3, zoom: 25, curve: 40, // 一次看到幾篇、中間放大 %、彎度 %
+    auto: true, speed: 4, // 自動換下一篇、幾秒換一篇
+    cover: true, video: true, // 顯示封面照片、影片自動播放
+    bigFirst: true, showMeta: true, showSummary: true, // 格子：第一篇大卡片；分類和日期；簡介
+  },
+  halls: { show: true, title: 'Categories', countText: 'articles', hideEmpty: false, showCount: true, cardSize: 100 },
+  text: { show: true, title: '', text: '', align: 'start', size: 100 },
+  photo: { show: true, image: '', caption: '', width: 'wide' },
+  video: { show: true, video: '', caption: '', width: 'wide' },
+};
+
 const blankColors = { bg: '', text: '', accent: '', card: '', muted: '' };
 
 export const settings = {
-  site: merge({ title: 'AME museum', intro: '', favicon: '' }, siteRaw),
+  // goatcounter：免費瀏覽數服務的代碼（xxx.goatcounter.com 的 xxx），填了才會算瀏覽數
+  site: merge({ title: 'AME museum', intro: '', favicon: '', goatcounter: '' }, siteRaw),
   theme: merge(
     {
       mode: 'auto', // 外觀：auto 跟著裝置｜light 永遠淺色｜dark 永遠深色
@@ -44,18 +67,25 @@ export const settings = {
       menuStyle: 'full', // 選單打開的樣子：full 整頁大字｜drawer 側邊抽屜
       menuSize: 100 as number | string, // 選單文字大小（%，100＝28px）
       menuCollapse: true, // 選單裡的子分頁先收起來，點 ▸ 才展開
+      search: true, // 搜尋（放大鏡）
+      searchPos: 'nav', // 放大鏡放哪：nav 導覽列｜menu 選單裡（電腦上沒有選單鈕時還是在導覽列）
+      smooth: true, // 電腦上用滑鼠、觸控板捲動時更滑順
+      preview: true, // 點文章先展開成大張預覽（點旁邊縮回）；關掉＝直接換頁
     },
     themeRaw,
   ),
   home: merge(
     {
-      order: ['halls', 'latest'], // 封面下面各區的順序（後台可拖曳）
-      // 首頁封面：背景（圖片／純色、圖片變暗 %）、文字（顏色、大小 %、上下位置、左右對齊）、高度（螢幕 %）
-      hero: { style: 'image', image: '', color: '#1d1d1f', dim: 25, textColor: '#ffffff', title: '', subtitle: '', titleSize: 100, textPos: 'center', textAlign: 'center', height: 100 as number | string, arrow: true },
-      // 展廳區：showCount 顯示幾件作品、cardSize 卡片大小 %
-      halls: { show: true, title: '展廳', countText: '件作品', hideEmpty: false, showCount: true, cardSize: 100 },
-      // 最新文章區：bigFirst 第一篇大卡片、showMeta 分類和日期、showSummary 簡介
-      latest: { show: true, title: '最新展覽', count: 7, moreText: '查看全部', bigFirst: true, showMeta: true, showSummary: true },
+      // 封面下面的區塊（後台可新增、拖曳排順序、隱藏、刪除）
+      // 內建的 latest（文章）、halls（分類）設定放在下面同名欄位；自己加的區塊設定直接放在區塊裡
+      blocks: [] as HomeBlockRaw[],
+      order: ['latest', 'halls'], // 舊版的區塊順序（沒有 blocks 時才用）
+      // 首頁封面：顯示、背景（圖片／純色、圖片變暗 %）、文字、高度（螢幕 %）、水波互動
+      hero: { show: true, style: 'image', image: '', color: '#1d1d1f', dim: 25, textColor: '#ffffff', title: '', subtitle: '', titleSize: 100, textPos: 'center', textAlign: 'center', height: 100 as number | string, arrow: true, water: true, ripple: 100, calm: 30 },
+      // 分類區：showCount 顯示幾篇、cardSize 卡片大小 %
+      halls: { ...BLOCK_DEFAULTS.halls },
+      // 文章區
+      latest: { ...BLOCK_DEFAULTS.posts },
     },
     homeRaw,
   ),
@@ -71,12 +101,28 @@ export const settings = {
     footerRaw,
   ),
   labels: merge(
-    { allPosts: '所有文章', emptyHall: '這個展廳還在佈展中。', backHome: '回到大廳', prev: '上一間', next: '下一間', menu: '選單', dateFormat: 'zh' },
+    { allPosts: 'All articles', emptyHall: 'Nothing here yet.', backHome: 'Home', prev: 'Previous', next: 'Next', menu: 'Menu', dateFormat: 'en', search: 'Search', noResults: 'No results', quickLinks: 'Quick links', views: 'views' },
     labelsRaw,
   ),
   // 選單順序和子分頁：items 依序排，children 是放在它底下的子分頁（最多兩層）；沒列到的照預設順序接在後面
   nav: merge({ items: [] as { file: string; children?: string[] }[] }, navRaw),
 };
+
+// 首頁區塊：照後台排的順序；base＝這一區的設定存在 home.json 哪裡（給後台用）
+export function homeBlocks() {
+  const h = settings.home as any;
+  const raw: HomeBlockRaw[] = Array.isArray((homeRaw as any).blocks)
+    ? (homeRaw as any).blocks
+    : [h.order ?? []].flat().concat(['latest', 'halls']).filter((x: string, i: number, a: string[]) => a.indexOf(x) === i)
+        .map((id: string) => ({ id, type: id === 'halls' ? 'halls' : 'posts' }));
+  return raw
+    .filter((b) => b && b.id && b.type in BLOCK_DEFAULTS)
+    .map((b) => {
+      const builtin = b.id === 'latest' || b.id === 'halls';
+      const opt: any = merge((BLOCK_DEFAULTS as any)[b.type], builtin ? h[b.id] : b);
+      return { id: b.id, type: b.type, base: builtin ? b.id : `blocks.@${b.id}`, opt };
+    });
+}
 
 // 這次建置的編號：預覽網站用它判斷有沒有新版本
 export const BUILD_ID = String(Date.now());
@@ -150,7 +196,7 @@ export const FONTS: Record<string, { name: string; css: string }> = {
 };
 export const font = (key: string) => FONTS[key] ?? FONTS.system;
 
-// ===== 分類（展廳），依 order 排序 =====
+// ===== 分類，依 order 排序 =====
 export type HallKey = string;
 export type Hall = { key: string; file: string; name: string; en: string; tint: string; cover?: string; order: number; nav: boolean; home: boolean };
 export const HALL_LIST: Hall[] = (await getCollection('halls'))
@@ -164,12 +210,12 @@ export function getHall(key: string): Hall {
 }
 
 // 導覽列、選單、頁尾共用的連結：分類 + 分頁，照 nav.json 排順序、分層
-// 隱藏的（分類關掉導覽列、分頁先不公開）後台還看得到（變淡、標「已隱藏」），正式網站不會出現
+// 網站上（後台也一樣）只出現最後的樣子；隱藏的只在後台「選單」側欄裡看得到（變淡）——all＝連隱藏的一起（給側欄用）
 export async function getPages() {
   return (await getCollection('pages', (p) => IS_PREVIEW || (!p.data.draft && !!p.data.title))).sort((a, b) => a.data.order - b.data.order);
 }
 export type NavItem = { href: string; label: string; file: string; field: string; off: boolean; kind: 'hall' | 'page'; children: NavItem[] };
-export async function getNavTree(): Promise<NavItem[]> {
+export async function getNavTree(withHidden = false): Promise<NavItem[]> {
   const pages = await getPages();
   const all: NavItem[] = [
     ...HALL_LIST.filter((h) => h.nav || IS_PREVIEW).map((h) => ({ href: url(`hall/${h.key}/`), label: h.name, file: h.file, field: 'name', off: !h.nav, kind: 'hall' as const, children: [] })),
@@ -186,8 +232,9 @@ export async function getNavTree(): Promise<NavItem[]> {
     tree.push(x);
   }
   for (const x of all) if (!used.has(x.file)) tree.push(x); // 新的接在最後面
-  if (IS_PREVIEW) return tree;
-  return tree.filter((x) => !x.off).map((x) => ({ ...x, children: x.children.filter((c) => !c.off) }));
+  if (withHidden) return tree;
+  const shown = (x: NavItem) => !x.off && !!x.label; // 隱藏的、還沒取名字的都不出現
+  return tree.filter(shown).map((x) => ({ ...x, children: x.children.filter(shown) }));
 }
 // 攤平成一排（頁尾用）
 export const flatNav = (tree: NavItem[]) => tree.flatMap((x) => [x, ...x.children]);
@@ -197,6 +244,9 @@ export function url(path = '') {
   const b = import.meta.env.BASE_URL.replace(/\/$/, '');
   return `${b}/${path.replace(/^\//, '')}`;
 }
+
+// 正式網站上的路徑（瀏覽數用；後台的網址多了 /preview）
+export const livePath = (path = '') => url(path).replace(/\/preview(?=\/)/, '');
 
 // 日期顯示方式，可在後台「網站：其他文字」選
 export function formatDate(d: Date) {
