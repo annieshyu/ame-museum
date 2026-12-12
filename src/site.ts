@@ -128,7 +128,18 @@ export function homeBlocks() {
         opt.titleFile = hl.file;
       }
       return { id: b.id, type: b.type, base: builtin ? b.id : `blocks.@${b.id}`, opt };
-    });
+    })
+    // 順序＝後台「資料夾」清單的順序（一個順序全站共用）；不屬於資料夾的區塊（文字、照片…）排在前面
+    .map((b, i) => ({ b, i, r: homeRank(b) }))
+    .sort((x, y) => x.r - y.r || x.i - y.i)
+    .map((x) => x.b);
+}
+function homeRank(b: { id: string; type: string; opt: any }) {
+  const items = (settings.nav.items || []) as { file: string; children?: string[] }[];
+  const order = items.flatMap((it) => [it?.file, ...(it?.children || [])]);
+  if (b.id === 'latest') { const i = order.indexOf('@latest'); return i < 0 ? -0.5 : i; }
+  if (b.type === 'posts' && b.opt.hall) { const i = order.findIndex((f) => f?.endsWith(`/halls/${b.opt.hall}.json`)); return i < 0 ? 1e6 : i; }
+  return -1;
 }
 
 // 這次建置的編號：預覽網站用它判斷有沒有新版本
@@ -205,7 +216,7 @@ export const font = (key: string) => FONTS[key] ?? FONTS.system;
 
 // ===== 分類，依 order 排序 =====
 export type HallKey = string;
-export type Hall = { key: string; file: string; name: string; en: string; tint: string; cover?: string; order: number; nav: boolean; home: boolean; posts: boolean; intro: string };
+export type Hall = { key: string; file: string; name: string; en: string; tint: string; cover?: string; order: number; nav: boolean; footer: boolean; home: boolean; posts: boolean; intro: string };
 // 順序＝後台「頁面」清單的順序（nav.json，一個順序全站共用）；清單裡沒有的照 order 排在後面
 const navOrder = (settings.nav.items || []).flatMap((it: any) => [it?.file, ...(it?.children || [])]).filter(Boolean) as string[];
 const rank = (f: string) => { const i = navOrder.indexOf(f); return i < 0 ? 1e6 : i; };
@@ -216,7 +227,7 @@ export const HALL_LIST: Hall[] = (await getCollection('halls'))
 
 // 用檔名找分類；找不到（例如分類被刪掉）時回傳空名字，網站不會壞掉
 export function getHall(key: string): Hall {
-  return HALL_LIST.find((h) => h.key === key) ?? { key, file: '', name: '', en: '', tint: '#8a7a66', order: 99, nav: false, home: false, posts: true, intro: '' };
+  return HALL_LIST.find((h) => h.key === key) ?? { key, file: '', name: '', en: '', tint: '#8a7a66', order: 99, nav: false, footer: false, home: false, posts: true, intro: '' };
 }
 
 // 導覽列、選單、頁尾共用的連結：分類 + 分頁，照 nav.json 排順序、分層
@@ -224,12 +235,12 @@ export function getHall(key: string): Hall {
 export async function getPages() {
   return (await getCollection('pages', (p) => IS_PREVIEW || (!p.data.draft && !!p.data.title))).sort((a, b) => a.data.order - b.data.order);
 }
-export type NavItem = { href: string; label: string; file: string; field: string; off: boolean; kind: 'hall' | 'page'; children: NavItem[] };
+export type NavItem = { href: string; label: string; file: string; field: string; off: boolean; foot: boolean; kind: 'hall' | 'page'; children: NavItem[] }; // off＝不在頁首選單｜foot＝在頁尾
 export async function getNavTree(withHidden = false): Promise<NavItem[]> {
   const pages = await getPages();
   const all: NavItem[] = [
-    ...HALL_LIST.filter((h) => h.nav || IS_PREVIEW).map((h) => ({ href: url(`hall/${h.key}/`), label: h.name, file: h.file, field: 'name', off: !h.nav, kind: 'hall' as const, children: [] })),
-    ...pages.map((p) => ({ href: url(`${p.id}/`), label: p.data.title, file: p.filePath ?? '', field: 'title', off: p.data.draft, kind: 'page' as const, children: [] })),
+    ...HALL_LIST.filter((h) => h.nav || IS_PREVIEW).map((h) => ({ href: url(`hall/${h.key}/`), label: h.name, file: h.file, field: 'name', off: !h.nav, foot: h.footer, kind: 'hall' as const, children: [] })),
+    ...pages.map((p) => ({ href: url(`${p.id}/`), label: p.data.title, file: p.filePath ?? '', field: 'title', off: p.data.draft, foot: true, kind: 'page' as const, children: [] })),
   ];
   const byFile = new Map(all.map((x) => [x.file, x]));
   const used = new Set<string>();
@@ -246,8 +257,10 @@ export async function getNavTree(withHidden = false): Promise<NavItem[]> {
   const shown = (x: NavItem) => !x.off && !!x.label; // 隱藏的、還沒取名字的都不出現
   return tree.filter(shown).map((x) => ({ ...x, children: x.children.filter(shown) }));
 }
-// 攤平成一排（頁尾用）
-export const flatNav = (tree: NavItem[]) => tree.flatMap((x) => [x, ...x.children]);
+// 頁尾的連結：同一份清單，拿掉「頁尾」關掉的
+export const footNav = (tree: NavItem[]) => tree.filter((x) => x.foot).map((x) => ({ ...x, children: x.children.filter((c) => c.foot) }));
+// 「What's new!」在資料夾清單裡排第幾個（nav.json 裡的 @latest；沒有＝最前面）
+export const LATEST = '@latest';
 
 // 產生站內連結（自動加上 /ame-museum 前綴）
 export function url(path = '') {

@@ -1,13 +1,14 @@
-// ===== 後台側欄的「頁面」清單：像 Notion／Finder 的資料夾（最多兩層：頁面 → 子頁面）=====
-// 網站本身（導覽列、選單、頁尾）只顯示最後的樣子；隱藏的頁面只在這個清單裡（變淡＋🙈，點一下就顯示）
+// ===== 後台側欄的「資料夾」清單：像 Notion／Finder（最多兩層）；What's new! 也排在這份清單裡 =====
+// 一份清單、一個順序：頁首選單、首頁各區、頁尾連結都照它
+// 網站本身（頁首、選單、頁尾）只顯示最後的樣子；隱藏的資料夾只在這個清單裡（變淡＋🙈，點一下就顯示）
 // 操作（跟 Notion 一樣）：
 //   點一下＝打開這一頁的設定｜▶＝展開子頁面｜點兩下名字＝改名
 //   滑鼠移上去：👁 隱藏／顯示、⋯ 更多、＋ 在裡面新增｜按右鍵＝選單（設定、打開、新增、改名、隱藏、複製、刪除）
 //   拖曳：藍線＝放在這裡；拖到另一頁上變藍框＝放進去；往左拖＝拿出來（iPhone：按住一下再拖；按住不動＝選單）
 // 順序和層級存在 src/data/nav.json（全站共用：導覽列、首頁分類卡都照這個順序）；隱藏＝頁面的「導覽列」關掉
 import { CFG, type NavItem } from './config';
-import { h, canEdit, toast } from './ui';
-import { openPanel, panelBlk } from './panels';
+import { h, canEdit, toast, icon } from './ui';
+import { openPanel, panelBlk, secEl, showBlock, blockBase } from './panels';
 import { save, saveField, serialize, load, recentDocsList } from './store';
 import { stamp } from './files';
 import { nameInput } from './add';
@@ -18,7 +19,15 @@ import { HOLD, MOVE, undoToast, commitPending } from './gesture';
 const NAV = 'src/data/nav.json';
 const MODEL = 'ame-nav-model'; // 這台裝置剛整理過的選單（網站重建好之前先用它）
 
+const LATEST = '@latest'; // What's new!：排在資料夾清單裡，但不是連結（頁首、頁尾不出現）
+const latestBlock = () => CFG.blocks.find((b) => b.id === 'latest') ?? null;
 let tree: NavItem[] = CFG.nav;
+{
+  const b = latestBlock();
+  if (b && !tree.some((x) => x.file === LATEST)) {
+    tree.splice(Math.min(CFG.navLatest || 0, tree.length), 0, { href: CFG.base + '/', label: b.name || "What's new!", file: LATEST, field: '', off: !b.show, kind: 'latest', children: [] });
+  }
+}
 const opened = new Set<string>(); // 選單裡展開著的母分頁
 
 // ---- 資料 ----
@@ -42,10 +51,21 @@ function saveNav(label = '選單順序') {
   const items = tree.map((x) => ({ file: x.file, ...(x.children.length ? { children: x.children.map((c) => c.file) } : {}) }));
   save({ kind: 'put', path: NAV, text: JSON.stringify({ items }, null, 2) + '\n' }, label);
   sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree }));
+  syncHome();
+}
+// 首頁各區的順序＝這份清單的順序：網站上馬上跟著換
+function syncHome() {
+  const secs = document.querySelector<HTMLElement>('.sections');
+  if (!secs) return;
+  for (const x of tree.flatMap((t) => [t, ...t.children])) {
+    const id = x.kind === 'latest' ? 'latest' : x.kind === 'hall' ? `s-${x.file.split('/').pop()!.replace(/\.json$/, '')}` : '';
+    const el = id ? secEl(id) : null;
+    if (el && el.parentElement === secs) secs.append(el);
+  }
 }
 
 // ---- 畫出導覽列和選單（和 Base.astro 一樣：只有最後的樣子）、側欄（全部，隱藏的變淡）----
-const shown = (x: NavItem) => !x.off && !!x.label;
+const shown = (x: NavItem) => !x.off && !!x.label && x.kind !== 'latest';
 const finalTree = () => tree.filter(shown).map((x) => ({ ...x, children: x.children.filter(shown) }));
 const siteLink = (x: NavItem) => h('a', { href: x.href }, x.label);
 const meta = (x: NavItem) => ({ 'data-file': x.file, 'data-kind': x.kind });
@@ -83,9 +103,11 @@ function render() {
   const fl = document.querySelector<HTMLElement>('.footer-links');
   if (fl) {
     const first = fl.firstElementChild;
-    fl.replaceChildren(...(first ? [first] : []), ...ft.map((x) =>
-      h(`li${x.children.length ? '.has-kids' : ''}`, {}, siteLink(x),
-        x.children.length ? h('ul.fsub', {}, ...x.children.map((c) => h('li', {}, siteLink(c)))) : null)));
+    const inFoot = (x: NavItem) => x.foot !== false; // 資料夾設定裡「頁尾」關掉的不出現
+    fl.replaceChildren(...(first ? [first] : []), ...ft.filter(inFoot).map((x) => {
+      const kids = x.children.filter(inFoot);
+      return h(`li${kids.length ? '.has-kids' : ''}`, {}, siteLink(x), kids.length ? h('ul.fsub', {}, ...kids.map((c) => h('li', {}, siteLink(c)))) : null);
+    }));
     stampCid(fl);
   }
   renderSide();
@@ -96,23 +118,24 @@ let selected = ''; // 現在打開設定的那一頁
 function row(x: NavItem, top: boolean): HTMLElement {
   const kids = x.children.length > 0;
   const open = kids && opened.has(x.file);
-  const btn = (cls: string, label: string, text: string) => h(`button.${cls}`, { type: 'button', 'aria-label': label, title: label }, text);
+  const btn = (cls: string, label: string, kid: Node | string) => h(`button.${cls}`, { type: 'button', 'aria-label': label, title: label }, kid);
   const r = h(`div.prow${x.off ? '.off' : ''}${x.file === selected ? '.sel' : ''}`, {},
     kids ? btn('car', open ? '收起' : '展開', '▶') : h('span.car'),
-    h('span.pic', { 'aria-hidden': 'true' }, '📄'),
+    h('span.pic', {}, icon('folder')),
     h(`span.nm${x.label ? '' : '.empty'}`, {}, x.label || '未命名'),
     h('span.acts', {},
-      btn('eye', x.off ? '顯示（目前隱藏）' : '隱藏', x.off ? '🙈' : '👁'),
-      btn('more', '更多', '⋯'),
-      top ? btn('addin', '在裡面新增頁面', '＋') : null),
+      btn('eye', x.off ? '顯示（目前隱藏）' : '隱藏', icon(x.off ? 'eyeoff' : 'eye')),
+      btn('more', '更多', icon('more')),
+      top && x.kind !== 'latest' ? btn('addin', '在裡面新增資料夾', icon('plus')) : null),
   );
   return h(`li${kids ? '.kids' : ''}${open ? '.open' : ''}`, meta(x), r,
     kids ? h('ul.sub', {}, ...x.children.map((c): HTMLElement => row(c, false))) : null);
 }
 function renderSide() {
-  const add = h('li.padd', {}, h('button.addrow', { type: 'button' }, h('span.car'), h('span.pic', {}, '＋'), h('span.nm', {}, '新增頁面')));
+  const add = h('li.padd', {}, h('button.addrow', { type: 'button' }, h('span.car'), h('span.pic', {}, icon('plus')), h('span.nm', {}, '新增資料夾')));
   add.querySelector('button')!.addEventListener('click', () => { if (canEdit()) addRow(null); });
   ul.replaceChildren(...tree.map((x) => row(x, true)), add);
+  ul.classList.toggle('nokids', !tree.some((x) => x.children.length));
 }
 // 側欄放這個清單（side.ts 拿去用）
 export function pageTree(): HTMLElement {
@@ -121,21 +144,23 @@ export function pageTree(): HTMLElement {
   // 設定抽屜開關時，標出現在選到的那一頁
   addEventListener('ame:panel', () => {
     const b = panelBlk();
-    selected = b && (b.dataset.blk === 'hall' || b.dataset.blk === 'page') ? b.dataset.file || '' : '';
+    selected = !b ? '' : b.dataset.sec === 'latest' ? LATEST : b.dataset.blk === 'hall' || b.dataset.blk === 'page' ? b.dataset.file || '' : '';
     ul.querySelectorAll('.prow').forEach((r) => r.classList.toggle('sel', r.closest<HTMLElement>('li[data-file]')!.dataset.file === selected));
   });
   return ul;
 }
 // 打開某一頁的設定（不管從哪裡點進來都是同一個）
 export function openPage(file: string) {
+  if (file === LATEST) { dispatchEvent(new Event('ame:open-latest')); return; } // What's new! 的設定在首頁那一區（side.ts 處理）
   const f = find(file);
-  const v = h('div', { 'data-blk': f?.item.kind === 'page' ? 'page' : 'hall', 'data-file': file, 'data-name': f?.item.label || '頁面', hidden: true });
+  const v = h('div', { 'data-blk': f?.item.kind === 'page' ? 'page' : 'hall', 'data-file': file, 'data-name': f?.item.label || '資料夾', hidden: true });
   openPanel(v);
 }
 export const findNav = (file: string) => find(file)?.item ?? null;
 
 // 改名：名字就地變成輸入框，按 return 或點旁邊就存（網站上的名字一起換）
 function rename(x: NavItem) {
+  if (x.kind === 'latest') return openPage(x.file); // What's new! 的標題在它的設定裡改
   if (!canEdit()) return;
   const nm = rowOf(ul, x.file, ':scope > .prow .nm');
   if (!nm) return;
@@ -176,15 +201,16 @@ function menu(x: NavItem, at: { x: number; y: number }) {
     b.addEventListener('click', () => { closeMenu(); act(); });
     return b;
   };
+  const real = x.kind !== 'latest'; // What's new! 不是資料夾：只能設定、隱藏、排順序
   ctx = h('div.ed-ctx', { role: 'menu' },
-    item('設定…', () => openPage(x.file)),
-    item('打開這一頁', () => (location.href = x.href)),
-    top ? item('在裡面新增頁面', () => { if (canEdit()) addRow(x); }) : null,
-    item('重新命名', () => rename(x), '', '點兩下'),
-    item(x.off ? '顯示' : '隱藏', () => hide(x), '', x.off ? '🙈' : '👁'),
-    item('複製', () => copy(x)),
-    h('hr'),
-    item('刪除', () => remove(x), '.red', '可復原'),
+    item('設定', () => openPage(x.file)),
+    real ? item('打開', () => (location.href = x.href)) : null,
+    real && top ? item('在裡面新增資料夾', () => { if (canEdit()) addRow(x); }) : null,
+    real ? item('重新命名', () => rename(x), '', '點兩下') : null,
+    item(x.off ? '顯示' : '隱藏', () => hide(x)),
+    real ? item('複製', () => copy(x)) : null,
+    real ? h('hr') : null,
+    real ? item('刪除', () => remove(x), '.red', '可復原') : null,
   );
   document.body.append(ctx);
   const r = ctx.getBoundingClientRect();
@@ -196,6 +222,19 @@ export function initNav() {
   // 剛整理過、網站還沒重建好：先用這台裝置記住的樣子
   const m = JSON.parse(sessionStorage.getItem(MODEL) || 'null');
   if (m && Date.now() - m.at < 15 * 60_000 && recentDocsList().some((d) => d.path === NAV)) { tree = m.tree; render(); }
+  // 資料夾設定裡開關「頁尾」：頁尾的連結馬上跟著變
+  addEventListener('ame:foot', (e) => {
+    const { file, on } = (e as CustomEvent).detail;
+    const f = find(file);
+    if (f) { f.item.foot = on; sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree })); render(); }
+  });
+  // What's new! 在它的設定裡開關、刪除：清單跟著變
+  addEventListener('ame:blocks', () => {
+    const b = latestBlock(), f = find(LATEST);
+    if (f && !b) f.list.splice(f.list.indexOf(f.item), 1);
+    else if (f && b) f.item.off = !b.show;
+    renderSide();
+  });
   // 改名後記住新名字（重畫時才不會變回舊的），網站上的導覽列也跟著換
   textHooks.push((key, value) => {
     const [file, field] = key.split('#');
@@ -213,11 +252,17 @@ export function initNav() {
 function hide(x: NavItem) {
   if (!canEdit()) return;
   x.off = !x.off;
-  if (x.kind === 'hall') saveField(x.file, 'nav', !x.off, x.off ? '隱藏頁面' : '顯示頁面');
-  else saveField(x.file, 'draft', x.off, x.off ? '隱藏頁面' : '顯示頁面');
+  if (x.kind === 'latest') {
+    const b = latestBlock();
+    if (b) { b.show = !x.off; showBlock(b.id, blockBase(b.id), b.show); }
+    renderSide();
+    return toast(x.off ? '已隱藏：首頁看不到，清單裡還在（變淡）' : '已顯示');
+  }
+  if (x.kind === 'hall') saveField(x.file, 'nav', !x.off, x.off ? '隱藏資料夾' : '顯示資料夾');
+  else saveField(x.file, 'draft', x.off, x.off ? '隱藏資料夾' : '顯示資料夾');
   sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree }));
   render();
-  toast(x.off ? '已隱藏：導覽列看不到，側欄裡還在（變淡）' : '已顯示');
+  toast(x.off ? '已隱藏：頁首選單看不到，清單裡還在（變淡）' : '已顯示');
 }
 
 async function copy(x: NavItem) {
@@ -228,11 +273,11 @@ async function copy(x: NavItem) {
   let item: NavItem;
   if (x.kind === 'hall') {
     const path = `src/content/halls/${id}.json`;
-    save({ kind: 'put', path, text: JSON.stringify({ ...d.json, name }, null, 2) + '\n' }, '複製頁面');
+    save({ kind: 'put', path, text: JSON.stringify({ ...d.json, name }, null, 2) + '\n' }, '複製資料夾');
     item = { ...x, file: path, label: name, href: `${CFG.base}/hall/${id}/`, children: [] };
   } else {
     const path = `src/content/pages/${id}/index.md`;
-    save({ kind: 'put', path, text: serialize({ path, fm: { ...d.fm, title: name }, body: d.body }) }, '複製頁面');
+    save({ kind: 'put', path, text: serialize({ path, fm: { ...d.fm, title: name }, body: d.body }) }, '複製資料夾');
     item = { ...x, file: path, label: name, href: `${CFG.base}/${id}/`, children: [] };
   }
   const f = find(x.file)!;
@@ -254,9 +299,9 @@ function remove(x: NavItem) {
   const sec = secId ? document.querySelector<HTMLElement>(`[data-sec="${secId}"]`) : null;
   if (sec) sec.hidden = true;
   undoToast(`已刪除「${x.label || '未命名'}」`, () => { tree = before; render(); if (sec) sec.hidden = false; }, () => {
-    if (secId) save({ kind: 'edit', path: 'src/data/home.json', fn: (d) => { if (Array.isArray(d.json.blocks)) d.json.blocks = d.json.blocks.filter((b: any) => b?.id !== secId); } }, '刪除頁面');
-    if (x.kind === 'hall') save({ kind: 'remove', path: x.file }, '刪除頁面');
-    else save({ kind: 'removeDir', dir: x.file.replace(/\/index\.md$/, '') }, '刪除頁面');
+    if (secId) save({ kind: 'edit', path: 'src/data/home.json', fn: (d) => { if (Array.isArray(d.json.blocks)) d.json.blocks = d.json.blocks.filter((b: any) => b?.id !== secId); } }, '刪除資料夾');
+    if (x.kind === 'hall') save({ kind: 'remove', path: x.file }, '刪除資料夾');
+    else save({ kind: 'removeDir', dir: x.file.replace(/\/index\.md$/, '') }, '刪除資料夾');
     saveNav('刪除');
   });
 }
@@ -265,14 +310,14 @@ function remove(x: NavItem) {
 function addRow(parent: NavItem | null) {
   if (parent) { opened.add(parent.file); renderSide(); }
   const host = parent ? rowOf(ul, parent.file, ':scope > ul.sub') : ul;
-  const li = h('li.pnew', {}, h('div.prow', {}, h('span.car'), h('span.pic', {}, '📄')));
-  const input = nameInput('頁面名稱，例如 dear diary', (name) => {
+  const li = h('li.pnew', {}, h('div.prow', {}, h('span.car'), h('span.pic', {}, icon('folder'))));
+  const input = nameInput('資料夾名稱，例如 dear diary', (name) => {
     const path = `src/content/halls/${stamp()}.json`;
-    save({ kind: 'put', path, text: JSON.stringify({ name, en: '', order: 99, nav: true, home: true, posts: true }, null, 2) + '\n' }, '新增頁面');
-    const item: NavItem = { href: `${CFG.base}/hall/${path.split('/').pop()!.replace('.json', '')}/`, label: name, file: path, field: 'name', off: false, kind: 'hall', children: [] };
+    save({ kind: 'put', path, text: JSON.stringify({ name, en: '', order: 99, nav: true, home: true, posts: true }, null, 2) + '\n' }, '新增資料夾');
+    const item: NavItem = { href: `${CFG.base}/hall/${path.split('/').pop()!.replace('.json', '')}/`, label: name, file: path, field: 'name', off: false, foot: true, kind: 'hall', children: [] };
     (parent ? parent.children : tree).push(item);
     CFG.allHalls.push({ file: path, key: path.split('/').pop()!.replace('.json', ''), name });
-    saveNav('新增頁面');
+    saveNav('新增資料夾');
     render();
     toast('建立好了，約 1 分鐘後可以點進去');
   }, () => li.remove());
@@ -339,7 +384,8 @@ function applyDrop(file: string, d: Drop) {
   if (!d || d.target.file === file) return;
   const moving = find(file)?.item;
   if (!moving) return;
-  if (moving.children.length && (d.where === 'into' || d.level === 1)) return toast('有子分頁的項目只能放在第一層');
+  if (moving.children.length && (d.where === 'into' || d.level === 1)) return toast('裡面還有資料夾的，只能放在第一層');
+  if (moving.kind === 'latest' && (d.where === 'into' || (d.level === 1 && find(d.target.file)?.parent))) return toast("What's new! 只能放在第一層");
   detach(file);
   if (d.where === 'into') {
     find(d.target.file)!.item.children.push(moving);
@@ -468,9 +514,9 @@ function menuTarget(ul: HTMLElement, li: HTMLElement, y: number, dx: number): Dr
   const b = best.getBoundingClientRect();
   const rel = (y - b.top) / b.height;
   const level: 0 | 1 = f.parent && dx > -40 ? 1 : 0;
-  if (!f.parent && rel > 0.28 && rel < 0.72 && !moving.children.length) return { target: f.item, where: 'into', level: 1 };
+  if (!f.parent && rel > 0.28 && rel < 0.72 && !moving.children.length && moving.kind !== 'latest' && f.item.kind !== 'latest') return { target: f.item, where: 'into', level: 1 };
   // 打開著的母分頁的下緣＝放進去當第一個子分頁
-  if (!f.parent && rel >= 0.5 && f.item.children.length && opened.has(f.item.file) && !moving.children.length) {
+  if (!f.parent && rel >= 0.5 && f.item.children.length && opened.has(f.item.file) && !moving.children.length && moving.kind !== 'latest') {
     return { target: f.item.children[0], where: 'before', level: 1 };
   }
   return { target: f.item, where: rel < 0.5 ? 'before' : 'after', level };

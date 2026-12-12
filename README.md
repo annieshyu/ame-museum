@@ -13,13 +13,13 @@
 | 改某一項的設定 | 側欄點那一列 → 設定從右邊滑出（iPhone 從下面升起），網站露在旁邊，改了馬上看得到；按 ✕ 關 |
 | 改文字 | 設定裡的文字欄位；或在網站上按住那段字約半秒直接改 |
 | 換照片 | 那一項的設定 → 照片（點網站上的照片不會跳出選照片） |
-| 改整個網站的設計 | 側欄「設計」：配色／字型／版型／網站資料 |
-| 首頁有哪些區、順序 | 側欄「首頁」：封面＋每一區一列；按住一列上下拖＝換順序；👁 隱藏／🙈 顯示；⋯ 或右鍵＝設定／隱藏／刪除（可復原）；最下面「＋ 新增區塊」 |
-| 首頁按主題分區 | 「＋ 新增區塊」→「某一頁的文章」→ 選一頁；或在那一頁的設定打開「首頁分區」 |
-| 頁面（像資料夾） | 側欄「頁面」：點一下＝設定、▶ 展開子頁面、點兩下名字＝改名、拖曳排順序（拖到另一頁上變藍框＝放進去、往左拖＝拿出來）、滑鼠移上去有 👁 ⋯ ＋、右鍵＝設定／打開／在裡面新增／重新命名／隱藏／複製／刪除。iPhone：按住一列＝選單 |
-| 隱藏的東西 | 網站上不出現（跟正式網站一樣）；側欄裡還在，變淡＋🙈，點 🙈 就顯示 |
-| 新增文章 | 側欄「頁面」點那一頁 →「＋ 新增文章」（先不公開，寫好再到文章設定打開） |
-| 改這篇文章／這一頁 | 打開那一頁後，側欄最上面「這一頁」 |
+| 側欄怎麼分 | 四組，每個東西只出現一次：**首頁**（封面）｜**資料夾**（What's new! 和每個資料夾，一份清單）｜**外觀**（配色、字型、版型、頁首、頁尾）｜**設定**（網站資料） |
+| 首頁有哪些區、順序 | 首頁由上到下＝封面 → 側欄「資料夾」清單的順序。資料夾要不要出現在首頁：資料夾設定 → 顯示 → 首頁。清單拖一次順序，頁首選單、首頁、頁尾一起變 |
+| 出現在哪裡 | 每個資料夾自己的設定 → 顯示：頁首選單／首頁／頁尾 三個開關（側欄的眼睛＝頁首選單） |
+| 資料夾 | 側欄「資料夾」：點一下＝設定、▶ 展開子資料夾、點兩下名字＝改名、拖曳排順序（拖到另一個上變藍框＝放進去、往左拖＝拿出來）、滑鼠移上去有 眼睛 ⋯ ＋、右鍵＝設定／打開／在裡面新增資料夾／重新命名／隱藏／複製／刪除；最下面「新增資料夾」。iPhone：按住一列＝選單 |
+| 隱藏的東西 | 網站上不出現（跟正式網站一樣）；側欄裡還在，變淡，點眼睛就顯示 |
+| 新增文章 | 側欄「資料夾」點那個資料夾 → 內容 →「＋ 新增文章」（先不公開，寫好再到文章設定打開） |
+| 改這篇文章 | 打開那篇文章後，側欄最上面多一組「文章」 |
 | 改文章內文 | 按住內文約半秒 → 下面出現工具列（標題、粗體、引用、清單、連結、插入照片）→ 完成 |
 | 大小、程度（圓角、文字大小、高度…） | 滑桿，旁邊顯示 %，每 5% 一格；「原本」回到預設 |
 | 發佈到正式網站 | 側欄最上面 **發佈到正式網站** → 再按一次確認 |
@@ -34,26 +34,26 @@
 
 「後台」欄是在網站上怎麼改，「檔案」欄是它存在 GitHub 的哪個檔案。點檔案名稱可以直接打開。
 
-### 整個網站共用（側欄「設計」）
+### 整個網站共用（側欄「外觀」「設定」）
 
 | 網站上看到的 | 後台 | 檔案 |
 |---|---|---|
-| 網站名稱（左上角、瀏覽器分頁標題） | 設計 → 網站資料 | [`src/data/site.json`](src/data/site.json) `title` |
-| 網站簡介（分享連結時顯示） | 設計 → 網站資料 | [`src/data/site.json`](src/data/site.json) `intro` |
-| 網站小圖示 | 設計 → 網站資料 | [`src/data/site.json`](src/data/site.json) `favicon`，沒設定時用 `public/favicon.svg` |
-| 外觀（跟著裝置／永遠淺色／永遠深色） | 設計 → 配色 | [`src/data/theme.json`](src/data/theme.json) `mode` |
-| 顏色：整頁背景、文字、連結和按鈕、卡片背景、說明小字（淺色、深色各一組） | 設計 → 配色：點右邊色塊選色，網站上用到的地方會閃橘色 | [`src/data/theme.json`](src/data/theme.json) `light`、`dark`；沒選的用 `src/site.ts` 的 `BASE_COLORS` |
-| 標題字型、內文字型 | 設計 → 字型 | [`src/data/theme.json`](src/data/theme.json) `titleFont`、`bodyFont` |
-| 導覽列：排法（名稱左連結右／置中兩行／只有選單鈕／只有 Logo）、連結位置、手機上名稱位置、毛玻璃、在封面上透明。每一種排法：首頁往下捲時封面大標題都會縮成左上的網站名稱（`src/logo-nav.ts`） | 設計 → 版型 → 導覽列 | [`src/data/theme.json`](src/data/theme.json) `navLayout`、`navAlign`、`brandAlign`、`navBg`、`navClear` |
-| 選單：打開的樣子、文字大小（%）、子分頁先收起來 | 設計 → 版型 → 選單 | [`src/data/theme.json`](src/data/theme.json) `menuStyle`、`menuSize`、`menuCollapse` |
-| 選單按鈕的朗讀文字（畫面上看不到） | 設計 → 版型 → 選單 | [`src/data/labels.json`](src/data/labels.json) `menu` |
-| 卡片圓角（%） | 設計 → 版型 → 卡片 | [`src/data/theme.json`](src/data/theme.json) `radius` |
-| 搜尋（放大鏡）：開關、放在導覽列／選單裡、提示字 | 設計 → 版型 → 搜尋 | [`src/data/theme.json`](src/data/theme.json) `search`、`searchPos`；字在 [`src/data/labels.json`](src/data/labels.json) `search`、`quickLinks`、`noResults` |
-| 點文章先展開預覽、平滑捲動、首頁一區一個畫面 | 設計 → 版型 → 整頁 | [`src/data/theme.json`](src/data/theme.json) `preview`、`smooth`、`snap` |
-| 瀏覽數（GoatCounter 代碼、「views」字樣） | 設計 → 網站資料 | [`src/data/site.json`](src/data/site.json) `goatcounter`、[`src/data/labels.json`](src/data/labels.json) `views` |
-| 日期顯示方式 | 設計 → 網站資料 | [`src/data/labels.json`](src/data/labels.json) `dateFormat` |
-| 導覽列和選單的順序、子頁面 | 側欄「頁面」（拖曳） | [`src/data/nav.json`](src/data/nav.json)（`items` 依序排，`children` 是子分頁） |
-| 隱藏的頁面 | 側欄「頁面」👁 | `src/content/halls/*.json` 的 `nav`（舊式頁面 `src/content/pages/*/index.md` 的 `draft`） |
+| 網站名稱（左上角、瀏覽器分頁標題） | 設定 → 網站資料 | [`src/data/site.json`](src/data/site.json) `title` |
+| 網站簡介（分享連結時顯示） | 設定 → 網站資料 | [`src/data/site.json`](src/data/site.json) `intro` |
+| 網站小圖示 | 設定 → 網站資料 | [`src/data/site.json`](src/data/site.json) `favicon`，沒設定時用 `public/favicon.svg` |
+| 外觀（跟著裝置／永遠淺色／永遠深色） | 外觀 → 配色 | [`src/data/theme.json`](src/data/theme.json) `mode` |
+| 顏色：整頁背景、文字、連結和按鈕、卡片背景、說明小字（淺色、深色各一組） | 外觀 → 配色：點右邊色塊選色，網站上用到的地方會閃橘色 | [`src/data/theme.json`](src/data/theme.json) `light`、`dark`；沒選的用 `src/site.ts` 的 `BASE_COLORS` |
+| 標題字型、內文字型 | 外觀 → 字型 | [`src/data/theme.json`](src/data/theme.json) `titleFont`、`bodyFont` |
+| 導覽列：排法（名稱左連結右／置中兩行／只有選單鈕／只有 Logo）、連結位置、手機上名稱位置、毛玻璃、在封面上透明。每一種排法：首頁往下捲時封面大標題都會縮成左上的網站名稱（`src/logo-nav.ts`） | 外觀 → 頁首 → 版面 | [`src/data/theme.json`](src/data/theme.json) `navLayout`、`navAlign`、`brandAlign`、`navBg`、`navClear` |
+| 選單：打開的樣子、文字大小（%）、子分頁先收起來 | 外觀 → 頁首 → 選單 | [`src/data/theme.json`](src/data/theme.json) `menuStyle`、`menuSize`、`menuCollapse` |
+| 選單按鈕的朗讀文字（畫面上看不到） | 外觀 → 頁首 → 選單 | [`src/data/labels.json`](src/data/labels.json) `menu` |
+| 卡片圓角（%） | 外觀 → 版型 → 卡片 | [`src/data/theme.json`](src/data/theme.json) `radius` |
+| 搜尋（放大鏡）：開關、放在導覽列／選單裡、提示字 | 外觀 → 頁首 → 搜尋 | [`src/data/theme.json`](src/data/theme.json) `search`、`searchPos`；字在 [`src/data/labels.json`](src/data/labels.json) `search`、`quickLinks`、`noResults` |
+| 點文章先展開預覽、平滑捲動、首頁一區一個畫面 | 外觀 → 版型 → 整頁 | [`src/data/theme.json`](src/data/theme.json) `preview`、`smooth`、`snap` |
+| 瀏覽數（GoatCounter 代碼、「views」字樣） | 設定 → 網站資料 | [`src/data/site.json`](src/data/site.json) `goatcounter`、[`src/data/labels.json`](src/data/labels.json) `views` |
+| 日期顯示方式 | 設定 → 網站資料 | [`src/data/labels.json`](src/data/labels.json) `dateFormat` |
+| 導覽列和選單的順序、子頁面 | 側欄「資料夾」（拖曳） | [`src/data/nav.json`](src/data/nav.json)（`items` 依序排，`children` 是子資料夾；`@latest`＝What's new! 排在第幾個） |
+| 隱藏的頁面 | 側欄「資料夾」👁 | `src/content/halls/*.json` 的 `nav`（舊式頁面 `src/content/pages/*/index.md` 的 `draft`） |
 | All articles、Home、Previous、Next、頁面沒文章時的話 | 按住那段字約半秒 | [`src/data/labels.json`](src/data/labels.json) |
 
 ### 首頁
@@ -64,26 +64,27 @@
 | 封面照片 | 側欄「首頁 → 封面」→ 封面圖片 | [`src/data/home.json`](src/data/home.json) `hero.image`，沒設定時用 `src/assets/hero.jpg` |
 | 封面：背景（照片／純色、底色、圖片變暗 %）、文字（顏色、標題大小 %、上下位置、左右對齊）、版面（高度 %、往下箭頭） | 側欄「首頁 → 封面」 | [`src/data/home.json`](src/data/home.json) `hero` |
 | 封面：顯示封面、水波互動、平常的微波 %、波紋大小 %、平靜下來的速度 %（水波程式 `src/water.ts`） | 側欄「首頁 → 封面」→ 版面、水波 | [`src/data/home.json`](src/data/home.json) `hero.show`、`hero.water`、`hero.idle`、`hero.ripple`、`hero.calm` |
-| 封面下面有哪些區、上下順序、隱藏 | 側欄「首頁」：拖曳、👁、「＋ 新增區塊」 | [`src/data/home.json`](src/data/home.json) `blocks`（`latest`＝What's new!、`halls`＝頁面卡片；`hall` 有填的 posts 區＝某一頁的文章，標題＝那一頁的名字；自己加的區設定寫在區塊裡） |
+| 封面下面有哪些區、上下順序、隱藏 | 側欄「資料夾」：拖曳、眼睛；資料夾設定 → 顯示 → 首頁 | [`src/data/home.json`](src/data/home.json) `blocks`（`latest`＝What's new!、`halls`＝頁面卡片；`hall` 有填的 posts 區＝某一頁的文章，標題＝那一頁的名字；自己加的區設定寫在區塊裡） |
 | 頁面卡片區標題、「articles」字樣 | 側欄「首頁」點那一區 | [`src/data/home.json`](src/data/home.json) `halls.title`、`halls.countText` |
 | 頁面卡片區：顯示、隱藏沒文章的頁面、顯示文章數量、卡片大小 % | 側欄「首頁」點那一區 | [`src/data/home.json`](src/data/home.json) `halls` |
-| What's new! 標題、「See all」字樣 | 側欄「首頁 → What's new!」 | [`src/data/home.json`](src/data/home.json) `latest.title`、`latest.moreText` |
+| What's new! 標題、「See all」字樣 | 側欄「資料夾 → What's new!」 | [`src/data/home.json`](src/data/home.json) `latest.title`、`latest.moreText` |
 | What's new! 和每個主題分區：放哪些文章、最多幾篇、輪盤或格子、一次看到幾篇、滑動時兩旁縮小 %、自動換下一篇和秒數、影片自動播放、封面照片、分類和日期、簡介、排序（發布時間／瀏覽數／自訂） | 側欄「首頁」點那一區 | [`src/data/home.json`](src/data/home.json) `latest`（輪盤程式在 `src/components/PostWheel.astro`） |
 | 文字區、照片區、影片區 | 側欄「首頁」點那一區：文字、照片、上傳影片或貼 YouTube、說明文字 | [`src/data/home.json`](src/data/home.json) `blocks` 裡那一區 |
 
 ### 頁面
 
-以前的「分類」和「分頁」合成一種：**頁面**。每一頁一個檔案，放在 [`src/content/halls/`](src/content/halls/)，網址是 `/hall/檔名/`。新增的頁面用日期時間當檔名。設定在側欄「頁面」點那一頁（不管從哪裡點進來都是同一個設定）。
+以前的「分類」和「分頁」合成一種：**頁面**。每一頁一個檔案，放在 [`src/content/halls/`](src/content/halls/)，網址是 `/hall/檔名/`。新增的頁面用日期時間當檔名。設定在側欄「資料夾」點那一頁（不管從哪裡點進來都是同一個設定）。
 
 | 網站上看到的 | 後台 | 欄位 |
 |---|---|---|
 | 名稱、上方小字、介紹 | 頁面設定 → 文字 | `name`、`en`、`intro` |
 | 放不放文章、這一頁的文章清單、＋ 新增文章 | 頁面設定 → 文章 | `posts`（文章歸哪一頁在文章的 `hall`） |
-| 導覽列（隱藏／顯示） | 頁面設定 → 出現在哪裡；或側欄 👁 | `nav` |
+| 導覽列（隱藏／顯示） | 資料夾設定 → 顯示 → 頁首選單；或側欄的眼睛 | `nav` |
 | 首頁分區（放這一頁的文章） | 頁面設定 → 出現在哪裡 | [`src/data/home.json`](src/data/home.json) `blocks` 裡 `hall` 是這一頁的那一區 |
 | 首頁卡片、卡片圖片、沒圖片時的底色 | 頁面設定 | `home`、`cover`、`tint` |
-| 順序、子頁面 | 側欄「頁面」拖曳 | [`src/data/nav.json`](src/data/nav.json)（全站共用一個順序） |
-| 改名、複製、刪除 | 側欄「頁面」點兩下名字／右鍵 | 整個檔案 |
+| 頁尾（要不要出現在頁尾連結） | 資料夾設定 → 顯示 → 頁尾 | `footer` |
+| 順序、子頁面 | 側欄「資料夾」拖曳 | [`src/data/nav.json`](src/data/nav.json)（全站共用一個順序） |
+| 改名、複製、刪除 | 側欄「資料夾」點兩下名字／右鍵 | 整個檔案 |
 
 | 檔案 | 現在的名稱 |
 |---|---|
@@ -102,7 +103,7 @@
 
 | 文章裡看到的 | 後台 | 欄位 |
 |---|---|---|
-| 標題、一句話簡介 | 文章設定（打開文章 → 側欄「這一頁」） | `title`、`summary` |
+| 標題、一句話簡介 | 文章設定（打開文章 → 側欄「文章」） | `title`、`summary` |
 | 最上方大圖（也是卡片圖） | 文章設定 → 封面照片 | `cover` |
 | 內文、內文照片 | 按住內文約半秒；編輯時點內文照片可換 | `index.md` 下半部 |
 | 日期、放在哪一頁、先不公開 | 文章設定 | `date`、`hall`、`draft` |
@@ -114,13 +115,13 @@
 
 ### 舊式頁面
 
-[`src/content/pages/`](src/content/pages/) 是以前的「分頁」格式（目前沒有）。如果有，會一樣出現在側欄「頁面」，用法相同。
+[`src/content/pages/`](src/content/pages/) 是以前的「分頁」格式（目前沒有）。如果有，會一樣出現在側欄「資料夾」，用法相同。
 
 ### 頁尾（網頁最下面）
 
 | 網站上看到的 | 後台 | 檔案 |
 |---|---|---|
-| 頁面連結（跟導覽列同一份：同順序、子頁面排在母頁下面、隱藏／刪除的不出現） | 側欄「頁面」 | [`src/data/nav.json`](src/data/nav.json)、`src/layouts/Base.astro` |
+| 頁面連結（跟導覽列同一份：同順序、子頁面排在母頁下面、隱藏／刪除的不出現） | 側欄「資料夾」 | [`src/data/nav.json`](src/data/nav.json)、`src/layouts/Base.astro` |
 | 頁尾文字、最下面一行 | 側欄「頁尾」→ 內容 | [`src/data/footer.json`](src/data/footer.json) `text`、`copyright` |
 | 內容：頁尾文字／頁面連結／最下面一行 開關、自己加的連結（`extraLinks`）、顯示成圖示（`icons`） | 側欄「頁尾」→ 內容 | [`src/data/footer.json`](src/data/footer.json) |
 | 版面：排法（置左／置中／左右兩邊）、上下留白 %、文字大小 %、上方分隔線 | 側欄「頁尾」→ 版面 | [`src/data/footer.json`](src/data/footer.json) `layout`、`space`、`size`、`line` |
@@ -151,7 +152,7 @@
 | `src/theme-css.ts` | 把顏色設定變成網頁的 CSS；滑桿 % 的範圍和換算（網站和後台共用） |
 | `src/social.ts` | 頁尾小圖示（照網址認出 Instagram、YouTube…） |
 | `src/colors.ts` | 100 種常用色（選色時的「常用色」和色票頁都用它） |
-| `src/editor/` | 後台的編輯程式，只放進後台，正式網站沒有（後台側欄 `side.ts`、「頁面」清單 `nav.ts`、每一項的設定 `panels.ts`、發佈列和登入 `ui.ts`） |
+| `src/editor/` | 後台的編輯程式，只放進後台，正式網站沒有（後台側欄 `side.ts`、「資料夾」清單 `nav.ts`、每一項的設定 `panels.ts`、發佈列和登入 `ui.ts`） |
 | `.github/workflows/deploy.yml` | 每次存檔後自動建好後台和正式網站（約 1 分鐘） |
 | `.github/workflows/publish.yml` | 按「發佈」時，把後台的樣子複製到正式網站 |
 
