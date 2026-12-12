@@ -4,5 +4,6 @@
   "tint": "#b5838d",
   "nav": false,
   "home": true,
-  "posts": true
+  "posts": true,
+  "footer": true
 }
