@@ -79,6 +79,15 @@ function render() {
     }));
     stampCid(mul);
   }
+  // 頁尾連結也一起重畫（第一個「All articles」留著）
+  const fl = document.querySelector<HTMLElement>('.footer-links');
+  if (fl) {
+    const first = fl.firstElementChild;
+    fl.replaceChildren(...(first ? [first] : []), ...ft.map((x) =>
+      h(`li${x.children.length ? '.has-kids' : ''}`, {}, siteLink(x),
+        x.children.length ? h('ul.fsub', {}, ...x.children.map((c) => h('li', {}, siteLink(c)))) : null)));
+    stampCid(fl);
+  }
   renderSide();
 }
 // ---- 後台側欄的頁面清單 ----
@@ -240,7 +249,12 @@ function remove(x: NavItem) {
   // 子分頁不跟著刪：往上一層，放在原本的位置
   f.list.splice(f.list.indexOf(f.item), 1, ...x.children);
   render();
-  undoToast(`已刪除「${x.label || '未命名'}」`, () => { tree = before; render(); }, () => {
+  // 首頁上這一頁的分區也一起拿掉（全站同步）
+  const secId = x.kind === 'hall' ? `s-${x.file.split('/').pop()!.replace(/\.json$/, '')}` : '';
+  const sec = secId ? document.querySelector<HTMLElement>(`[data-sec="${secId}"]`) : null;
+  if (sec) sec.hidden = true;
+  undoToast(`已刪除「${x.label || '未命名'}」`, () => { tree = before; render(); if (sec) sec.hidden = false; }, () => {
+    if (secId) save({ kind: 'edit', path: 'src/data/home.json', fn: (d) => { if (Array.isArray(d.json.blocks)) d.json.blocks = d.json.blocks.filter((b: any) => b?.id !== secId); } }, '刪除頁面');
     if (x.kind === 'hall') save({ kind: 'remove', path: x.file }, '刪除頁面');
     else save({ kind: 'removeDir', dir: x.file.replace(/\/index\.md$/, '') }, '刪除頁面');
     saveNav('刪除');

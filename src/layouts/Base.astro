@@ -2,7 +2,7 @@
 // 每一頁共用的外框：導覽列（手機版是選單按鈕）、頁尾、配色、字型、淡入動畫
 import '../styles/global.css';
 import { getImage } from 'astro:assets';
-import { SITE, COLORS, RADIUS, settings, font, url, getNavTree, flatNav, IS_PREVIEW, FILES, ed, ph, blk } from '../site';
+import { SITE, COLORS, RADIUS, settings, font, url, getNavTree, IS_PREVIEW, FILES, ed, ph, blk } from '../site';
 import { getUpload } from '../media';
 import Editor from '../components/Editor.astro';
 import { themeCss as themeCssOf, menuScale } from '../theme-css';
@@ -14,7 +14,6 @@ const { title, description = SITE.intro } = Astro.props;
 const isPreview = IS_PREVIEW;
 const pageTitle = title ? `${title}｜${SITE.title}` : SITE.title;
 const tree = await getNavTree(); // 導覽列、選單：分類 + 分頁（可以有一層子分頁）
-const links = flatNav(tree); // 頁尾：攤平成一排
 
 // ===== 配色：後台「設計 → 配色」每一格自己選的顏色 =====
 const themeCss = themeCssOf(COLORS.light, COLORS.dark, RADIUS, settings.theme.mode);
@@ -140,10 +139,16 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
           <p class:list={['footer-text', { 'ed-empty': !footer.text, 'ed-off': !footer.showText }]} data-tag={footer.showText ? undefined : '已隱藏'} {...ph('頁尾文字', true)} {...ed(FILES.footer, 'text')}>{footer.text}</p>
         )}
         <div class="footer-side">
-          {(footer.links || isPreview) && links.length > 0 && (
+          {(footer.links || isPreview) && tree.length > 0 && (
             <ul class:list={['footer-links', { 'ed-off': !footer.links }]} data-tag={footer.links ? undefined : '已隱藏'}>
               <li><a href={url('posts/')} {...ed(FILES.labels, 'allPosts', 'All articles')}>{settings.labels.allPosts}</a></li>
-              {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}{/* 子分頁也攤平列出 */}
+              {/* 跟導覽列同一份頁面清單：同順序，子頁面排在母頁下面，隱藏的不出現 */}
+              {tree.map((l) => (
+                <li class:list={{ 'has-kids': l.children.length }}>
+                  <a href={l.href}>{l.label}</a>
+                  {l.children.length > 0 && <ul class="fsub">{l.children.map((c) => <li><a href={c.href}>{c.label}</a></li>)}</ul>}
+                </li>
+              ))}
             </ul>
           )}
           {/* 自己加的連結：可以顯示成小圖示（照網址自動認出 Instagram、YouTube…） */}
@@ -385,6 +390,9 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
   .footer-side { padding-bottom: 20px; margin-bottom: 16px; border-bottom: 1px solid var(--line); display: grid; gap: 14px; }
   .footer-links a, .footer-extra a { color: var(--footer-link, inherit); font-size: calc(13px * var(--footer-size, 1)); display: inline-flex; align-items: center; gap: 6px; }
   /* 自己加的連結：文字或小圖示 */
+  .footer-links { align-items: flex-start; }
+  .fsub { list-style: none; display: grid; gap: 6px; margin-top: 8px; } /* 子頁面：排在母頁下面，小一點、淡一點 */
+  .fsub a { font-size: calc(12px * var(--footer-size, 1)); opacity: .7; }
   .footer-extra :global(.ico) { display: none; width: calc(22px * var(--footer-size, 1)); height: auto; }
   .footer[data-icons] .footer-extra :global(.ico) { display: block; }
   .footer[data-icons] .footer-extra .lbl { display: none; }

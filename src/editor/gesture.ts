@@ -100,3 +100,5 @@ document.addEventListener('pointerdown', (e) => {
 }, true);
 document.addEventListener('keydown', () => commitPending(), true);
 addEventListener('pagehide', () => commitPending());
+// 切到別的 App、關掉分頁時也要存（iPhone 切走時不一定有 pagehide）
+document.addEventListener('visibilitychange', () => { if (document.hidden) commitPending(); });

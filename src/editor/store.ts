@@ -85,6 +85,11 @@ export function save(op: Op, label: string) {
   clearTimeout(timer);
   timer = window.setTimeout(flush, 700);
 }
+// 切到別的 App、關分頁前：不等了，馬上存（之前沒等到就切走，刪除沒存到）
+document.addEventListener('visibilitychange', () => { if (document.hidden && queue.length) flush(); });
+addEventListener('pagehide', () => { if (queue.length) flush(); });
+// 還有沒存完的就關分頁：瀏覽器跳出「確定要離開嗎？」（一般網站都這樣）
+addEventListener('beforeunload', (e) => { if (queue.length || running) e.preventDefault(); });
 // 常用：改一個欄位
 export const saveField = (path: string, field: string, value: any, label: string) =>
   save({ kind: 'edit', path, fn: (d) => setField(d, field, value) }, label);

@@ -512,7 +512,7 @@ function footer(blk: HTMLElement, d: Doc): Node[] {
     C.section('內容'),
     C.toggle('頁尾文字', v('showText', true) !== false, (on) => put('showText', on)),
     v('showText', true) !== false ? textField('頁尾文字內容', d, 'text', '', true) : null,
-    C.toggle('頁面連結', v('links', true) !== false, (on) => put('links', on)),
+    C.toggle('頁面連結', v('links', true) !== false, (on) => put('links', on), '跟導覽列同一份：在側欄「頁面」排順序、隱藏、刪除、放進別頁，頁尾就跟著變'),
     C.list('自己加的連結', ((v('extraLinks', []) as any[]) || []).map((x) => `${x.label} ${x.url}`.trim()), '名稱＋網址，例如 Instagram https://instagram.com/…',
       (list) => set('extraLinks', list.map(parseLink)), (x) => parseLink(x).label || x, 'Email 寫 mailto:你的信箱。按住一列拖曳排順序；往左滑（Mac 按右鍵）刪除'),
     C.toggle('自己加的連結顯示成圖示', v('icons', false) === true, (on) => put('icons', on), '自動認出 Instagram、YouTube、Threads、X、Facebook、Spotify、SoundCloud、Email'),

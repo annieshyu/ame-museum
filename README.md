@@ -120,6 +120,7 @@
 
 | 網站上看到的 | 後台 | 檔案 |
 |---|---|---|
+| 頁面連結（跟導覽列同一份：同順序、子頁面排在母頁下面、隱藏／刪除的不出現） | 側欄「頁面」 | [`src/data/nav.json`](src/data/nav.json)、`src/layouts/Base.astro` |
 | 頁尾文字、最下面一行 | 側欄「頁尾」→ 內容 | [`src/data/footer.json`](src/data/footer.json) `text`、`copyright` |
 | 內容：頁尾文字／頁面連結／最下面一行 開關、自己加的連結（`extraLinks`）、顯示成圖示（`icons`） | 側欄「頁尾」→ 內容 | [`src/data/footer.json`](src/data/footer.json) |
 | 版面：排法（置左／置中／左右兩邊）、上下留白 %、文字大小 %、上方分隔線 | 側欄「頁尾」→ 版面 | [`src/data/footer.json`](src/data/footer.json) `layout`、`space`、`size`、`line` |
