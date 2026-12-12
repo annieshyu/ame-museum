@@ -257,3 +257,12 @@ export function danger(label: string, go: () => void) {
   });
   return b;
 }
+
+// 可以換行的文字（例如一段介紹）：離開就存
+export function textArea(label: string, value: string, placeholder: string, change: (v: string) => void, hint = '') {
+  const i = h('textarea.ed-input.ed-area', { placeholder, rows: '3' }) as HTMLTextAreaElement;
+  i.value = value;
+  let last = value;
+  i.addEventListener('blur', () => { const v = i.value.trim(); if (v !== last) { last = v; change(v); } });
+  return row(label, i, hint, true);
+}

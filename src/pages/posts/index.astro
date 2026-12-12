@@ -20,7 +20,7 @@ const halls = HALL_LIST.filter((h) => posts.some((p) => p.data.hall === h.key));
     )}
   </section>
   <section class="wrap">
-    <div class="grid" {...(IS_PREVIEW ? { 'data-add': 'post' } : {})}>{posts.map((p) => <PostCard post={p} />)}</div>
+    <div class="grid">{posts.map((p) => <PostCard post={p} />)}</div>
   </section>
 </Base>
 

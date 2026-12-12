@@ -1,8 +1,4 @@
 {
-  "order": [
-    "latest",
-    "halls"
-  ],
   "hero": {
     "style": "image",
     "color": "#1d1d1f",
@@ -21,5 +17,23 @@
     "count": 4,
     "moreText": "See all",
     "showMeta": false
-  }
+  },
+  "blocks": [
+    {
+      "id": "latest",
+      "type": "posts"
+    },
+    {
+      "id": "s-photo",
+      "type": "posts",
+      "hall": "photo",
+      "show": true
+    },
+    {
+      "id": "s-text",
+      "type": "posts",
+      "hall": "text",
+      "show": true
+    }
+  ]
 }
