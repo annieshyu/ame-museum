@@ -2,5 +2,8 @@
   "titleFont": "system",
   "bodyFont": "system",
   "radius": "large",
-  "mode": "auto"
+  "mode": "auto",
+  "dark": {
+    "bg": "#ffffff"
+  }
 }
