@@ -6,5 +6,6 @@
   "image": "",
   "copyright": "© AME museum",
   "showCopyright": true,
-  "layout": "center"
+  "layout": "center",
+  "icons": false
 }
