@@ -707,6 +707,7 @@ function headTab(theme: Doc, labels: Doc): Node[] {
     layout === 'split'
       ? C.seg('連結位置', [['start', '緊接名稱'], ['center', '置中'], ['end', '靠右']], t.navAlign || 'end', (v) => setT('navAlign', v), '電腦上的位置；手機上資料夾會平均排在名稱右邊')
       : null,
+    layout !== 'menu' && layout !== 'logo' ? C.slider('資料夾間距', t.navGap, 'navGap', (n) => live('navGap', n), (n) => setT('navGap', n), '頁首資料夾之間的距離') : null,
     C.toggle('毛玻璃', t.navBg !== 'solid', (on) => setT('navBg', on ? 'blur' : 'solid'), '關掉＝實色背景'),
     C.toggle('在封面上透明', clear, (on) => { if (t.navBg === 'clear') setT('navBg', 'blur'); setT('navClear', on); }, '最上面時看得到封面，往下捲才出現底色'),
     C.section('選單', '右上角按鈕打開的那一頁'),

@@ -24,6 +24,7 @@ export function themeCss(light: Colors, dark: Colors, radius: string, mode: stri
 export const LEVELS: Record<string, { def: number; min: number; max: number; old: Record<string, number> }> = {
   radius: { def: 100, min: 0, max: 200, old: { large: 100, medium: 55, none: 0 } }, // 卡片圓角：100% = 22px
   menuSize: { def: 100, min: 50, max: 150, old: { l: 100, m: 82, s: 68 } }, // 選單文字：100% = 28px
+  navGap: { def: 100, min: 0, max: 300, old: {} }, // 頁首資料夾之間的距離：100% = 電腦約 32px、手機 16px
   heroHeight: { def: 100, min: 30, max: 100, old: { full: 100, tall: 75, medium: 55 } }, // 首頁封面：螢幕高度的 %
 };
 export function pct(kind: string, v: unknown): number {
@@ -35,4 +36,5 @@ export function pct(kind: string, v: unknown): number {
 }
 export const radiusCss = (v: unknown) => `${Math.round((22 * pct('radius', v)) / 100)}px`;
 export const menuScale = (v: unknown) => String(pct('menuSize', v) / 100);
+export const navGap = (v: unknown) => String(pct('navGap', v) / 100);
 export const heroH = (v: unknown) => `${pct('heroHeight', v)}svh`;

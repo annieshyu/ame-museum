@@ -1,6 +1,6 @@
 // ===== 改完畫面先立刻變成新樣子（網站約 1 分鐘後才真的重建好）=====
 import { CFG } from './config';
-import { themeCss, radiusCss, menuScale, heroH } from '../theme-css';
+import { themeCss, radiusCss, menuScale, heroH, navGap } from '../theme-css';
 
 // 文字改了要通知的地方（例如選單記住新名字）
 export const textHooks: ((key: string, value: string) => void)[] = [];
@@ -42,6 +42,7 @@ export function applyTheme(t: any, force?: 'light' | 'dark') {
     nav.dataset.bg = t.navBg === 'solid' ? 'solid' : 'blur';
     nav.toggleAttribute('data-clear', t.navClear === true || t.navBg === 'clear');
     nav.dataset.align = t.navAlign || 'end';
+    nav.style.setProperty('--nav-gap', navGap(t.navGap));
     nav.dataset.search = t.search === false ? 'off' : t.searchPos === 'menu' ? 'menu' : 'nav';
   }
   // 點文章先展開預覽

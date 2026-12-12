@@ -60,6 +60,7 @@ export const settings = {
       radius: 100 as number | string, // 卡片圓角（%，100＝22px）
       light: blankColors, dark: blankColors, // 每一格顏色，沒選就用 BASE_COLORS
       navLayout: 'split', // 導覽列排法：split 名稱左、連結右｜center 置中兩行｜menu 只有選單鈕
+      navGap: 100, // 頁首資料夾之間的距離（%）
       navAlign: 'end', // 連結位置：start 緊接名稱｜center 置中｜end 靠右
       navBg: 'blur', // 導覽列背景：blur 毛玻璃｜solid 實色（舊的 clear＝毛玻璃＋在封面上透明）
       navClear: false, // 在封面上透明：最上面時透明，往下捲才出現底色
@@ -257,7 +258,9 @@ export async function getNavTree(withHidden = false): Promise<NavItem[]> {
   return tree.filter(shown).map((x) => ({ ...x, children: x.children.filter(shown) }));
 }
 // 頁尾的連結：同一份清單，拿掉「頁尾」關掉的
-export const footNav = (tree: NavItem[]) => tree.filter((x) => x.foot).map((x) => ({ ...x, children: x.children.filter((c) => c.foot) }));
+// 頁首選單關掉不影響頁尾；只有還沒公開的分頁、沒名字的不出現
+const inFoot = (x: NavItem) => x.foot && !!x.label && !(x.kind === 'page' && x.off);
+export const footNav = (tree: NavItem[]) => tree.filter(inFoot).map((x) => ({ ...x, children: x.children.filter(inFoot) }));
 // 「What's new!」在資料夾清單裡排第幾個（nav.json 裡的 @latest；沒有＝最前面）
 export const LATEST = '@latest';
 
