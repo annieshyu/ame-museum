@@ -1,5 +1,5 @@
 {
-  "titleFont": "system",
+  "titleFont": "noto-sans",
   "bodyFont": "system",
   "radius": "large",
   "mode": "auto",
