@@ -243,7 +243,7 @@ function hero(blk: HTMLElement, d: Doc): Node[] {
     C.toggle('往下箭頭', v('arrow', true) !== false, (on) => put('arrow', on)),
     style === 'image' ? C.section('水波', '點一下、按住拖曳封面照片') : null,
     style === 'image' ? C.toggle('水波互動', v('water', true) !== false, (on) => put('water', on), '照片像水面一樣被撥動') : null,
-    style === 'image' ? C.slider('水面流動', v('idle', 30), { min: 0, max: 100, def: 30 }, (n) => put('idle', n, false), (n) => put('idle', n), '沒碰的時候整片水面像池塘一樣慢慢流動；0% ＝完全靜止') : null,
+    style === 'image' ? C.slider('平常的微波', v('idle', 30), { min: 0, max: 100, def: 30 }, (n) => put('idle', n, false), (n) => put('idle', n), '沒碰的時候水面輕輕晃；0% ＝完全靜止') : null,
     style === 'image' ? C.slider('波紋大小', v('ripple', 100), { min: 50, max: 200, def: 100 }, (n) => put('ripple', n, false), (n) => put('ripple', n)) : null,
     style === 'image' ? C.slider('平靜下來的速度', v('calm', 30), { min: 0, max: 100, def: 30 }, (n) => put('calm', n, false), (n) => put('calm', n), '0% ＝水波盪很久') : null,
   ].filter(Boolean) as Node[];
