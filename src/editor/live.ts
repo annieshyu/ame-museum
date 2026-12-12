@@ -1,9 +1,12 @@
 // ===== 改完畫面先立刻變成新樣子（網站約 1 分鐘後才真的重建好）=====
 import { CFG } from './config';
-import { themeCss } from '../theme-css';
+import { themeCss, radiusCss, menuScale, heroH } from '../theme-css';
 
+// 文字改了要通知的地方（例如選單記住新名字）
+export const textHooks: ((key: string, value: string) => void)[] = [];
 // 文字：畫面上所有同一個欄位的地方一起換；清空就顯示預設字或淡淡的提示
 export function applyText(key: string, value: string) {
+  textHooks.forEach((f) => f(key, value));
   document.querySelectorAll<HTMLElement>('[data-ed]').forEach((el) => {
     if (el.dataset.ed !== key) return;
     const def = el.dataset.def || '';
@@ -29,13 +32,19 @@ const pick = (base: Record<string, string>, over: Record<string, string> = {}) =
 export function applyTheme(t: any, force?: 'light' | 'dark') {
   const light = pick(CFG.colorBase.light, t.light);
   const dark = pick(CFG.colorBase.dark, t.dark);
-  const radius = CFG.radius[t.radius] ?? '22px';
+  const radius = radiusCss(t.radius);
   document.getElementById('ed-theme')!.textContent = themeCss(light, dark, radius, force || t.mode || 'auto');
   // 版型
   const nav = document.querySelector<HTMLElement>('.nav');
   const menu = document.querySelector<HTMLElement>('[data-menu]');
-  if (nav) { nav.dataset.layout = t.navLayout || 'split'; nav.dataset.bg = t.navBg || 'blur'; }
-  if (menu) { menu.dataset.style = t.menuStyle || 'full'; menu.dataset.size = t.menuSize || 'l'; }
+  if (nav) {
+    nav.dataset.layout = t.navLayout || 'split';
+    nav.dataset.bg = t.navBg === 'solid' ? 'solid' : 'blur';
+    nav.toggleAttribute('data-clear', t.navClear === true || t.navBg === 'clear');
+    nav.dataset.align = t.navAlign || 'end';
+    nav.dataset.brand = t.brandAlign || 'start';
+  }
+  if (menu) { menu.dataset.style = t.menuStyle || 'full'; menu.style.setProperty('--menu-scale', menuScale(t.menuSize)); }
   // 字型：選了 Google 字型就載入
   const tf = CFG.fonts[t.titleFont] ?? CFG.fonts.system;
   const bf = CFG.fonts[t.bodyFont] ?? CFG.fonts.system;
@@ -47,4 +56,43 @@ export function applyTheme(t: any, force?: 'light' | 'dark') {
   }
   document.getElementById('ed-font')!.textContent =
     `body{font-family:${bf.css}}h1,h2,h3,.display,.headline,.brand{font-family:${tf.css}}`;
+}
+
+// ---- 首頁封面、頁尾：把設定套到畫面上（抽屜裡改、重新整理後套用剛存的，都用這兩個）----
+const num = (v: any, def: number) => (v === '' || v == null || !Number.isFinite(Number(v)) ? def : Number(v));
+export function applyHero(el: HTMLElement, j: any = {}) {
+  const set = (k: string, v: string) => el.style.setProperty(k, v);
+  set('--hero-bg', j.color || '#1d1d1f');
+  set('--hero-text', j.textColor || '#ffffff');
+  set('--hero-h', heroH(j.height));
+  set('--hero-dim', String(num(j.dim, 25) / 100));
+  set('--hero-fs', String(num(j.titleSize, 100) / 100));
+  el.dataset.pos = j.textPos || 'center';
+  el.dataset.align = j.textAlign || 'center';
+  el.classList.toggle('solid', j.style === 'color');
+  const img = el.querySelector<HTMLElement>('.hero-img');
+  if (img) img.hidden = j.style === 'color';
+  const a = el.querySelector<HTMLElement>('.scroll');
+  if (a) a.hidden = j.arrow === false;
+}
+export function applyFooter(el: HTMLElement, j: any = {}) {
+  const set = (k: string, v: any) => (v ? el.style.setProperty(k, v) : el.style.removeProperty(k));
+  set('--footer-bg', j.color);
+  set('--footer-text', j.textColor);
+  set('--footer-link', j.linkColor);
+  set('--footer-dim', String(num(j.dim, 0) / 100));
+  set('--footer-space', String(num(j.space, 100) / 100));
+  set('--footer-size', String(num(j.size, 100) / 100));
+  el.dataset.layout = j.layout || 'left';
+  el.toggleAttribute('data-line', j.line !== false);
+  el.toggleAttribute('data-icons', j.icons === true);
+  const off = (sel: string, isOff: boolean) => {
+    const x = el.querySelector<HTMLElement>(sel);
+    if (!x) return;
+    x.classList.toggle('ed-off', isOff);
+    isOff ? (x.dataset.tag = '已隱藏') : delete x.dataset.tag;
+  };
+  off('.footer-text', j.showText === false);
+  off('.footer-links', j.links === false);
+  off('.copyright', j.showCopyright === false);
 }

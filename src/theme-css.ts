@@ -18,3 +18,21 @@ export function themeCss(light: Colors, dark: Colors, radius: string, mode: stri
   if (mode === 'dark') return `html:root{${vars(dark)};--radius:${radius};color-scheme:dark}`;
   return `html:root{${vars(light)};--radius:${radius}}@media (prefers-color-scheme: dark){html:root{${vars(dark)}}}`;
 }
+
+// ===== 大小、程度類的設定：一律存成百分比（後台用滑桿，每 5% 一格）=====
+// 舊的文字選項（例如 large、full）自動換成對應的百分比，舊資料不會壞
+export const LEVELS: Record<string, { def: number; min: number; max: number; old: Record<string, number> }> = {
+  radius: { def: 100, min: 0, max: 200, old: { large: 100, medium: 55, none: 0 } }, // 卡片圓角：100% = 22px
+  menuSize: { def: 100, min: 50, max: 150, old: { l: 100, m: 82, s: 68 } }, // 選單文字：100% = 28px
+  heroHeight: { def: 100, min: 30, max: 100, old: { full: 100, tall: 75, medium: 55 } }, // 首頁封面：螢幕高度的 %
+};
+export function pct(kind: string, v: unknown): number {
+  const L = LEVELS[kind];
+  if (typeof v === 'string' && v in L.old) return L.old[v];
+  const n = Number(v);
+  if (v === '' || v == null || !Number.isFinite(n)) return L.def;
+  return Math.min(L.max, Math.max(L.min, n));
+}
+export const radiusCss = (v: unknown) => `${Math.round((22 * pct('radius', v)) / 100)}px`;
+export const menuScale = (v: unknown) => String(pct('menuSize', v) / 100);
+export const heroH = (v: unknown) => `${pct('heroHeight', v)}svh`;

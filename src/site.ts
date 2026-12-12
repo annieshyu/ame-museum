@@ -1,6 +1,6 @@
 // ===== 網站設定 =====
 // 所有設定都存在 src/data/ 底下，可在後台「網站：…」各區直接改：
-//   site.json 基本資料｜theme.json 外觀｜home.json 首頁｜footer.json 頁尾｜labels.json 其他文字
+//   site.json 基本資料｜theme.json 外觀｜home.json 首頁｜footer.json 頁尾｜labels.json 其他文字｜nav.json 選單順序和子分頁
 // 分類存在 src/content/halls/，文章在 src/content/posts/，分頁在 src/content/pages/
 
 import { getCollection } from 'astro:content';
@@ -9,6 +9,8 @@ import themeRaw from './data/theme.json';
 import homeRaw from './data/home.json';
 import footerRaw from './data/footer.json';
 import labelsRaw from './data/labels.json';
+import navRaw from './data/nav.json';
+import { radiusCss } from './theme-css';
 
 // 把後台存的值蓋在預設值上。後台存檔會刪掉空白欄位，沒填的就用預設，網站不會壞掉
 function merge<T>(base: T, over: any): T {
@@ -31,29 +33,49 @@ export const settings = {
   theme: merge(
     {
       mode: 'auto', // 外觀：auto 跟著裝置｜light 永遠淺色｜dark 永遠深色
-      titleFont: 'system', bodyFont: 'system', radius: 'large',
+      titleFont: 'system', bodyFont: 'system',
+      radius: 100 as number | string, // 卡片圓角（%，100＝22px）
       light: blankColors, dark: blankColors, // 每一格顏色，沒選就用 BASE_COLORS
       navLayout: 'split', // 導覽列排法：split 名稱左、連結右｜center 置中兩行｜menu 只有選單鈕
-      navBg: 'blur', // 導覽列背景：blur 半透明｜solid 實色｜clear 透明（往下捲才出現底色）
+      navAlign: 'end', // 連結位置：start 緊接名稱｜center 置中｜end 靠右
+      brandAlign: 'start', // 手機上名稱位置：start 靠左｜center 置中
+      navBg: 'blur', // 導覽列背景：blur 毛玻璃｜solid 實色（舊的 clear＝毛玻璃＋在封面上透明）
+      navClear: false, // 在封面上透明：最上面時透明，往下捲才出現底色
       menuStyle: 'full', // 選單打開的樣子：full 整頁大字｜drawer 側邊抽屜
-      menuSize: 'l', // 選單文字大小：s｜m｜l
+      menuSize: 100 as number | string, // 選單文字大小（%，100＝28px）
+      menuCollapse: true, // 選單裡的子分頁先收起來，點 ▸ 才展開
     },
     themeRaw,
   ),
   home: merge(
     {
       order: ['halls', 'latest'], // 封面下面各區的順序（後台可拖曳）
-      hero: { style: 'image', image: '', color: '#1d1d1f', textColor: '#ffffff', title: '', subtitle: '', height: 'full', arrow: true },
-      halls: { show: true, title: '展廳', countText: '件作品', hideEmpty: false },
-      latest: { show: true, title: '最新展覽', count: 7, moreText: '查看全部' },
+      // 首頁封面：背景（圖片／純色、圖片變暗 %）、文字（顏色、大小 %、上下位置、左右對齊）、高度（螢幕 %）
+      hero: { style: 'image', image: '', color: '#1d1d1f', dim: 25, textColor: '#ffffff', title: '', subtitle: '', titleSize: 100, textPos: 'center', textAlign: 'center', height: 100 as number | string, arrow: true },
+      // 展廳區：showCount 顯示幾件作品、cardSize 卡片大小 %
+      halls: { show: true, title: '展廳', countText: '件作品', hideEmpty: false, showCount: true, cardSize: 100 },
+      // 最新文章區：bigFirst 第一篇大卡片、showMeta 分類和日期、showSummary 簡介
+      latest: { show: true, title: '最新展覽', count: 7, moreText: '查看全部', bigFirst: true, showMeta: true, showSummary: true },
     },
     homeRaw,
   ),
-  footer: merge({ text: '', links: true, extraLinks: [] as { label: string; url: string }[], color: '', textColor: '', image: '', copyright: '' }, footerRaw),
+  footer: merge(
+    {
+      // 內容
+      text: '', showText: true, links: true, extraLinks: [] as { label: string; url: string }[], icons: false, copyright: '', showCopyright: true,
+      // 版面：layout left 置左｜center 置中｜split 左右兩邊；space 上下留白 %、size 文字大小 %、line 上方分隔線
+      layout: 'left', space: 100, size: 100, line: true,
+      // 外觀：背景圖片、圖片變暗 %、底色、文字顏色、連結顏色
+      image: '', dim: 0, color: '', textColor: '', linkColor: '',
+    },
+    footerRaw,
+  ),
   labels: merge(
     { allPosts: '所有文章', emptyHall: '這個展廳還在佈展中。', backHome: '回到大廳', prev: '上一間', next: '下一間', menu: '選單', dateFormat: 'zh' },
     labelsRaw,
   ),
+  // 選單順序和子分頁：items 依序排，children 是放在它底下的子分頁（最多兩層）；沒列到的照預設順序接在後面
+  nav: merge({ items: [] as { file: string; children?: string[] }[] }, navRaw),
 };
 
 // 這次建置的編號：預覽網站用它判斷有沒有新版本
@@ -70,6 +92,7 @@ export const FILES = {
   home: 'src/data/home.json',
   footer: 'src/data/footer.json',
   labels: 'src/data/labels.json',
+  nav: 'src/data/nav.json',
 };
 
 // 長按可改的文字：file＝哪個檔案，field＝哪個欄位（例如 hero.title），def＝清空時用的預設字
@@ -115,7 +138,7 @@ export const COLORS = {
 };
 
 // 圓角大小
-export const RADIUS = ({ large: '22px', medium: '12px', none: '0px' } as Record<string, string>)[settings.theme.radius] ?? '22px';
+export const RADIUS = radiusCss(settings.theme.radius);
 
 // ===== 字型（Google Fonts 免費字型）=====
 export const FONTS: Record<string, { name: string; css: string }> = {
@@ -140,18 +163,34 @@ export function getHall(key: string): Hall {
   return HALL_LIST.find((h) => h.key === key) ?? { key, file: '', name: '', en: '', tint: '#8a7a66', order: 99, nav: false, home: false };
 }
 
-// 導覽列與頁尾共用的連結：分類 + 分頁
-// 後台也列出「先不公開」的分頁（標成半透明），才點得進去改；正式網站不會出現
+// 導覽列、選單、頁尾共用的連結：分類 + 分頁，照 nav.json 排順序、分層
+// 隱藏的（分類關掉導覽列、分頁先不公開）後台還看得到（變淡、標「已隱藏」），正式網站不會出現
 export async function getPages() {
   return (await getCollection('pages', (p) => IS_PREVIEW || (!p.data.draft && !!p.data.title))).sort((a, b) => a.data.order - b.data.order);
 }
-export async function getNavLinks() {
+export type NavItem = { href: string; label: string; file: string; field: string; off: boolean; kind: 'hall' | 'page'; children: NavItem[] };
+export async function getNavTree(): Promise<NavItem[]> {
   const pages = await getPages();
-  return [
-    ...HALL_LIST.filter((h) => h.nav).map((h) => ({ href: url(`hall/${h.key}/`), label: h.name, file: h.file, field: 'name', off: false, kind: 'hall' })),
-    ...pages.map((p) => ({ href: url(`${p.id}/`), label: p.data.title, file: p.filePath, field: 'title', off: p.data.draft, kind: 'page' })),
+  const all: NavItem[] = [
+    ...HALL_LIST.filter((h) => h.nav || IS_PREVIEW).map((h) => ({ href: url(`hall/${h.key}/`), label: h.name, file: h.file, field: 'name', off: !h.nav, kind: 'hall' as const, children: [] })),
+    ...pages.map((p) => ({ href: url(`${p.id}/`), label: p.data.title, file: p.filePath ?? '', field: 'title', off: p.data.draft, kind: 'page' as const, children: [] })),
   ];
+  const byFile = new Map(all.map((x) => [x.file, x]));
+  const used = new Set<string>();
+  const take = (f: string) => { const x = byFile.get(f); if (!x || used.has(f)) return null; used.add(f); return x; };
+  const tree: NavItem[] = [];
+  for (const it of settings.nav.items || []) {
+    const x = it && take(it.file);
+    if (!x) continue; // 已經刪掉的就跳過
+    for (const c of it.children || []) { const y = take(c); if (y) x.children.push(y); }
+    tree.push(x);
+  }
+  for (const x of all) if (!used.has(x.file)) tree.push(x); // 新的接在最後面
+  if (IS_PREVIEW) return tree;
+  return tree.filter((x) => !x.off).map((x) => ({ ...x, children: x.children.filter((c) => !c.off) }));
 }
+// 攤平成一排（頁尾用）
+export const flatNav = (tree: NavItem[]) => tree.flatMap((x) => [x, ...x.children]);
 
 // 產生站內連結（自動加上 /ame-museum 前綴）
 export function url(path = '') {
