@@ -1,11 +1,13 @@
 {
   "titleFont": "noto-sans",
   "bodyFont": "noto-sans",
-  "radius": "large",
+  "radius": "medium",
   "mode": "auto",
   "dark": {
     "bg": "#0b1320"
   },
   "navLayout": "split",
-  "menuStyle": "drawer"
+  "menuStyle": "drawer",
+  "menuSize": "l",
+  "navBg": "blur"
 }
