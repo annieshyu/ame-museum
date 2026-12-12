@@ -79,8 +79,9 @@ export function initLogoNav() {
     const p = Math.min(1, Math.max(0, scrollY / range));
     if (p > 0) h1.style.transition = 'none'; // 開始捲了才換（不影響一開始的淡入）
     h1.style.transform = `translate(${dx * p}px, ${dy * p}px) scale(${1 + (sc - 1) * p})`;
-    h1.style.opacity = String(p < 0.85 ? 1 : Math.max(0, (1 - p) / 0.15));
-    brand!.style.opacity = String(p < 0.85 ? 0 : Math.min(1, (p - 0.85) / 0.15)); // 大標題淡掉的同時，網站名稱在同一個位置出現
+    // 最後 3% 才交接：大標題幾乎完全疊在網站名稱上時才換，不會同時看到兩個
+    h1.style.opacity = String(p < 0.97 ? 1 : Math.max(0, (1 - p) / 0.03));
+    brand!.style.opacity = String(p < 0.97 ? 0 : Math.min(1, (p - 0.97) / 0.03));
   }
   // 把 index.astro 的 hero-morph 動畫接到整頁捲動上（寫在這裡：CSS 壓縮時會把這幾行併壞）
   const attach = () => {

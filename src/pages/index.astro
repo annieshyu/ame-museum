@@ -195,12 +195,12 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   /* 封面大標題往下捲時縮成左上角的網站名稱（src/logo-nav.ts 量好數值、把這段動畫接到捲動上；整段由瀏覽器跑，不卡） */
   @keyframes hero-morph {
     0% { transform: none; opacity: 1; }
-    85% { opacity: 1; }
+    97% { opacity: 1; }
     100% { transform: translate(var(--m-dx, 0px), var(--m-dy, 0px)) scale(var(--m-s, 0.3)); opacity: 0; }
   }
   /* 左上角的網站名稱：封面大標題還在的時候先藏起來，大標題縮到它身上的那一刻才接手（畫面上永遠只有一個 AME museum） */
   @keyframes brand-in {
-    0%, 85% { opacity: 0; }
+    0%, 97% { opacity: 0; }
     100% { opacity: 1; }
   }
   /* ===== 封面 ===== */
