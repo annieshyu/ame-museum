@@ -267,10 +267,19 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
   .nav[data-align='center'] .nav-inner { position: relative; }
   /* 子分頁：滑鼠移上去往下展開 */
   .links .has-kids > a::after { content: ' ▾'; font-size: 0.8em; opacity: 0.6; }
-  .drop { display: none; position: absolute; top: 100%; left: -14px; min-width: 160px; list-style: none; padding: 8px 0; margin-top: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16); }
-  .drop::before { content: ''; position: absolute; left: 0; right: 0; top: -14px; height: 14px; } /* 滑鼠移下去的路上不會斷掉 */
-  .has-kids:hover > .drop, .has-kids:focus-within > .drop { display: block; }
-  .drop a { display: block; padding: 7px 16px; }
+  /* 像 Stripe 官網：一張浮起來的小卡片，沒有邊框、只有柔和的陰影，置中在那個字下面，上面有個小尖角；打開時輕輕淡入往下 */
+  .drop {
+    position: absolute; top: 100%; left: 50%; min-width: 180px; list-style: none; padding: 8px; margin-top: 14px;
+    background: color-mix(in srgb, var(--bg) 93%, var(--text)); border-radius: 12px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06), 0 18px 48px rgba(0, 0, 0, 0.18);
+    opacity: 0; visibility: hidden; transform: translate(-50%, -6px) scale(0.98); transform-origin: top center;
+    transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.2s;
+  }
+  .drop::before { content: ''; position: absolute; left: 0; right: 0; top: -16px; height: 16px; } /* 滑鼠移下去的路上不會斷掉 */
+  .drop::after { content: ''; position: absolute; top: -5px; left: 50%; width: 12px; height: 12px; background: color-mix(in srgb, var(--bg) 93%, var(--text)); border-radius: 2px; transform: translateX(-50%) rotate(45deg); } /* 小尖角 */
+  .has-kids:hover > .drop, .has-kids:focus-within > .drop { opacity: 1; visibility: visible; transform: translate(-50%, 0) scale(1); }
+  .drop a { display: block; padding: 8px 12px; border-radius: 8px; opacity: 1 !important; font-size: 14px; transition: background 0.15s; }
+  .drop a:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
   .links a, .menu a { color: var(--text); white-space: nowrap; }
   .links a { opacity: 0.8; font-size: 13px; }
   .links a:hover { opacity: 1; text-decoration: none; }
