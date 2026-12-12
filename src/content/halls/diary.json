@@ -3,5 +3,6 @@
   "order": 7,
   "tint": "#b5838d",
   "nav": true,
-  "home": true
+  "home": true,
+  "posts": false
 }
