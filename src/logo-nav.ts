@@ -81,8 +81,12 @@ export function initLogoNav() {
     if (p > 0) h1.style.transition = 'none'; // 開始捲了才換（不影響一開始的淡入）
     h1.style.transform = `translate(${dx * p}px, ${dy * p}px) scale(${1 + (sc - 1) * p})`;
     // 最後 3% 才交接：大標題幾乎完全疊在網站名稱上時才換，不會同時看到兩個
-    h1.style.opacity = String(p < 0.97 ? 1 : Math.max(0, (1 - p) / 0.03));
-    brand!.style.opacity = String(p < 0.97 ? 0 : Math.min(1, (p - 0.97) / 0.03));
+    // 交接：大標題一碰到頁首就開始換成網站名稱（iPhone 的頁首有底色，標題鑽到頁首底下會看不到，所以不能等到最後才換）
+    const nb = nav!.getBoundingClientRect().bottom, tr = h1.getBoundingClientRect();
+    const under = Math.min(1, Math.max(0, (nb - tr.top) / Math.max(1, tr.height)));
+    const k = Math.max(under, p < 0.97 ? 0 : Math.min(1, (p - 0.97) / 0.03));
+    h1.style.opacity = String(1 - k);
+    brand!.style.opacity = String(k);
   }
   // 把 index.astro 的 hero-morph 動畫接到整頁捲動上（寫在這裡：CSS 壓縮時會把這幾行併壞）
   const attach = () => {
