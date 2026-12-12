@@ -1,34 +1,22 @@
 // ===== 首頁封面：像水面一樣被撥動 =====
-// 平常水面像池塘一樣整片慢慢流動（idle）；點一下＝一圈輕柔的水波；按住拖（手指先按 0.25 秒）＝劃過水面
+// 平常水面只輕輕晃（idle）；點一下＝一圈輕柔的水波；按住拖（手指先按 0.25 秒）＝劃過水面
 // 照片本身不會被改：每一格畫面都是「原本的照片透過水面看過去」
 // 設定（封面 data-*）：water 開關、idle 平常的微波 %（0＝完全靜止）、ripple 波紋大小 %、calm 平靜下來的速度 %
 
 const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
-const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
-varying vec2 v;uniform sampler2D img,ht;uniform vec2 px,fit;uniform float t,amb;
-/* 柔和的雜訊：做出池塘水面那種不規則、慢慢飄的起伏 */
-float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float ns(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1.,0.)),u.x),mix(hs(i+vec2(0.,1.)),hs(i+vec2(1.,1.)),u.x),u.y);}
-float fb(vec2 p){return ns(p)*.6+ns(p*2.03+3.1)*.3+ns(p*4.1+7.7)*.1;}
+const FS = `precision mediump float;varying vec2 v;uniform sampler2D img,ht;uniform vec2 px,fit;uniform float t,amb;
 void main(){
   vec2 uv=vec2(v.x,1.-v.y);
   float l=texture2D(ht,uv-vec2(px.x,0.)).r,r=texture2D(ht,uv+vec2(px.x,0.)).r;
   float u=texture2D(ht,uv-vec2(0.,px.y)).r,d=texture2D(ht,uv+vec2(0.,px.y)).r;
   vec2 g=vec2(r-l,d-u);
-  /* 平常的水面：整片水慢慢往一個方向流、輕輕晃（池塘那種），沒有一圈一圈的波紋 */
-  vec2 fl=uv*2.4+vec2(t*.06,t*.03);
-  vec2 w=(vec2(fb(fl),fb(fl+vec2(5.2,1.3)+t*.012))-.5)*amb*.06;
-  /* 水面淡淡的明暗：大片、柔和、慢慢飄（不是線條） */
-  float sh=(fb(uv*1.6-vec2(t*.04,t*.06))-.5)*amb*.12;
+  /* 平常的微波：幾道很慢、很淺的波疊在一起 */
+  vec2 w=vec2(sin(uv.y*11.+t*.55)+.6*sin(uv.x*7.+uv.y*5.+t*.8),cos(uv.x*9.-t*.5)+.6*cos(uv.y*6.-uv.x*4.+t*.7))*amb*.0055;
   vec3 c=texture2D(img,clamp((uv-.5)*fit+.5+g*.03+w,0.,1.)).rgb;  /* 透過水面輕輕折射 */
   vec3 n=normalize(vec3(-g*3.,1.));
   float spec=pow(max(dot(n,normalize(vec3(-.4,-.5,1.))),0.),90.)*.08; /* 很淡的反光 */
   float shade=(dot(n,normalize(vec3(.3,.4,1.)))-.985)*.15; /* 波的暗面：只淡淡一點，不會出現深色的線 */
-  gl_FragColor=vec4(c*(1.+sh)+spec+shade,1.);
+  gl_FragColor=vec4(c+spec+shade,1.);
 }`;
 
 export function initWater(hero: HTMLElement) {
