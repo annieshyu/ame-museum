@@ -391,3 +391,11 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
   .acts .more, .acts .addin { display: none; } /* iPhone：按住一列＝選單 */
   .ed-toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
+
+/* ===== 側欄：同一種線條圖示；沒有圖示的列（外觀、設定）文字對齊分組標題 ===== */
+.ed-ic { display: grid; place-items: center; width: 100%; height: 100%; }
+.ed-ic svg { width: 17px; height: 17px; display: block; }
+.pic { display: grid; place-items: center; height: 20px; color: var(--ed-muted); }
+.srow.plain { padding-left: 8px; }
+.ed-ptree.nokids .car { display: none; } /* 沒有任何子資料夾時，不留 ▶ 的空位，圖示才會跟上面對齊 */
+.ed-topicbtn { margin: 6px 16px 0; }

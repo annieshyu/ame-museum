@@ -195,3 +195,20 @@ function resumePublish() {
   const p = sessionStorage.getItem('ame-pub');
   if (p) { const { before, at } = JSON.parse(p); watchLive(before, at); }
 }
+
+// 後台用的小圖示：全部同一種線條風格（不用表情符號，每台裝置長得不一樣）
+const ICONS: Record<string, string> = {
+  home: '<path d="M4 11l8-7 8 7v9H4z"/>',
+  folder: '<path d="M3 7h7l2 2h9v10H3z"/>',
+  doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+  block: '<rect x="4" y="5" width="16" height="14" rx="2"/>',
+  eye: '<path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>',
+  eyeoff: '<path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12z"/><path d="M4 4l16 16"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  more: '<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>',
+};
+export function icon(name: string): HTMLElement {
+  const s = h('span.ed-ic', { 'aria-hidden': 'true' });
+  s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`;
+  return s;
+}

@@ -41,6 +41,7 @@ const halls = defineCollection({
     cover: z.string().optional(), // 入口圖片，留空就用最新一篇的封面
     order: z.number().default(1), // 排序，數字小的在前
     nav: z.boolean().default(true), // 是否顯示在導覽列
+    footer: z.boolean().default(true), // 是否顯示在頁尾的連結
     home: z.boolean().default(true), // 是否顯示在首頁的分類卡
     posts: z.boolean().default(true), // 這一頁放文章（像分類）；關掉＝只有文字的頁面（像「關於」）
     intro: z.string().default(''), // 頁面上的文字（標題下面）

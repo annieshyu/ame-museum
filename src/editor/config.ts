@@ -1,6 +1,7 @@
 // 編輯程式的設定：建置網站時由 Editor.astro 寫進頁面（顏色、分類清單…）
 // 選單裡的一項：分類或分頁；off＝隱藏
-export type NavItem = { href: string; label: string; file: string; field: string; off: boolean; kind: 'hall' | 'page'; children: NavItem[] };
+// kind：hall 資料夾｜page 舊式頁面｜latest＝What's new!（首頁最新文章那一區，不是連結）；foot＝出現在頁尾
+export type NavItem = { href: string; label: string; file: string; field: string; off: boolean; foot?: boolean; kind: 'hall' | 'page' | 'latest'; children: NavItem[] };
 export type Cfg = {
   repo: string; // annieshyu/ame-museum
   branch: string; // main
@@ -10,7 +11,8 @@ export type Cfg = {
   colors: [string, string, string][]; // 100 色
   colorBase: { light: Record<string, string>; dark: Record<string, string> }; // 沒選顏色時用的原本顏色
   fonts: Record<string, { name: string; css: string }>;
-  nav: NavItem[]; // 選單（樹狀，最多兩層）
+  nav: NavItem[]; // 資料夾清單（樹狀，最多兩層）
+  navLatest: number; // What's new! 排在清單第幾個
   halls: { file: string; key: string; name: string; order: number }[];
   pages: { file: string; title: string; order: number; draft: boolean; href: string }[];
   allHalls: { file: string; key: string; name: string }[]; // 文章選分類用

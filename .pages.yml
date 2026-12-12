@@ -231,7 +231,11 @@ content:
           - { value: '#3d2516', label: '🤎 巧克力 #3d2516' }
           - { value: '#2a1b12', label: '🤎 深咖啡 #2a1b12' }
       - name: nav
-        label: 顯示在導覽列
+        label: 顯示在頁首選單
+        type: boolean
+        default: true
+      - name: footer
+        label: 顯示在頁尾
         type: boolean
         default: true
       - name: home
