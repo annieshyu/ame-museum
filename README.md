@@ -44,15 +44,15 @@
 | 外觀（跟著裝置／永遠淺色／永遠深色） | 外觀 → 配色 | [`src/data/theme.json`](src/data/theme.json) `mode` |
 | 顏色：整頁背景、文字、連結和按鈕、卡片背景、說明小字（淺色、深色各一組） | 外觀 → 配色：點右邊色塊選色，網站上用到的地方會閃橘色 | [`src/data/theme.json`](src/data/theme.json) `light`、`dark`；沒選的用 `src/site.ts` 的 `BASE_COLORS` |
 | 標題字型、內文字型 | 外觀 → 字型 | [`src/data/theme.json`](src/data/theme.json) `titleFont`、`bodyFont` |
-| 導覽列：排法（名稱左連結右／置中兩行／只有選單鈕／只有 Logo）、連結位置、手機上名稱位置、毛玻璃、在封面上透明。每一種排法：首頁往下捲時封面大標題都會縮成左上的網站名稱（`src/logo-nav.ts`） | 外觀 → 頁首 → 版面 | [`src/data/theme.json`](src/data/theme.json) `navLayout`、`navAlign`、`brandAlign`、`navBg`、`navClear` |
+| 頁首：排法（名稱左連結右／置中兩行／只有選單鈕／只有 Logo）、連結位置、手機上名稱位置、毛玻璃、在封面上透明。每一種排法：首頁往下捲時封面大標題都會縮成左上的網站名稱（`src/logo-nav.ts`） | 外觀 → 頁首 → 版面 | [`src/data/theme.json`](src/data/theme.json) `navLayout`、`navAlign`、`brandAlign`、`navBg`、`navClear` |
 | 選單：打開的樣子、文字大小（%）、子分頁先收起來 | 外觀 → 頁首 → 選單 | [`src/data/theme.json`](src/data/theme.json) `menuStyle`、`menuSize`、`menuCollapse` |
 | 選單按鈕的朗讀文字（畫面上看不到） | 外觀 → 頁首 → 選單 | [`src/data/labels.json`](src/data/labels.json) `menu` |
 | 卡片圓角（%） | 外觀 → 版型 → 卡片 | [`src/data/theme.json`](src/data/theme.json) `radius` |
-| 搜尋（放大鏡）：開關、放在導覽列／選單裡、提示字 | 外觀 → 頁首 → 搜尋 | [`src/data/theme.json`](src/data/theme.json) `search`、`searchPos`；字在 [`src/data/labels.json`](src/data/labels.json) `search`、`quickLinks`、`noResults` |
+| 搜尋（放大鏡）：開關、放在頁首／選單裡、提示字 | 外觀 → 頁首 → 搜尋 | [`src/data/theme.json`](src/data/theme.json) `search`、`searchPos`；字在 [`src/data/labels.json`](src/data/labels.json) `search`、`quickLinks`、`noResults` |
 | 點文章先展開預覽、平滑捲動、首頁一區一個畫面 | 外觀 → 版型 → 整頁 | [`src/data/theme.json`](src/data/theme.json) `preview`、`smooth`、`snap` |
 | 瀏覽數（GoatCounter 代碼、「views」字樣） | 設定 → 網站資料 | [`src/data/site.json`](src/data/site.json) `goatcounter`、[`src/data/labels.json`](src/data/labels.json) `views` |
 | 日期顯示方式 | 設定 → 網站資料 | [`src/data/labels.json`](src/data/labels.json) `dateFormat` |
-| 導覽列和選單的順序、子頁面 | 側欄「資料夾」（拖曳） | [`src/data/nav.json`](src/data/nav.json)（`items` 依序排，`children` 是子資料夾；`@latest`＝What's new! 排在第幾個） |
+| 頁首和選單的順序、子頁面 | 側欄「資料夾」（拖曳） | [`src/data/nav.json`](src/data/nav.json)（`items` 依序排，`children` 是子資料夾；`@latest`＝What's new! 排在第幾個） |
 | 隱藏的頁面 | 側欄「資料夾」👁 | `src/content/halls/*.json` 的 `nav`（舊式頁面 `src/content/pages/*/index.md` 的 `draft`） |
 | All articles、Home、Previous、Next、頁面沒文章時的話 | 按住那段字約半秒 | [`src/data/labels.json`](src/data/labels.json) |
 
@@ -79,7 +79,7 @@
 |---|---|---|
 | 名稱、上方小字、介紹 | 頁面設定 → 文字 | `name`、`en`、`intro` |
 | 放不放文章、這一頁的文章清單、＋ 新增文章 | 頁面設定 → 文章 | `posts`（文章歸哪一頁在文章的 `hall`） |
-| 導覽列（隱藏／顯示） | 資料夾設定 → 顯示 → 頁首選單；或側欄的眼睛 | `nav` |
+| 頁首（隱藏／顯示） | 資料夾設定 → 顯示 → 頁首選單；或側欄的眼睛 | `nav` |
 | 首頁分區（放這一頁的文章） | 頁面設定 → 出現在哪裡 | [`src/data/home.json`](src/data/home.json) `blocks` 裡 `hall` 是這一頁的那一區 |
 | 首頁卡片、卡片圖片、沒圖片時的底色 | 頁面設定 | `home`、`cover`、`tint` |
 | 頁尾（要不要出現在頁尾連結） | 資料夾設定 → 顯示 → 頁尾 | `footer` |
@@ -121,7 +121,7 @@
 
 | 網站上看到的 | 後台 | 檔案 |
 |---|---|---|
-| 頁面連結（跟導覽列同一份：同順序、子頁面排在母頁下面、隱藏／刪除的不出現） | 側欄「資料夾」 | [`src/data/nav.json`](src/data/nav.json)、`src/layouts/Base.astro` |
+| 頁面連結（跟頁首同一份：同順序、子頁面排在母頁下面、隱藏／刪除的不出現） | 側欄「資料夾」 | [`src/data/nav.json`](src/data/nav.json)、`src/layouts/Base.astro` |
 | 頁尾文字、最下面一行 | 側欄「頁尾」→ 內容 | [`src/data/footer.json`](src/data/footer.json) `text`、`copyright` |
 | 內容：頁尾文字／頁面連結／最下面一行 開關、自己加的連結（`extraLinks`）、顯示成圖示（`icons`） | 側欄「頁尾」→ 內容 | [`src/data/footer.json`](src/data/footer.json) |
 | 版面：排法（置左／置中／左右兩邊）、上下留白 %、文字大小 %、上方分隔線 | 側欄「頁尾」→ 版面 | [`src/data/footer.json`](src/data/footer.json) `layout`、`space`、`size`、`line` |
@@ -140,12 +140,12 @@
 |---|---|
 | `src/content/`、`src/data/` | 內容和設定（上面那些表）。後台改的就是這裡 |
 | `src/pages/` | 每種頁面長怎樣：首頁、文章、分類、分頁、所有文章 |
-| `src/layouts/Base.astro` | 每頁共用的外框：導覽列、頁尾、配色 |
+| `src/layouts/Base.astro` | 每頁共用的外框：頁首、頁尾、配色 |
 | `src/components/` | 小零件：文章卡片、文章輪盤（`PostWheel.astro`）、影片、音樂播放器 |
 | `src/water.ts` | 首頁封面的水波 |
 | `src/search.ts`、`src/pages/search.json.ts` | 搜尋（放大鏡）和它用的資料 |
 | `src/peek.ts` | 點文章時展開的大張預覽 |
-| `src/logo-nav.ts` | 導覽列「只有 Logo」排法（封面標題縮成 Logo、分類從下面出現） |
+| `src/logo-nav.ts` | 頁首「只有 Logo」排法（封面標題縮成 Logo、分類從下面出現） |
 | `src/smooth.ts` | 電腦上的平滑捲動 |
 | `src/snap.ts` | 首頁一區一個畫面（電腦滾輪換區；手機用 `index.astro` 裡的吸附樣式） |
 | `src/site.ts` | 讀設定、補預設值、原本的顏色 |
