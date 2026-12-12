@@ -2,5 +2,5 @@
   "titleFont": "system",
   "bodyFont": "system",
   "radius": "large",
-  "mode": "dark"
+  "mode": "auto"
 }
