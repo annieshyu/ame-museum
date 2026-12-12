@@ -8,5 +8,5 @@
   "showCopyright": true,
   "layout": "center",
   "icons": false,
-  "showText": false
+  "showText": true
 }
