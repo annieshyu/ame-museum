@@ -10,5 +10,5 @@
   "menuStyle": "drawer",
   "menuSize": "l",
   "navBg": "blur",
-  "navAlign": "end"
+  "navAlign": "center"
 }
