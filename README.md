@@ -68,7 +68,7 @@
 | 頁面卡片區標題、「articles」字樣 | 側欄「首頁」點那一區 | [`src/data/home.json`](src/data/home.json) `halls.title`、`halls.countText` |
 | 頁面卡片區：顯示、隱藏沒文章的頁面、顯示文章數量、卡片大小 % | 側欄「首頁」點那一區 | [`src/data/home.json`](src/data/home.json) `halls` |
 | What's new! 標題、「See all」字樣 | 側欄「資料夾 → What's new!」 | [`src/data/home.json`](src/data/home.json) `latest.title`、`latest.moreText` |
-| What's new! 和每個主題分區：放哪些文章、最多幾篇、輪盤或格子、一次看到幾篇、滑動時兩旁縮小 %、自動換下一篇和秒數、影片自動播放、封面照片、分類和日期、簡介、排序（發布時間／瀏覽數／自訂） | 側欄「首頁」點那一區 | [`src/data/home.json`](src/data/home.json) `latest`（輪盤程式在 `src/components/PostWheel.astro`） |
+| （手機、一區一個畫面時，輪盤卡片幾乎滿版、拉長到畫面底，`src/pages/index.astro`）What's new! 和每個主題分區：放哪些文章、最多幾篇、輪盤或格子、一次看到幾篇、滑動時兩旁縮小 %、自動換下一篇和秒數、影片自動播放、封面照片、分類和日期、簡介、排序（發布時間／瀏覽數／自訂） | 側欄「首頁」點那一區 | [`src/data/home.json`](src/data/home.json) `latest`（輪盤程式在 `src/components/PostWheel.astro`） |
 | 文字區、照片區、影片區 | 側欄「首頁」點那一區：文字、照片、上傳影片或貼 YouTube、說明文字 | [`src/data/home.json`](src/data/home.json) `blocks` 裡那一區 |
 
 ### 頁面
