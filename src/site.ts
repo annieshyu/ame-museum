@@ -42,7 +42,7 @@ export const BLOCK_DEFAULTS = {
     cover: true, video: true, // 顯示封面照片、影片自動播放
     bigFirst: true, showMeta: true, showSummary: true, // 格子：第一篇大卡片；分類和日期；簡介
   },
-  halls: { show: true, layout: 'cards', title: 'Categories', countText: 'articles', hideEmpty: false, showCount: true, cardSize: 100 }, // layout：cards 卡片｜index 大字索引
+  halls: { show: true, title: 'Categories', countText: 'articles', hideEmpty: false, showCount: true, cardSize: 100 },
   text: { show: true, title: '', text: '', align: 'start', size: 100 },
   photo: { show: true, image: '', caption: '', width: 'wide' },
   video: { show: true, video: '', caption: '', width: 'wide' },

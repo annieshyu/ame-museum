@@ -65,7 +65,6 @@
 | 封面：背景（照片／純色、底色、圖片變暗 %）、文字（顏色、標題大小 %、上下位置、左右對齊）、版面（高度 %、往下箭頭） | 側欄「首頁 → 封面」 | [`src/data/home.json`](src/data/home.json) `hero` |
 | 封面：顯示封面、水波互動、平常的微波 %、波紋大小 %、平靜下來的速度 %（水波程式 `src/water.ts`） | 側欄「首頁 → 封面」→ 版面、水波 | [`src/data/home.json`](src/data/home.json) `hero.show`、`hero.water`、`hero.idle`、`hero.ripple`、`hero.calm` |
 | 封面下面有哪些區、上下順序、隱藏 | 側欄「資料夾」：拖曳、眼睛；資料夾設定 → 顯示 → 首頁 | [`src/data/home.json`](src/data/home.json) `blocks`（`latest`＝What's new!、`halls`＝頁面卡片；`hall` 有填的 posts 區＝某一頁的文章，標題＝那一頁的名字；自己加的區設定寫在區塊裡） |
-| 資料夾入口（側欄「首頁 → 資料夾入口」）：樣子 卡片／大字索引（`halls.layout`，大字索引＝每個資料夾一行大字，最上面是 All articles；電腦滑上去亮起並浮出照片，手機每行右邊小照片）；資料夾要不要出現＝資料夾設定 → 顯示 → 首頁入口 | 側欄「首頁 → 資料夾入口」 | [`src/data/home.json`](src/data/home.json) `halls`、`blocks` 裡的 `halls` |
 | 頁面卡片區標題、「articles」字樣 | 側欄「首頁」點那一區 | [`src/data/home.json`](src/data/home.json) `halls.title`、`halls.countText` |
 | 頁面卡片區：顯示、隱藏沒文章的頁面、顯示文章數量、卡片大小 % | 側欄「首頁」點那一區 | [`src/data/home.json`](src/data/home.json) `halls` |
 | What's new! 標題、「See all」字樣 | 側欄「資料夾 → What's new!」 | [`src/data/home.json`](src/data/home.json) `latest.title`、`latest.moreText` |
@@ -82,7 +81,7 @@
 | 放不放文章、這一頁的文章清單、＋ 新增文章 | 頁面設定 → 文章 | `posts`（文章歸哪一頁在文章的 `hall`） |
 | 頁首（隱藏／顯示；關掉頁首選單不影響頁尾） | 資料夾設定 → 顯示 → 頁首選單 | `nav` |
 | 首頁分區（放這一頁的文章） | 頁面設定 → 出現在哪裡 | [`src/data/home.json`](src/data/home.json) `blocks` 裡 `hall` 是這一頁的那一區 |
-| 首頁入口、卡片圖片、沒圖片時的底色 | 頁面設定 | `home`、`cover`、`tint` |
+| 首頁卡片、卡片圖片、沒圖片時的底色 | 頁面設定 | `home`、`cover`、`tint` |
 | 頁尾（要不要出現在頁尾連結） | 資料夾設定 → 顯示 → 頁尾 | `footer` |
 | 順序、子頁面 | 側欄「資料夾」拖曳 | [`src/data/nav.json`](src/data/nav.json)（全站共用一個順序） |
 | 改名、複製、刪除 | 側欄「資料夾」點兩下名字／右鍵 | 整個檔案 |
@@ -108,7 +107,7 @@
 | 最上方大圖（也是卡片圖） | 文章設定 → 封面照片 | `cover` |
 | 內文、內文照片 | 按住內文約半秒；編輯時點內文照片可換 | `index.md` 下半部 |
 | 日期、放在哪一頁、先不公開 | 文章設定 | `date`、`hall`、`draft` |
-| YouTube、Vimeo 影片、上傳的短片（MP4／MOV，25MB 以內；首頁入口上自動靜音播放） | 文章設定 → 影片、上傳影片 | `video` |
+| YouTube、Vimeo 影片、上傳的短片（MP4／MOV，25MB 以內；首頁卡片上自動靜音播放） | 文章設定 → 影片、上傳影片 | `video` |
 | 音樂（上傳音檔或 SoundCloud 網址） | 文章設定 → 音樂 | `audio`、`audioLink` |
 | 刪除 | 文章設定 → 刪除（按兩次） | 整個資料夾 |
 

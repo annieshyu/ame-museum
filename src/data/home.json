@@ -13,8 +13,7 @@
   "halls": {
     "show": true,
     "countText": "articles",
-    "hideEmpty": false,
-    "layout": "index"
+    "hideEmpty": false
   },
   "latest": {
     "show": true,
@@ -24,10 +23,6 @@
     "showMeta": false
   },
   "blocks": [
-    {
-      "id": "halls",
-      "type": "halls"
-    },
     {
       "id": "latest",
       "type": "posts"
