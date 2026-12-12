@@ -17,10 +17,11 @@
   },
   "latest": {
     "show": true,
-    "title": "What's new!",
+    "title": "what's new!",
     "count": 4,
     "moreText": "See all",
-    "showMeta": false
+    "showMeta": false,
+    "layout": "gallery"
   },
   "blocks": [
     {
@@ -31,13 +32,15 @@
       "id": "s-photo",
       "type": "posts",
       "hall": "photo",
-      "show": true
+      "show": true,
+      "layout": "columns"
     },
     {
       "id": "s-text",
       "type": "posts",
       "hall": "text",
-      "show": true
+      "show": true,
+      "layout": "columns"
     }
   ]
 }

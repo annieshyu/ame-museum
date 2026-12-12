@@ -119,3 +119,18 @@ html.peek-open { overflow: hidden; }
 /* 預覽裡面的文章：不顯示導覽列和頁尾 */
 html.in-peek .nav, html.in-peek .footer { display: none; }
 html.in-peek main { padding-top: 12px; }
+
+/* ===== 點文章：照片放大成文章頁（src/arrow.ts） ===== */
+@view-transition { navigation: auto; }
+::view-transition-group(post-photo) { animation-duration: 0.7s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+::view-transition-old(post-photo), ::view-transition-new(post-photo) { animation-duration: 0.7s; height: 100%; object-fit: cover; }
+::view-transition-old(root) { animation: 0.35s ease both vt-out; }
+::view-transition-new(root) { animation: 0.55s ease 0.15s both vt-in; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+
+/* ===== 文章卡片的游標：黑色圓形箭頭 ===== */
+@media (hover: hover) and (pointer: fine) { [data-arrow], [data-arrow] * { cursor: none; } }
+.arrow-cursor { position: fixed; left: -38px; top: -38px; z-index: 3000; width: 76px; height: 76px; border-radius: 50%; background: var(--text); color: var(--bg); /* 圓形用文字色，深淺模式都看得清楚 */ display: grid; place-items: center; pointer-events: none; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3); scale: 0; transition: scale 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.arrow-cursor.on { scale: 1; }

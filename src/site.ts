@@ -34,7 +34,7 @@ export const BLOCK_DEFAULTS = {
   posts: {
     show: true, title: "What's new!", moreText: 'See all', count: 7, // 最多幾篇
     hall: '', // 只放某個分類（空白＝全部）
-    layout: 'wheel', // wheel 輪盤（一排左右滑）｜grid 格子
+    layout: 'wheel', // wheel 輪盤（一排左右滑）｜grid 格子｜gallery 畫廊（超大標題疊照片）｜columns 三欄錯落
     sort: 'date', // date 發布時間｜views 瀏覽數｜custom 自訂
     custom: [] as string[], // 自訂順序：文章資料夾名
     visible: 3, zoom: 25, // 一次看到幾篇、滑動時兩旁縮小 %

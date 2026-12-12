@@ -4,6 +4,8 @@ import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import PostCard from '../components/PostCard.astro';
 import PostWheel from '../components/PostWheel.astro';
+import PostGallery from '../components/PostGallery.astro';
+import PostColumns from '../components/PostColumns.astro';
 import VideoBlock from '../components/VideoBlock.astro';
 import { SITE, HALL_LIST, settings, url, IS_PREVIEW, FILES, ed, ph, blk, edImg, homeBlocks } from '../site';
 import { getPosts, getImage, getUpload, getFile, embedUrl } from '../media';
@@ -87,13 +89,21 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
       const shown = list.slice(0, count);
       const [featured, ...rest] = shown;
       if (!featured && !IS_PREVIEW) return null;
+      const titleAttrs = o.titleFile ? ed(o.titleFile, 'name') : ed(FILES.home, f('title'), "What's new!");
+      // 畫廊：超大標題疊照片＋一排卡片（標題在畫廊裡面）
+      if (o.layout === 'gallery' && featured) return (
+        <section class:list={['section latest is-gallery', { 'ed-off': !o.show }]} {...secAttrs(b)}>
+          <PostGallery posts={shown} title={o.title} titleAttrs={titleAttrs} />
+        </section>
+      );
       return (
-        <section class:list={['section latest', { 'ed-off': !o.show, flat: !o.bigFirst, 'no-meta': !o.showMeta, 'no-sum': !o.showSummary, 'is-wheel': o.layout !== 'grid' }]} {...secAttrs(b)}>
+        <section class:list={['section latest', { 'ed-off': !o.show, flat: !o.bigFirst, 'no-meta': !o.showMeta, 'no-sum': !o.showSummary, 'is-wheel': !['grid', 'columns', 'gallery'].includes(o.layout) }]} {...secAttrs(b)}>
           <div class="wrap section-head">
-            <h2 class="headline reveal" {...(o.titleFile ? ed(o.titleFile, 'name') : ed(FILES.home, f('title'), "What's new!"))}>{o.title}</h2>
+            <h2 class="headline reveal" {...titleAttrs}>{o.title}</h2>
             {list.length > 1 && <a class="more reveal" href={url(o.hall ? `hall/${o.hall}/` : 'posts/')}><span {...ed(FILES.home, f('moreText'), 'See all')}>{o.moreText}</span> ›</a>}
           </div>
           {!featured ? <p class="wrap ed-hint">這一頁還沒有文章</p>
+            : o.layout === 'columns' ? <PostColumns posts={shown} />
             : o.layout === 'grid' ? (
               <div class="wrap posts">
                 <PostCard post={featured} large />
@@ -226,6 +236,8 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   :global(html.snap) .section { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-top: 70px; padding-bottom: 40px; }
   :global(html.snap) .section > :not(.wrap) { width: 100%; }
   :global(html.snap .footer) { scroll-snap-align: end; margin-top: 0; }
+  /* 畫廊：一個畫面裝得下（後台留位置給下面的「後台」鈕） */
+  :global(html.snap.ed-side-on) .is-gallery { padding-bottom: 76px; }
   /* 手機、一區一個畫面：文章卡片拉長，填滿標題下面到畫面底的空間（照片變高，文字在下面） */
   @media (max-width: 833px) {
     :global(html.snap) .section.is-wheel { height: 100svh; justify-content: flex-start; padding-top: 72px; padding-bottom: 20px; }

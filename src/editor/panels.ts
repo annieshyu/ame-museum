@@ -292,8 +292,10 @@ function postsSec(blk: HTMLElement, d: Doc): Node[] {
     topic ? null : C.section('顯示'),
     topic ? null : show('在首頁'),
     C.section('排法'),
-    C.seg('樣子', [['wheel', '輪盤（一排左右滑）'], ['grid', '格子']], layout, (v) => { set('layout', v); toast('約 1 分鐘後換好'); }),
-    ...(layout !== 'grid' ? [
+    C.chips('樣子', [['gallery', '畫廊（超大標題疊照片）'], ['columns', '三欄錯落'], ['wheel', '輪盤（一排左右滑）'], ['grid', '格子']], layout, (v) => { set('layout', v); toast('約 1 分鐘後換好'); rebuild(blk); },
+      layout === 'gallery' ? '捲動、滑鼠或手指滑過標題時換下一篇的照片；滑鼠移到下面的卡片上，換成那一篇' : layout === 'columns' ? '電腦三欄、手機兩欄；中間那欄錯開，捲動時速度不一樣' : ''),
+    // 畫廊、三欄錯落沒有這些選項（沒作用的設定不出現）
+    ...(layout === 'gallery' || layout === 'columns' ? [] : layout !== 'grid' ? [
       C.slider('一次看到幾篇', get('visible', 3), { min: 1, max: 7, def: 3, step: 1, unit: '篇' }, (n) => wset('visible', n, false), (n) => wset('visible', n), '電腦上；手機自動少一點，其他的左右滑'),
       C.slider('滑動時兩旁縮小', get('zoom', 25), { min: 0, max: 60, def: 25 }, (n) => wset('zoom', n, false), (n) => wset('zoom', n)),
       C.toggle('自動換下一篇', get('auto', false) === true, (on) => wset('auto', on), '手指或滑鼠放在上面時會停'),
@@ -302,10 +304,10 @@ function postsSec(blk: HTMLElement, d: Doc): Node[] {
     ] : [
       C.toggle('第一篇用大卡片', get('bigFirst', true) !== false, (on) => { set('bigFirst', on); blk.classList.toggle('flat', !on); }),
     ]),
-    C.section('卡片'),
+    ...(layout === 'gallery' || layout === 'columns' ? [] : [C.section('卡片'),
     layout !== 'grid' ? C.toggle('顯示封面照片', get('cover', true) !== false, (on) => wset('cover', on)) : null,
     C.toggle('顯示分類和日期', get('showMeta', true) !== false, (on) => { set('showMeta', on); blk.classList.toggle('no-meta', !on); }),
-    C.toggle('顯示簡介', get('showSummary', true) !== false, (on) => { set('showSummary', on); blk.classList.toggle('no-sum', !on); }),
+    C.toggle('顯示簡介', get('showSummary', true) !== false, (on) => { set('showSummary', on); blk.classList.toggle('no-sum', !on); })]),
     C.section('排序'),
     C.seg('依照', [['date', '發布時間'], ['views', '瀏覽數'], ['custom', '自訂']], sort, (v) => { set('sort', v); rebuild(blk); toast('約 1 分鐘後換好'); },
       sort === 'views' && !hasGc ? '要先在「設定 → 網站資料」填 GoatCounter 代碼，才算得到瀏覽數；沒填之前照發布時間排' : ''),
