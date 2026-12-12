@@ -31,6 +31,11 @@ export function applyTheme(t: any, force?: 'light' | 'dark') {
   const dark = pick(CFG.colorBase.dark, t.dark);
   const radius = CFG.radius[t.radius] ?? '22px';
   document.getElementById('ed-theme')!.textContent = themeCss(light, dark, radius, force || t.mode || 'auto');
+  // 版型
+  const nav = document.querySelector<HTMLElement>('.nav');
+  const menu = document.querySelector<HTMLElement>('[data-menu]');
+  if (nav) { nav.dataset.layout = t.navLayout || 'split'; nav.dataset.bg = t.navBg || 'blur'; }
+  if (menu) { menu.dataset.style = t.menuStyle || 'full'; menu.dataset.size = t.menuSize || 'l'; }
   // 字型：選了 Google 字型就載入
   const tf = CFG.fonts[t.titleFont] ?? CFG.fonts.system;
   const bf = CFG.fonts[t.bodyFont] ?? CFG.fonts.system;

@@ -59,6 +59,20 @@ export const hasPending = () => queue.length > 0 || !!running;
 // 這次在這台裝置存過的版本號（判斷網站重建好了沒）
 export const myShas: string[] = JSON.parse(sessionStorage.getItem('ame-shas') || '[]');
 
+// 這台裝置剛存過的檔案內容（15 分鐘內）：GitHub 有時要幾秒才讀得到新版本、網站也要約 1 分鐘才重建好，
+// 這段時間讀檔、重新整理頁面都先用這裡的內容，畫面才不會跳回舊的樣子
+const RECENT = 'ame-recent-docs';
+const recentDocs: Record<string, { text: string | null; at: number }> = JSON.parse(sessionStorage.getItem(RECENT) || '{}');
+function keepRecent() {
+  const now = Date.now();
+  for (const k of Object.keys(recentDocs)) if (now - recentDocs[k].at > 15 * 60_000) delete recentDocs[k];
+  sessionStorage.setItem(RECENT, JSON.stringify(recentDocs));
+}
+keepRecent();
+// 剛存過、還沒出現在網站上的設定檔（重新整理後先套到畫面上）
+export const recentDocsList = (): Doc[] =>
+  Object.entries(recentDocs).filter(([, v]) => v.text != null).map(([p, v]) => parse(p, v.text));
+
 // 加一個修改到佇列
 export function save(op: Op, label: string) {
   queue.push({ op, label });
@@ -78,6 +92,7 @@ export async function flush(): Promise<void> {
   const batch = queue;
   queue = [];
   const message = '後台：' + [...new Set(batch.map((b) => b.label))].join('、');
+  let last: Change[] = [];
   running = (async () => {
     try {
       const sha = await commit(async (ref) => {
@@ -85,7 +100,7 @@ export async function flush(): Promise<void> {
         const changes = new Map<string, Change>();
         for (const { op } of batch) {
           if (op.kind === 'edit') {
-            if (!docs.has(op.path)) docs.set(op.path, parse(op.path, await readText(op.path, ref)));
+            if (!docs.has(op.path)) docs.set(op.path, parse(op.path, await readLatest(op.path, ref)));
             op.fn(docs.get(op.path)!);
             changes.set(op.path, { path: op.path, text: serialize(docs.get(op.path)!) });
           } else if (op.kind === 'put') {
@@ -97,8 +112,12 @@ export async function flush(): Promise<void> {
             for (const p of await listDir(op.dir, ref)) { docs.delete(p); changes.set(p, { path: p, remove: true }); }
           }
         }
-        return [...changes.values()];
+        last = [...changes.values()];
+        return last;
       }, message);
+      // 記住剛存的內容（照片等檔案不用記）
+      for (const c of last) if (!c.base64) recentDocs[c.path] = { text: c.remove ? null : c.text ?? null, at: Date.now() };
+      keepRecent();
       myShas.push(sha);
       sessionStorage.setItem('ame-shas', JSON.stringify(myShas.slice(-20)));
       sessionStorage.setItem('ame-saved-at', String(Date.now()));
@@ -116,7 +135,14 @@ export async function flush(): Promise<void> {
 
 // 讀檔案目前最新的內容（展開 ⋮ 時用），會套上還在排隊、還沒存的修改
 export async function load(path: string): Promise<Doc> {
-  const d = parse(path, await readText(path, await headSha()));
+  const d = parse(path, await readLatest(path));
   for (const { op } of queue) if (op.kind === 'edit' && op.path === path) op.fn(d);
   return d;
+}
+
+// 讀檔：這台裝置剛存過的就用剛存的內容，不然去 GitHub 讀
+async function readLatest(path: string, ref?: string): Promise<string | null> {
+  const r = recentDocs[path];
+  if (r) return r.text;
+  return readText(path, ref || (await headSha()));
 }
