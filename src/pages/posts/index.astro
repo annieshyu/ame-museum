@@ -12,7 +12,7 @@ const halls = HALL_LIST.filter((h) => posts.some((p) => p.data.hall === h.key));
 ---
 <Base title={title}>
   <section class="wrap head">
-    <h1 class="display reveal"><span {...ed(FILES.labels, 'allPosts', '所有文章')}>{title}</span></h1>
+    <h1 class="display reveal"><span {...ed(FILES.labels, 'allPosts', 'All articles')}>{title}</span></h1>
     {halls.length > 0 && (
       <nav class="chips reveal">
         {halls.map((h) => <a href={url(`hall/${h.key}/`)}>{h.name}</a>)}

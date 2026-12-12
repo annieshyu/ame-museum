@@ -1,98 +1,196 @@
 ---
-import { heroH } from '../theme-css';
-// 首頁＝展覽大廳：封面、展廳入口、最新文章
-// 每一區都可以在後台「網站：首頁」開關、改標題
+// 首頁：封面＋下面的區塊（文章、分類、文字、照片、影片），區塊由後台自己組、排順序
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import PostCard from '../components/PostCard.astro';
-import { SITE, HALL_LIST, settings, url, IS_PREVIEW, FILES, ed, ph, blk, edImg } from '../site';
-import { getPosts, getImage, getUpload } from '../media';
+import PostWheel from '../components/PostWheel.astro';
+import VideoBlock from '../components/VideoBlock.astro';
+import { SITE, HALL_LIST, settings, url, IS_PREVIEW, FILES, ed, ph, blk, edImg, homeBlocks } from '../site';
+import { getPosts, getImage, getUpload, getFile, embedUrl } from '../media';
+import { heroH } from '../theme-css';
 import defaultHero from '../assets/hero.jpg'; // 預設首頁大圖
 
-const { hero: cover, halls: hallsOpt, latest } = settings.home;
+const cover = settings.home.hero;
 
-// 封面：圖片或純色，高度可選
+// 封面：圖片或純色，高度可選；可以整個關掉
 const useColor = cover.style === 'color';
 const heroImg = getUpload(cover.image) ?? defaultHero; // 沒上傳就用預設大圖
 const heroTitle = cover.title || SITE.title;
 const heroHeight = heroH(cover.height); // 螢幕高度的 %（舊的 full/tall/medium 也看得懂）
 const heroStyle = `--hero-bg:${cover.color};--hero-text:${cover.textColor};--hero-h:${heroHeight};--hero-dim:${Number(cover.dim) / 100};--hero-fs:${Number(cover.titleSize) / 100}`;
+const heroShow = cover.show !== false;
 
-// 最新文章：第一篇用大卡片，其他排成格子
 const posts = await getPosts();
-const shown = posts.slice(0, Math.max(1, Number(latest.count) || 7));
-const [featured, ...rest] = shown;
+const blocks = homeBlocks().filter((b) => b.opt.show || IS_PREVIEW);
 
-// 展廳入口圖：分類有設定圖片就用它，沒有就用該分類最新一篇的封面
+// 文章區：選分類、排序（發布時間／自訂；瀏覽數在瀏覽器裡再排）
+function postsFor(opt: any) {
+  let list = opt.hall ? posts.filter((p) => p.data.hall === opt.hall) : posts;
+  if (opt.sort === 'custom') {
+    const at = (id: string) => { const i = [opt.custom ?? []].flat().indexOf(id); return i < 0 ? 9999 : i; };
+    list = [...list].sort((a, b) => at(a.id) - at(b.id));
+  }
+  return list;
+}
+
+// 分類卡的入口圖：分類有設定圖片就用它，沒有就用該分類最新一篇的封面
 // 後台：首頁不顯示的分類也列出來（半透明＋標籤），才能點 ⋮ 改回來
-const halls = HALL_LIST.filter((h) => h.home || IS_PREVIEW)
-  .map((h) => {
-    const list = posts.filter((p) => p.data.hall === h.key);
-    const pub = list.filter((p) => !p.data.draft); // 數量只算公開的
-    const off = !h.home ? '首頁不顯示' : hallsOpt.hideEmpty && pub.length === 0 ? '沒有文章，已隱藏' : '';
-    return { ...h, count: pub.length, off, img: getUpload(h.cover) ?? (list[0] && getImage(list[0], list[0].data.cover)) };
-  })
-  .filter((h) => IS_PREVIEW || !h.off); // 可選擇隱藏沒有文章的分類
-// 區塊在後台清單裡的位置；清單沒列到的排最後
-const order = [settings.home.order ?? []].flat();
-const pos = (key: string) => (order.includes(key) ? order.indexOf(key) : 99);
+function hallsFor(opt: any) {
+  return HALL_LIST.filter((h) => h.home || IS_PREVIEW)
+    .map((h) => {
+      const list = posts.filter((p) => p.data.hall === h.key);
+      const pub = list.filter((p) => !p.data.draft); // 數量只算公開的
+      const off = !h.home ? '首頁不顯示' : opt.hideEmpty && pub.length === 0 ? '沒有文章，已隱藏' : '';
+      return { ...h, count: pub.length, off, img: getUpload(h.cover) ?? (list[0] && getImage(list[0], list[0].data.cover)) };
+    })
+    .filter((h) => IS_PREVIEW || !h.off);
+}
+// 每一區共用的外框屬性：後台加上 ⋮、拖曳用的 id、已隱藏標籤
+const secAttrs = (b: (typeof blocks)[number]) => ({
+  'data-tag': b.opt.show ? undefined : '已隱藏',
+  ...blk(b.type, FILES.home),
+  ...(IS_PREVIEW ? { 'data-sec': b.id, 'data-id': b.id, 'data-base': b.base } : {}),
+});
+const dots = IS_PREVIEW ? { 'data-dots': '' } : {};
 ---
 <Base>
-  <section class:list={['hero', { solid: useColor }]} style={heroStyle} data-pos={cover.textPos} data-align={cover.textAlign} {...blk('hero', FILES.home)} {...(useColor ? {} : edImg(FILES.home, 'hero.image'))}>
+  {(heroShow || IS_PREVIEW) && (
+  <section class:list={['hero', { solid: useColor, 'ed-off': !heroShow }]} style={heroStyle} data-tag={heroShow ? undefined : '已隱藏'} data-pos={cover.textPos} data-align={cover.textAlign}
+    data-water={!useColor && cover.water ? '' : undefined} data-ripple={cover.ripple} data-calm={cover.calm}
+    {...blk('hero', FILES.home)} {...(useColor ? {} : edImg(FILES.home, 'hero.image'))}>
     {!useColor && <Image class="hero-img" src={heroImg} alt="" widths={[800, 1400, 2000, 2880]} sizes="100vw" loading="eager" fetchpriority="high" />}
+    <canvas class="hero-water" aria-hidden="true"></canvas>
     <div class="hero-text">
       <h1 class="display reveal" {...ed(FILES.home, 'hero.title', SITE.title)}>{heroTitle}</h1>
       {(cover.subtitle || IS_PREVIEW) && <p class:list={['lead hero-sub reveal', { 'ed-empty': !cover.subtitle }]} {...ph('副標題')} {...ed(FILES.home, 'hero.subtitle')}>{cover.subtitle}</p>}
     </div>
     {cover.arrow && (
-      <a class="scroll" href="#main" aria-label="往下看">
+      <a class="scroll" href="#main" aria-label="Scroll down">
         <svg viewBox="0 0 24 24" width="28" height="28"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
       </a>
     )}
   </section>
-  <div id="main"></div>
-
-  <!-- 展廳區和最新文章區：順序照後台「首頁 → 區塊順序」拖曳的結果 -->
-  <div class="sections" style={`--halls:${pos('halls')};--latest:${pos('latest')}`}>
-  {(hallsOpt.show || IS_PREVIEW) && (halls.length > 0 || IS_PREVIEW) && (
-    <section class:list={['section halls-sec', { 'ed-off': !hallsOpt.show, 'no-count': !hallsOpt.showCount }]} style={`--card-scale:${Number(hallsOpt.cardSize) / 100}`} data-tag={hallsOpt.show ? undefined : '已隱藏'} {...blk('halls', FILES.home)} {...(IS_PREVIEW ? { 'data-sec': 'halls' } : {})}>
-      <h2 class="wrap headline reveal" {...(IS_PREVIEW ? { 'data-dots': '' } : {})}><span {...ed(FILES.home, 'halls.title', '展廳')}>{hallsOpt.title}</span></h2>
-      <!-- 手機左右滑動，電腦排成格子 -->
-      <div class="shelf" {...(IS_PREVIEW ? { 'data-list': 'halls' } : {})}>
-        {halls.map((h) => (
-          <a class:list={['hall reveal', { 'ed-off': h.off }]} data-tag={h.off || undefined} href={url(`hall/${h.key}/`)} style={`--tint:${h.tint}`} {...blk('hall', h.file)}>
-            {h.img && <Image src={h.img} alt="" widths={[400, 600, 900]} sizes="(max-width: 833px) 72vw, 320px" />}
-            <div class="hall-text">
-              {(h.en || IS_PREVIEW) && <p class:list={['hall-en', { 'ed-empty': !h.en }]} {...ph('小字')} {...ed(h.file, 'en')}>{h.en}</p>}
-              <h3 {...ed(h.file, 'name')}>{h.name}</h3>
-              {(hallsOpt.countText || IS_PREVIEW) && <p class="hall-count">{h.count} <span {...ed(FILES.home, 'halls.countText')}>{hallsOpt.countText}</span></p>}
-            </div>
-          </a>
-        ))}
-      </div>
-    </section>
   )}
+  <div id="main" class:list={{ 'no-hero': !heroShow && !IS_PREVIEW }}></div>
 
-  {(latest.show || IS_PREVIEW) && featured && (
-    <section class:list={['wrap section latest', { 'ed-off': !latest.show, flat: !latest.bigFirst, 'no-meta': !latest.showMeta, 'no-sum': !latest.showSummary }]} data-tag={latest.show ? undefined : '已隱藏'} {...blk('latest', FILES.home)} {...(IS_PREVIEW ? { 'data-sec': 'latest' } : {})}>
-      <div class="section-head" {...(IS_PREVIEW ? { 'data-dots': '' } : {})}>
-        <h2 class="headline reveal" {...ed(FILES.home, 'latest.title', '最新展覽')}>{latest.title}</h2>
-        {posts.length > 1 && <a class="more reveal" href={url('posts/')}><span {...ed(FILES.home, 'latest.moreText', '查看全部')}>{latest.moreText}</span> ›</a>}
-      </div>
-      <!-- 第一篇大卡片；關掉「第一篇大卡片」就全部排成一樣大的格子 -->
-      <div class="posts">
-        <PostCard post={featured} large />
-        {rest.length > 0 && <div class="grid">{rest.map((p) => <PostCard post={p} />)}</div>}
-      </div>
-    </section>
-  )}
+  <!-- 封面下面的區塊：順序照後台拖曳的結果 -->
+  <div class="sections">
+  {blocks.map((b) => {
+    const o = b.opt;
+    const f = (k: string) => `${b.base}.${k}`; // 這一區某個欄位在 home.json 的位置
+
+    // ---- 文章 ----
+    if (b.type === 'posts') {
+      const list = postsFor(o);
+      const count = Math.max(1, Number(o.count) || 7);
+      const shown = list.slice(0, count);
+      const [featured, ...rest] = shown;
+      if (!featured && !IS_PREVIEW) return null;
+      return (
+        <section class:list={['section latest', { 'ed-off': !o.show, flat: !o.bigFirst, 'no-meta': !o.showMeta, 'no-sum': !o.showSummary, 'is-wheel': o.layout !== 'grid' }]} {...secAttrs(b)}>
+          <div class="wrap section-head" {...dots}>
+            <h2 class="headline reveal" {...ed(FILES.home, f('title'), 'Latest')}>{o.title}</h2>
+            {list.length > 1 && <a class="more reveal" href={url(o.hall ? `hall/${o.hall}/` : 'posts/')}><span {...ed(FILES.home, f('moreText'), 'See all')}>{o.moreText}</span> ›</a>}
+          </div>
+          {!featured ? <p class="wrap ed-hint">這個分類還沒有文章</p>
+            : o.layout === 'grid' ? (
+              <div class="wrap posts">
+                <PostCard post={featured} large />
+                {rest.length > 0 && <div class="grid">{rest.map((p) => <PostCard post={p} />)}</div>}
+              </div>
+            ) : <PostWheel posts={o.sort === 'views' ? list : shown} opt={o} count={count} />}
+        </section>
+      );
+    }
+
+    // ---- 分類卡 ----
+    if (b.type === 'halls') {
+      const halls = hallsFor(o);
+      if (!halls.length && !IS_PREVIEW) return null;
+      return (
+        <section class:list={['section halls-sec', { 'ed-off': !o.show, 'no-count': !o.showCount }]} style={`--card-scale:${Number(o.cardSize) / 100}`} {...secAttrs(b)}>
+          <h2 class="wrap headline reveal" {...dots}><span {...ed(FILES.home, f('title'), 'Categories')}>{o.title}</span></h2>
+          <!-- 手機左右滑動，電腦排成格子 -->
+          <div class="shelf" {...(IS_PREVIEW ? { 'data-list': 'halls' } : {})}>
+            {halls.map((h) => (
+              <a class:list={['hall reveal', { 'ed-off': h.off }]} data-tag={h.off || undefined} href={url(`hall/${h.key}/`)} style={`--tint:${h.tint}`} {...blk('hall', h.file)}>
+                {h.img && <Image src={h.img} alt="" widths={[400, 600, 900]} sizes="(max-width: 833px) 72vw, 320px" />}
+                <div class="hall-text">
+                  {(h.en || IS_PREVIEW) && <p class:list={['hall-en', { 'ed-empty': !h.en }]} {...ph('小字')} {...ed(h.file, 'en')}>{h.en}</p>}
+                  <h3 {...ed(h.file, 'name')}>{h.name}</h3>
+                  {(o.countText || IS_PREVIEW) && <p class="hall-count">{h.count} <span {...ed(FILES.home, f('countText'))}>{o.countText}</span></p>}
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      );
+    }
+
+    // ---- 文字 ----
+    if (b.type === 'text') {
+      if (!o.title && !o.text && !IS_PREVIEW) return null;
+      return (
+        <section class:list={['section wrap tblock', { 'ed-off': !o.show }]} data-align={o.align} style={`--t-size:${Number(o.size) / 100}`} {...secAttrs(b)}>
+          <div class="tb-head" {...dots}>
+            {(o.title || IS_PREVIEW) && <h2 class:list={['headline reveal', { 'ed-empty': !o.title }]} {...ph('標題')} {...ed(FILES.home, f('title'))}>{o.title}</h2>}
+          </div>
+          {(o.text || IS_PREVIEW) && <p class:list={['tb-text reveal', { 'ed-empty': !o.text }]} {...ph('長按這裡寫文字', true)} {...ed(FILES.home, f('text'))}>{o.text}</p>}
+        </section>
+      );
+    }
+
+    // ---- 照片 ----
+    if (b.type === 'photo') {
+      const img = getUpload(o.image);
+      if (!img && !IS_PREVIEW) return null;
+      return (
+        <section class:list={['section mblock', { 'ed-off': !o.show, wrap: o.width !== 'full' }]} {...secAttrs(b)}>
+          <div class="mb-dots" {...dots}></div>
+          <figure class:list={['mb-media reveal', { 'ed-addimg': !img }]} {...edImg(FILES.home, f('image'))} {...(img ? {} : ph('點這裡放照片'))}>
+            {img && <Image src={img} alt={o.caption || ''} widths={[800, 1400, 2000, 2560]} sizes="100vw" />}
+          </figure>
+          {(o.caption || IS_PREVIEW) && <p class:list={['mb-cap wrap', { 'ed-empty': !o.caption }]} {...ph('說明文字')} {...ed(FILES.home, f('caption'))}>{o.caption}</p>}
+        </section>
+      );
+    }
+
+    // ---- 影片 ----
+    if (b.type === 'video') {
+      const v = String(o.video || '');
+      const embed = embedUrl(v);
+      const file = embed ? undefined : getFile({}, v);
+      if (!embed && !file && !IS_PREVIEW) return null;
+      return (
+        <section class:list={['section mblock', { 'ed-off': !o.show, wrap: o.width !== 'full' }]} {...secAttrs(b)}>
+          <div class="mb-dots" {...dots}></div>
+          <div class="mb-media reveal">
+            {embed || file ? <VideoBlock embed={embed} file={file} title={o.caption || SITE.title} /> : <div class="mb-empty">按 ⋮ 上傳影片或貼 YouTube 網址</div>}
+          </div>
+          {(o.caption || IS_PREVIEW) && <p class:list={['mb-cap wrap', { 'ed-empty': !o.caption }]} {...ph('說明文字')} {...ed(FILES.home, f('caption'))}>{o.caption}</p>}
+        </section>
+      );
+    }
+    return null;
+  })}
   </div>
 </Base>
+
+<script>
+  // 封面水波：點一下＝一圈水波；按住拖曳（滑鼠直接移）＝手指劃過水面
+  import { initWater } from '../water';
+  document.querySelectorAll<HTMLElement>('.hero').forEach(initWater);
+</script>
 
 <style>
   /* ===== 封面 ===== */
   .hero { position: relative; height: var(--hero-h); min-height: 260px; margin-top: -49px; display: grid; place-items: center; overflow: hidden; color: var(--hero-text); background: var(--hero-bg); text-align: center; }
   .hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: drift 24s ease-in-out infinite alternate; }
+  /* 水波：平常看不到，撥動時才蓋在照片上（照片本身不會被改） */
+  .hero[data-water] { touch-action: pan-y; }
+  .hero-water { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+  .hero.wet .hero-water { opacity: 1; }
+  .hero.wet .hero-img { animation-play-state: paused; }
   /* 圖片變暗（後台滑桿 %） */
   .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,calc(var(--hero-dim, .25) * .6)), rgba(0,0,0,calc(var(--hero-dim, .25) * 1.4))); }
   .hero.solid::after { display: none; } /* 純色封面不加暗色漸層 */
@@ -112,15 +210,14 @@ const pos = (key: string) => (order.includes(key) ? order.indexOf(key) : 99);
   @media (prefers-reduced-motion: reduce) { .hero-img, .scroll { animation: none; } }
 
   /* ===== 區塊 ===== */
-  .sections { display: flex; flex-direction: column; }
-  .halls-sec { order: var(--halls); }
-  .latest { order: var(--latest); }
+  .no-hero { height: 24px; }
   .section { padding-top: clamp(80px, 11vw, 130px); }
   .section .headline { margin-bottom: 32px; }
+  .is-wheel .headline { margin-bottom: 8px; }
   .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
   .more { font-size: 17px; white-space: nowrap; }
 
-  /* ===== 展廳：電腦是格子 ===== */
+  /* ===== 分類卡：電腦是格子 ===== */
   .shelf { width: min(100% - 44px, var(--max)); margin-inline: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(230px * var(--card-scale, 1)), 1fr)); gap: 20px; }
   .no-count .hall-count { display: none; }
   .hall { position: relative; aspect-ratio: 4 / 5; border-radius: var(--radius); overflow: hidden; color: #fff; background: linear-gradient(150deg, var(--tint), #111); }
@@ -133,7 +230,7 @@ const pos = (key: string) => (order.includes(key) ? order.indexOf(key) : 99);
   .hall h3 { font-size: clamp(28px, 3vw, 36px); line-height: 1.15; letter-spacing: -0.02em; margin-top: 2px; }
   .hall-count { font-size: 13px; opacity: .8; margin-top: 4px; }
 
-  /* ===== 展廳：手機改成左右滑動，像 Apple 官網的商品列 ===== */
+  /* ===== 分類卡：手機改成左右滑動，像 Apple 官網的商品列 ===== */
   @media (max-width: 833px) {
     .shelf {
       width: 100%; display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory;
@@ -152,4 +249,21 @@ const pos = (key: string) => (order.includes(key) ? order.indexOf(key) : 99);
   .flat :global(.card.large h3) { font-size: 24px; }
   .no-meta :global(.eyebrow) { display: none; }
   .no-sum :global(.summary) { display: none; }
+
+  /* ===== 文字區 ===== */
+  .tb-text { font-size: calc(clamp(19px, 2.2vw, 24px) * var(--t-size, 1)); line-height: 1.6; white-space: pre-line; max-width: 820px; }
+  .tblock .headline { font-size: calc(clamp(30px, 4.6vw, 48px) * var(--t-size, 1)); }
+  .tblock[data-align='center'] { text-align: center; }
+  .tblock[data-align='center'] .tb-text { margin-inline: auto; }
+  .tb-head { display: flex; gap: 12px; align-items: baseline; }
+  .tblock[data-align='center'] .tb-head { justify-content: center; }
+
+  /* ===== 照片區、影片區：滿版或內縮 ===== */
+  .mblock { position: relative; }
+  .mb-dots { position: absolute; right: 12px; top: calc(clamp(80px, 11vw, 130px) + 10px); z-index: 2; }
+  .mb-media { margin: 0; overflow: hidden; }
+  .mblock.wrap .mb-media { border-radius: var(--radius); }
+  .mb-media :global(img) { width: 100%; height: auto; display: block; }
+  .mb-media.ed-addimg, .mb-empty { min-height: 240px; display: grid; place-items: center; background: var(--bg-alt); color: var(--muted); border-radius: var(--radius); }
+  .mb-cap { color: var(--muted); font-size: 14px; margin-top: 12px; }
 </style>

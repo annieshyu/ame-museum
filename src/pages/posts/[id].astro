@@ -54,8 +54,8 @@ const audioSrc = audioLink || (audio && (/^https?:/.test(audio) ? audio : getFil
     <div class="read prose" {...ed(file, 'body')}><Content /></div>
 
     <nav class="wrap pager">
-      {older ? <a href={url(`posts/${older.id}/`)}><span {...ed(FILES.labels, 'prev', '上一間')}>{settings.labels.prev}</span>{older.data.title}</a> : <span />}
-      {newer && <a class="next" href={url(`posts/${newer.id}/`)}><span {...ed(FILES.labels, 'next', '下一間')}>{settings.labels.next}</span>{newer.data.title}</a>}
+      {older ? <a href={url(`posts/${older.id}/`)}><span {...ed(FILES.labels, 'prev', 'Previous')}>{settings.labels.prev}</span>{older.data.title}</a> : <span />}
+      {newer && <a class="next" href={url(`posts/${newer.id}/`)}><span {...ed(FILES.labels, 'next', 'Next')}>{settings.labels.next}</span>{newer.data.title}</a>}
     </nav>
   </article>
 </Base>

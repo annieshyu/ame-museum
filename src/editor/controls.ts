@@ -209,17 +209,19 @@ export function list(label: string, items: string[], placeholder: string, change
 
 // 大小、程度：滑桿，旁邊顯示 %；每 5% 一格（iPhone 會輕輕震一下）
 // kind＝theme-css.ts 的 LEVELS 種類，或自己給 { min, max, def }；live＝拖的時候畫面跟著變，done＝放開才存
-export function slider(label: string, value: unknown, kind: string | { min: number; max: number; def: number }, live: (v: number) => void, done: (v: number) => void, hint = '') {
+// unit／step：不是 % 的（例如「篇」「秒」）自己給單位和每格多少
+export function slider(label: string, value: unknown, kind: string | { min: number; max: number; def: number; unit?: string; step?: number }, live: (v: number) => void, done: (v: number) => void, hint = '') {
   const L = typeof kind === 'string' ? LEVELS[kind] : kind;
   let v = typeof kind === 'string' ? pct(kind, value) : value === '' || value == null || !Number.isFinite(Number(value)) ? L.def : Number(value);
-  const step = 5;
+  const step = (typeof kind === 'object' && kind.step) || 5;
+  const unit = (typeof kind === 'object' && kind.unit) || '%';
   const r = h('input.ed-range', { type: 'range', min: L.min, max: L.max, step, value: v, 'aria-label': label }) as HTMLInputElement;
   r.style.setProperty('--ticks', String((L.max - L.min) / step));
-  const out = h('span.ed-pct', {}, `${v}%`);
+  const out = h('span.ed-pct', {}, `${v}${unit}`);
   const reset = h('button.ed-link.small', { 'aria-label': '回到原本' }, '原本');
   const paint = () => {
     r.style.setProperty('--p', `${((v - L.min) / (L.max - L.min)) * 100}%`);
-    out.textContent = `${v}%`;
+    out.textContent = unit === '%' ? `${v}%` : `${v} ${unit}`;
     reset.hidden = v === L.def;
   };
   r.addEventListener('input', () => { const n = Number(r.value); if (n === v) return; v = n; paint(); tick(); live(v); });

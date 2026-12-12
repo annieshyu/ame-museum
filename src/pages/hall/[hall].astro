@@ -24,7 +24,7 @@ const posts = (await getPosts()).filter((p) => p.data.hall === key);
     {/* 後台：清單永遠在，標題旁的 ＋ 新增的文章直接歸到這個分類 */}
     {(posts.length > 0 || IS_PREVIEW) && <div class="grid" {...(IS_PREVIEW ? { 'data-add': 'post', 'data-hall': file } : {})}>{posts.map((p) => <PostCard post={p} />)}</div>}
     {!posts.length && (
-      <p class="lead empty"><span {...ed(FILES.labels, 'emptyHall', '這個展廳還在佈展中。')}>{settings.labels.emptyHall}</span><a href={url()} {...ed(FILES.labels, 'backHome', '回到大廳')}>{settings.labels.backHome}</a></p>
+      <p class="lead empty"><span {...ed(FILES.labels, 'emptyHall', 'Nothing here yet.')}>{settings.labels.emptyHall}</span><a href={url()} {...ed(FILES.labels, 'backHome', 'Home')}>{settings.labels.backHome}</a></p>
     )}
   </section>
 </Base>

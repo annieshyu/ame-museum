@@ -60,3 +60,12 @@ export function embedUrl(link?: string): string | undefined {
   if (vm) return `https://player.vimeo.com/video/${vm[1]}?dnt=1`;
   return undefined;
 }
+
+// 文章卡片上自動播放的影片：文章裡第一個「上傳的影片檔」（YouTube 不算）
+export function cardVideo(post: Post): string | undefined {
+  for (const v of [post.data.video ?? []].flat()) {
+    const f = /\.(mp4|mov|webm|m4v)$/i.test(v) ? getFile(post, v) : undefined;
+    if (f) return f;
+  }
+  return undefined;
+}

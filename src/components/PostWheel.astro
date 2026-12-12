@@ -1,0 +1,190 @@
+---
+// 文章輪盤：一排、左右無限滑（像轉盤），中間放大、兩旁縮小，可以自動換下一篇
+// 設定（data-*）：visible 一次看到幾篇、zoom 中間放大 %、curve 彎度 %、auto 自動換、speed 幾秒換一篇、
+// video 影片自動播放、sort=views 時用 GoatCounter 的瀏覽數重新排序
+import { Image } from 'astro:assets';
+import { getHall, url, livePath, formatDate, ed, settings } from '../site';
+import { getImage, cardVideo, type Post } from '../media';
+
+interface Props { posts: Post[]; opt: any; count: number; }
+const { posts, opt, count } = Astro.props;
+const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+---
+<div
+  class:list={['wheel', { nocover: !opt.cover, novideo: !opt.video }]}
+  data-wheel
+  data-visible={opt.visible} data-zoom={opt.zoom} data-curve={opt.curve}
+  data-auto={opt.auto ? '' : undefined} data-speed={opt.speed}
+  data-sort={opt.sort} data-count={count} data-gc={gc || undefined} data-views={settings.labels.views}
+>
+  {posts.map((p) => {
+    const img = getImage(p, p.data.cover);
+    const vid = cardVideo(p);
+    const h = getHall(p.data.hall);
+    return (
+      <div class:list={['wcard', { 'ed-off': p.data.draft }]} data-tag={p.data.draft ? '先不公開' : undefined} data-path={livePath(`posts/${p.id}/`)}>
+        <a href={url(`posts/${p.id}/`)} draggable="false">
+          <div class="thumb" style={`--tint:${h.tint}`}>
+            {img && <Image src={img} alt="" widths={[480, 800, 1200]} sizes="(max-width: 833px) 70vw, 480px" />}
+            {vid && <video src={vid} muted loop playsinline preload="metadata" autoplay></video>}
+          </div>
+          <div class="meta">
+            <p class="eyebrow"><span class="when">{[h.name, p.data.date && formatDate(p.data.date)].filter(Boolean).join(' · ')}</span><span class="views"></span></p>
+            <h3 {...ed(p.filePath, 'title')}>{p.data.title}</h3>
+            {p.data.summary && <p class="summary" {...ed(p.filePath, 'summary')}>{p.data.summary}</p>}
+          </div>
+        </a>
+      </div>
+    );
+  })}
+</div>
+
+<script>
+  // 每個輪盤各自運作；後台改設定後呼叫 el._wheel.refresh() 重新排
+  type W = HTMLElement & { _wheel?: { refresh: () => void } };
+  const num = (v: string | undefined, d: number) => (v == null || v === '' || !Number.isFinite(Number(v)) ? d : Number(v));
+
+  function initWheel(el: W) {
+    const originals = [...el.querySelectorAll<HTMLElement>(':scope > .wcard')];
+    let list: HTMLElement[] = originals;
+    let n = 0, copies = 1, cw = 1, mid = 0;
+
+    // 一次看到幾篇（手機自動少一點）
+    const visible = () => {
+      const v = Math.max(1, num(el.dataset.visible, 3));
+      return innerWidth < 834 ? Math.max(1, Math.min(v, Math.round(v * 0.6))) : v;
+    };
+    // 依瀏覽數排序：跟 GoatCounter 要每篇的次數（要先在後台填代碼）
+    let views: Record<string, number> | null = null;
+    async function loadViews() {
+      const gc = el.dataset.gc;
+      if (!gc || views) return;
+      views = {};
+      await Promise.all(originals.map(async (c) => {
+        const p = c.dataset.path!;
+        try {
+          const r = await fetch(`https://${gc}.goatcounter.com/counter/${encodeURIComponent(p)}.json`);
+          views![p] = r.ok ? Number(String((await r.json()).count).replace(/\D/g, '')) || 0 : 0;
+        } catch { views![p] = 0; }
+      }));
+    }
+    function order() {
+      let a = [...originals];
+      if (el.dataset.sort === 'views' && views) {
+        a.sort((x, y) => (views![y.dataset.path!] ?? 0) - (views![x.dataset.path!] ?? 0));
+        a.forEach((c) => (c.querySelector('.views')!.textContent = ` · ${(views![c.dataset.path!] ?? 0).toLocaleString('en')} ${el.dataset.views || 'views'}`));
+      }
+      return a.slice(0, Math.max(1, num(el.dataset.count, a.length)));
+    }
+
+    // 排好：複製幾份接在一起，才能一直往同一個方向滑
+    function build() {
+      el.querySelectorAll('.wclone').forEach((c) => c.remove());
+      list = order();
+      originals.forEach((c) => (c.hidden = !list.includes(c)));
+      list.forEach((c) => el.append(c));
+      n = list.length;
+      copies = n > 1 ? Math.max(3, Math.ceil((visible() * 3) / n) | 1) : 1;
+      mid = Math.floor(copies / 2);
+      const all: HTMLElement[] = [];
+      for (let k = 0; k < copies; k++) {
+        for (const c of list) {
+          if (k === mid) { all.push(c); continue; }
+          const x = c.cloneNode(true) as HTMLElement;
+          x.classList.add('wclone');
+          x.setAttribute('aria-hidden', 'true');
+          x.querySelectorAll('a').forEach((a) => a.setAttribute('tabindex', '-1'));
+          all.push(x);
+        }
+      }
+      el.replaceChildren(...all, ...originals.filter((c) => !list.includes(c)));
+      el.classList.toggle('single', n <= 1);
+      size();
+      requestAnimationFrame(() => { goto(mid * n, false); paint(); });
+    }
+    function size() {
+      const W = el.clientWidth;
+      cw = Math.min(W / visible(), 640);
+      el.style.setProperty('--w', cw + 'px');
+      el.style.setProperty('--pad', (W - cw) / 2 + 'px');
+    }
+    const cards = () => [...el.querySelectorAll<HTMLElement>(':scope > .wcard:not([hidden])')];
+    const cur = () => Math.round(el.scrollLeft / cw);
+    const goto = (i: number, smooth = true) => el.scrollTo({ left: i * cw, behavior: smooth ? 'smooth' : 'instant' });
+
+    // 中間放大、兩旁縮小，彎成輪盤；離太遠的影片先暫停
+    function paint() {
+      const c = el.scrollLeft / cw;
+      const zoom = num(el.dataset.zoom, 25) / 100, curve = num(el.dataset.curve, 40) / 100;
+      const near = visible() / 2 + 1;
+      const playOk = !el.classList.contains('novideo');
+      cards().forEach((card, i) => {
+        const d = i - c, a = Math.min(Math.abs(d), 3);
+        const s = 1 + zoom * 0.5 - zoom * Math.min(a, 1.5);
+        const rot = -Math.max(-2, Math.min(2, d)) * 24 * curve;
+        card.style.transform = `perspective(1200px) rotateY(${rot}deg) scale(${Math.max(0.4, s)})`;
+        card.style.opacity = String(Math.max(0.25, 1 - a * 0.28 * (zoom > 0 || curve > 0 ? 1 : 0)));
+        card.style.zIndex = String(100 - Math.round(a * 10));
+        const v = card.querySelector('video');
+        if (v) (playOk && Math.abs(d) < near ? v.play().catch(() => {}) : v.pause());
+      });
+    }
+    let raf = 0, still = 0;
+    el.addEventListener('scroll', () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(paint);
+      // 停下來後：如果滑到前後複製的那幾份，悄悄跳回中間那一份（看不出來）
+      clearTimeout(still);
+      still = window.setTimeout(() => {
+        if (n <= 1) return;
+        const i = cur(), j = mid * n + (((i % n) + n) % n);
+        if (i !== j) goto(j, false);
+        paint();
+      }, 140);
+    }, { passive: true });
+
+    // 自動換下一篇：手指或滑鼠在上面時先停；看不到這一區時也停
+    let held = false, seen = false, timer = 0;
+    const loop = () => {
+      clearTimeout(timer);
+      if (el.dataset.auto == null || n <= 1) return;
+      timer = window.setTimeout(() => {
+        if (!held && seen && !document.hidden && !document.documentElement.classList.contains('peek-open')) goto(cur() + 1);
+        loop();
+      }, Math.max(1, num(el.dataset.speed, 4)) * 1000);
+    };
+    el.addEventListener('pointerdown', () => (held = true));
+    addEventListener('pointerup', () => setTimeout(() => (held = false), 2500));
+    el.addEventListener('mouseenter', () => (held = true));
+    el.addEventListener('mouseleave', () => (held = false));
+    new IntersectionObserver((e) => (seen = e[0].isIntersecting), { threshold: 0.3 }).observe(el);
+    let rw = innerWidth;
+    addEventListener('resize', () => { if (innerWidth === rw) return; rw = innerWidth; const i = cur(); size(); goto(i, false); paint(); });
+    // 電腦：側邊欄打開、寬度改變時重新對齊
+    new ResizeObserver(() => { const i = cur(); size(); goto(i, false); paint(); }).observe(el);
+
+    el._wheel = { refresh: () => { build(); loop(); } };
+    build();
+    loop();
+    if (el.dataset.sort === 'views' && el.dataset.gc) loadViews().then(build);
+  }
+  document.querySelectorAll<W>('[data-wheel]').forEach(initWheel);
+</script>
+
+<style>
+  .wheel { isolation: isolate; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 26px var(--pad, 20px) 40px; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+  .wheel::-webkit-scrollbar { display: none; }
+  .wheel.single { justify-content: center; }
+  .wcard { flex: 0 0 var(--w, 300px); scroll-snap-align: center; padding: 0 10px; position: relative; will-change: transform; }
+  .wcard a { display: block; color: var(--text); background: var(--bg-alt); border-radius: var(--radius); overflow: hidden; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22); }
+  .wcard a:hover { text-decoration: none; }
+  .thumb { aspect-ratio: 4 / 3; position: relative; overflow: hidden; background: linear-gradient(135deg, var(--tint), #000); }
+  .thumb :global(img), .thumb video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .novideo video { display: none; }
+  .nocover .thumb { display: none; }
+  .meta { padding: 16px 20px 20px; }
+  .meta h3 { font-size: 21px; line-height: 1.25; margin-top: 4px; }
+  .nocover .meta { padding: 26px 22px 28px; }
+  .nocover .meta h3 { font-size: 24px; }
+  .summary { color: var(--muted); margin-top: 6px; font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+</style>

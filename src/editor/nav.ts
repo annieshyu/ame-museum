@@ -1,10 +1,11 @@
-// ===== 選單和導覽列：像 iPhone 資料夾一樣整理分類和分頁（最多兩層：母分頁 → 子分頁）=====
-// 手勢（全站同一套，見 gesture.ts）：
+// ===== 「選單」側欄：像資料夾一樣整理分類和分頁（最多兩層：母分頁 → 子分頁）=====
+// 導覽列旁的資料夾按鈕打開；網站本身（導覽列、選單、頁尾）只顯示最後的樣子，隱藏的只在側欄裡（變淡）
+// 側欄裡的手勢（全站同一套，見 gesture.ts）：
 //   點一下＝打開那一頁｜▸＝展開子分頁｜長按不動＝改名
 //   按住再拖＝搬移：藍線＝放在這裡；拖到另一項上面變藍框＝放進去當子分頁；往左拖＝拿出來
 //   左滑（Mac 按右鍵）＝ 👁︎ 隱藏／顯示、⧉ 複製、🗑 刪除（可以復原）
 //   最下面「＋ 新增」點了就地變輸入框
-// 導覽列（電腦）：按住一個連結拖＝換順序／放進去；按住連結之間的空白拖＝整排移動（黃色提示線：緊接名稱／置中／靠右）
+// 導覽列（電腦）：按住整排連結拖＝整排移動（黃色提示線：緊接名稱／置中／靠右）
 // 手機：按住網站名稱左右拖＝靠左／置中
 // 順序和層級存在 src/data/nav.json；隱藏＝分類關掉「導覽列」、分頁「先不公開」
 import { CFG, type NavItem } from './config';
@@ -46,7 +47,11 @@ function saveNav(label = '選單順序') {
   sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree }));
 }
 
-// ---- 畫出導覽列和選單（和 Base.astro 一樣的樣子）----
+// ---- 畫出導覽列和選單（和 Base.astro 一樣：只有最後的樣子）、側欄（全部，隱藏的變淡）----
+const shown = (x: NavItem) => !x.off && !!x.label;
+const finalTree = () => tree.filter(shown).map((x) => ({ ...x, children: x.children.filter(shown) }));
+const siteLink = (x: NavItem) => h('a', { href: x.href }, x.label);
+// 側欄的一項：長按改名（data-ed），隱藏的變淡＋「已隱藏」
 function link(x: NavItem) {
   return h(`a${x.off ? '.ed-off' : ''}${x.label ? '' : '.ed-empty'}`, { href: x.href, 'data-ed': `${x.file}#${x.field}`, 'data-ph': '未命名', ...(x.off ? { 'data-hid': '已隱藏' } : {}) }, x.label);
 }
@@ -58,51 +63,78 @@ function stampCid(root: HTMLElement | null) {
   if (!root || !cid) return;
   root.querySelectorAll('*').forEach((el) => el.setAttribute(cid, ''));
 }
+let side: HTMLElement | null = null; // 側欄裡的清單（打開時才有）
+let collapse: boolean | null = null;
 function render() {
-  if (!cid) cid = [...(document.querySelector('.menu a, .links a')?.attributes || [])].find((a) => a.name.startsWith('data-astro-cid'))?.name || '';
+  if (!cid) cid = [...(document.querySelector('.menu a, .links a, .menu .wrap')?.attributes || [])].find((a) => a.name.startsWith('data-astro-cid'))?.name || '';
+  const ft = finalTree();
   const bar = document.querySelector<HTMLElement>('.nav .links');
-  bar?.replaceChildren(...tree.map((x) =>
-    h(`li${x.children.length ? '.has-kids' : ''}`, meta(x), link(x),
-      x.children.length ? h('ul.drop', {}, ...x.children.map((c) => h('li', meta(c), link(c)))) : null),
+  bar?.replaceChildren(...ft.map((x) =>
+    h(`li${x.children.length ? '.has-kids' : ''}`, {}, siteLink(x),
+      x.children.length ? h('ul.drop', {}, ...x.children.map((c) => h('li', {}, siteLink(c)))) : null),
   ));
   stampCid(bar);
-  const ul = document.querySelector<HTMLElement>('[data-menu] > ul');
-  if (!ul) return;
+  const mul = document.querySelector<HTMLElement>('[data-menu] > ul');
+  if (mul) {
+    // 子分頁先收起來（設計 → 版型 → 選單）：照網站原本的樣子
+    if (collapse == null) collapse = !mul.querySelector('li.has-kids.open') || !!mul.querySelector('li.has-kids:not(.open)');
+    mul.replaceChildren(...ft.map((x) => {
+      const kids = x.children.length > 0;
+      return h(`li${kids ? '.has-kids' : ''}${kids && !collapse ? '.open' : ''}`, {},
+        h('div.mrow', {}, kids ? h('button.mtog', { 'aria-label': 'Show sub-pages', 'aria-expanded': String(!collapse) }, '▸') : null, siteLink(x)),
+        kids ? h('ul.sub', {}, ...x.children.map((c) => h('li', {}, h('div.mrow', {}, siteLink(c))))) : null);
+    }));
+    stampCid(mul);
+  }
+  renderSide();
+}
+function renderSide() {
+  if (!side) return;
+  const ul = side;
   ul.replaceChildren(...tree.map((x) => {
     const kids = x.children.length > 0;
     const open = kids && opened.has(x.file);
     return h(`li${kids ? '.has-kids' : ''}${open ? '.open' : ''}`, meta(x),
-      h('div.mrow', {}, kids ? h('button.mtog', { 'aria-label': '展開子分頁', 'aria-expanded': String(open) }, '▸') : null, link(x)),
-      kids ? h('ul.sub', {}, ...x.children.map((c) => h('li', meta(c), h('div.mrow', {}, link(c))))) : null);
+      h('div.mrow', {}, h('span.ed-ficon', { 'aria-hidden': 'true' }, kids ? '📁' : x.kind === 'hall' ? '🗂' : '📄'), kids ? h('button.mtog', { 'aria-label': '展開子分頁', 'aria-expanded': String(open) }, '▸') : null, link(x)),
+      kids ? h('ul.sub', {}, ...x.children.map((c) => h('li', meta(c), h('div.mrow', {}, h('span.ed-ficon', { 'aria-hidden': 'true' }, c.kind === 'hall' ? '🗂' : '📄'), link(c))))) : null);
   }));
   const add = h('li.ed-menu-add', {}, h('button.ed-addrow', { type: 'button' }, '＋ 新增'));
   add.querySelector('button')!.addEventListener('click', (e) => { e.preventDefault(); if (canEdit()) addRow(ul, add); });
-  stampCid(ul);
   ul.append(add);
 }
 
-export function initNav() {
-  const ul = document.querySelector<HTMLElement>('[data-menu] > ul');
-  if (!ul) return;
-  document.documentElement.classList.add('ed-menu-always'); // Mac 上也顯示選單按鈕
-  // 剛整理過、網站還沒重建好：先用這台裝置記住的樣子
-  const m = JSON.parse(sessionStorage.getItem(MODEL) || 'null');
-  if (m && Date.now() - m.at < 15 * 60_000 && recentDocsList().some((d) => d.path === NAV)) tree = m.tree;
-  // 原本展開著的母分頁
-  ul.querySelectorAll<HTMLElement>('li.open[data-file]').forEach((li) => opened.add(li.dataset.file!));
-  ul.addEventListener('click', (e) => {
+// 側欄的內容：由 ⋮ 那一套抽屜打開（panels.ts 的「選單」）
+export function folderPanel(): Node[] {
+  side = h('ul.ed-tree');
+  renderSide();
+  initMenuGestures(side);
+  // ▸ 點一下展開、再點收起
+  side.addEventListener('click', (e) => {
     const tog = (e.target as HTMLElement).closest('.mtog');
     const li = tog?.closest<HTMLElement>('li[data-file]');
-    if (li) setTimeout(() => (li.classList.contains('open') ? opened.add(li.dataset.file!) : opened.delete(li.dataset.file!)));
+    if (!li) return;
+    e.preventDefault();
+    const open = !li.classList.contains('open');
+    li.classList.toggle('open', open);
+    tog!.setAttribute('aria-expanded', String(open));
+    open ? opened.add(li.dataset.file!) : opened.delete(li.dataset.file!);
   });
-  // 改名後記住新名字（重畫時才不會變回舊的）
+  return [
+    side,
+    h('p.ed-hint.pad', {}, '點一下打開那一頁；長按不動改名；按住再拖排順序（拖到另一項上面＝放進去當子分頁，往左拖＝拿出來）；往左滑（Mac 按右鍵）隱藏、複製、刪除。隱藏的只在這裡看得到，網站上不會出現。'),
+  ];
+}
+
+export function initNav() {
+  // 剛整理過、網站還沒重建好：先用這台裝置記住的樣子
+  const m = JSON.parse(sessionStorage.getItem(MODEL) || 'null');
+  if (m && Date.now() - m.at < 15 * 60_000 && recentDocsList().some((d) => d.path === NAV)) { tree = m.tree; render(); }
+  // 改名後記住新名字（重畫時才不會變回舊的），網站上的導覽列也跟著換
   textHooks.push((key, value) => {
     const [file, field] = key.split('#');
     const f = find(file);
-    if (f && f.item.field === field) f.item.label = value;
+    if (f && f.item.field === field && f.item.label !== value) { f.item.label = value; sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree })); render(); }
   });
-  render();
-  initMenuGestures(ul);
   initBarGestures();
   initBrandDrag();
 }
@@ -282,7 +314,7 @@ function applyDrop(file: string, d: Drop) {
 
 // ---- 選單（直的）----
 function initMenuGestures(ul: HTMLElement) {
-  const menu = ul.closest<HTMLElement>('[data-menu]')!;
+  const scroller = () => ul.closest<HTMLElement>('.ed-panel') ?? ul;
   const line = h('div.ed-dropline');
   const tag = h('div.ed-droptag');
   // 左滑（手指）／右鍵（Mac）
@@ -314,8 +346,8 @@ function initMenuGestures(ul: HTMLElement) {
         drop = menuTarget(ul, li, ev.clientY, dx);
         showDrop(drop, ul, line, tag, false);
         // 拖到邊邊自動捲
-        const mb = menu.getBoundingClientRect();
-        if (ev.clientY < mb.top + 50) menu.scrollTop -= 10; else if (ev.clientY > mb.bottom - 60) menu.scrollTop += 10;
+        const sc = scroller(), mb = sc.getBoundingClientRect();
+        if (ev.clientY < mb.top + 50) sc.scrollTop -= 10; else if (ev.clientY > mb.bottom - 60) sc.scrollTop += 10;
       },
       end: (ok) => {
         ghost?.remove(); line.remove(); tag.remove();
@@ -397,61 +429,12 @@ function showDrop(d: Drop, root: HTMLElement, line: HTMLElement, tag: HTMLElemen
   }
 }
 
-// ---- 導覽列（電腦）----
+// ---- 導覽列（電腦）：按住整排連結拖＝左右移動 ----
 function initBarGestures() {
   const bar = document.querySelector<HTMLElement>('.nav .links');
   const inner = document.querySelector<HTMLElement>('.nav-inner');
   if (!bar || !inner) return;
-  const line = h('div.ed-dropline');
-  const tag = h('div.ed-droptag');
-  bar.addEventListener('pointerdown', (e) => {
-    const t = e.target as HTMLElement;
-    if (t.closest('[contenteditable="true"],[contenteditable="plaintext-only"],.ed-tray')) return;
-    const a = t.closest<HTMLElement>('.links > li > a');
-    // 連結之間的空白：整排移動
-    if (!a) return groupDrag(e, bar, inner);
-    const li = a.parentElement!;
-    const file = li.dataset.file!;
-    let drop: Drop = null;
-    holdDrag(e, a, {
-      start: () => { li.classList.add('ed-dragging'); document.body.append(line, tag); },
-      move: (ev, dx, dy) => {
-        a.style.transform = `translate(${dx}px, ${dy}px)`;
-        drop = barTarget(bar, li, ev.clientX);
-        showDrop(drop, bar, line, tag, true);
-      },
-      end: (ok) => {
-        a.style.transform = '';
-        li.classList.remove('ed-dragging');
-        line.remove(); tag.remove();
-        bar.querySelectorAll('.ed-nest').forEach((x) => x.classList.remove('ed-nest'));
-        if (ok) applyDrop(file, drop);
-      },
-    });
-  });
-  bar.addEventListener('contextmenu', (e) => {
-    const li = (e.target as HTMLElement).closest<HTMLElement>('li[data-file]');
-    if (!li) return;
-    e.preventDefault();
-    if (canEdit()) showTray(li, trayFor(li.dataset.file!));
-  });
-}
-function barTarget(bar: HTMLElement, li: HTMLElement, x: number): Drop {
-  const items = [...bar.querySelectorAll<HTMLElement>(':scope > li')].filter((y) => y !== li);
-  const moving = find(li.dataset.file!)!.item;
-  let best: HTMLElement | null = null, bd = Infinity;
-  for (const y of items) {
-    const b = y.querySelector('a')!.getBoundingClientRect();
-    const d = x < b.left ? b.left - x : x > b.right ? x - b.right : 0;
-    if (d < bd) { bd = d; best = y; }
-  }
-  if (!best) return null;
-  const f = find(best.dataset.file!);
-  if (!f) return null;
-  const b = best.querySelector('a')!.getBoundingClientRect();
-  const rel = (x - b.left) / b.width;
-  if (rel > 0.3 && rel < 0.7 && !moving.children.length) return { target: f.item, where: 'into', level: 1 };
-  return { target: f.item, where: rel < 0.5 ? 'before' : 'after', level: 0 };
+  bar.addEventListener('pointerdown', (e) => groupDrag(e, bar, inner));
 }
 
 // 黃色提示線：拖的時候出現，靠近就吸附，放開就存

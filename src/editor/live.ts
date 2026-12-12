@@ -43,7 +43,10 @@ export function applyTheme(t: any, force?: 'light' | 'dark') {
     nav.toggleAttribute('data-clear', t.navClear === true || t.navBg === 'clear');
     nav.dataset.align = t.navAlign || 'end';
     nav.dataset.brand = t.brandAlign || 'start';
+    nav.dataset.search = t.search === false ? 'off' : t.searchPos === 'menu' ? 'menu' : 'nav';
   }
+  // 點文章先展開預覽
+  document.querySelector('[data-peek]')?.toggleAttribute('data-on', t.preview !== false);
   if (menu) { menu.dataset.style = t.menuStyle || 'full'; menu.style.setProperty('--menu-scale', menuScale(t.menuSize)); }
   // 字型：選了 Google 字型就載入
   const tf = CFG.fonts[t.titleFont] ?? CFG.fonts.system;
@@ -70,6 +73,13 @@ export function applyHero(el: HTMLElement, j: any = {}) {
   el.dataset.pos = j.textPos || 'center';
   el.dataset.align = j.textAlign || 'center';
   el.classList.toggle('solid', j.style === 'color');
+  // 水波：開關、波紋大小 %、平靜下來的速度 %
+  el.toggleAttribute('data-water', j.water !== false && j.style !== 'color');
+  el.dataset.ripple = String(num(j.ripple, 100));
+  el.dataset.calm = String(num(j.calm, 30));
+  // 整個封面關掉：後台變淡＋「已隱藏」
+  el.classList.toggle('ed-off', j.show === false);
+  j.show === false ? (el.dataset.tag = '已隱藏') : delete el.dataset.tag;
   const img = el.querySelector<HTMLElement>('.hero-img');
   if (img) img.hidden = j.style === 'color';
   const a = el.querySelector<HTMLElement>('.scroll');

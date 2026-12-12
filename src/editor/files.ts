@@ -87,3 +87,16 @@ export async function uploadAudio(): Promise<{ name: string; value: string } | n
   save({ kind: 'put', path: `src/assets/uploads/${name}`, base64: await toBase64(file) }, '上傳音檔');
   return { name: file.name, value: `/uploads/${name}` };
 }
+
+// 選一段影片並排進上傳佇列（文章卡片、首頁影片區會自動靜音循環播放）
+const VMAX = 25 * 1024 * 1024; // 25MB：大約 15 秒的手機影片；更長的請放 YouTube
+export async function uploadVideo(): Promise<{ name: string; value: string; url: string } | null> {
+  const file = await pick('video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm');
+  if (!file) return null;
+  const ext = (file.name.split('.').pop() || 'mp4').toLowerCase();
+  if (!['mp4', 'mov', 'm4v', 'webm'].includes(ext)) { toast('影片請用 MP4 或 MOV'); return null; }
+  if (file.size > VMAX) { toast('影片超過 25MB，請剪短一點，或放 YouTube 再貼網址'); return null; }
+  const name = `${stamp()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
+  save({ kind: 'put', path: `src/assets/uploads/${name}`, base64: await toBase64(file) }, '上傳影片');
+  return { name: file.name, value: `/uploads/${name}`, url: URL.createObjectURL(file) };
+}

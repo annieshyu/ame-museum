@@ -58,7 +58,7 @@ a:hover { text-decoration: underline; }
 .lead { font-size: clamp(19px, 2.4vw, 24px); color: var(--muted); line-height: 1.45; }
 
 /* 滑動時淡入的動畫 */
-.js .reveal { opacity: 0; transform: translateY(40px); transition: opacity 1s ease, transform 1s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.js .reveal { opacity: 0; transform: translateY(36px) scale(0.985); transition: opacity 1.1s cubic-bezier(0.2, 0.7, 0.2, 1), transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .js .reveal.in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {
   .js .reveal { opacity: 1; transform: none; transition: none; }
@@ -81,3 +81,41 @@ a:hover { text-decoration: underline; }
 /* 照片下方的斜體字＝圖說 */
 .prose p:has(> img) + p:has(> em:only-child) { margin: 0.9em 0 2.4em; text-align: center; font-size: 14px; }
 .prose iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius); }
+
+/* ===== 搜尋（像 Apple 官網：從上面展開，後面變霧） ===== */
+.search { position: fixed; inset: 0; z-index: 90; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); overflow-y: auto; overscroll-behavior: contain; animation: s-in 0.28s ease; }
+.search[hidden] { display: none; }
+@keyframes s-in { from { opacity: 0; } }
+.search-in { width: min(100% - 40px, 680px); margin: 0 auto; padding: calc(56px + env(safe-area-inset-top)) 0 60px; animation: s-down 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes s-down { from { transform: translateY(-16px); opacity: 0; } }
+.sbox { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 12px; color: var(--muted); }
+.sbox input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: 600 clamp(22px, 4vw, 28px) / 1.2 inherit; outline: none; -webkit-appearance: none; appearance: none; }
+.sbox input::-webkit-search-cancel-button { display: none; }
+.sclose { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--bg-alt); color: var(--text); cursor: pointer; flex: none; }
+.search h4 { margin: 24px 0 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.res { display: flex; gap: 14px; align-items: center; padding: 10px 8px; margin: 0 -8px; color: var(--text); border-radius: 12px; }
+.res:hover { background: var(--bg-alt); text-decoration: none; }
+.res img, .res-ph { width: 64px; height: 48px; border-radius: 8px; object-fit: cover; flex: none; background: var(--bg-alt); }
+.res.link { padding-block: 6px; font-weight: 600; }
+.res b { display: block; font-weight: 600; }
+.res small { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.res mark { background: none; color: var(--accent); }
+.snone { margin-top: 28px; color: var(--muted); }
+html.search-open { overflow: hidden; }
+
+/* ===== 點文章的預覽：從卡片長出來的大張頁面 ===== */
+.peek { position: fixed; inset: 0; z-index: 95; }
+.peek[hidden] { display: none; }
+.peek-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45); }
+.peek-sheet { position: absolute; left: 0; right: 0; bottom: 0; top: calc(28px + env(safe-area-inset-top)); background: var(--bg); border-radius: 18px 18px 0 0; overflow: hidden; transform-origin: 0 0; box-shadow: 0 -12px 48px rgba(0, 0, 0, 0.3); will-change: transform; }
+@media (min-width: 834px) { .peek-sheet { left: 24px; right: 24px; top: 32px; } }
+.peek-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 2; height: 52px; display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 0 10px; touch-action: none; }
+.peek-grab { position: absolute; left: 50%; top: 7px; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--muted); opacity: 0.4; }
+.peek-full, .peek-x { width: 36px; height: 36px; border-radius: 50%; border: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--bg-alt) 85%, transparent); color: var(--text); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); cursor: pointer; font-size: 15px; }
+.peek-full:hover { text-decoration: none; }
+.peek-ph { position: absolute; inset: 0 0 auto; width: 100%; height: 62%; object-fit: cover; }
+.peek-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--bg); }
+html.peek-open { overflow: hidden; }
+/* 預覽裡面的文章：不顯示導覽列和頁尾 */
+html.in-peek .nav, html.in-peek .footer { display: none; }
+html.in-peek main { padding-top: 12px; }

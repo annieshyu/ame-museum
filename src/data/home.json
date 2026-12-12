@@ -12,13 +12,13 @@
   },
   "halls": {
     "show": true,
-    "countText": "件作品",
+    "countText": "articles",
     "hideEmpty": false
   },
   "latest": {
     "show": true,
     "title": "new post!",
     "count": 4,
-    "moreText": "查看全部"
+    "moreText": "See all"
   }
 }
