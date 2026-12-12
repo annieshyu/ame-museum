@@ -8,7 +8,7 @@
     "ripple": 165,
     "idle": 35,
     "textPos": "center",
-    "dim": 80
+    "dim": 30
   },
   "halls": {
     "show": true,
