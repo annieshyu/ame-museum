@@ -38,7 +38,7 @@ export const BLOCK_DEFAULTS = {
     sort: 'date', // date 發布時間｜views 瀏覽數｜custom 自訂
     custom: [] as string[], // 自訂順序：文章資料夾名
     visible: 3, zoom: 25, // 一次看到幾篇、滑動時兩旁縮小 %
-    auto: true, speed: 4, // 自動換下一篇、幾秒換一篇
+    auto: false, speed: 4, // 自動換下一篇（預設關：Ann 不喜歡自己動來動去）、幾秒換一篇
     cover: true, video: true, // 顯示封面照片、影片自動播放
     bigFirst: true, showMeta: true, showSummary: true, // 格子：第一篇大卡片；分類和日期；簡介
   },

@@ -2,7 +2,7 @@
 // 平常只看到中間的網站名稱（Logo）；分類連結藏在它下面：
 //   電腦：滑鼠移到上面、或往上捲時出現；往下捲收起
 //   手機：點 Logo 出現（再點一次＝回首頁）、往上捲時出現
-// 首頁有封面時（任何排法都一樣）：往下捲，封面的大標題一路縮小、飛到導覽列的網站名稱位置變成 Logo
+// 首頁有封面時（任何排法都一樣）：往下捲，封面的大標題一路縮小、疊到左上角的網站名稱上（導覽列本身不變）
 export function initLogoNav() {
   const nav = document.querySelector<HTMLElement>('.nav');
   const brand = nav?.querySelector<HTMLElement>('.brand');
@@ -29,45 +29,60 @@ export function initLogoNav() {
   });
   document.addEventListener('click', (e) => { if (isLogo() && !nav.contains(e.target as Node)) show(false); });
 
-  // 往上捲出現、往下捲收起
+  // ---- 封面大標題 → 左上角的網站名稱 ----
+  // 導覽列保持原本的樣子（網站名稱一直都在）。往下捲時，大標題跟著頁面往上走（瀏覽器自己捲，最順），
+  // 同時往左移、縮小，剛好在碰到網站名稱的那一刻疊在它上面，然後淡掉 → 看起來就是「縮成網站名稱」
+  // 支援「捲動動畫」的瀏覽器（新的 Safari、Chrome）整段交給瀏覽器跑，完全不卡；舊的用程式跟著捲
   let lastY = scrollY;
   const h1 = document.querySelector<HTMLElement>('.hero:not(.ed-off) h1');
   const hero = h1?.closest<HTMLElement>('.hero') ?? null;
-  let h1Top = 0, h1Left = 0, h1W = 0, h1H = 0, h1Fs = 1;
-  // 封面大標題原本的位置（沒有縮放時）
-  const measure = () => {
-    if (!h1) return;
-    const t = h1.style.transform;
-    h1.style.transform = 'none';
-    const r = h1.getBoundingClientRect();
-    h1Top = r.top + scrollY; h1Left = r.left; h1W = r.width; h1H = r.height;
-    h1Fs = parseFloat(getComputedStyle(h1).fontSize) || 1;
-    h1.style.transform = t;
-  };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const css = typeof CSS !== 'undefined' && CSS.supports?.('animation-timeline: scroll()');
+  let range = 1, dx = 0, sc = 1;
+  // 量一次：標題要走多遠、往左多少、縮多小（只在打開頁面、轉向、改設定時量）
+  const measure = () => {
+    if (!h1 || !hero) return;
+    const t = h1.style.transform;
+    h1.style.transform = 'none'; h1.style.animation = 'none'; h1.style.removeProperty('animation-timeline');
+    const r = h1.getBoundingClientRect(), b = brand!.getBoundingClientRect();
+    // 字本身的寬度和位置（標題這一行可能比字寬）
+    const txt = document.createRange();
+    txt.selectNodeContents(h1);
+    const tr = txt.getBoundingClientRect();
+    const tc = tr.left + tr.width / 2; // 字的中心
+    const fs = parseFloat(getComputedStyle(h1).fontSize) || 1;
+    const bfs = parseFloat(getComputedStyle(brand!).fontSize) || 20;
+    h1.style.transform = t;
+    // 大標題的中心捲到網站名稱中心的高度時，剛好縮完
+    range = Math.max(40, r.top + scrollY + r.height / 2 - (b.top + b.height / 2));
+    sc = bfs / fs;
+    // 縮小後左邊對齊網站名稱（文字置中時中心往左移）
+    dx = b.left + (tr.width * sc) / 2 - tc;
+    h1.style.transformOrigin = `${tc - r.left}px 50%`; // 以字的中心縮小
+    h1.style.setProperty('--m-dx', dx + 'px');
+    h1.style.setProperty('--m-s', String(sc));
+    h1.style.setProperty('--m-end', range + 'px');
+    attach();
+  };
+  function morph() {
+    if (!h1 || !hero || reduce) return;
+    if (css) return; // 交給 CSS 捲動動畫
+    const p = Math.min(1, Math.max(0, scrollY / range));
+    if (p > 0) h1.style.transition = 'none'; // 開始捲了才換（不影響一開始的淡入）
+    h1.style.transform = `translateX(${dx * p}px) scale(${1 + (sc - 1) * p})`;
+    h1.style.opacity = String(p < 0.85 ? 1 : Math.max(0, (1 - p) / 0.15));
+  }
+  // 把 index.astro 的 hero-morph 動畫接到整頁捲動上（寫在這裡：CSS 壓縮時會把這幾行併壞）
+  const attach = () => {
+    if (!h1 || !hero || reduce || !css) return;
+    h1.style.animation = 'hero-morph linear both';
+    h1.style.setProperty('animation-timeline', 'scroll(root)');
+    h1.style.setProperty('animation-range', `0px ${range}px`);
+  };
   function frame() {
-    const logo = isLogo();
-    // 大標題 → Logo
-    if (h1 && hero) {
-      if (reduce) {
-        h1.style.transform = h1.style.opacity = h1.style.pointerEvents = brand!.style.opacity = '';
-        nav!.classList.remove('over-hero');
-      } else {
-        const p = Math.min(1, Math.max(0, scrollY / (hero.offsetHeight * 0.5)));
-        const b = brand!.getBoundingClientRect();
-        const s = 1 + ((parseFloat(getComputedStyle(brand!).fontSize) || 20) / h1Fs - 1) * p;
-        const dx = (b.left + b.width / 2 - (h1Left + h1W / 2)) * p;
-        const dy = (b.top + b.height / 2 - (h1Top - scrollY + h1H / 2)) * p;
-        if (p > 0) h1.style.transition = 'opacity .2s'; // 開始捲了才換（不影響一開始的淡入）
-        h1.style.transform = `translate(${dx}px, ${dy}px) scale(${s})`;
-        h1.style.opacity = p >= 1 ? '0' : '1';
-        h1.style.pointerEvents = p >= 1 ? 'none' : ''; // 變成 Logo 後不擋住真的 Logo
-        brand!.style.opacity = p >= 1 ? '1' : '0';
-        if (logo) nav!.classList.toggle('over-hero', p < 1);
-      }
-    }
-    // 捲動方向
-    if (logo) {
+    morph();
+    // 只有 Logo：往上捲出現、往下捲收起
+    if (isLogo()) {
       const y = scrollY;
       if (y < lastY - 4 && y > 60) show(true);
       else if (y > lastY + 4) show(false);
@@ -76,6 +91,7 @@ export function initLogoNav() {
   }
   let raf = 0;
   addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }, { passive: true });
+  addEventListener('load', () => { measure(); frame(); }); // 字型載入後大小會變
   addEventListener('resize', () => { measure(); frame(); });
   // 後台換了排法：馬上套用
   new MutationObserver(() => { measure(); frame(); }).observe(nav, { attributes: true, attributeFilter: ['data-layout'] });

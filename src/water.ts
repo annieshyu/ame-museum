@@ -119,6 +119,8 @@ export function initWater(hero: HTMLElement) {
   }
   function frame(now: number) {
     if (!gl || !prog || !on() || !seen || document.hidden) { stop(); return; }
+    // 正在捲動頁面：平常的微波先停一下（只剩捲動本身，iPhone 才順）
+    if (!active && now - scrolledAt < 200) { requestAnimationFrame(frame); return; }
     // 有水波時才計算水面；平靜了就只剩微波（不花力氣）
     if (active) {
       step(); step();
@@ -145,6 +147,8 @@ export function initWater(hero: HTMLElement) {
     if (!active && idle() === 0) { stop(); return; }
     requestAnimationFrame(frame);
   }
+  let scrolledAt = -1e9;
+  addEventListener('scroll', () => (scrolledAt = performance.now()), { passive: true });
   let rw = 0;
   new ResizeObserver(() => { const w = hero.clientWidth; if (ready && w !== rw) { rw = w; grid(); } }).observe(hero);
 

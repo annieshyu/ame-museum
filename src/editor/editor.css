@@ -378,13 +378,14 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
 /* iPhone：最下面一條「後台」，點了整張升起 */
 @media (max-width: 833px) {
   .ed-scollapse { display: none; }
-  .ed-mbar { display: flex; align-items: center; justify-content: center; gap: 8px; position: fixed; z-index: 1001; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); border: 0; border-radius: 99px; padding: 11px 22px; background: var(--ed-panel); color: var(--ed-text); font: 600 15px var(--ed-font); box-shadow: 0 6px 24px rgba(0,0,0,.22), 0 0 0 .5px var(--ed-line); cursor: pointer; }
+  .ed-mbar { display: flex; align-items: center; justify-content: center; gap: 8px; position: fixed; z-index: 1001; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); border: 0; border-radius: 99px; padding: 11px 22px; background: var(--ed-panel); color: var(--ed-text); font: 600 15px var(--ed-font); box-shadow: 0 6px 24px rgba(0,0,0,.22), 0 0 0 .5px var(--ed-line); cursor: pointer; transition: transform .3s, opacity .3s; }
   .ed-mbar span { color: var(--ed-muted); font-size: 12px; }
   html.ed-side-on body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .ed-side { left: 0; right: 0; bottom: 0; height: 86dvh; border-radius: 16px 16px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.25); transform: translateY(105%); transition: transform .3s cubic-bezier(.2,.7,.2,1); padding-bottom: env(safe-area-inset-bottom); }
   html.ed-sheet-open .ed-side { transform: none; }
   html.ed-sheet-open .ed-sdim { display: block; position: fixed; inset: 0; z-index: 1001; background: rgba(0,0,0,.3); }
-  html.ed-sheet-open .ed-mbar, html.ed-drawer-open .ed-mbar { display: none; }
+  html.ed-sheet-open .ed-mbar, html.ed-drawer-open .ed-mbar, html.menu-open .ed-mbar, html:has(.search:not([hidden])) .ed-mbar { display: none; }
+  html.ed-mbar-away .ed-mbar { transform: translate(-50%, 140%); opacity: 0; pointer-events: none; } /* 往下捲時收起來、往上捲就回來（跟 Safari 下面的網址列一樣） */
   .srow, .prow, .addrow { min-height: 42px; font-size: 16px; }
   .acts { opacity: 1; }
   .acts .more, .acts .addin { display: none; } /* iPhone：按住一列＝選單 */
