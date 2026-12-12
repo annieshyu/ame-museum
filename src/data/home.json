@@ -5,7 +5,7 @@
     "textColor": "#ffffff",
     "height": "full",
     "arrow": false,
-    "ripple": 105
+    "ripple": 165
   },
   "halls": {
     "show": true,
