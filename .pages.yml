@@ -315,6 +315,7 @@ content:
           - { name: search, label: 搜尋（放大鏡）, type: boolean, default: true }
           - { name: searchPos, label: 搜尋：放大鏡放在, type: select, default: nav, options: { values: [{ value: nav, label: 導覽列 }, { value: menu, label: 選單裡 }] } }
           - { name: preview, label: 點文章先展開預覽, description: 卡片放大成大張預覽，點旁邊縮回；關掉＝直接換頁, type: boolean, default: true }
+          - { name: snap, label: 首頁一區一個畫面, type: boolean, default: true }
           - { name: smooth, label: 平滑捲動（電腦）, type: boolean, default: true }
           - name: titleFont
             label: 標題字型

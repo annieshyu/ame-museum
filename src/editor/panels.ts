@@ -680,6 +680,7 @@ function layoutTab(theme: Doc, labels: Doc): Node[] {
     t.search !== false ? C.textInput('找不到時的字', String(getField(labels, 'noResults') || ''), 'No results', (v) => saveField(labels.path, 'noResults', v, '搜尋文字')) : null,
     C.section('整頁'),
     C.toggle('點文章先展開預覽', t.preview !== false, (on) => setT('preview', on), '卡片放大成大張預覽，點旁邊縮回原位；關掉＝直接換頁'),
+    C.toggle('首頁一區一個畫面', t.snap !== false, (on) => { setT('snap', on); document.documentElement.classList.toggle('snap', on && !!document.querySelector('.sections')); }, '首頁每一區佔滿一個畫面，滑一下接到下一區'),
     C.toggle('平滑捲動', t.smooth !== false, (on) => { setT('smooth', on); toast('重新整理後生效'); }, '電腦用滑鼠、觸控板捲動時更順；手機本來就很順'),
   ].filter(Boolean) as Node[];
 }
