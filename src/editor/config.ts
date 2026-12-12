@@ -15,6 +15,6 @@ export type Cfg = {
   pages: { file: string; title: string; order: number; draft: boolean; href: string }[];
   allHalls: { file: string; key: string; name: string }[]; // 文章選分類用
   goatcounter: string; // 瀏覽數服務的代碼（空白＝還沒設定）
-  posts: { id: string; title: string; hall: string }[]; // 首頁文章區「自訂順序」用
+  posts: { id: string; title: string; hall: string }[]; // 首頁What's new!「自訂順序」用
 };
 export const CFG: Cfg = JSON.parse(document.getElementById('ed-config')!.textContent!);

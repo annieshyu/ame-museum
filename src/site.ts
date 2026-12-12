@@ -32,7 +32,7 @@ export type BlockType = 'posts' | 'halls' | 'text' | 'photo' | 'video';
 export type HomeBlockRaw = { id: string; type: BlockType; [k: string]: any };
 export const BLOCK_DEFAULTS = {
   posts: {
-    show: true, title: 'Latest', moreText: 'See all', count: 7, // 最多幾篇
+    show: true, title: "What's new!", moreText: 'See all', count: 7, // 最多幾篇
     hall: '', // 只放某個分類（空白＝全部）
     layout: 'wheel', // wheel 輪盤（一排左右滑）｜grid 格子
     sort: 'date', // date 發布時間｜views 瀏覽數｜custom 自訂
@@ -84,7 +84,7 @@ export const settings = {
       hero: { show: true, style: 'image', image: '', color: '#1d1d1f', dim: 25, textColor: '#ffffff', title: '', subtitle: '', titleSize: 100, textPos: 'center', textAlign: 'center', height: 100 as number | string, arrow: true, water: true, idle: 30, ripple: 100, calm: 30 },
       // 分類區：showCount 顯示幾篇、cardSize 卡片大小 %
       halls: { ...BLOCK_DEFAULTS.halls },
-      // 文章區
+      // What's new!
       latest: { ...BLOCK_DEFAULTS.posts },
     },
     homeRaw,

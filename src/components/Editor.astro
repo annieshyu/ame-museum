@@ -20,7 +20,7 @@ const config = {
   pages: pages.map((p) => ({ file: p.filePath, title: p.data.title, order: p.data.order, draft: p.data.draft, href: url(`${p.id}/`) })),
   allHalls: HALL_LIST.map((h) => ({ file: h.file, key: h.key, name: h.name })), // 文章選分類用（照分類順序）
   goatcounter: String(settings.site.goatcounter || ''),
-  posts: (await getPosts()).map((p) => ({ id: p.id, title: p.data.title, hall: p.data.hall })), // 首頁文章區「自訂順序」用
+  posts: (await getPosts()).map((p) => ({ id: p.id, title: p.data.title, hall: p.data.hall })), // 首頁What's new!「自訂順序」用
 };
 ---
 <script type="application/json" id="ed-config" set:html={JSON.stringify(config)}></script>
