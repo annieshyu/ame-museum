@@ -45,10 +45,10 @@
 | 顏色：整頁背景、文字、連結和按鈕、卡片背景、說明小字（淺色、深色各一組） | 外觀 → 配色：點右邊色塊選色，網站上用到的地方會閃橘色 | [`src/data/theme.json`](src/data/theme.json) `light`、`dark`；沒選的用 `src/site.ts` 的 `BASE_COLORS` |
 | 標題字型、內文字型 | 外觀 → 字型 | [`src/data/theme.json`](src/data/theme.json) `titleFont`、`bodyFont` |
 | 頁首：排法（名稱左連結右／置中兩行／只有選單鈕／只有 Logo）、連結位置、毛玻璃、在封面上透明。每一種排法：首頁往下捲時封面大標題都會縮成左上的網站名稱（`src/logo-nav.ts`） | 頁首 → 頁首樣式（手機上資料夾也排在最上面那一條：名稱最左、資料夾平均排在右邊；只有「只有選單鈕」才收進選單） | [`src/data/theme.json`](src/data/theme.json) `navLayout`、`navAlign`、`brandAlign`、`navBg`、`navClear` |
-| 選單：打開的樣子、文字大小（%）、子分頁先收起來 | 外觀 → 頁首 → 選單 | [`src/data/theme.json`](src/data/theme.json) `menuStyle`、`menuSize`、`menuCollapse` |
-| 選單按鈕的朗讀文字（畫面上看不到） | 外觀 → 頁首 → 選單 | [`src/data/labels.json`](src/data/labels.json) `menu` |
+| 選單：打開的樣子、文字大小（%）、子分頁先收起來 | 頁首 → 選單（排法是「只有選單鈕」時才有） | [`src/data/theme.json`](src/data/theme.json) `menuStyle`、`menuSize`、`menuCollapse` |
+| 選單按鈕的朗讀文字（畫面上看不到） | 頁首 → 選單（排法是「只有選單鈕」時才有） | [`src/data/labels.json`](src/data/labels.json) `menu` |
 | 卡片圓角（%） | 外觀 → 圓角 | [`src/data/theme.json`](src/data/theme.json) `radius` |
-| 搜尋（放大鏡）：開關、放在頁首／選單裡、提示字 | 外觀 → 頁首 → 搜尋 | [`src/data/theme.json`](src/data/theme.json) `search`、`searchPos`；字在 [`src/data/labels.json`](src/data/labels.json) `search`、`quickLinks`、`noResults` |
+| 搜尋（放大鏡）：開關、放在頁首／選單裡、提示字 | 頁首 → 搜尋 | [`src/data/theme.json`](src/data/theme.json) `search`、`searchPos`；字在 [`src/data/labels.json`](src/data/labels.json) `search`、`quickLinks`、`noResults` |
 | 點文章先展開預覽、平滑捲動、首頁一區一個畫面 | 設定 → 瀏覽方式（預覽、平滑捲動）；首頁 → 捲動方式（一區一個畫面） | [`src/data/theme.json`](src/data/theme.json) `preview`、`smooth`、`snap` |
 | 瀏覽數（GoatCounter 代碼、「views」字樣） | 設定 → 網站資料 | [`src/data/site.json`](src/data/site.json) `goatcounter`、[`src/data/labels.json`](src/data/labels.json) `views` |
 | 日期顯示方式 | 設定 → 網站資料 | [`src/data/labels.json`](src/data/labels.json) `dateFormat` |
