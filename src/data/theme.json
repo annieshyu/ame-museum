@@ -8,5 +8,6 @@
   },
   "navLayout": "split",
   "menuStyle": "drawer",
-  "menuSize": "l"
+  "menuSize": "l",
+  "navBg": "solid"
 }
