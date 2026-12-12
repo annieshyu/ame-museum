@@ -11,11 +11,12 @@ void main(){
   float u=texture2D(ht,uv-vec2(0.,px.y)).r,d=texture2D(ht,uv+vec2(0.,px.y)).r;
   vec2 g=vec2(r-l,d-u);
   /* 平常的微波：幾道很慢、很淺的波疊在一起 */
-  vec2 w=vec2(sin(uv.y*11.+t*.55)+.6*sin(uv.x*7.+uv.y*5.+t*.8),cos(uv.x*9.-t*.5)+.6*cos(uv.y*6.-uv.x*4.+t*.7))*amb*.0022;
-  vec3 c=texture2D(img,clamp((uv-.5)*fit+.5+g*.035+w,0.,1.)).rgb;  /* 透過水面輕輕折射 */
+  vec2 w=vec2(sin(uv.y*11.+t*.55)+.6*sin(uv.x*7.+uv.y*5.+t*.8),cos(uv.x*9.-t*.5)+.6*cos(uv.y*6.-uv.x*4.+t*.7))*amb*.0055;
+  vec3 c=texture2D(img,clamp((uv-.5)*fit+.5+g*.05+w,0.,1.)).rgb;  /* 透過水面輕輕折射 */
   vec3 n=normalize(vec3(-g*3.,1.));
-  float spec=pow(max(dot(n,normalize(vec3(-.4,-.5,1.))),0.),90.)*.08; /* 很淡的反光，不像塑膠 */
-  gl_FragColor=vec4(c+spec,1.);
+  float spec=pow(max(dot(n,normalize(vec3(-.4,-.5,1.))),0.),80.)*.22; /* 淡淡的反光，看得出水波 */
+  float shade=(dot(n,normalize(vec3(.3,.4,1.)))-.97)*.6; /* 波的暗面 */
+  gl_FragColor=vec4(c+spec+shade,1.);
 }`;
 
 export function initWater(hero: HTMLElement) {
@@ -159,7 +160,7 @@ export function initWater(hero: HTMLElement) {
     drag = false; moved = false; last = at(e);
     // 滑鼠直接劃；手指按住 0.25 秒再劃（不然往下捲頁面會被當成撥水）
     if (e.pointerType === 'mouse') drag = true;
-    else holdT = window.setTimeout(() => { drag = true; hero.setPointerCapture(e.pointerId); drop(last[0], last[1], brush(), 0.5); }, 250);
+    else holdT = window.setTimeout(() => { drag = true; hero.setPointerCapture(e.pointerId); drop(last[0], last[1], brush(), 0.9); }, 250);
   });
   hero.addEventListener('touchmove', (e) => { if (drag) e.preventDefault(); }, { passive: false });
   hero.addEventListener('pointermove', (e) => {
@@ -170,7 +171,7 @@ export function initWater(hero: HTMLElement) {
     if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) moved = true;
     // 沿著手指走過的路線一路撥開水面
     const n = Math.max(1, Math.ceil(Math.hypot((p[0] - last[0]) * GW, (p[1] - last[1]) * GH) / 2));
-    for (let i = 1; i <= n; i++) drop(last[0] + ((p[0] - last[0]) * i) / n, last[1] + ((p[1] - last[1]) * i) / n, brush() * 0.8, 0.12);
+    for (let i = 1; i <= n; i++) drop(last[0] + ((p[0] - last[0]) * i) / n, last[1] + ((p[1] - last[1]) * i) / n, brush() * 0.8, 0.2);
     last = p;
   });
   hero.addEventListener('pointerup', (e) => {
@@ -178,7 +179,7 @@ export function initWater(hero: HTMLElement) {
     if (!down) return; // 不是從水面開始按的（例如按 ⋮）就不管
     if (down && !moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10 && Date.now() - down.t < 400) {
       const p = at(e);
-      drop(p[0], p[1], brush(), 0.9);
+      drop(p[0], p[1], brush(), 1.6);
     }
     // 拖過水面之後，不要被當成「點一下」（後台點封面＝換照片）
     if (moved) {

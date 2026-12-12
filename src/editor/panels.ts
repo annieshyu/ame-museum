@@ -300,8 +300,7 @@ function postsSec(blk: HTMLElement, d: Doc): Node[] {
     C.seg('樣子', [['wheel', '輪盤（一排左右滑）'], ['grid', '格子']], layout, (v) => { set('layout', v); toast('約 1 分鐘後換好'); }),
     ...(layout !== 'grid' ? [
       C.slider('一次看到幾篇', get('visible', 3), { min: 1, max: 7, def: 3, step: 1, unit: '篇' }, (n) => wset('visible', n, false), (n) => wset('visible', n), '電腦上；手機自動少一點，其他的左右滑'),
-      C.slider('中間放大、兩旁縮小', get('zoom', 25), { min: 0, max: 60, def: 25 }, (n) => wset('zoom', n, false), (n) => wset('zoom', n)),
-      C.slider('兩旁疊到後面', get('curve', 40), { min: 0, max: 100, def: 40 }, (n) => wset('curve', n, false), (n) => wset('curve', n), '0% ＝平的一排，越大疊越多'),
+      C.slider('滑動時兩旁縮小', get('zoom', 25), { min: 0, max: 60, def: 25 }, (n) => wset('zoom', n, false), (n) => wset('zoom', n)),
       C.toggle('自動換下一篇', get('auto', true) !== false, (on) => wset('auto', on), '手指或滑鼠放在上面時會停'),
       C.slider('多久換一篇', get('speed', 4), { min: 2, max: 12, def: 4, step: 1, unit: '秒' }, (n) => wset('speed', n, false), (n) => wset('speed', n)),
       C.toggle('影片自動播放', get('video', true) !== false, (on) => wset('video', on), '文章裡上傳的影片：靜音、iPhone 也會播'),
@@ -373,7 +372,7 @@ function photoSec(blk: HTMLElement, d: Doc): Node[] {
       let i = fig.querySelector('img');
       if (!i) { i = document.createElement('img'); fig.append(i); fig.classList.remove('ed-addimg'); }
       showImage(i, u);
-    }), null, '橫式或直式都可以，寬至少 2000 像素。也可以直接點照片換。'),
+    }), null, '橫式或直式都可以，寬至少 2000 像素。'),
     C.seg('寬度', [['wide', '內縮'], ['full', '滿版']], get('width', 'wide'), (v) => { set('width', v); blk.classList.toggle('wrap', v !== 'full'); }),
     hintRow('說明文字直接長按修改。'),
     del,
@@ -428,6 +427,19 @@ function hallCard(blk: HTMLElement, d: Doc): Node[] {
   ];
 }
 
+// 文章／分頁的封面照片（網站上的那張也跟著換）
+function coverRow(d: Doc, label: string) {
+  const box = document.querySelector<HTMLElement>(`[data-img="${d.path}#cover"]`);
+  const show = (u: string) => {
+    if (!box) return;
+    let i = box.querySelector('img');
+    if (!i) { i = document.createElement('img'); box.append(i); box.classList.remove('ed-addimg'); }
+    showImage(i, u);
+  };
+  return C.photo('封面照片', getField(d, 'cover') ? imgSrc(box?.querySelector('img') ?? null) : '', photoPicker(d, 'cover', label, show),
+    getField(d, 'cover') ? () => { saveField(d.path, 'cover', '', label); box?.querySelector('img')?.remove(); } : null, '橫式 3:2，例如 2000×1333 像素');
+}
+
 // 文章
 function post(blk: HTMLElement, d: Doc): Node[] {
   const set = setter(d, '文章');
@@ -438,6 +450,7 @@ function post(blk: HTMLElement, d: Doc): Node[] {
   const audioName = h('span.ed-file', {}, audio ? '🎵 ' + audio.split('/').pop() : '還沒有音檔');
   const date = getField(d, 'date');
   return [
+    coverRow(d, '文章封面'),
     C.toggle('先不公開', getField(d, 'draft') === true, (on) => { set('draft', on); markOff(blk, on, '先不公開'); }, '打開就只在後台看得到，正式網站不會出現'),
     C.dateInput('日期', date ? String(date).slice(0, 10) : '', (v) => set('date', v)),
     C.chips('分類', CFG.allHalls.map((x) => [x.file, x.name || '（沒有名稱）']), CFG.allHalls.find((x) => hallOf(x.file) === cur)?.file || '', (v) => set('hall', v)),
@@ -454,7 +467,7 @@ function post(blk: HTMLElement, d: Doc): Node[] {
       h('button.ed-btn.sec.small', { onclick: async () => { const up = await uploadAudio(); if (up) { set('audio', up.value); audioName.textContent = '🎵 ' + up.name; } } }, '選檔案'),
     ), 'MP3、M4A、WAV、AAC，20MB 以內'),
     C.textInput('音樂：SoundCloud 網址', String(getField(d, 'audioLink') || ''), '貼 SoundCloud 歌曲網址', (v) => set('audioLink', v), '和上傳音檔二選一，兩個都有時用這個'),
-    hintRow('標題、簡介、內文直接長按修改；點封面照片換照片。'),
+    hintRow('標題、簡介、內文：在網站上按住那段字約半秒，就能直接修改。'),
     C.danger('刪除這篇文章', async () => {
       save({ kind: 'removeDir', dir: d.path.replace(/\/index\.md$/, '') }, '刪除文章');
       await flush();
@@ -466,7 +479,8 @@ function post(blk: HTMLElement, d: Doc): Node[] {
 // 分頁
 function page(d: Doc): Node[] {
   return [
-    hintRow('標題、內文直接長按修改；點封面照片換照片。'),
+    coverRow(d, '分頁封面'),
+    hintRow('標題、內文：在網站上按住那段字約半秒，就能直接修改。'),
     hintRow('順序、子分頁、隱藏、複製：在「選單」側欄操作（導覽列的資料夾按鈕）（按住拖曳；往左滑或 Mac 按右鍵）。'),
     C.danger('刪除這個分頁', async () => {
       save({ kind: 'removeDir', dir: d.path.replace(/\/index\.md$/, '') }, '刪除分頁');

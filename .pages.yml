@@ -380,8 +380,7 @@ content:
               - { name: sort, label: 排序（What's new!）, type: select, options: { values: [{ value: date, label: 發布時間 }, { value: views, label: 瀏覽數 }, { value: custom, label: 自訂 }] } }
               - { name: custom, label: 自訂順序（What's new!，文章資料夾名）, type: string, list: true }
               - { name: visible, label: 一次看到幾篇（What's new!）, type: number }
-              - { name: zoom, label: 中間放大 %（What's new!）, type: number }
-              - { name: curve, label: 兩旁疊到後面 %（What's new!）, type: number }
+              - { name: zoom, label: 滑動時兩旁縮小 %（What's new!）, type: number }
               - { name: auto, label: 自動換下一篇（What's new!）, type: boolean }
               - { name: speed, label: 幾秒換一篇（What's new!）, type: number }
               - { name: cover, label: 顯示封面照片（What's new!）, type: boolean }
@@ -439,8 +438,7 @@ content:
               - { name: sort, label: 排序, type: select, default: date, options: { values: [{ value: date, label: 發布時間 }, { value: views, label: 瀏覽數 }, { value: custom, label: 自訂 }] } }
               - { name: custom, label: 自訂順序, description: 文章資料夾名，由前到後, type: string, list: true }
               - { name: visible, label: 一次看到幾篇, description: 1～7（手機自動少一點）, type: number, default: 3 }
-              - { name: zoom, label: 中間放大、兩旁縮小（%）, description: 0～60, type: number, default: 25 }
-              - { name: curve, label: 兩旁疊到後面（%）, description: 0～100，0＝平的一排, type: number, default: 40 }
+              - { name: zoom, label: 滑動時兩旁縮小（%）, description: 0～60, type: number, default: 25 }
               - { name: auto, label: 自動換下一篇, type: boolean, default: true }
               - { name: speed, label: 幾秒換一篇, description: 2～12, type: number, default: 4 }
               - { name: cover, label: 顯示封面照片, type: boolean, default: true }

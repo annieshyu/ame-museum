@@ -11,7 +11,7 @@
 | 想做的事 | 怎麼做 |
 |---|---|
 | 改文字 | 長按那段字 → 直接打字 → 鍵盤的 ✓ 或「完成」 |
-| 換照片 | 點照片 → 選新照片 |
+| 換照片 | 打開那一區的設定 → 照片 |
 | 改詳細設定 | 點區塊右上角的 **⋮**：Mac 從右邊滑出、iPhone 從下面升起；按 ✕、點旁邊或往下拉就關 |
 | 改整個網站的設計 | 導覽列右邊的 **⋮** →「設計」：配色／字型／版型／網站資料 |
 | 整理分類和分頁（像資料夾） | 導覽列右邊的 **資料夾按鈕** →「選單」側欄：最下面 **＋ 新增**、長按名字改名、按住再拖排順序、拖到另一項上面（藍框）＝放進去當子分頁、往左拖＝拿出來。網站上只顯示最後的樣子，隱藏的只在側欄裡（變淡） |
@@ -62,15 +62,15 @@
 | 網站上看到的 | 後台 | 檔案 |
 |---|---|---|
 | 封面大標題、副標題 | 長按那段字 | [`src/data/home.json`](src/data/home.json) `hero.title`、`hero.subtitle` |
-| 封面照片 | 點照片 | [`src/data/home.json`](src/data/home.json) `hero.image`，沒設定時用 `src/assets/hero.jpg` |
+| 封面照片 | 封面 ⋮ → 封面圖片 | [`src/data/home.json`](src/data/home.json) `hero.image`，沒設定時用 `src/assets/hero.jpg` |
 | 封面：背景（照片／純色、底色、圖片變暗 %）、文字（顏色、標題大小 %、上下位置、左右對齊）、版面（高度 %、往下箭頭） | 封面 ⋮ | [`src/data/home.json`](src/data/home.json) `hero` |
 | 封面：顯示封面、水波互動、平常的微波 %、波紋大小 %、平靜下來的速度 % | 封面 ⋮ → 版面、水波 | [`src/data/home.json`](src/data/home.json) `hero.show`、`hero.water`、`hero.idle`、`hero.ripple`、`hero.calm` |
 | 封面下面有哪些區、上下順序 | 最下面「＋ 新增區塊」；按住每區的 ⋮ 拖曳 | [`src/data/home.json`](src/data/home.json) `blocks`（`latest`＝What's new!、`halls`＝分類區；自己加的區設定寫在區塊裡） |
 | 分類區標題、「articles」字樣 | 長按那段字 | [`src/data/home.json`](src/data/home.json) `halls.title`、`halls.countText` |
 | 分類區：顯示、隱藏沒文章的分類、顯示文章數量、卡片大小 % | 分類區標題旁 ⋮ | [`src/data/home.json`](src/data/home.json) `halls` |
 | What's new!標題、「See all」字樣 | 長按那段字 | [`src/data/home.json`](src/data/home.json) `latest.title`、`latest.moreText` |
-| What's new!：放哪些文章、最多幾篇、輪盤或格子、一次看到幾篇、中間放大 %、兩旁疊到後面 %、自動換下一篇和秒數、影片自動播放、封面照片、分類和日期、簡介、排序（發布時間／瀏覽數／自訂） | What's new!標題旁 ⋮ | [`src/data/home.json`](src/data/home.json) `latest`（輪盤程式在 `src/components/PostWheel.astro`） |
-| 文字區、照片區、影片區 | 長按字；點照片；⋮ 上傳影片或貼 YouTube | [`src/data/home.json`](src/data/home.json) `blocks` 裡那一區 |
+| What's new!：放哪些文章、最多幾篇、輪盤或格子、一次看到幾篇、滑動時兩旁縮小 %、自動換下一篇和秒數、影片自動播放、封面照片、分類和日期、簡介、排序（發布時間／瀏覽數／自訂） | What's new!標題旁 ⋮ | [`src/data/home.json`](src/data/home.json) `latest`（輪盤程式在 `src/components/PostWheel.astro`） |
+| 文字區、照片區、影片區 | 長按字；⋮ 換照片、上傳影片或貼 YouTube | [`src/data/home.json`](src/data/home.json) `blocks` 裡那一區 |
 
 ### 分類
 
@@ -103,7 +103,7 @@
 | 文章裡看到的 | 後台 | 欄位 |
 |---|---|---|
 | 標題、一句話簡介 | 長按那段字 | `title`、`summary` |
-| 最上方大圖（也是卡片圖） | 點照片 | `cover` |
+| 最上方大圖（也是卡片圖） | 文章設定 → 封面照片 | `cover` |
 | 內文、內文照片 | 長按內文；點內文照片可換 | `index.md` 下半部 |
 | 日期、分類、先不公開 | 文章標題旁 ⋮ | `date`、`hall`、`draft` |
 | YouTube、Vimeo 影片、上傳的短片（MP4／MOV，25MB 以內；首頁卡片上自動靜音播放） | 文章標題旁 ⋮ → 影片、上傳影片 | `video` |

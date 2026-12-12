@@ -41,7 +41,7 @@ const audioSrc = audioLink || (audio && (/^https?:/.test(audio) ? audio : getFil
         <Image src={img} alt={title} widths={[800, 1400, 2000, 2560]} sizes="100vw" loading="eager" fetchpriority="high" />
       </figure>
     ) : IS_PREVIEW && (
-      <figure class="cover ed-addimg" {...edImg(file, 'cover')} {...ph('點這裡加封面照片')}></figure>
+      <figure class="cover ed-addimg" {...edImg(file, 'cover')} {...ph('封面照片在設定裡加')}></figure>
     )}
 
     {videos.map((v) => (
