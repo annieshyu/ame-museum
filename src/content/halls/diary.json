@@ -2,7 +2,7 @@
   "name": "about AME",
   "order": 7,
   "tint": "#b5838d",
-  "nav": true,
+  "nav": false,
   "home": true,
-  "posts": false
+  "posts": true
 }
