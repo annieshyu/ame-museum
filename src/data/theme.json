@@ -4,6 +4,6 @@
   "radius": "large",
   "mode": "auto",
   "dark": {
-    "bg": ""
+    "bg": "#2c2c2e"
   }
 }
