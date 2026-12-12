@@ -187,6 +187,7 @@ export function initSide() {
   }
   html.classList.add('ed-side-on');
   if (localStorage.getItem(COLLAPSED)) html.classList.add('ed-side-off');
+  addEventListener('ame:side', () => sheet(true)); // 設定左上角「‹ 後台」：回到清單
   addEventListener('ame:panel', () => { mark(); if (panelBlk()) sheet(false); }); // iPhone：打開設定時，側欄先收下去
 
   // 資料夾清單裡的 What's new!：設定在首頁那一區

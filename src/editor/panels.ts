@@ -101,6 +101,8 @@ async function show(blk: HTMLElement) {
   const grab = h('div.ed-grab');
   const panel = h('div.ed-panel.ed-drawer', { role: 'dialog', 'aria-label': titleOf(blk) },
     grab,
+    // iPhone：左上角「‹ 後台」回到後台清單（跟 iPhone 設定一樣）；電腦上側欄一直在旁邊，不需要
+    h('button.ed-back', { type: 'button', onclick: () => { close(); dispatchEvent(new Event('ame:side')); } }, '‹ 後台'),
     h('div.ed-dhead', {}, h('b', {}, titleOf(blk)), h('button.ed-close', { 'aria-label': '關閉', onclick: () => close() }, '✕')),
     body,
   );
