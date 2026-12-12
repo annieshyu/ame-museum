@@ -1,5 +1,5 @@
 // ===== 首頁封面：像水面一樣被撥動 =====
-// 平常水面只輕輕晃（idle）；點一下＝一圈輕柔的水波；按住拖（手指先按 0.25 秒）＝劃過水面
+// 像 jQuery Ripples：平常水面上偶爾落下一滴水（idle＝多常、多大），滑鼠滑過留下水波；點一下＝一圈水波；按住拖（手指先按 0.25 秒）＝劃過水面
 // 照片本身不會被改：每一格畫面都是「原本的照片透過水面看過去」
 // 設定（封面 data-*）：water 開關、idle 平常的微波 %（0＝完全靜止）、ripple 波紋大小 %、calm 平靜下來的速度 %
 
@@ -11,10 +11,9 @@ void main(){
   float u=texture2D(ht,uv-vec2(0.,px.y)).r,d=texture2D(ht,uv+vec2(0.,px.y)).r;
   vec2 g=vec2(r-l,d-u);
   /* 平常的微波：幾道很慢、很淺的波疊在一起 */
-  vec2 w=vec2(sin(uv.y*11.+t*.55)+.6*sin(uv.x*7.+uv.y*5.+t*.8),cos(uv.x*9.-t*.5)+.6*cos(uv.y*6.-uv.x*4.+t*.7))*amb*.0055;
-  vec3 c=texture2D(img,clamp((uv-.5)*fit+.5+g*.03+w,0.,1.)).rgb;  /* 透過水面輕輕折射 */
+  vec3 c=texture2D(img,clamp((uv-.5)*fit+.5+g*.3,0.,1.)).rgb;  /* 透過水面輕輕折射 */
   vec3 n=normalize(vec3(-g*3.,1.));
-  float spec=pow(max(dot(n,normalize(vec3(-.4,-.5,1.))),0.),90.)*.08; /* 很淡的反光 */
+  float spec=min(.22,pow(max(0.,dot(g*24.,normalize(vec2(-.6,1.)))),2.)*.45); /* 水波斜面上的反光（跟 jQuery Ripples 同一種算法；平的地方完全不加，只加亮） */
   float shade=(dot(n,normalize(vec3(.3,.4,1.)))-.985)*.15; /* 波的暗面：只淡淡一點，不會出現深色的線 */
   gl_FragColor=vec4(c+spec+shade,1.);
 }`;
@@ -145,9 +144,15 @@ export function initWater(hero: HTMLElement) {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     // 水完全平靜、也沒有微波：拿掉水面，回到原本的照片
     if (!active && idle() === 0) { stop(); return; }
+    // 平常：隔幾秒在看得到的地方落下一滴水（微波越大，越常、越大滴）
+    if (idle() > 0 && now > nextRain) {
+      const vis = Math.min(1, innerHeight / Math.max(1, hero.getBoundingClientRect().height));
+      drop(Math.random(), Math.random() * vis, brush() * (0.5 + idle() * 0.5), 0.25 + idle() * 0.5);
+      nextRain = now + (2600 - idle() * 1600) * (0.6 + Math.random() * 0.8);
+    }
     requestAnimationFrame(frame);
   }
-  let scrolledAt = -1e9;
+  let scrolledAt = -1e9, nextRain = 0;
   addEventListener('scroll', () => (scrolledAt = performance.now()), { passive: true });
   let rw = 0;
   new ResizeObserver(() => { const w = hero.clientWidth; if (ready && w !== rw) { rw = w; grid(); } }).observe(hero);
@@ -170,7 +175,8 @@ export function initWater(hero: HTMLElement) {
   hero.addEventListener('pointermove', (e) => {
     if (!on()) return;
     const p = at(e);
-    if (!down) return; // 沒按下去就不動（滑鼠經過不會起波紋）
+    // 滑鼠滑過：沿路留下淡淡的水波（像 jQuery Ripples）
+    if (!down) { if (e.pointerType === 'mouse' && !skip(e)) { drop(p[0], p[1], brush() * 0.6, 0.14); } return; }
     if (!drag) { if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) { clearTimeout(holdT); down = null; } return; }
     if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) moved = true;
     // 沿著手指走過的路線一路撥開水面
@@ -194,6 +200,15 @@ export function initWater(hero: HTMLElement) {
     down = null; drag = false; moved = false;
   });
   hero.addEventListener('pointercancel', () => { clearTimeout(holdT); down = null; drag = false; });
+  // about 按鈕（漂在水面的水滴）：點下去像按在水面上——水滴壓扁、水波從那裡散開，然後才進去
+  hero.querySelectorAll<HTMLAnchorElement>('[data-drop]').forEach((a) => a.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || a.querySelector('.ed-editing')) return; // 正在改字時不跳頁
+    e.preventDefault();
+    a.classList.add('press');
+    setTimeout(() => a.classList.remove('press'), 160);
+    if (on()) { const r = a.getBoundingClientRect(), H = hero.getBoundingClientRect(); drop((r.left + r.width / 2 - H.left) / H.width, (r.top + r.height / 2 - H.top) / H.height, brush() * 1.4, 1.2); }
+    setTimeout(() => { location.href = a.href; }, on() ? 600 : 220);
+  }));
   (hero as any)._water = { busy: () => active }; // 測試用：現在有沒有水波
   kick(); // 一打開頁面就有平常的微波
 }
