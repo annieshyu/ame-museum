@@ -233,6 +233,10 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   /* ===== 一區一個畫面：每一區至少一個螢幕高、內容置中，滑一下吸到下一區 ===== */
   :global(html.snap) { scroll-snap-type: y mandatory; }
   :global(html.snap) .hero, :global(html.snap) .section { scroll-snap-align: start; scroll-snap-stop: always; }
+  /* 一區一畫面時，封面往下多留一段（--run）：比螢幕高的區可以跟著手指慢慢捲，不會一滑就整頁換掉；
+     標題縮成網站名稱的動畫也跟著拉長到這一整段（logo-nav.ts 量封面底部） */
+  :global(html.snap) .hero { --run: 100svh; height: calc(var(--hero-h) + var(--run)); padding-bottom: var(--run); }
+  :global(html.snap) .hero[data-pos='bottom'] { padding-bottom: calc(96px + var(--run)); }
   :global(html.snap) .section { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-top: 70px; padding-bottom: 40px; }
   :global(html.snap) .section > :not(.wrap) { width: 100%; }
   :global(html.snap .footer) { scroll-snap-align: end; margin-top: 0; }
