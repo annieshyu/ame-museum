@@ -293,11 +293,11 @@ function postsSec(blk: HTMLElement, d: Doc): Node[] {
     topic ? null : show('在首頁'),
     C.section('排法'),
     C.chips('樣子', [['gallery', '畫廊（超大標題疊照片）'], ['columns', '三欄錯落'], ['wheel', '輪盤（一排左右滑）'], ['grid', '格子']], layout, (v) => { set('layout', v); toast('約 1 分鐘後換好'); rebuild(blk); },
-      layout === 'gallery' ? '捲動、滑鼠或手指滑過標題時換下一篇的照片；滑鼠移到下面的卡片上，換成那一篇' : layout === 'columns' ? '電腦三欄、手機兩欄；中間那欄錯開，捲動時速度不一樣' : ''),
-    // 畫廊、三欄錯落沒有這些選項（沒作用的設定不出現）
-    ...(layout === 'gallery' || layout === 'columns' ? [] : layout !== 'grid' ? [
-      C.slider('一次看到幾篇', get('visible', 3), { min: 1, max: 7, def: 3, step: 1, unit: '篇' }, (n) => wset('visible', n, false), (n) => wset('visible', n), '電腦上；手機自動少一點，其他的左右滑'),
-      C.slider('滑動時兩旁縮小', get('zoom', 25), { min: 0, max: 60, def: 25 }, (n) => wset('zoom', n, false), (n) => wset('zoom', n)),
+      layout === 'gallery' ? '捲動、滑鼠或手指滑過標題時換下一篇的照片；下面那一排像輪盤一樣輪換，照片跟著換成中間那一篇' : layout === 'columns' ? '電腦三欄、手機兩欄；中間那欄錯開，捲動時速度不一樣' : ''),
+    // 三欄錯落沒有這些選項（沒作用的設定不出現）；畫廊下面那一排就是輪盤，用輪盤的選項
+    ...(layout === 'columns' ? [] : layout !== 'grid' ? [
+      layout === 'gallery' ? null : C.slider('一次看到幾篇', get('visible', 3), { min: 1, max: 7, def: 3, step: 1, unit: '篇' }, (n) => wset('visible', n, false), (n) => wset('visible', n), '電腦上；手機自動少一點，其他的左右滑'),
+      C.slider(layout === 'gallery' ? '後面越來越小' : '滑動時兩旁縮小', get('zoom', 25), { min: 0, max: 60, def: 25 }, (n) => wset('zoom', n, false), (n) => wset('zoom', n)),
       C.toggle('自動換下一篇', get('auto', false) === true, (on) => wset('auto', on), '手指或滑鼠放在上面時會停'),
       C.slider('多久換一篇', get('speed', 4), { min: 2, max: 12, def: 4, step: 1, unit: '秒' }, (n) => wset('speed', n, false), (n) => wset('speed', n)),
       C.toggle('影片自動播放', get('video', true) !== false, (on) => wset('video', on), '文章裡上傳的影片：靜音、iPhone 也會播'),
