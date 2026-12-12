@@ -5,5 +5,5 @@
   "nav": false,
   "home": true,
   "posts": true,
-  "footer": true
+  "footer": false
 }
