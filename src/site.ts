@@ -61,6 +61,7 @@ export const settings = {
       light: blankColors, dark: blankColors, // 每一格顏色，沒選就用 BASE_COLORS
       navLayout: 'split', // 導覽列排法：split 名稱左、連結右｜center 置中兩行｜menu 只有選單鈕
       navGap: 100, // 頁首資料夾之間的距離（%）
+      photoColor: 100, // 照片顏色（%）：100 原色，越小越淡
       navAlign: 'end', // 連結位置：start 緊接名稱｜center 置中｜end 靠右
       navBg: 'blur', // 導覽列背景：blur 毛玻璃｜solid 實色（舊的 clear＝毛玻璃＋在封面上透明）
       navClear: false, // 在封面上透明：最上面時透明，往下捲才出現底色

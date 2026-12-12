@@ -5,7 +5,7 @@ import { getImage } from 'astro:assets';
 import { SITE, COLORS, RADIUS, settings, font, url, getNavTree, footNav, IS_PREVIEW, FILES, ed, ph, blk } from '../site';
 import { getUpload } from '../media';
 import Editor from '../components/Editor.astro';
-import { themeCss as themeCssOf, menuScale, navGap } from '../theme-css';
+import { themeCss as themeCssOf, menuScale, navGap, photoFilter } from '../theme-css';
 import { socialSvg } from '../social';
 
 interface Props { title?: string; description?: string; }
@@ -62,7 +62,7 @@ const L = settings.labels;
 const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg>';
 ---
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" style={`--photo:${photoFilter(settings.theme.photoColor)}`}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
