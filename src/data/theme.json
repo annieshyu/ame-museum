@@ -11,5 +11,5 @@
   "menuSize": "l",
   "navBg": "blur",
   "navAlign": "center",
-  "navClear": true
+  "navClear": false
 }
