@@ -30,7 +30,7 @@ export function initLogoNav() {
   document.addEventListener('click', (e) => { if (isLogo() && !nav.contains(e.target as Node)) show(false); });
 
   // ---- 封面大標題 → 左上角的網站名稱 ----
-  // 導覽列保持原本的樣子（網站名稱一直都在）。往下捲時，大標題跟著頁面往上走（瀏覽器自己捲，最順），
+  // 導覽列保持原本的樣子；網站名稱在封面時先藏起來，等大標題縮到它身上才接手（不會同時出現兩個）。往下捲時，大標題跟著頁面往上走（瀏覽器自己捲，最順），
   // 同時往左移、縮小，剛好在碰到網站名稱的那一刻疊在它上面，然後淡掉 → 看起來就是「縮成網站名稱」
   // 支援「捲動動畫」的瀏覽器（新的 Safari、Chrome）整段交給瀏覽器跑，完全不卡；舊的用程式跟著捲
   let lastY = scrollY;
@@ -44,6 +44,7 @@ export function initLogoNav() {
     if (!h1 || !hero) return;
     const t = h1.style.transform;
     h1.style.transform = 'none'; h1.style.animation = 'none'; h1.style.removeProperty('animation-timeline');
+    brand!.style.animation = ''; brand!.style.removeProperty('animation-timeline'); brand!.style.opacity = '';
     const r = h1.getBoundingClientRect(), b = brand!.getBoundingClientRect();
     // 字本身的寬度和位置（標題這一行可能比字寬）
     const txt = document.createRange();
@@ -71,6 +72,7 @@ export function initLogoNav() {
     if (p > 0) h1.style.transition = 'none'; // 開始捲了才換（不影響一開始的淡入）
     h1.style.transform = `translateX(${dx * p}px) scale(${1 + (sc - 1) * p})`;
     h1.style.opacity = String(p < 0.85 ? 1 : Math.max(0, (1 - p) / 0.15));
+    brand!.style.opacity = String(p < 0.85 ? 0 : Math.min(1, (p - 0.85) / 0.15)); // 大標題淡掉的同時，網站名稱在同一個位置出現
   }
   // 把 index.astro 的 hero-morph 動畫接到整頁捲動上（寫在這裡：CSS 壓縮時會把這幾行併壞）
   const attach = () => {
@@ -78,6 +80,10 @@ export function initLogoNav() {
     h1.style.animation = 'hero-morph linear both';
     h1.style.setProperty('animation-timeline', 'scroll(root)');
     h1.style.setProperty('animation-range', `0px ${range}px`);
+    // 網站名稱跟大標題交接：大標題縮到它身上時才出現
+    brand!.style.animation = 'brand-in linear both';
+    brand!.style.setProperty('animation-timeline', 'scroll(root)');
+    brand!.style.setProperty('animation-range', `0px ${range}px`);
   };
   function frame() {
     morph();
