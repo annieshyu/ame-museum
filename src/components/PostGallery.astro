@@ -1,14 +1,15 @@
 ---
 // What's new! 的「畫廊」樣子（照 Ann 給的錄影）：
 //   中間一行超大標題，標題後面疊一張文章照片；捲動、滑鼠移動、手指滑動時換成下一篇（不會自己動）
-//   下面一排卡片：照片、引號標題、一行細框格子（資料夾、日期）
+//   下面一排卡片：照片、引號標題、一行細框格子（資料夾、日期）；用輪盤（PostWheel）的動法輪換
 //   點照片或卡片：照片放大成文章頁（Base.astro 的換頁動畫）
 import { Image } from 'astro:assets';
-import { getHall, url, formatDate, ed } from '../site';
+import { getHall, url } from '../site';
 import { getImage, type Post } from '../media';
+import PostWheel from './PostWheel.astro';
 
-interface Props { posts: Post[]; title: string; titleAttrs?: Record<string, any>; }
-const { posts, title, titleAttrs = {} } = Astro.props;
+interface Props { posts: Post[]; title: string; titleAttrs?: Record<string, any>; opt: any; }
+const { posts, title, titleAttrs = {}, opt } = Astro.props;
 const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(p.data.hall), href: url(`posts/${p.id}/`) }));
 ---
 <div class="gal" data-gal>
@@ -22,22 +23,14 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
     </div>
     <h2 class="gtitle" {...titleAttrs}>{title}</h2>
   </div>
-  <div class="row">
-    {items.map(({ p, img, h, href }, i) => (
-      <a class:list={['gcard', { 'ed-off': p.data.draft }]} data-arrow data-tag={p.data.draft ? '先不公開' : undefined} href={href} data-i={i} draggable="false">
-        <div class="gthumb" style={`--tint:${h.tint}`}>{img && <Image src={img} alt="" widths={[400, 700]} sizes="(max-width: 833px) 66vw, 320px" />}</div>
-        <h3>“<span {...ed(p.filePath, 'title')}>{p.data.title}</span>”</h3>
-        <p class="tags">{h.name && <span>{h.name}</span>}{p.data.date && <span>{formatDate(p.data.date)}</span>}</p>
-      </a>
-    ))}
-  </div>
+  <PostWheel posts={posts} opt={opt} count={posts.length} look="gallery" />
 </div>
 
 <script>
   // 換照片：照片和卡片用同一個編號（data-i）
   document.querySelectorAll<HTMLElement>('[data-gal]').forEach((gal) => {
     const pics = [...gal.querySelectorAll<HTMLElement>('.gpic')];
-    const row = gal.querySelector<HTMLElement>('.row')!;
+    const row = gal.querySelector<HTMLElement>('[data-wheel]')!;
     if (pics.length < 2) return;
     let i = 0;
     const show = (n: number) => {
@@ -69,27 +62,27 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
     stage.addEventListener('pointerleave', () => { px = py = -1; });
     // 滑鼠移到下面的卡片上：換成那一篇
     row.addEventListener('pointerover', (e) => {
-      const c = (e.target as HTMLElement).closest<HTMLElement>('.gcard');
+      const c = (e.target as HTMLElement).closest<HTMLElement>('.wcard');
       if (c && e.pointerType === 'mouse') show(Number(c.dataset.i));
     });
-    // 手機左右滑卡片：換成中間那一篇
+    // 卡片輪換（滑動或自動換）：照片換成正中間那一篇
     let raf = 0;
     row.addEventListener('scroll', () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
-        const mid = row.getBoundingClientRect().left + row.clientWidth / 2;
-        let best = 0, bd = 1e9;
-        row.querySelectorAll<HTMLElement>('.gcard').forEach((c) => { const r = c.getBoundingClientRect(); const dd = Math.abs(r.left + r.width / 2 - mid); if (dd < bd) { bd = dd; best = Number(c.dataset.i); } });
-        show(best);
+        // 最左邊、最大的那一張
+        const cs = [...row.querySelectorAll<HTMLElement>(':scope > .wcard:not([hidden])')];
+        const c = cs[Math.round(row.scrollLeft / (cs[0]?.offsetWidth || 1))];
+        if (c) show(Number(c.dataset.i));
       });
     }, { passive: true });
   });
 </script>
 
 <style>
-  .gal { display: flex; flex-direction: column; gap: clamp(28px, 5vw, 56px); width: 100%; }
+  .gal { display: flex; flex-direction: column; gap: clamp(18px, 2.4vw, 28px); width: 100%; }
   /* 標題和照片疊在一起 */
-  .stage { position: relative; display: grid; place-items: center; min-height: clamp(260px, 42vh, 460px); padding: 0 20px; }
+  .stage { position: relative; display: grid; place-items: center; min-height: clamp(240px, 38vh, 420px); padding: 0 20px; }
   .pics { position: absolute; left: 50%; top: 50%; width: clamp(170px, 30vw, 420px); aspect-ratio: 4 / 3; transform: translate(-78%, -38%); }
   .gpic { position: absolute; inset: 0; display: block; overflow: hidden; opacity: 0; pointer-events: none; background: linear-gradient(135deg, var(--tint), #000); }
   .gpic.on { opacity: 1; pointer-events: auto; z-index: 1; }
@@ -106,24 +99,9 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
   /* 超大標題：跟照片重疊的地方顏色反過來 */
   .gtitle { position: relative; z-index: 2; pointer-events: none; margin: 0; text-align: center; color: #fff; mix-blend-mode: difference;
     font-size: clamp(64px, 13vw, 200px); font-weight: 800; line-height: 0.9; letter-spacing: -0.045em; text-wrap: balance; }
-  /* 下面一排卡片：左右滑 */
-  .row { display: flex; gap: clamp(12px, 1.6vw, 20px); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-inline: max(22px, calc(50% - var(--max, 1080px) / 2)); scroll-padding-inline: max(22px, calc(50% - var(--max, 1080px) / 2)); overscroll-behavior-x: contain; }
-  .row::-webkit-scrollbar { display: none; }
-  .gcard { flex: 0 0 clamp(220px, 24vw, 320px); scroll-snap-align: start; color: var(--text); text-decoration: none; display: flex; flex-direction: column; gap: 10px; }
-  .gcard:hover { text-decoration: none; }
-  .gthumb { aspect-ratio: 4 / 3; overflow: hidden; background: linear-gradient(135deg, var(--tint), #000); }
-  .gthumb :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .gcard:hover .gthumb :global(img) { transform: scale(1.04); }
-  .gcard h3 { margin: 0; text-align: center; font-size: 17px; font-weight: 700; letter-spacing: 0.01em; }
-  /* 一行細框格子：資料夾｜日期 */
-  .tags { display: flex; margin: 0; border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-  .tags span { flex: 1; text-align: center; padding: 5px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tags span + span { border-left: 1px solid color-mix(in srgb, var(--text) 30%, transparent); }
   @media (max-width: 833px) {
     .gal { gap: 18px; }
     .stage { min-height: 34svh; }
-    .gcard { flex-basis: 58vw; scroll-snap-align: center; }
-    .row { padding-inline: 21vw; }
     .pics { width: 56vw; transform: translate(-70%, -40%); }
   }
 </style>

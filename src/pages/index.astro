@@ -93,7 +93,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
       // 畫廊：超大標題疊照片＋一排卡片（標題在畫廊裡面）
       if (o.layout === 'gallery' && featured) return (
         <section class:list={['section latest is-gallery', { 'ed-off': !o.show }]} {...secAttrs(b)}>
-          <PostGallery posts={shown} title={o.title} titleAttrs={titleAttrs} />
+          <PostGallery posts={shown} title={o.title} titleAttrs={titleAttrs} opt={o} />
         </section>
       );
       return (
