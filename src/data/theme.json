@@ -1,7 +1,7 @@
 {
   "titleFont": "noto-sans",
   "bodyFont": "noto-sans",
-  "radius": "medium",
+  "radius": 10,
   "mode": "auto",
   "dark": {
     "bg": "#0b1320"
