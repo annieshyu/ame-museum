@@ -206,6 +206,14 @@ export function initSide() {
     localStorage.setItem(COLLAPSED, off ? '1' : '');
     dispatchEvent(new Event('resize')); // 網站寬度變了：輪盤等重新排
   }
+  // iPhone：「後台」鈕跟 Safari 下面的網址列一樣，往下捲收起來、往上捲（或到最上面、最下面）就回來，才不會一直蓋住文章
+  let lastY = scrollY;
+  addEventListener('scroll', () => {
+    const y = scrollY, end = y + innerHeight >= document.documentElement.scrollHeight - 40;
+    if (y < 80 || end || y < lastY - 6) html.classList.remove('ed-mbar-away');
+    else if (y > lastY + 6) html.classList.add('ed-mbar-away');
+    lastY = y;
+  }, { passive: true });
   html.classList.add('ed-side-on');
   if (localStorage.getItem(COLLAPSED)) html.classList.add('ed-side-off');
   addEventListener('ame:panel', () => { mark(); if (panelBlk()) sheet(false); }); // iPhone：打開設定時，側欄先收下去
