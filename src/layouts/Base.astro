@@ -5,7 +5,7 @@ import { getImage } from 'astro:assets';
 import { SITE, COLORS, RADIUS, settings, font, url, getNavTree, footNav, IS_PREVIEW, FILES, ed, ph, blk } from '../site';
 import { getUpload } from '../media';
 import Editor from '../components/Editor.astro';
-import { themeCss as themeCssOf, menuScale } from '../theme-css';
+import { themeCss as themeCssOf, menuScale, navGap } from '../theme-css';
 import { socialSvg } from '../social';
 
 interface Props { title?: string; description?: string; }
@@ -14,7 +14,7 @@ const { title, description = SITE.intro } = Astro.props;
 const isPreview = IS_PREVIEW;
 const pageTitle = title ? `${title}｜${SITE.title}` : SITE.title;
 const tree = await getNavTree(); // 導覽列、選單：分類 + 分頁（可以有一層子分頁）
-const foot = footNav(tree); // 頁尾連結：同一份，拿掉「頁尾」關掉的
+const foot = footNav(await getNavTree(true)); // 頁尾連結：同一份，拿掉「頁尾」關掉的
 
 // ===== 配色：後台「設計 → 配色」每一格自己選的顏色 =====
 const themeCss = themeCssOf(COLORS.light, COLORS.dark, RADIUS, settings.theme.mode);
@@ -91,7 +91,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     )}
   </head>
   <body>
-    <header class="nav" data-search={searchAt} data-layout={navLayout} data-bg={navBg} data-clear={navClear ? '' : undefined} data-align={navAlign} {...blk('site')}>
+    <header class="nav" data-search={searchAt} data-layout={navLayout} data-bg={navBg} data-clear={navClear ? '' : undefined} data-align={navAlign} style={`--nav-gap:${navGap(settings.theme.navGap)}`} {...blk('site')}>
       <nav class="wrap nav-inner" aria-label="Main menu">
         <a class="brand" href={url()} {...ed(FILES.site, 'title', 'AME museum')}>{SITE.title}</a>
         <!-- 電腦版連結：有子分頁的，滑鼠移上去往下展開 -->
@@ -274,7 +274,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
   .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 48px; }
   .brand { flex-shrink: 0; color: var(--text); font-weight: 600; font-size: 17px; letter-spacing: -0.01em; }
   .brand:hover { text-decoration: none; }
-  .links { display: flex; gap: clamp(16px, 2.4vw, 32px); list-style: none; min-width: 0; }
+  .links { display: flex; gap: calc(clamp(16px, 2.4vw, 32px) * var(--nav-gap, 1)); list-style: none; min-width: 0; }
   .links > li { position: relative; }
   /* 連結位置：緊接名稱｜置中｜靠右 */
   .nav[data-align='start'] .links { margin-right: auto; }
@@ -338,7 +338,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
   @media (max-width: 833px) {
     .nav-inner { gap: 10px; }
     .nav[data-layout='split'] .brand { margin-right: 0; }
-    .nav[data-layout='split'] .links { flex: 1; justify-content: space-evenly; gap: 8px; position: static; transform: none; margin: 0; }
+    .nav[data-layout='split'] .links { flex: 1; justify-content: flex-end; gap: calc(16px * var(--nav-gap, 1)); position: static; transform: none; margin: 0; }
     .nav[data-layout='split'] .links a { font-size: 12px; }
     .nav[data-layout='split'] .links:not(:has(.has-kids)) { overflow-x: auto; scrollbar-width: none; } /* 資料夾太多排不下：可以左右滑 */
     .nav[data-layout='split'] .links::-webkit-scrollbar { display: none; }
@@ -352,7 +352,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
   .nav[data-clear] { transition: background 0.3s, border-color 0.3s; }
   /* 置中兩行：名稱在上、連結在下 */
   .nav[data-layout='center'] .nav-inner { position: relative; flex-direction: column; justify-content: center; gap: 4px; height: auto; min-height: 48px; padding-top: 10px; padding-bottom: 8px; }
-  .nav[data-layout='center'] .links { justify-content: center; flex-wrap: wrap; row-gap: 4px; }
+  .nav[data-layout='center'] .links { justify-content: center; column-gap: calc(clamp(16px, 2.4vw, 32px) * var(--nav-gap, 1)); flex-wrap: wrap; row-gap: 4px; }
   .nav[data-layout='center'] .menu-btn { position: absolute; right: 0; top: 2px; }
   .nav[data-layout='center'] .search-btn { position: absolute; right: 0; top: 2px; margin: 0; }
   @media (max-width: 833px) { .nav[data-layout='center'] .nav-inner { padding: 0; } }
