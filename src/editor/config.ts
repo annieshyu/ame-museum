@@ -14,7 +14,10 @@ export type Cfg = {
   halls: { file: string; key: string; name: string; order: number }[];
   pages: { file: string; title: string; order: number; draft: boolean; href: string }[];
   allHalls: { file: string; key: string; name: string }[]; // 文章選分類用
+  siteTitle: string; // 網站名稱
   goatcounter: string; // 瀏覽數服務的代碼（空白＝還沒設定）
-  posts: { id: string; title: string; hall: string }[]; // 首頁What's new!「自訂順序」用
+  posts: { id: string; title: string; hall: string; draft?: boolean; href?: string; file?: string }[];
+  blocks: { id: string; type: string; name: string; show: boolean; hall: string }[]; // 首頁區塊
+  hallInfo: { file: string; key: string; posts: boolean }[]; // 每一頁放不放文章 // 首頁What's new!「自訂順序」用
 };
 export const CFG: Cfg = JSON.parse(document.getElementById('ed-config')!.textContent!);

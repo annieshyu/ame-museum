@@ -1,4 +1,4 @@
-// ===== 畫面共用的小東西：底部發佈列、第一次登入卡、提示訊息 =====
+// ===== 畫面共用的小東西：發佈列（放在後台側欄最上面）、第一次登入卡、提示訊息 =====
 import { CFG } from './config';
 import { token, checkToken, publish } from './gh';
 import { onStatus, flush, getStatus, type Status } from './store';
@@ -93,7 +93,7 @@ export function requireLogin(): Promise<boolean> {
   return loginOpen;
 }
 
-// ---- 底部發佈列：存檔狀態＋全站唯一的「發佈到正式網站」----
+// ---- 發佈列：存檔狀態＋全站唯一的「發佈到正式網站」（放在後台側欄裡）----
 const TEXT: Record<Status, string> = {
   idle: '已是最新',
   saving: '存檔中…',
@@ -114,7 +114,8 @@ function paint(s: Status) {
   setBarText(TEXT[s], s === 'idle' ? 'ok' : s === 'error' || s === 'auth' ? 'bad' : 'busy');
 }
 
-export function initBar() {
+export const statusDot = () => dotEl; // iPhone 底部「後台」鈕旁邊也顯示同一個狀態
+export function initBar(): HTMLElement {
   dotEl = h('i.ed-dot.ok');
   stEl = h('span', {}, TEXT.idle);
   const st = h('button.ed-st', {
@@ -125,10 +126,10 @@ export function initBar() {
     },
   }, dotEl, stEl);
   pubBtn = h('button.ed-pub', { onclick: onPublish }, '發佈到正式網站') as HTMLButtonElement;
-  const bar = h('div.ed-bar', {}, st, h('a.ed-live', { href: CFG.live }, '正式網站'), pubBtn);
-  document.body.append(bar);
+  const bar = h('div.ed-bar', {}, st, h('div.ed-barbtns', {}, h('a.ed-live', { href: CFG.live, target: '_blank', rel: 'noopener' }, '正式網站 ↗'), pubBtn));
   onStatus(paint);
   resumePublish();
+  return bar;
 }
 
 // 發佈：第一次按變「確定發佈？」，再按一次才真的發佈（不跳視窗）

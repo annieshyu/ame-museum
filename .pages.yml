@@ -94,7 +94,7 @@ content:
         default: false
 
   - name: halls
-    label: 分類
+    label: 頁面
     type: collection
     path: src/content/halls
     filename: '{year}{month}{day}-{hour}{minute}{second}.json'
@@ -121,7 +121,7 @@ content:
         default: 9
       - name: cover
         label: 入口圖片
-        description: 首頁分類卡片的圖。直式 4:5，例如 1200×1500 像素；支援 JPG、PNG、WebP、GIF，20MB 以內；iPhone 的 HEIC 不支援。留空就用這個分類最新一篇文章的封面
+        description: 首頁「頁面卡片」的圖。直式 4:5，例如 1200×1500 像素；支援 JPG、PNG、WebP、GIF，20MB 以內；iPhone 的 HEIC 不支援。留空就用這個分類最新一篇文章的封面
         type: image
       - name: tint
         label: 沒有圖片時的底色
@@ -235,9 +235,18 @@ content:
         type: boolean
         default: true
       - name: home
-        label: 顯示在首頁分類區
+        label: 顯示在首頁「頁面卡片」
         type: boolean
         default: true
+      - name: posts
+        label: 這一頁放文章
+        description: 關掉＝只有名稱和介紹（例如「關於我」）
+        type: boolean
+        default: true
+      - name: intro
+        label: 介紹
+        description: 這一頁名稱下面的一段文字，可留空
+        type: text
 
   - name: pages
     label: 分頁
@@ -416,7 +425,7 @@ content:
               - { name: ripple, label: 波紋大小（%）, description: 50～200, type: number, default: 100 }
               - { name: calm, label: 平靜下來的速度（%）, description: 0～100，0 ＝水波盪很久, type: number, default: 30 }
           - name: halls
-            label: 分類區
+            label: 頁面卡片
             type: object
             fields:
               - { name: show, label: 顯示分類區, type: boolean, default: true }

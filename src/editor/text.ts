@@ -16,8 +16,8 @@ export function initText() {
   document.addEventListener('pointerdown', (e) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-ed]');
     const t = e.target as HTMLElement;
-    // 設定抽屜裡的字不能長按改，「選單」側欄的名字可以
-    if (!el || el.isContentEditable || t.closest('.ed-dots') || (t.closest('.ed-panel') && !t.closest('.ed-tree'))) return;
+    // 只有網站上的字能長按改；後台側欄、設定抽屜裡的不算
+    if (!el || el.isContentEditable || t.closest('.ed-panel, .ed-side')) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     start = { x: e.clientX, y: e.clientY, el };
     clearTimeout(timer);

@@ -120,6 +120,12 @@ export function homeBlocks() {
     .map((b) => {
       const builtin = b.id === 'latest' || b.id === 'halls';
       const opt: any = merge((BLOCK_DEFAULTS as any)[b.type], builtin ? h[b.id] : b);
+      // 某一頁的文章區（首頁按主題分區）：沒另外取標題＝用那一頁的名字（改頁名，這裡跟著變）
+      if (b.type === 'posts' && !builtin && opt.hall && !b.title) {
+        const hl = getHall(opt.hall);
+        opt.title = hl.name;
+        opt.titleFile = hl.file;
+      }
       return { id: b.id, type: b.type, base: builtin ? b.id : `blocks.@${b.id}`, opt };
     });
 }
@@ -198,15 +204,18 @@ export const font = (key: string) => FONTS[key] ?? FONTS.system;
 
 // ===== 分類，依 order 排序 =====
 export type HallKey = string;
-export type Hall = { key: string; file: string; name: string; en: string; tint: string; cover?: string; order: number; nav: boolean; home: boolean };
+export type Hall = { key: string; file: string; name: string; en: string; tint: string; cover?: string; order: number; nav: boolean; home: boolean; posts: boolean; intro: string };
+// 順序＝後台「頁面」清單的順序（nav.json，一個順序全站共用）；清單裡沒有的照 order 排在後面
+const navOrder = (settings.nav.items || []).flatMap((it: any) => [it?.file, ...(it?.children || [])]).filter(Boolean) as string[];
+const rank = (f: string) => { const i = navOrder.indexOf(f); return i < 0 ? 1e6 : i; };
 export const HALL_LIST: Hall[] = (await getCollection('halls'))
   .map((h) => ({ key: h.id, file: h.filePath ?? `src/content/halls/${h.id}.json`, ...h.data }))
-  .filter((h) => h.name || IS_PREVIEW) // 沒有名稱的分類不顯示（後台還是看得到，才能改）
-  .sort((a, b) => a.order - b.order);
+  .filter((h) => h.name || IS_PREVIEW) // 沒有名稱的頁面不顯示（後台還是看得到，才能改）
+  .sort((a, b) => rank(a.file) - rank(b.file) || a.order - b.order);
 
 // 用檔名找分類；找不到（例如分類被刪掉）時回傳空名字，網站不會壞掉
 export function getHall(key: string): Hall {
-  return HALL_LIST.find((h) => h.key === key) ?? { key, file: '', name: '', en: '', tint: '#8a7a66', order: 99, nav: false, home: false };
+  return HALL_LIST.find((h) => h.key === key) ?? { key, file: '', name: '', en: '', tint: '#8a7a66', order: 99, nav: false, home: false, posts: true, intro: '' };
 }
 
 // 導覽列、選單、頁尾共用的連結：分類 + 分頁，照 nav.json 排順序、分層

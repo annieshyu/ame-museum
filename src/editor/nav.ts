@@ -1,24 +1,21 @@
-// ===== 「選單」側欄：像資料夾一樣整理分類和分頁（最多兩層：母分頁 → 子分頁）=====
-// 導覽列旁的資料夾按鈕打開；網站本身（導覽列、選單、頁尾）只顯示最後的樣子，隱藏的只在側欄裡（變淡）
-// 側欄裡的手勢（全站同一套，見 gesture.ts）：
-//   點一下＝打開那一頁｜▸＝展開子分頁｜長按不動＝改名
-//   按住再拖＝搬移：藍線＝放在這裡；拖到另一項上面變藍框＝放進去當子分頁；往左拖＝拿出來
-//   左滑（Mac 按右鍵）＝ 👁︎ 隱藏／顯示、⧉ 複製、🗑 刪除（可以復原）
-//   最下面「＋ 新增」點了就地變輸入框
-// 導覽列（電腦）：按住整排連結拖＝整排移動（黃色提示線：緊接名稱／置中／靠右）
-// 手機：按住網站名稱左右拖＝靠左／置中
-// 順序和層級存在 src/data/nav.json；隱藏＝分類關掉「導覽列」、分頁「先不公開」
+// ===== 後台側欄的「頁面」清單：像 Notion／Finder 的資料夾（最多兩層：頁面 → 子頁面）=====
+// 網站本身（導覽列、選單、頁尾）只顯示最後的樣子；隱藏的頁面只在這個清單裡（變淡＋🙈，點一下就顯示）
+// 操作（跟 Notion 一樣）：
+//   點一下＝打開這一頁的設定｜▶＝展開子頁面｜點兩下名字＝改名
+//   滑鼠移上去：👁 隱藏／顯示、⋯ 更多、＋ 在裡面新增｜按右鍵＝選單（設定、打開、新增、改名、隱藏、複製、刪除）
+//   拖曳：藍線＝放在這裡；拖到另一頁上變藍框＝放進去；往左拖＝拿出來（iPhone：按住一下再拖；按住不動＝選單）
+// 順序和層級存在 src/data/nav.json（全站共用：導覽列、首頁分類卡都照這個順序）；隱藏＝頁面的「導覽列」關掉
 import { CFG, type NavItem } from './config';
 import { h, canEdit, toast } from './ui';
+import { openPanel, panelBlk } from './panels';
 import { save, saveField, serialize, load, recentDocsList } from './store';
 import { stamp } from './files';
 import { nameInput } from './add';
 import { token } from './gh';
-import { textHooks } from './live';
-import { HOLD, MOVE, showTray, closeTray, undoToast, commitPending, type TrayBtn } from './gesture';
+import { textHooks, applyText } from './live';
+import { HOLD, MOVE, undoToast, commitPending } from './gesture';
 
 const NAV = 'src/data/nav.json';
-const THEME = 'src/data/theme.json';
 const MODEL = 'ame-nav-model'; // 這台裝置剛整理過的選單（網站重建好之前先用它）
 
 let tree: NavItem[] = CFG.nav;
@@ -51,10 +48,6 @@ function saveNav(label = '選單順序') {
 const shown = (x: NavItem) => !x.off && !!x.label;
 const finalTree = () => tree.filter(shown).map((x) => ({ ...x, children: x.children.filter(shown) }));
 const siteLink = (x: NavItem) => h('a', { href: x.href }, x.label);
-// 側欄的一項：長按改名（data-ed），隱藏的變淡＋「已隱藏」
-function link(x: NavItem) {
-  return h(`a${x.off ? '.ed-off' : ''}${x.label ? '' : '.ed-empty'}`, { href: x.href, 'data-ed': `${x.file}#${x.field}`, 'data-ph': '未命名', ...(x.off ? { 'data-hid': '已隱藏' } : {}) }, x.label);
-}
 const meta = (x: NavItem) => ({ 'data-file': x.file, 'data-kind': x.kind });
 
 // 網站樣式只套用在有「樣式記號」（data-astro-cid-…）的元素上：重畫時把記號一起加上
@@ -88,41 +81,106 @@ function render() {
   }
   renderSide();
 }
+// ---- 後台側欄的頁面清單 ----
+const ul = h('ul.ed-ptree');
+let selected = ''; // 現在打開設定的那一頁
+function row(x: NavItem, top: boolean): HTMLElement {
+  const kids = x.children.length > 0;
+  const open = kids && opened.has(x.file);
+  const btn = (cls: string, label: string, text: string) => h(`button.${cls}`, { type: 'button', 'aria-label': label, title: label }, text);
+  const r = h(`div.prow${x.off ? '.off' : ''}${x.file === selected ? '.sel' : ''}`, {},
+    kids ? btn('car', open ? '收起' : '展開', '▶') : h('span.car'),
+    h('span.pic', { 'aria-hidden': 'true' }, '📄'),
+    h(`span.nm${x.label ? '' : '.empty'}`, {}, x.label || '未命名'),
+    h('span.acts', {},
+      btn('eye', x.off ? '顯示（目前隱藏）' : '隱藏', x.off ? '🙈' : '👁'),
+      btn('more', '更多', '⋯'),
+      top ? btn('addin', '在裡面新增頁面', '＋') : null),
+  );
+  return h(`li${kids ? '.kids' : ''}${open ? '.open' : ''}`, meta(x), r,
+    kids ? h('ul.sub', {}, ...x.children.map((c): HTMLElement => row(c, false))) : null);
+}
 function renderSide() {
-  if (!side) return;
-  const ul = side;
-  ul.replaceChildren(...tree.map((x) => {
-    const kids = x.children.length > 0;
-    const open = kids && opened.has(x.file);
-    return h(`li${kids ? '.has-kids' : ''}${open ? '.open' : ''}`, meta(x),
-      h('div.mrow', {}, h('span.ed-ficon', { 'aria-hidden': 'true' }, kids ? '📁' : x.kind === 'hall' ? '🗂' : '📄'), kids ? h('button.mtog', { 'aria-label': '展開子分頁', 'aria-expanded': String(open) }, '▸') : null, link(x)),
-      kids ? h('ul.sub', {}, ...x.children.map((c) => h('li', meta(c), h('div.mrow', {}, h('span.ed-ficon', { 'aria-hidden': 'true' }, c.kind === 'hall' ? '🗂' : '📄'), link(c))))) : null);
-  }));
-  const add = h('li.ed-menu-add', {}, h('button.ed-addrow', { type: 'button' }, '＋ 新增'));
-  add.querySelector('button')!.addEventListener('click', (e) => { e.preventDefault(); if (canEdit()) addRow(ul, add); });
-  ul.append(add);
+  const add = h('li.padd', {}, h('button.addrow', { type: 'button' }, h('span.car'), h('span.pic', {}, '＋'), h('span.nm', {}, '新增頁面')));
+  add.querySelector('button')!.addEventListener('click', () => { if (canEdit()) addRow(null); });
+  ul.replaceChildren(...tree.map((x) => row(x, true)), add);
+}
+// 側欄放這個清單（side.ts 拿去用）
+export function pageTree(): HTMLElement {
+  renderSide();
+  initTreeGestures();
+  // 設定抽屜開關時，標出現在選到的那一頁
+  addEventListener('ame:panel', () => {
+    const b = panelBlk();
+    selected = b && (b.dataset.blk === 'hall' || b.dataset.blk === 'page') ? b.dataset.file || '' : '';
+    ul.querySelectorAll('.prow').forEach((r) => r.classList.toggle('sel', r.closest<HTMLElement>('li[data-file]')!.dataset.file === selected));
+  });
+  return ul;
+}
+// 打開某一頁的設定（不管從哪裡點進來都是同一個）
+export function openPage(file: string) {
+  const f = find(file);
+  const v = h('div', { 'data-blk': f?.item.kind === 'page' ? 'page' : 'hall', 'data-file': file, 'data-name': f?.item.label || '頁面', hidden: true });
+  openPanel(v);
+}
+export const findNav = (file: string) => find(file)?.item ?? null;
+
+// 改名：名字就地變成輸入框，按 return 或點旁邊就存（網站上的名字一起換）
+function rename(x: NavItem) {
+  if (!canEdit()) return;
+  const nm = rowOf(ul, x.file, ':scope > .prow .nm');
+  if (!nm) return;
+  const input = h('input.ed-input.pname', { value: x.label, enterkeyhint: 'done' }) as HTMLInputElement;
+  nm.replaceWith(input);
+  input.focus();
+  input.select();
+  let done = false;
+  const finish = (ok: boolean) => {
+    if (done) return;
+    done = true;
+    const v = input.value.trim();
+    if (ok && v && v !== x.label) renameTo(x, v);
+    else renderSide();
+  };
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) finish(true); if (e.key === 'Escape') finish(false); });
+  input.addEventListener('blur', () => finish(true));
+}
+export function renameTo(x: NavItem, v: string) {
+  saveField(x.file, x.field, v, '改名');
+  applyText(`${x.file}#${x.field}`, v); // 網站上這一頁的名字（標題、卡片、導覽列）跟著換
+  x.label = v;
+  sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree }));
+  render();
 }
 
-// 側欄的內容：由 ⋮ 那一套抽屜打開（panels.ts 的「選單」）
-export function folderPanel(): Node[] {
-  side = h('ul.ed-tree');
-  renderSide();
-  initMenuGestures(side);
-  // ▸ 點一下展開、再點收起
-  side.addEventListener('click', (e) => {
-    const tog = (e.target as HTMLElement).closest('.mtog');
-    const li = tog?.closest<HTMLElement>('li[data-file]');
-    if (!li) return;
-    e.preventDefault();
-    const open = !li.classList.contains('open');
-    li.classList.toggle('open', open);
-    tog!.setAttribute('aria-expanded', String(open));
-    open ? opened.add(li.dataset.file!) : opened.delete(li.dataset.file!);
-  });
-  return [
-    side,
-    h('p.ed-hint.pad', {}, '點一下打開那一頁；長按不動改名；按住再拖排順序（拖到另一項上面＝放進去當子分頁，往左拖＝拿出來）；往左滑（Mac 按右鍵）隱藏、複製、刪除。隱藏的只在這裡看得到，網站上不會出現。'),
-  ];
+// ---- 右鍵／⋯／iPhone 按住不動：選單 ----
+let ctx: HTMLElement | null = null;
+function closeMenu() { ctx?.remove(); ctx = null; }
+addEventListener('pointerdown', (e) => { if (ctx && !ctx.contains(e.target as Node)) closeMenu(); }, true);
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+addEventListener('scroll', closeMenu, true);
+function menu(x: NavItem, at: { x: number; y: number }) {
+  closeMenu();
+  const top = !find(x.file)?.parent;
+  const item = (label: string, act: () => void, cls = '', key = '') => {
+    const b = h(`button${cls}`, { type: 'button' }, h('span', {}, label), key ? h('small', {}, key) : null);
+    b.addEventListener('click', () => { closeMenu(); act(); });
+    return b;
+  };
+  ctx = h('div.ed-ctx', { role: 'menu' },
+    item('設定…', () => openPage(x.file)),
+    item('打開這一頁', () => (location.href = x.href)),
+    top ? item('在裡面新增頁面', () => { if (canEdit()) addRow(x); }) : null,
+    item('重新命名', () => rename(x), '', '點兩下'),
+    item(x.off ? '顯示' : '隱藏', () => hide(x), '', x.off ? '🙈' : '👁'),
+    item('複製', () => copy(x)),
+    h('hr'),
+    item('刪除', () => remove(x), '.red', '可復原'),
+  );
+  document.body.append(ctx);
+  const r = ctx.getBoundingClientRect();
+  ctx.style.left = Math.max(8, Math.min(at.x, innerWidth - r.width - 8)) + 'px';
+  ctx.style.top = Math.max(8, Math.min(at.y, innerHeight - r.height - 8)) + 'px';
 }
 
 export function initNav() {
@@ -135,30 +193,22 @@ export function initNav() {
     const f = find(file);
     if (f && f.item.field === field && f.item.label !== value) { f.item.label = value; sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree })); render(); }
   });
-  initBarGestures();
-  initBrandDrag();
-}
-
-// ---- 左滑／右鍵的按鈕 ----
-function trayFor(file: string): TrayBtn[] {
-  const f = find(file);
-  if (!f) return [];
-  const x = f.item;
-  return [
-    { icon: '👁︎', label: x.off ? '顯示' : '隱藏', cls: 'ed-t eye' + (x.off ? ' on' : ''), act: () => hide(x) },
-    { icon: '⧉', label: '複製', cls: 'ed-t copy', act: () => copy(x) },
-    { icon: '🗑', label: '刪除', cls: 'ed-t del', act: () => remove(x) },
-  ];
+  // 頁面設定裡開關「導覽列」：清單跟著變淡或恢復
+  addEventListener('ame:hide', (e) => {
+    const { file, off } = (e as CustomEvent).detail;
+    const f = find(file);
+    if (f) { f.item.off = off; sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree })); render(); }
+  });
 }
 
 function hide(x: NavItem) {
   if (!canEdit()) return;
   x.off = !x.off;
-  if (x.kind === 'hall') saveField(x.file, 'nav', !x.off, x.off ? '隱藏分類' : '顯示分類');
-  else saveField(x.file, 'draft', x.off, x.off ? '隱藏分頁' : '顯示分頁');
+  if (x.kind === 'hall') saveField(x.file, 'nav', !x.off, x.off ? '隱藏頁面' : '顯示頁面');
+  else saveField(x.file, 'draft', x.off, x.off ? '隱藏頁面' : '顯示頁面');
   sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree }));
   render();
-  toast(x.off ? '已隱藏：正式網站看不到，後台還在（變淡）' : '已顯示');
+  toast(x.off ? '已隱藏：導覽列看不到，側欄裡還在（變淡）' : '已顯示');
 }
 
 async function copy(x: NavItem) {
@@ -169,11 +219,11 @@ async function copy(x: NavItem) {
   let item: NavItem;
   if (x.kind === 'hall') {
     const path = `src/content/halls/${id}.json`;
-    save({ kind: 'put', path, text: JSON.stringify({ ...d.json, name }, null, 2) + '\n' }, '複製分類');
+    save({ kind: 'put', path, text: JSON.stringify({ ...d.json, name }, null, 2) + '\n' }, '複製頁面');
     item = { ...x, file: path, label: name, href: `${CFG.base}/hall/${id}/`, children: [] };
   } else {
     const path = `src/content/pages/${id}/index.md`;
-    save({ kind: 'put', path, text: serialize({ path, fm: { ...d.fm, title: name }, body: d.body }) }, '複製分頁');
+    save({ kind: 'put', path, text: serialize({ path, fm: { ...d.fm, title: name }, body: d.body }) }, '複製頁面');
     item = { ...x, file: path, label: name, href: `${CFG.base}/${id}/`, children: [] };
   }
   const f = find(x.file)!;
@@ -191,49 +241,31 @@ function remove(x: NavItem) {
   f.list.splice(f.list.indexOf(f.item), 1, ...x.children);
   render();
   undoToast(`已刪除「${x.label || '未命名'}」`, () => { tree = before; render(); }, () => {
-    if (x.kind === 'hall') save({ kind: 'remove', path: x.file }, '刪除分類');
-    else save({ kind: 'removeDir', dir: x.file.replace(/\/index\.md$/, '') }, '刪除分頁');
+    if (x.kind === 'hall') save({ kind: 'remove', path: x.file }, '刪除頁面');
+    else save({ kind: 'removeDir', dir: x.file.replace(/\/index\.md$/, '') }, '刪除頁面');
     saveNav('刪除');
   });
 }
 
-// ---- 最下面「＋ 新增」：就地變成輸入框（先選分類或分頁）----
-function addRow(ul: HTMLElement, add: HTMLElement) {
-  let kind: 'hall' | 'page' = 'page';
-  const seg = h('div.ed-seg', { role: 'radiogroup', 'aria-label': '新增什麼' });
-  const li = h('li.ed-menu-new', {}, seg);
-  const input = nameInput('分頁標題，例如「關於我」', (name) => {
-    const id = stamp();
-    let item: NavItem;
-    if (kind === 'hall') {
-      const path = `src/content/halls/${id}.json`;
-      save({ kind: 'put', path, text: JSON.stringify({ name, en: '', order: 99, nav: true, home: true }, null, 2) + '\n' }, '新增分類');
-      item = { href: `${CFG.base}/hall/${id}/`, label: name, file: path, field: 'name', off: false, kind: 'hall', children: [] };
-    } else {
-      const path = `src/content/pages/${id}/index.md`;
-      save({ kind: 'put', path, text: serialize({ path, fm: { title: name }, body: '\n' }) }, '新增分頁');
-      item = { href: `${CFG.base}/${id}/`, label: name, file: path, field: 'title', off: false, kind: 'page', children: [] };
-    }
-    tree.push(item);
-    saveNav('新增');
+// ---- 「＋ 新增頁面」：清單裡就地多一列輸入框，打名字按 return 就建立（parent＝放進哪一頁裡面）----
+function addRow(parent: NavItem | null) {
+  if (parent) { opened.add(parent.file); renderSide(); }
+  const host = parent ? rowOf(ul, parent.file, ':scope > ul.sub') : ul;
+  const li = h('li.pnew', {}, h('div.prow', {}, h('span.car'), h('span.pic', {}, '📄')));
+  const input = nameInput('頁面名稱，例如 dear diary', (name) => {
+    const path = `src/content/halls/${stamp()}.json`;
+    save({ kind: 'put', path, text: JSON.stringify({ name, en: '', order: 99, nav: true, home: true, posts: true }, null, 2) + '\n' }, '新增頁面');
+    const item: NavItem = { href: `${CFG.base}/hall/${path.split('/').pop()!.replace('.json', '')}/`, label: name, file: path, field: 'name', off: false, kind: 'hall', children: [] };
+    (parent ? parent.children : tree).push(item);
+    CFG.allHalls.push({ file: path, key: path.split('/').pop()!.replace('.json', ''), name });
+    saveNav('新增頁面');
     render();
     toast('建立好了，約 1 分鐘後可以點進去');
-  }, () => { li.remove(); add.hidden = false; });
-  for (const [v, t] of [['page', '分頁'], ['hall', '分類']] as const) {
-    const b = h('button', { role: 'radio', 'aria-checked': String(v === kind) }, t);
-    b.addEventListener('pointerdown', (e) => e.preventDefault()); // 不讓輸入框失去焦點
-    b.addEventListener('click', (e) => {
-      e.preventDefault();
-      kind = v;
-      seg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
-      input.placeholder = v === 'hall' ? '分類名稱' : '分頁標題，例如「關於我」';
-      input.focus();
-    });
-    seg.append(b);
-  }
-  li.append(input);
-  add.hidden = true;
-  add.before(li);
+  }, () => li.remove());
+  li.firstElementChild!.append(input);
+  if (parent && !host) { const sub = h('ul.sub', {}, li); rowOf(ul, parent.file, ':scope > .prow')!.after(sub); }
+  else if (parent) host!.append(li);
+  else ul.querySelector(':scope > .padd')!.before(li);
   input.focus();
 }
 
@@ -245,7 +277,8 @@ function holdDrag(e: PointerEvent, el: HTMLElement, hooks: { start: () => void; 
   const sx = e.clientX, sy = e.clientY;
   let started = false;
   const html = document.documentElement;
-  const timer = window.setTimeout(() => { started = true; el.classList.add('ed-lift'); }, HOLD);
+  // 滑鼠：按下去直接拖（像 Finder）；手指：按住一下才拖（不然捲不動清單）
+  const timer = window.setTimeout(() => { started = true; el.classList.add('ed-lift'); }, e.pointerType === 'mouse' ? 0 : HOLD);
   let dragging = false;
   const block = (ev: TouchEvent) => { if (started) ev.preventDefault(); }; // 拖的時候不要捲動頁面
   el.addEventListener('touchmove', block, { passive: false });
@@ -255,7 +288,6 @@ function holdDrag(e: PointerEvent, el: HTMLElement, hooks: { start: () => void; 
     if (!dragging) {
       if (Math.hypot(dx, dy) < MOVE) return;
       dragging = true;
-      closeTray();
       commitPending();
       html.classList.add('ed-dragmode');
       hooks.start();
@@ -276,7 +308,7 @@ function holdDrag(e: PointerEvent, el: HTMLElement, hooks: { start: () => void; 
       const stop = (c: Event) => { c.preventDefault(); c.stopPropagation(); };
       addEventListener('click', stop, { capture: true, once: true });
       setTimeout(() => { removeEventListener('click', stop, { capture: true }); html.classList.remove('ed-dragmode'); }, 60);
-    } else if (started && ev?.type === 'pointerup') {
+    } else if (started && ev?.type === 'pointerup' && (ev as PointerEvent).pointerType !== 'mouse') {
       // 按住後沒拖就放開（還不到長按改名）：不要跳頁
       const stop = (c: Event) => { if (!html.querySelector('.ed-editing')) { c.preventDefault(); c.stopPropagation(); } };
       addEventListener('click', stop, { capture: true, once: true });
@@ -312,31 +344,78 @@ function applyDrop(file: string, d: Drop) {
   render();
 }
 
-// ---- 選單（直的）----
-function initMenuGestures(ul: HTMLElement) {
-  const scroller = () => ul.closest<HTMLElement>('.ed-panel') ?? ul;
+// ---- 側欄清單的操作 ----
+let gesturesOn = false;
+function initTreeGestures() {
+  if (gesturesOn) return;
+  gesturesOn = true;
+  const scroller = () => ul.closest<HTMLElement>('.ed-sbody') ?? ul;
   const line = h('div.ed-dropline');
   const tag = h('div.ed-droptag');
-  // 左滑（手指）／右鍵（Mac）
-  let sw: { x: number; y: number; t: number; row: HTMLElement } | null = null;
+  const itemOf = (el: HTMLElement) => find(el.closest<HTMLElement>('li[data-file]')!.dataset.file!)?.item ?? null;
+  let pressT = 0; // iPhone 按住不動＝選單
+  // 點：▶ 展開、👁 隱藏、⋯ 選單、＋ 新增、其他地方＝打開設定
+  ul.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const row = t.closest<HTMLElement>('.prow');
+    if (!row || t.closest('input') || !row.closest('li[data-file]')) return;
+    const x = itemOf(row);
+    if (!x) return;
+    if (t.closest('.car')) { opened.has(x.file) ? opened.delete(x.file) : opened.add(x.file); renderSide(); return; }
+    if (t.closest('.eye')) return hide(x);
+    if (t.closest('.more')) { const b = t.closest('.more')!.getBoundingClientRect(); return menu(x, { x: b.left, y: b.bottom + 4 }); }
+    if (t.closest('.addin')) { if (canEdit()) addRow(x); return; }
+    openPage(x.file);
+  });
+  ul.addEventListener('dblclick', (e) => {
+    const row = (e.target as HTMLElement).closest<HTMLElement>('.prow');
+    if (!row || (e.target as HTMLElement).closest('button,input')) return;
+    const x = itemOf(row);
+    if (x) rename(x);
+  });
+  ul.addEventListener('contextmenu', (e) => {
+    const row = (e.target as HTMLElement).closest<HTMLElement>('.prow');
+    if (!row || !row.closest('li[data-file]')) return;
+    e.preventDefault();
+    const x = itemOf(row);
+    if (x) menu(x, { x: e.clientX, y: e.clientY });
+  });
   ul.addEventListener('pointerdown', (e) => {
     const t = e.target as HTMLElement;
-    const row = t.closest<HTMLElement>('.mrow');
-    if (!row || t.closest('.mtog,.ed-tray,[contenteditable="true"],[contenteditable="plaintext-only"]')) return;
+    const row = t.closest<HTMLElement>('.prow');
+    if (!row || t.closest('button,input') || !row.closest('li[data-file]')) return;
     const li = row.closest<HTMLElement>('li[data-file]')!;
     const file = li.dataset.file!;
-    if (e.pointerType !== 'mouse') sw = { x: e.clientX, y: e.clientY, t: Date.now(), row };
+    // iPhone：按住不動約半秒＝選單（跟 iPhone 的長按選單一樣）
+    clearTimeout(pressT);
+    if (e.pointerType !== 'mouse') {
+      const sx = e.clientX, sy = e.clientY;
+      const cancel = (ev: PointerEvent) => { if (ev.type !== 'pointermove' || Math.hypot(ev.clientX - sx, ev.clientY - sy) > MOVE) { clearTimeout(pressT); off(); } };
+      const off = () => { removeEventListener('pointermove', cancel); removeEventListener('pointerup', cancel); };
+      addEventListener('pointermove', cancel);
+      addEventListener('pointerup', cancel);
+      pressT = window.setTimeout(() => {
+        off();
+        const x = find(file)?.item;
+        if (!x) return;
+        (navigator as any).vibrate?.(8);
+        menu(x, { x: sx, y: sy + 8 });
+        // 放開手指那一下不要變成「點一下」
+        addEventListener('click', (c) => { c.preventDefault(); c.stopPropagation(); }, { capture: true, once: true });
+      }, 550);
+    }
     let ghost: HTMLElement | null = null;
     let drop: Drop = null;
     let gx = 0, gy = 0;
     holdDrag(e, row, {
       start: () => {
-        sw = null;
+        clearTimeout(pressT);
+        closeMenu();
         const r = row.getBoundingClientRect();
         gx = e.clientX - r.left; gy = e.clientY - r.top;
         ghost = row.cloneNode(true) as HTMLElement;
-        ghost.className = 'mrow ed-ghost';
-        Object.assign(ghost.style, { width: r.width + 'px', left: r.left + 'px', top: r.top + 'px', fontSize: getComputedStyle(row).fontSize });
+        ghost.className = 'prow ed-ghost';
+        Object.assign(ghost.style, { width: r.width + 'px', left: r.left + 'px', top: r.top + 'px' });
         document.body.append(ghost, line, tag);
         li.classList.add('ed-dragging');
       },
@@ -344,10 +423,10 @@ function initMenuGestures(ul: HTMLElement) {
         ghost!.style.left = ev.clientX - gx + 'px';
         ghost!.style.top = ev.clientY - gy + 'px';
         drop = menuTarget(ul, li, ev.clientY, dx);
-        showDrop(drop, ul, line, tag, false);
+        showDrop(drop, ul, line, tag);
         // 拖到邊邊自動捲
         const sc = scroller(), mb = sc.getBoundingClientRect();
-        if (ev.clientY < mb.top + 50) sc.scrollTop -= 10; else if (ev.clientY > mb.bottom - 60) sc.scrollTop += 10;
+        if (ev.clientY < mb.top + 40) sc.scrollTop -= 8; else if (ev.clientY > mb.bottom - 40) sc.scrollTop += 8;
       },
       end: (ok) => {
         ghost?.remove(); line.remove(); tag.remove();
@@ -357,27 +436,11 @@ function initMenuGestures(ul: HTMLElement) {
       },
     });
   });
-  ul.addEventListener('pointermove', (e) => {
-    if (!sw) return;
-    const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
-    if (Math.abs(dx) < 30 || Math.abs(dx) < Math.abs(dy) * 1.3) { if (Math.abs(dy) > 30) sw = null; return; }
-    const row = sw.row;
-    sw = null;
-    if (dx < 0 && canEdit()) showTray(row, trayFor(row.closest<HTMLElement>('li[data-file]')!.dataset.file!));
-    else closeTray();
-  });
-  ul.addEventListener('pointerup', () => (sw = null));
-  ul.addEventListener('contextmenu', (e) => {
-    const row = (e.target as HTMLElement).closest<HTMLElement>('.mrow');
-    if (!row) return;
-    e.preventDefault();
-    if (canEdit()) showTray(row, trayFor(row.closest<HTMLElement>('li[data-file]')!.dataset.file!));
-  });
 }
 
 // 手指在哪一列的哪個位置：上 1/4＝放前面、下 1/4＝放後面、中間＝放進去；往左拖超過 40＝拿出來
 function menuTarget(ul: HTMLElement, li: HTMLElement, y: number, dx: number): Drop {
-  const rows = [...ul.querySelectorAll<HTMLElement>('.mrow')].filter((r) => !li.contains(r) && r.offsetParent);
+  const rows = [...ul.querySelectorAll<HTMLElement>('li[data-file] > .prow')].filter((r) => !li.contains(r) && r.offsetParent);
   let best: HTMLElement | null = null;
   for (const r of rows) {
     const b = r.getBoundingClientRect();
@@ -403,11 +466,11 @@ function rowOf(root: HTMLElement, file: string, sel: string) {
   return [...root.querySelectorAll<HTMLElement>(`li[data-file]`)].find((x) => x.dataset.file === file)?.querySelector<HTMLElement>(sel) ?? null;
 }
 // 藍線＝放在這裡；藍框＋「放進 X」＝放進去
-function showDrop(d: Drop, root: HTMLElement, line: HTMLElement, tag: HTMLElement, horizontal: boolean) {
+function showDrop(d: Drop, root: HTMLElement, line: HTMLElement, tag: HTMLElement) {
   root.querySelectorAll('.ed-nest').forEach((x) => x.classList.remove('ed-nest'));
   line.hidden = tag.hidden = true;
   if (!d) return;
-  const el = rowOf(root, d.target.file, horizontal ? ':scope > a' : ':scope > .mrow');
+  const el = rowOf(root, d.target.file, ':scope > .prow');
   if (!el) return;
   const b = el.getBoundingClientRect();
   if (d.where === 'into') {
@@ -418,110 +481,8 @@ function showDrop(d: Drop, root: HTMLElement, line: HTMLElement, tag: HTMLElemen
     return;
   }
   line.hidden = false;
-  if (horizontal) {
-    const x = d.where === 'before' ? b.left - 8 : b.right + 8;
-    Object.assign(line.style, { left: x + 'px', top: b.top - 4 + 'px', width: '3px', height: b.height + 8 + 'px' });
-  } else {
-    const indent = d.level === 1 && !find(d.target.file)?.parent ? 22 : 0;
-    // 拿出來（往左拖）時線往左縮，表示回到第一層
-    const left = d.level === 0 && find(d.target.file)?.parent ? b.left - 22 : b.left + indent;
-    Object.assign(line.style, { left: left + 'px', top: (d.where === 'before' ? b.top : b.bottom) - 1 + 'px', width: b.right - left + 'px', height: '3px' });
-  }
-}
-
-// ---- 導覽列（電腦）：按住整排連結拖＝左右移動 ----
-function initBarGestures() {
-  const bar = document.querySelector<HTMLElement>('.nav .links');
-  const inner = document.querySelector<HTMLElement>('.nav-inner');
-  if (!bar || !inner) return;
-  bar.addEventListener('pointerdown', (e) => groupDrag(e, bar, inner));
-}
-
-// 黃色提示線：拖的時候出現，靠近就吸附，放開就存
-function guides(spots: { x: number; label: string }[]) {
-  const box = h('div.ed-guides');
-  for (const s of spots) box.append(h('div.ed-guide', { style: `left:${s.x}px` }, h('span', {}, s.label)));
-  document.body.append(box);
-  return box;
-}
-// at(s)＝拖的東西現在和這條線比較的位置（例如左緣、中心、右緣）
-function pickSpot(box: HTMLElement, spots: { x: number; v: string }[], at: (s: { x: number; v: string }) => number) {
-  const dist = spots.map((s) => Math.abs(s.x - at(s)));
-  const best = dist.indexOf(Math.min(...dist));
-  box.querySelectorAll('.ed-guide').forEach((g, i) => g.classList.toggle('on', i === best && dist[best] < 60));
-  return spots[best].v;
-}
-
-// 整排連結左右移動：緊接名稱／置中／靠右（只有「名稱左、連結右」排法）
-function groupDrag(e: PointerEvent, bar: HTMLElement, inner: HTMLElement) {
-  const nav = bar.closest<HTMLElement>('.nav')!;
-  if ((nav.dataset.layout || 'split') !== 'split') return;
-  let box: HTMLElement | null = null;
-  let v = nav.dataset.align || 'end';
-  let spots: { x: number; v: string; label: string }[] = [];
-  let r0: DOMRect;
-  holdDrag(e, bar, {
-    start: () => {
-      r0 = bar.getBoundingClientRect();
-      const brand = inner.querySelector('.brand')!.getBoundingClientRect();
-      const ib = inner.getBoundingClientRect();
-      const gap = parseFloat(getComputedStyle(inner).columnGap) || 24;
-      // 線畫在對齊的地方：緊接名稱＝左緣、置中＝中心、靠右＝右緣
-      spots = [
-        { x: brand.right + gap, v: 'start', label: '緊接名稱' },
-        { x: innerWidth / 2, v: 'center', label: '置中' },
-        { x: ib.right, v: 'end', label: '靠右' },
-      ];
-      box = guides(spots.map((s) => ({ x: s.x, label: s.label })));
-      bar.classList.add('ed-moving');
-    },
-    move: (_ev, dx) => {
-      bar.style.translate = `${dx}px 0`;
-      v = pickSpot(box!, spots, (s) => (s.v === 'start' ? r0.left : s.v === 'end' ? r0.right : r0.left + r0.width / 2) + dx);
-    },
-    end: (ok) => {
-      box?.remove();
-      bar.style.translate = '';
-      bar.classList.remove('ed-moving');
-      if (!ok || v === (nav.dataset.align || 'end')) return;
-      nav.dataset.align = v;
-      saveField(THEME, 'navAlign', v, '導覽列連結位置');
-    },
-  });
-}
-
-// 手機：按住網站名稱左右拖＝靠左／置中
-function initBrandDrag() {
-  const brand = document.querySelector<HTMLElement>('.nav .brand');
-  const nav = document.querySelector<HTMLElement>('.nav');
-  if (!brand || !nav) return;
-  brand.addEventListener('pointerdown', (e) => {
-    if (innerWidth >= 834 || (nav.dataset.layout || 'split') !== 'split' || brand.isContentEditable) return;
-    let box: HTMLElement | null = null;
-    let v = nav.dataset.brand || 'start';
-    let spots: { x: number; v: string; label: string }[] = [];
-    let r0: DOMRect;
-    holdDrag(e, brand, {
-      start: () => {
-        r0 = brand.getBoundingClientRect();
-        const ib = brand.parentElement!.getBoundingClientRect();
-        spots = [
-          { x: ib.left, v: 'start', label: '靠左' },
-          { x: innerWidth / 2, v: 'center', label: '置中' },
-        ];
-        box = guides(spots.map((s) => ({ x: s.x, label: s.label })));
-      },
-      move: (_ev, dx) => {
-        brand.style.translate = `${dx}px 0`;
-        v = pickSpot(box!, spots, (s) => (s.v === 'start' ? r0.left : r0.left + r0.width / 2) + dx);
-      },
-      end: (ok) => {
-        box?.remove();
-        brand.style.translate = '';
-        if (!ok || v === (nav.dataset.brand || 'start')) return;
-        nav.dataset.brand = v;
-        saveField(THEME, 'brandAlign', v, '名稱位置');
-      },
-    });
-  });
+  const indent = d.level === 1 && !find(d.target.file)?.parent ? 20 : 0;
+  // 拿出來（往左拖）時線往左縮，表示回到第一層
+  const left = d.level === 0 && find(d.target.file)?.parent ? b.left - 20 : b.left + indent;
+  Object.assign(line.style, { left: left + 'px', top: (d.where === 'before' ? b.top : b.bottom) - 1 + 'px', width: b.right - left + 'px', height: '3px' });
 }

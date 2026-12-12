@@ -1,10 +1,10 @@
 // ===== 後台編輯程式的起點（只在預覽網站載入，正式網站沒有這支程式）=====
 import { CFG } from './config';
-import { initBar, toast } from './ui';
+import { toast } from './ui';
 import { initText } from './text';
-import { initPanels, panelOpen } from './panels';
-import { initAdd } from './add';
+import { panelOpen } from './panels';
 import { initNav } from './nav';
+import { initSide } from './side';
 import { hasPending, myShas, recentDocsList, getField } from './store';
 import { applyTheme, applyText, applyHero, applyFooter } from './live';
 import css from './editor.css?inline';
@@ -32,10 +32,8 @@ function start() {
     });
   }
 
-  initBar();
-  initPanels();
-  initAdd();
   initNav();
+  initSide(); // 後台側欄（發佈、設計、首頁、頁面、頁尾都在這裡；網站本身不放後台按鈕）
   initText();
 
   // 重新整理後，告訴自己剛剛的修改已經出現在網站上了

@@ -31,7 +31,7 @@ const pages = defineCollection({
   }),
 });
 
-// 展廳（分類）：每個分類是 src/content/halls/英文名.json，可在後台「分類」新增
+// 頁面（分類和一般頁面合在一起）：每一頁是 src/content/halls/檔名.json，在後台「頁面」新增
 const halls = defineCollection({
   loader: glob({ pattern: '*.json', base: './src/content/halls' }),
   schema: z.object({
@@ -41,7 +41,9 @@ const halls = defineCollection({
     cover: z.string().optional(), // 入口圖片，留空就用最新一篇的封面
     order: z.number().default(1), // 排序，數字小的在前
     nav: z.boolean().default(true), // 是否顯示在導覽列
-    home: z.boolean().default(true), // 是否顯示在首頁的展廳區
+    home: z.boolean().default(true), // 是否顯示在首頁的分類卡
+    posts: z.boolean().default(true), // 這一頁放文章（像分類）；關掉＝只有文字的頁面（像「關於」）
+    intro: z.string().default(''), // 頁面上的文字（標題下面）
   }),
 });
 

@@ -1,7 +1,7 @@
 ---
 // 後台編輯程式：只有預覽網站（/preview）會放進頁面，正式網站完全沒有
 // 這裡把編輯時要用的資料（100 色、原本顏色、分類與分頁清單…）寫進頁面，程式在 src/editor/
-import { BUILD_ID, BASE_COLORS, FONTS, HALL_LIST, getPages, getNavTree, url, settings } from '../site';
+import { BUILD_ID, BASE_COLORS, FONTS, HALL_LIST, getPages, getNavTree, url, settings, homeBlocks, SITE } from '../site';
 import { getPosts } from '../media';
 import { COLOR_LIST } from '../colors';
 
@@ -19,8 +19,13 @@ const config = {
   halls: HALL_LIST.map((h) => ({ file: h.file, key: h.key, name: h.name, order: h.order })),
   pages: pages.map((p) => ({ file: p.filePath, title: p.data.title, order: p.data.order, draft: p.data.draft, href: url(`${p.id}/`) })),
   allHalls: HALL_LIST.map((h) => ({ file: h.file, key: h.key, name: h.name })), // 文章選分類用（照分類順序）
+  siteTitle: SITE.title,
   goatcounter: String(settings.site.goatcounter || ''),
-  posts: (await getPosts()).map((p) => ({ id: p.id, title: p.data.title, hall: p.data.hall })), // 首頁What's new!「自訂順序」用
+  // 首頁區塊（後台側欄的「首頁」清單用）：名稱、顯示或隱藏、放哪一頁的文章
+  blocks: homeBlocks().map((b) => ({ id: b.id, type: b.type, name: String(b.opt.title || ''), show: b.opt.show !== false, hall: String(b.opt.hall || '') })),
+  hallInfo: HALL_LIST.map((h) => ({ file: h.file, key: h.key, posts: h.posts !== false })),
+  // 文章清單：What's new!「自訂順序」、頁面設定裡的文章清單用（hall＝放在哪一頁的檔名）
+  posts: (await getPosts()).map((p) => ({ id: p.id, title: p.data.title, hall: String((p.data.hall as any)?.id ?? p.data.hall ?? '').split('/').pop()!.replace(/\.json$/, ''), draft: !!p.data.draft, href: url(`posts/${p.id}/`), file: p.filePath })),
 };
 ---
 <script type="application/json" id="ed-config" set:html={JSON.stringify(config)}></script>

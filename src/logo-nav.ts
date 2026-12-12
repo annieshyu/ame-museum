@@ -2,7 +2,7 @@
 // 平常只看到中間的網站名稱（Logo）；分類連結藏在它下面：
 //   電腦：滑鼠移到上面、或往上捲時出現；往下捲收起
 //   手機：點 Logo 出現（再點一次＝回首頁）、往上捲時出現
-// 首頁有封面時：往下捲，封面的大標題一路縮小、飛上去變成 Logo
+// 首頁有封面時（任何排法都一樣）：往下捲，封面的大標題一路縮小、飛到導覽列的網站名稱位置變成 Logo
 export function initLogoNav() {
   const nav = document.querySelector<HTMLElement>('.nav');
   const brand = nav?.querySelector<HTMLElement>('.brand');
@@ -49,7 +49,7 @@ export function initLogoNav() {
     const logo = isLogo();
     // 大標題 → Logo
     if (h1 && hero) {
-      if (!logo || reduce) {
+      if (reduce) {
         h1.style.transform = h1.style.opacity = h1.style.pointerEvents = brand!.style.opacity = '';
         nav!.classList.remove('over-hero');
       } else {
@@ -63,7 +63,7 @@ export function initLogoNav() {
         h1.style.opacity = p >= 1 ? '0' : '1';
         h1.style.pointerEvents = p >= 1 ? 'none' : ''; // 變成 Logo 後不擋住真的 Logo
         brand!.style.opacity = p >= 1 ? '1' : '0';
-        nav!.classList.toggle('over-hero', p < 1);
+        if (logo) nav!.classList.toggle('over-hero', p < 1);
       }
     }
     // 捲動方向
