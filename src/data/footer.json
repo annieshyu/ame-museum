@@ -5,5 +5,6 @@
   "textColor": "",
   "image": "",
   "copyright": "© AME museum",
-  "showCopyright": true
+  "showCopyright": true,
+  "layout": "center"
 }
