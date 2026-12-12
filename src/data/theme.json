@@ -1,5 +1,6 @@
 {
   "titleFont": "system",
   "bodyFont": "system",
-  "radius": "large"
+  "radius": "large",
+  "mode": "light"
 }
