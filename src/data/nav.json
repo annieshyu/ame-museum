@@ -7,10 +7,7 @@
       "file": "src/content/halls/photo.json"
     },
     {
-      "file": "src/content/halls/text.json",
-      "children": [
-        "src/content/halls/video.json"
-      ]
+      "file": "src/content/halls/text.json"
     }
   ]
 }
