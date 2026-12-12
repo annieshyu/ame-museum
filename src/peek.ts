@@ -16,6 +16,9 @@ export function initPeek() {
   let from: HTMLElement | null = null; // 從哪張卡片打開的（縮回去用）
   let pushed = false, busy = false;
 
+  // 預覽換內容：不留瀏覽紀錄，iPhone 從左邊往回滑（上一頁）才會直接關掉預覽、回到清單
+  const go = (url: string) => { try { frame.contentWindow!.location.replace(url); } catch { frame.src = url; } };
+
   // 卡片的位置 → 預覽的位置：用縮放＋位移從卡片長出來
   const fromRect = (el: HTMLElement | null) => {
     const s = sheet.getBoundingClientRect();
@@ -32,7 +35,7 @@ export function initPeek() {
     ph.src = img?.currentSrc || img?.src || '';
     ph.hidden = !ph.src;
     frame.style.opacity = '0';
-    frame.src = a.href + (a.href.includes('?') ? '&' : '?') + 'peek';
+    go(a.href + (a.href.includes('?') ? '&' : '?') + 'peek');
     openLink.href = a.href;
     peek.hidden = false;
     document.documentElement.classList.add('peek-open');
@@ -56,15 +59,24 @@ export function initPeek() {
   async function close(fromHistory = false) {
     if (peek.hidden || busy) return;
     busy = true;
-    if (from) from.style.visibility = 'hidden';
-    dim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'ease', fill: 'forwards' });
+    // 縮回卡片：卡片一直在下面，預覽一邊縮小一邊淡掉，到定點時剛好只剩卡片（不會到了才突然換畫面）
+    dim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease', fill: 'forwards' });
     const target = from && from.isConnected && from.getBoundingClientRect().width ? from : null;
-    await sheet.animate([{ transform: 'none' }, { transform: fromRect(target), borderRadius: '22px', opacity: target ? 1 : 0 }], { duration: 440, easing: EASE, fill: 'forwards' }).finished.catch(() => {});
+    const at = sheet.style.translate.split(' '); // 手指拖到哪，就從哪裡接著縮回去
+    sheet.style.translate = '';
+    const start = at[0] ? `translate(${at[0]}, ${at[1] || '0px'})` : 'none';
+    sheet.style.willChange = 'transform, opacity';
+    sheet.style.pointerEvents = 'none';
+    await sheet.animate(
+      [{ transform: start, opacity: 1 }, { opacity: 1, offset: 0.25 }, { transform: fromRect(target), borderRadius: '22px', opacity: 0 }],
+      { duration: 380, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' },
+    ).finished.catch(() => {});
+    sheet.style.willChange = sheet.style.pointerEvents = '';
     peek.hidden = true;
     sheet.getAnimations().forEach((x) => x.cancel());
     dim.getAnimations().forEach((x) => x.cancel());
     if (from) from.style.visibility = '';
-    frame.src = 'about:blank';
+    go('about:blank');
     document.documentElement.classList.remove('peek-open');
     dispatchEvent(new Event('ame:unlock'));
     busy = false;
@@ -97,6 +109,18 @@ export function initPeek() {
     sheet.style.translate = '';
     if (d > 90) close();
   });
+
+  // 在文章上用滑的關掉：往右滑，或已經在最上面再往下拉（手勢由預覽裡的文章傳出來）
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin || e.source !== frame.contentWindow || peek.hidden || busy) return;
+    const m = e.data || {};
+    if (m.peek === 'drag') { sheet.style.transition = ''; sheet.style.translate = `${m.x}px ${m.y}px`; }
+    if (m.peek === 'end') {
+      if (m.close) return void close();
+      sheet.style.transition = 'translate .25s ease'; // 沒拉夠：彈回原位
+      sheet.style.translate = '';
+    }
+  });
 }
 
 // 預覽裡面（iframe）：點到不是文章的連結，整個網站換過去
@@ -109,4 +133,36 @@ if (document.documentElement.classList.contains('in-peek')) {
     e.preventDefault();
     window.top!.location.href = a.href;
   });
+}
+
+// 預覽裡面：往右滑、或在最上面往下拉，把預覽拖走關掉（跟 iPhone 的卡片一樣）
+if (document.documentElement.classList.contains('in-peek')) {
+  let x0 = 0, y0 = 0, dir = '', top = false;
+  const say = (m: object) => window.parent.postMessage(m, location.origin);
+  // 手指在整個畫面上的位置（加上預覽框自己的位置：預覽被拖著走，算出來的距離才不會亂跳）
+  const at = (t: Touch) => { const r = window.frameElement!.getBoundingClientRect(); return { x: t.clientX + r.left, y: t.clientY + r.top }; };
+  addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return void (dir = 'no');
+    const p = at(e.touches[0]);
+    x0 = p.x; y0 = p.y; dir = ''; top = scrollY <= 0;
+  }, { passive: true });
+  addEventListener('touchmove', (e) => {
+    if (dir === 'no') return;
+    const p = at(e.touches[0]), dx = p.x - x0, dy = p.y - y0;
+    if (!dir) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      dir = dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.5 ? 'x' : top && dy > 0 && dy > Math.abs(dx) * 1.5 ? 'y' : 'no';
+      if (dir === 'no') return;
+    }
+    e.preventDefault(); // 拖預覽的時候，文章本身不要跟著捲
+    say({ peek: 'drag', x: dir === 'x' ? Math.max(0, dx) : 0, y: dir === 'y' ? Math.max(0, dy) : 0 });
+  }, { passive: false });
+  const end = (e: TouchEvent) => {
+    if (dir !== 'x' && dir !== 'y') return;
+    const p = at(e.changedTouches[0]), d = dir === 'x' ? p.x - x0 : p.y - y0;
+    dir = '';
+    say({ peek: 'end', close: d > 90 });
+  };
+  addEventListener('touchend', end);
+  addEventListener('touchcancel', end);
 }

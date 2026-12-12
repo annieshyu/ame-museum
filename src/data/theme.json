@@ -6,10 +6,10 @@
   "dark": {
     "bg": "#0b1320"
   },
-  "navLayout": "center",
-  "menuStyle": "full",
+  "navLayout": "split",
+  "menuStyle": "drawer",
   "menuSize": "l",
   "navBg": "blur",
-  "navAlign": "center",
+  "navAlign": "end",
   "navClear": true
 }

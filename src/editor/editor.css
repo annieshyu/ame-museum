@@ -190,6 +190,7 @@ html.ed-dragmode, html.ed-dragmode * { cursor: grabbing !important; -webkit-user
   .ed-panel.ed-drawer { left: 0; right: 0; bottom: 0; height: 52dvh; border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, .2); animation: ed-up .28s cubic-bezier(.2, .7, .2, 1); transition: height .25s, transform .2s; }
   .ed-panel.ed-drawer.tall { height: calc(100dvh - 44px - env(safe-area-inset-top)); }
   html.ed-drawer-open body { padding-bottom: 52dvh; } /* 網站可以捲到最下面，不被抽屜擋住 */
+  html.ed-drawer-open.snap { scroll-snap-type: none; } /* 設定開著時不吸附：才捲得到被抽屜蓋住的地方（例如頁尾） */
   @keyframes ed-up { from { transform: translateY(40%); opacity: 0; } }
 }
 @media (min-width: 834px) {
@@ -385,7 +386,6 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
   html.ed-sheet-open .ed-side { transform: none; }
   html.ed-sheet-open .ed-sdim { display: block; position: fixed; inset: 0; z-index: 1001; background: rgba(0,0,0,.3); }
   html.ed-sheet-open .ed-mbar, html.ed-drawer-open .ed-mbar, html.menu-open .ed-mbar, html:has(.search:not([hidden])) .ed-mbar { display: none; }
-  html.ed-mbar-away .ed-mbar { transform: translate(-50%, 140%); opacity: 0; pointer-events: none; } /* 往下捲時收起來、往上捲就回來（跟 Safari 下面的網址列一樣） */
   .srow, .prow, .addrow { min-height: 42px; font-size: 16px; }
   .acts { opacity: 1; }
   .acts .more, .acts .addin { display: none; } /* iPhone：按住一列＝選單 */
