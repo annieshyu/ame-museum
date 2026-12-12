@@ -38,7 +38,7 @@ export function initLogoNav() {
   const hero = h1?.closest<HTMLElement>('.hero') ?? null;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const css = typeof CSS !== 'undefined' && CSS.supports?.('animation-timeline: scroll()');
-  let range = 1, dx = 0, sc = 1;
+  let range = 1, dx = 0, dy = 0, sc = 1;
   // 量一次：標題要走多遠、往左多少、縮多小（只在打開頁面、轉向、改設定時量）
   const measure = () => {
     if (!h1 || !hero) return;
@@ -55,12 +55,18 @@ export function initLogoNav() {
     const bfs = parseFloat(getComputedStyle(brand!).fontSize) || 20;
     h1.style.transform = t;
     // 大標題的中心捲到網站名稱中心的高度時，剛好縮完
-    range = Math.max(40, r.top + scrollY + r.height / 2 - (b.top + b.height / 2));
+    const meet = Math.max(40, r.top + scrollY + r.height / 2 - (b.top + b.height / 2)); // 什麼都不做時，標題跟著頁面捲到網站名稱的高度
+    // 拉長到整個封面：手指滑完一整個封面才剛好縮到左上角（跟著手指走，不會一下子就播完）
+    // 多出來的距離用往下推補回來，標題才會剛好停在網站名稱上；封面底部會裁掉超出的部分，所以停在封面底下一點點之前
+    const heroEnd = hero.getBoundingClientRect().bottom + scrollY - nav!.getBoundingClientRect().height - 4;
+    range = Math.max(meet, heroEnd);
+    dy = range - meet;
     sc = bfs / fs;
     // 縮小後左邊對齊網站名稱（文字置中時中心往左移）
     dx = b.left + (tr.width * sc) / 2 - tc;
     h1.style.transformOrigin = `${tc - r.left}px 50%`; // 以字的中心縮小
     h1.style.setProperty('--m-dx', dx + 'px');
+    h1.style.setProperty('--m-dy', dy + 'px');
     h1.style.setProperty('--m-s', String(sc));
     h1.style.setProperty('--m-end', range + 'px');
     attach();
@@ -70,7 +76,7 @@ export function initLogoNav() {
     if (css) return; // 交給 CSS 捲動動畫
     const p = Math.min(1, Math.max(0, scrollY / range));
     if (p > 0) h1.style.transition = 'none'; // 開始捲了才換（不影響一開始的淡入）
-    h1.style.transform = `translateX(${dx * p}px) scale(${1 + (sc - 1) * p})`;
+    h1.style.transform = `translate(${dx * p}px, ${dy * p}px) scale(${1 + (sc - 1) * p})`;
     h1.style.opacity = String(p < 0.85 ? 1 : Math.max(0, (1 - p) / 0.15));
     brand!.style.opacity = String(p < 0.85 ? 0 : Math.min(1, (p - 0.85) / 0.15)); // 大標題淡掉的同時，網站名稱在同一個位置出現
   }
