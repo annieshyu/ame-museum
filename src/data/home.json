@@ -3,11 +3,12 @@
     "style": "image",
     "color": "#1d1d1f",
     "textColor": "#ffffff",
-    "height": "full",
+    "height": 100,
     "arrow": false,
     "ripple": 165,
     "idle": 35,
-    "textPos": "top"
+    "textPos": "center",
+    "dim": 20
   },
   "halls": {
     "show": true,
