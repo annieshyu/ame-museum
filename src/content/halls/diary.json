@@ -5,5 +5,11 @@
   "nav": false,
   "home": true,
   "posts": true,
-  "footer": true
+  "footer": true,
+  "book": true,
+  "tabs": [
+    "about",
+    "notes",
+    "contact"
+  ]
 }

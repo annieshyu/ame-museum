@@ -251,6 +251,16 @@ content:
         label: 介紹
         description: 這一頁名稱下面的一段文字，可留空
         type: text
+      - name: book
+        label: 小書
+        description: 打開＝這一頁做成手撕紙小書，右邊是便利貼書籤
+        type: boolean
+        default: false
+      - name: tabs
+        label: 書籤
+        description: 一個書籤＝一頁，頁數越多書越厚
+        type: string
+        list: true
 
   - name: pages
     label: 分頁
