@@ -147,8 +147,8 @@ export function initWater(hero: HTMLElement) {
     // 平常：隔幾秒在看得到的地方落下一滴水（微波越大，越常、越大滴）
     if (idle() > 0 && now > nextRain) {
       const vis = Math.min(1, innerHeight / Math.max(1, hero.getBoundingClientRect().height));
-      drop(Math.random(), Math.random() * vis, brush() * (0.5 + idle() * 0.5), 0.25 + idle() * 0.5);
-      nextRain = now + (2600 - idle() * 1600) * (0.6 + Math.random() * 0.8);
+      drop(Math.random(), Math.random() * vis, brush() * (0.5 + idle() * 0.4), 0.2 + idle() * 0.35);
+      nextRain = now + (6000 - idle() * 2500) * (0.7 + Math.random() * 0.6); // 少少幾滴，安靜一點
     }
     requestAnimationFrame(frame);
   }
@@ -161,6 +161,7 @@ export function initWater(hero: HTMLElement) {
   const at = (e: PointerEvent) => { const r = hero.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
   // 文字、按鈕上面不撥水（才能長按改字）
   const skip = (e: Event) => !!(e.target as HTMLElement).closest('[data-ed], a, button');
+  let trail = [-1, -1];
   let down: { x: number; y: number; t: number } | null = null, drag = false, moved = false, last = [0, 0], holdT = 0;
 
   hero.addEventListener('pointerdown', (e) => {
@@ -175,8 +176,8 @@ export function initWater(hero: HTMLElement) {
   hero.addEventListener('pointermove', (e) => {
     if (!on()) return;
     const p = at(e);
-    // 滑鼠滑過：沿路留下淡淡的水波（像 jQuery Ripples）
-    if (!down) { if (e.pointerType === 'mouse' && !skip(e)) { drop(p[0], p[1], brush() * 0.6, 0.14); } return; }
+    // 滑鼠滑過：隔一段距離才留一圈淡淡的水波（不要一路都是點，太亂）
+    if (!down) { if (e.pointerType === 'mouse' && !skip(e) && Math.hypot((p[0] - trail[0]) * hero.clientWidth, (p[1] - trail[1]) * hero.clientHeight) > 90) { trail = p; drop(p[0], p[1], brush() * 0.7, 0.1); } return; }
     if (!drag) { if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) { clearTimeout(holdT); down = null; } return; }
     if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) moved = true;
     // 沿著手指走過的路線一路撥開水面
