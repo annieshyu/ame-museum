@@ -252,6 +252,9 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   /* 一區一畫面時，封面往下多留一段（--run）：比螢幕高的區可以跟著手指慢慢捲，不會一滑就整頁換掉；
      標題縮成網站名稱的動畫也跟著拉長到這一整段（logo-nav.ts 量封面底部） */
   :global(html.snap) .hero { --run: 100svh; height: calc(var(--hero-h) + var(--run)); padding-bottom: var(--run); }
+  /* 照片和水面只鋪第一個畫面（整張照片看得到，不會被放大成一塊顏色）；下面那段是底色，照片底部淡進去 */
+  :global(html.snap) .hero-img, :global(html.snap) .hero-water { height: calc(100% - var(--run)); }
+  :global(html.snap) .hero::before { content: ''; position: absolute; left: 0; right: 0; top: calc(100% - var(--run) - 30vh); height: 30vh; z-index: 1; pointer-events: none; background: linear-gradient(180deg, transparent, var(--hero-bg)); }
   :global(html.snap) .hero[data-pos='bottom'] { padding-bottom: calc(96px + var(--run)); }
   :global(html.snap) .section { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-top: 70px; padding-bottom: 40px; }
   :global(html.snap) .section > :not(.wrap) { width: 100%; }

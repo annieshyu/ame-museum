@@ -1,5 +1,6 @@
 // ===== 首頁封面：像水面一樣被撥動 =====
 // 像 jQuery Ripples：平常水面上偶爾落下一滴水（idle＝多常、多大），滑鼠滑過留下水波；點一下＝一圈水波；按住拖（手指先按 0.25 秒）＝劃過水面
+// 水面大小＝封面照片那一塊（一區一畫面時封面比照片長，下面那段是底色）
 // 照片本身不會被改：每一格畫面都是「原本的照片透過水面看過去」
 // 設定（封面 data-*）：water 開關、idle 平常的微波 %（0＝完全靜止）、ripple 波紋大小 %、calm 平靜下來的速度 %
 
@@ -35,7 +36,7 @@ export function initWater(hero: HTMLElement) {
 
   // 水面用小格子算（每格記住現在和上一刻的高度）
   function grid() {
-    const r = hero.getBoundingClientRect();
+    const r = cv!.getBoundingClientRect();
     const d = Math.min(devicePixelRatio || 1, 2);
     cv!.width = Math.round(r.width * d);
     cv!.height = Math.round(r.height * d);
@@ -146,7 +147,7 @@ export function initWater(hero: HTMLElement) {
     if (!active && idle() === 0) { stop(); return; }
     // 平常：隔幾秒在看得到的地方落下一滴水（微波越大，越常、越大滴）
     if (idle() > 0 && now > nextRain) {
-      const vis = Math.min(1, innerHeight / Math.max(1, hero.getBoundingClientRect().height));
+      const vis = Math.min(1, innerHeight / Math.max(1, cv!.getBoundingClientRect().height));
       drop(Math.random(), Math.random() * vis, brush() * (0.5 + idle() * 0.4), 0.2 + idle() * 0.35);
       nextRain = now + (6000 - idle() * 2500) * (0.7 + Math.random() * 0.6); // 少少幾滴，安靜一點
     }
@@ -155,10 +156,10 @@ export function initWater(hero: HTMLElement) {
   let scrolledAt = -1e9, nextRain = 0;
   addEventListener('scroll', () => (scrolledAt = performance.now()), { passive: true });
   let rw = 0;
-  new ResizeObserver(() => { const w = hero.clientWidth; if (ready && w !== rw) { rw = w; grid(); } }).observe(hero);
+  new ResizeObserver(() => { const w = cv!.clientWidth; if (ready && w !== rw) { rw = w; grid(); } }).observe(hero);
 
   const brush = () => 3 + 4 * (pct('ripple', 100) / 100);
-  const at = (e: PointerEvent) => { const r = hero.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  const at = (e: PointerEvent) => { const r = cv!.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
   // 文字、按鈕上面不撥水（才能長按改字）
   const skip = (e: Event) => !!(e.target as HTMLElement).closest('[data-ed], a, button');
   let trail = [-1, -1];
@@ -177,7 +178,7 @@ export function initWater(hero: HTMLElement) {
     if (!on()) return;
     const p = at(e);
     // 滑鼠滑過：隔一段距離才留一圈淡淡的水波（不要一路都是點，太亂）
-    if (!down) { if (e.pointerType === 'mouse' && !skip(e) && Math.hypot((p[0] - trail[0]) * hero.clientWidth, (p[1] - trail[1]) * hero.clientHeight) > 90) { trail = p; drop(p[0], p[1], brush() * 0.7, 0.1); } return; }
+    if (!down) { if (e.pointerType === 'mouse' && !skip(e) && Math.hypot((p[0] - trail[0]) * cv!.clientWidth, (p[1] - trail[1]) * cv!.clientHeight) > 90) { trail = p; drop(p[0], p[1], brush() * 0.7, 0.1); } return; }
     if (!drag) { if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) { clearTimeout(holdT); down = null; } return; }
     if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) moved = true;
     // 沿著手指走過的路線一路撥開水面
@@ -207,7 +208,7 @@ export function initWater(hero: HTMLElement) {
     e.preventDefault();
     a.classList.add('press');
     setTimeout(() => a.classList.remove('press'), 160);
-    if (on()) { const r = a.getBoundingClientRect(), H = hero.getBoundingClientRect(); drop((r.left + r.width / 2 - H.left) / H.width, (r.top + r.height / 2 - H.top) / H.height, brush() * 1.4, 1.2); }
+    if (on()) { const r = a.getBoundingClientRect(), H = cv!.getBoundingClientRect(); drop((r.left + r.width / 2 - H.left) / H.width, (r.top + r.height / 2 - H.top) / H.height, brush() * 1.4, 1.2); }
     setTimeout(() => { location.href = a.href; }, on() ? 600 : 220);
   }));
   (hero as any)._water = { busy: () => active }; // 測試用：現在有沒有水波

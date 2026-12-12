@@ -37,7 +37,8 @@ export function initLogoNav() {
   const h1 = document.querySelector<HTMLElement>('.hero:not(.ed-off) h1');
   const hero = h1?.closest<HTMLElement>('.hero') ?? null;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const css = typeof CSS !== 'undefined' && CSS.supports?.('animation-timeline: scroll()');
+  // iPhone Safari 的捲動動畫跟「一區一畫面」一起用時，大標題和網站名稱會整個不見，所以一律用程式跟著捲（每台都一樣）
+  const css = false;
   let range = 1, dx = 0, dy = 0, sc = 1;
   // 量一次：標題要走多遠、往左多少、縮多小（只在打開頁面、轉向、改設定時量）
   const measure = () => {
