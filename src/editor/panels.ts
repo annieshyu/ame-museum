@@ -65,7 +65,7 @@ export function showBlock(id: string, base: string, on: boolean) {
 }
 export const blockBase = (id: string) => (id === 'latest' || id === 'halls' ? id : `blocks.@${id}`);
 // 新增區塊的種類（側欄「＋ 新增區塊」用）
-export const BLOCK_NAMES: Record<string, string> = { posts: "What's new!", topic: '某一頁的文章', halls: '資料夾入口', text: '文字', photo: '照片', video: '影片' };
+export const BLOCK_NAMES: Record<string, string> = { posts: "What's new!", topic: '某一頁的文章', halls: '資料夾卡片', text: '文字', photo: '照片', video: '影片' };
 export const BLOCK_DESC: Record<string, string> = { posts: '最新文章，一排左右滑', topic: '選一頁，放那一頁的文章', halls: '每一頁一張卡片', text: '標題＋一段文字', photo: '一張大照片', video: '上傳影片或 YouTube' };
 // 建立一區（hall＝「某一頁的文章」選的那一頁）；回傳新區塊的 id
 export function createBlock(type: string, hall = ''): string {
@@ -84,7 +84,7 @@ export function createBlock(type: string, hall = ''): string {
 export const topicBlock = (key: string) => CFG.blocks.find((b) => b.type === 'posts' && b.id !== 'latest' && b.hall === key) ?? null;
 
 // 抽屜的標題
-const TITLE: Record<string, string> = { site: '設計', hero: '封面', posts: "What's new!", halls: '資料夾入口', text: '文字區', photo: '照片區', video: '影片區', hall: '資料夾', post: '文章', page: '資料夾', footer: '頁尾' };
+const TITLE: Record<string, string> = { site: '設計', hero: '封面', posts: "What's new!", halls: '資料夾卡片', text: '文字區', photo: '照片區', video: '影片區', hall: '資料夾', post: '文章', page: '資料夾', footer: '頁尾' };
 const titleOf = (blk: HTMLElement) => blk.dataset.name || TITLE[blk.dataset.blk!] || '設定';
 
 // 打開設定：寬螢幕從右邊滑出、窄螢幕從下面升起一半；網站露在旁邊／上面，改了馬上看得到
@@ -292,8 +292,10 @@ function postsSec(blk: HTMLElement, d: Doc): Node[] {
     topic ? null : C.section('顯示'),
     topic ? null : show('在首頁'),
     C.section('排法'),
-    C.seg('樣子', [['wheel', '輪盤（一排左右滑）'], ['grid', '格子']], layout, (v) => { set('layout', v); toast('約 1 分鐘後換好'); }),
-    ...(layout !== 'grid' ? [
+    C.chips('樣子', [['gallery', '畫廊（超大標題疊照片）'], ['columns', '三欄錯落'], ['wheel', '輪盤（一排左右滑）'], ['grid', '格子']], layout, (v) => { set('layout', v); toast('約 1 分鐘後換好'); rebuild(blk); },
+      layout === 'gallery' ? '捲動、滑鼠或手指滑過標題時換下一篇的照片；滑鼠移到下面的卡片上，換成那一篇' : layout === 'columns' ? '電腦三欄、手機兩欄；中間那欄錯開，捲動時速度不一樣' : ''),
+    // 畫廊、三欄錯落沒有這些選項（沒作用的設定不出現）
+    ...(layout === 'gallery' || layout === 'columns' ? [] : layout !== 'grid' ? [
       C.slider('一次看到幾篇', get('visible', 3), { min: 1, max: 7, def: 3, step: 1, unit: '篇' }, (n) => wset('visible', n, false), (n) => wset('visible', n), '電腦上；手機自動少一點，其他的左右滑'),
       C.slider('滑動時兩旁縮小', get('zoom', 25), { min: 0, max: 60, def: 25 }, (n) => wset('zoom', n, false), (n) => wset('zoom', n)),
       C.toggle('自動換下一篇', get('auto', false) === true, (on) => wset('auto', on), '手指或滑鼠放在上面時會停'),
@@ -302,10 +304,10 @@ function postsSec(blk: HTMLElement, d: Doc): Node[] {
     ] : [
       C.toggle('第一篇用大卡片', get('bigFirst', true) !== false, (on) => { set('bigFirst', on); blk.classList.toggle('flat', !on); }),
     ]),
-    C.section('卡片'),
+    ...(layout === 'gallery' || layout === 'columns' ? [] : [C.section('卡片'),
     layout !== 'grid' ? C.toggle('顯示封面照片', get('cover', true) !== false, (on) => wset('cover', on)) : null,
     C.toggle('顯示分類和日期', get('showMeta', true) !== false, (on) => { set('showMeta', on); blk.classList.toggle('no-meta', !on); }),
-    C.toggle('顯示簡介', get('showSummary', true) !== false, (on) => { set('showSummary', on); blk.classList.toggle('no-sum', !on); }),
+    C.toggle('顯示簡介', get('showSummary', true) !== false, (on) => { set('showSummary', on); blk.classList.toggle('no-sum', !on); })]),
     C.section('排序'),
     C.seg('依照', [['date', '發布時間'], ['views', '瀏覽數'], ['custom', '自訂']], sort, (v) => { set('sort', v); rebuild(blk); toast('約 1 分鐘後換好'); },
       sort === 'views' && !hasGc ? '要先在「設定 → 網站資料」填 GoatCounter 代碼，才算得到瀏覽數；沒填之前照發布時間排' : ''),
@@ -326,23 +328,19 @@ function customOrder(saved: string[], hall: string, change: (ids: string[]) => v
 
 // 分類區（首頁）：顯示／卡片
 function hallsSec(blk: HTMLElement, d: Doc): Node[] {
-  const { get, set, show, del } = blockIO(blk, d, '資料夾入口');
+  const { get, set, show, del } = blockIO(blk, d, '資料夾卡片');
   const base = blockBase(blk.dataset.sec!);
-  const index = get('layout', 'cards') === 'index';
   return [
     C.section('顯示'),
     show('這一區'),
-    // 樣子：卡片（一張張照片卡）｜大字索引（每個資料夾一行大字）；換了要重建網站才看得到
-    C.seg('樣子', [['cards', '卡片'], ['index', '大字索引']], index ? 'index' : 'cards', (v) => { set('layout', v); toast('約 1 分鐘後網站換成新的樣子'); rebuild(blk); }),
-    ...(index ? [] : [C.textInput('標題', String(get('title', '')), 'Categories', (v) => { set('title', v); applyText(`${d.path}#${base}.title`, v); })]),
+    C.textInput('標題', String(get('title', '')), 'Categories', (v) => { set('title', v); applyText(`${d.path}#${base}.title`, v); }),
     C.textInput('篇數後面的字', String(get('countText', '')), 'articles', (v) => { set('countText', v); applyText(`${d.path}#${base}.countText`, v); }),
     C.toggle('隱藏沒有文章的資料夾', get('hideEmpty', false) === true, (on) => set('hideEmpty', on)),
-    C.toggle('顯示文章數量', get('showCount', true) !== false, (on) => { set('showCount', on); blk.classList.toggle('no-count', !on); if (index) toast('約 1 分鐘後換好'); }, index ? '每一行右邊的「3 articles」；關掉＝顯示 01、02…' : '卡片上的「3 articles」'),
-    ...(index ? [] : [C.section('卡片'),
+    C.toggle('顯示文章數量', get('showCount', true) !== false, (on) => { set('showCount', on); blk.classList.toggle('no-count', !on); }, '卡片上的「3 articles」'),
+    C.section('卡片'),
     C.slider('卡片大小', get('cardSize', 100), { min: 60, max: 150, def: 100 },
-      (n) => blk.style.setProperty('--card-scale', String(n / 100)), (n) => set('cardSize', n), '電腦：越大一排越少張；手機：左右滑的卡片寬度')]),
-    hintRow(index ? '最上面一行是 All articles（全部文章）。哪些資料夾出現：在資料夾的設定裡開關「首頁入口」；照片＝資料夾的圖片，沒設定就用最新一篇的封面。順序＝資料夾清單的順序。'
-      : '哪些資料夾有卡片：在資料夾的設定裡開關「首頁入口」。順序＝資料夾清單的順序。'),
+      (n) => blk.style.setProperty('--card-scale', String(n / 100)), (n) => set('cardSize', n), '電腦：越大一排越少張；手機：左右滑的卡片寬度'),
+    hintRow('哪些資料夾有卡片：在資料夾的設定裡開關「首頁卡片」。順序＝資料夾清單的順序。'),
     del,
   ];
 }
@@ -452,10 +450,10 @@ function pagePanel(blk: HTMLElement, d: Doc, home: Doc): Node[] {
     }, '首頁多一區，放這個資料夾的文章') : null,
     C.toggle('頁尾', getField(d, 'footer') !== false, (on) => { set('footer', on); dispatchEvent(new CustomEvent('ame:foot', { detail: { file: d.path, on } })); }),
     CFG.blocks.some((b) => b.type === 'halls')
-      ? C.toggle('首頁入口', getField(d, 'home') !== false, (on) => { set('home', on); if (card) markOff(card, !on, '已隱藏'); })
+      ? C.toggle('首頁卡片', getField(d, 'home') !== false, (on) => { set('home', on); if (card) markOff(card, !on, '已隱藏'); })
       : null,
     topic && topic.show ? h('button.ed-btn.sec.small.ed-topicbtn', { type: 'button', onclick: () => { const el = secEl(topic.id); if (el) openPanel(el); else toast('回到首頁才能設定'); } }, '首頁那一區的排法') : null,
-    // 圖片、底色只用在首頁的「資料夾入口」；沒有那一區就不放（沒作用的設定不出現）
+    // 圖片、底色只用在首頁的「資料夾卡片」；沒有那一區就不放（沒作用的設定不出現）
     ...(CFG.blocks.some((x) => x.type === 'halls') ? [
     C.section('外觀'),
       C.photo('圖片', getField(d, 'cover') ? imgSrc(img) : '', photoPicker(d, 'cover', '資料夾圖片', (u) => {

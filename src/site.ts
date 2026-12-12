@@ -34,7 +34,7 @@ export const BLOCK_DEFAULTS = {
   posts: {
     show: true, title: "What's new!", moreText: 'See all', count: 7, // 最多幾篇
     hall: '', // 只放某個分類（空白＝全部）
-    layout: 'wheel', // wheel 輪盤（一排左右滑）｜grid 格子
+    layout: 'wheel', // wheel 輪盤（一排左右滑）｜grid 格子｜gallery 畫廊（超大標題疊照片）｜columns 三欄錯落
     sort: 'date', // date 發布時間｜views 瀏覽數｜custom 自訂
     custom: [] as string[], // 自訂順序：文章資料夾名
     visible: 3, zoom: 25, // 一次看到幾篇、滑動時兩旁縮小 %
@@ -42,7 +42,7 @@ export const BLOCK_DEFAULTS = {
     cover: true, video: true, // 顯示封面照片、影片自動播放
     bigFirst: true, showMeta: true, showSummary: true, // 格子：第一篇大卡片；分類和日期；簡介
   },
-  halls: { show: true, layout: 'cards', title: 'Categories', countText: 'articles', hideEmpty: false, showCount: true, cardSize: 100 }, // layout：cards 卡片｜index 大字索引
+  halls: { show: true, title: 'Categories', countText: 'articles', hideEmpty: false, showCount: true, cardSize: 100 },
   text: { show: true, title: '', text: '', align: 'start', size: 100 },
   photo: { show: true, image: '', caption: '', width: 'wide' },
   video: { show: true, video: '', caption: '', width: 'wide' },

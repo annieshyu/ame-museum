@@ -1,0 +1,64 @@
+---
+// 資料夾的「三欄錯落」樣子（照 Ann 給的錄影）：照片在上、日期、標題、一行簡介
+// 電腦三欄、手機兩欄；中間那欄往下錯開，捲動時跟兩邊速度不一樣
+import { Image } from 'astro:assets';
+import { url, formatDate, getHall, ed } from '../site';
+import { getImage, type Post } from '../media';
+
+interface Props { posts: Post[]; }
+const { posts } = Astro.props;
+const SHAPES = ['4 / 5', '1 / 1', '3 / 4', '4 / 3', '4 / 5', '3 / 4']; // 照片高矮不一，看起來才錯落
+const cards = posts.map((p, i) => ({ p, i, img: getImage(p, p.data.cover), tint: getHall(p.data.hall).tint, shape: SHAPES[i % SHAPES.length] }));
+const cols = (n: number) => Array.from({ length: n }, (_, c) => cards.filter((x) => x.i % n === c));
+---
+{[3, 2].map((n) => (
+  <div class:list={['cols', `n${n}`]} data-cols>
+    {cols(n).map((col, c) => (
+      <div class:list={['col', { mid: c === 1 }]}>
+        {col.map(({ p, img, tint, shape }) => (
+          <a class:list={['ccard', { 'ed-off': p.data.draft }]} data-tag={p.data.draft ? '先不公開' : undefined} href={url(`posts/${p.id}/`)} data-arrow draggable="false">
+            <div class="cthumb" style={`--tint:${tint};aspect-ratio:${shape}`}>{img && <Image src={img} alt="" widths={[400, 700, 1000]} sizes="(max-width: 833px) 46vw, 30vw" />}</div>
+            {p.data.date && <p class="cdate">{formatDate(p.data.date)}</p>}
+            <h3 {...ed(p.filePath, 'title')}>{p.data.title}</h3>
+            {p.data.summary && <p class="csum" {...ed(p.filePath, 'summary')}>{p.data.summary}</p>}
+          </a>
+        ))}
+      </div>
+    ))}
+  </div>
+))}
+
+<script>
+  // 中間那欄：捲動時多走一點（跟兩邊錯開）
+  const mids = () => [...document.querySelectorAll<HTMLElement>('[data-cols] .mid')].filter((m) => m.offsetParent);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let raf = 0;
+  const paint = () => mids().forEach((m) => {
+    const r = m.parentElement!.getBoundingClientRect();
+    const p = (innerHeight - r.top) / (innerHeight + r.height); // 0＝剛進畫面，1＝剛離開
+    if (p < -0.1 || p > 1.1) return;
+    m.style.transform = `translate3d(0, ${(0.5 - p) * 120}px, 0)`;
+  });
+  if (!reduce) {
+    addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); }, { passive: true });
+    addEventListener('resize', paint);
+    paint();
+  }
+</script>
+
+<style>
+  .cols { width: min(100% - 44px, var(--max)); margin-inline: auto; display: grid; gap: clamp(14px, 2.2vw, 28px); align-items: start; }
+  .n3 { grid-template-columns: repeat(3, 1fr); }
+  .n2 { grid-template-columns: repeat(2, 1fr); display: none; }
+  @media (max-width: 833px) { .n3 { display: none; } .n2 { display: grid; } }
+  .col { display: flex; flex-direction: column; gap: clamp(28px, 4vw, 48px); will-change: transform; }
+  .col.mid { margin-top: clamp(40px, 8vw, 110px); }
+  .ccard { display: block; color: var(--text); text-decoration: none; }
+  .ccard:hover { text-decoration: none; }
+  .cthumb { overflow: hidden; background: linear-gradient(135deg, var(--tint), #000); }
+  .cthumb :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .ccard:hover .cthumb :global(img) { transform: scale(1.035); }
+  .cdate { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+  .ccard h3 { margin: 4px 0 0; font-size: clamp(16px, 1.6vw, 20px); font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
+  .csum { margin: 6px 0 0; font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+</style>

@@ -390,7 +390,7 @@ content:
               - { name: hall, label: 只放某個分類（What's new!，填分類檔名）, type: string }
               - { name: count, label: 最多幾篇（What's new!）, type: number }
               - { name: moreText, label: 「See all」文字（What's new!）, type: string }
-              - { name: layout, label: 樣子（What's new!）, type: select, options: { values: [{ value: wheel, label: 輪盤 }, { value: grid, label: 格子 }] } }
+              - { name: layout, label: 樣子（What's new!）, type: select, options: { values: [{ value: wheel, label: 輪盤 }, { value: grid, label: 格子 }, { value: gallery, label: 畫廊 }, { value: columns, label: 三欄錯落 }] } }
               - { name: sort, label: 排序（What's new!）, type: select, options: { values: [{ value: date, label: 發布時間 }, { value: views, label: 瀏覽數 }, { value: custom, label: 自訂 }] } }
               - { name: custom, label: 自訂順序（What's new!，文章資料夾名）, type: string, list: true }
               - { name: visible, label: 一次看到幾篇（What's new!）, type: number }
@@ -448,7 +448,7 @@ content:
               - { name: hall, label: 只放某個分類, description: 填分類檔名；留空＝全部, type: string }
               - { name: count, label: 最多幾篇, type: number, default: 7 }
               - { name: moreText, label: 「See all」連結文字, description: 留空顯示「See all」, type: string }
-              - { name: layout, label: 樣子, type: select, default: wheel, options: { values: [{ value: wheel, label: 輪盤（一排左右滑） }, { value: grid, label: 格子 }] } }
+              - { name: layout, label: 樣子, type: select, default: wheel, options: { values: [{ value: wheel, label: 輪盤（一排左右滑） }, { value: grid, label: 格子 }, { value: gallery, label: 畫廊 }, { value: columns, label: 三欄錯落 }] } }
               - { name: sort, label: 排序, type: select, default: date, options: { values: [{ value: date, label: 發布時間 }, { value: views, label: 瀏覽數 }, { value: custom, label: 自訂 }] } }
               - { name: custom, label: 自訂順序, description: 文章資料夾名，由前到後, type: string, list: true }
               - { name: visible, label: 一次看到幾篇, description: 1～7（手機自動少一點）, type: number, default: 3 }

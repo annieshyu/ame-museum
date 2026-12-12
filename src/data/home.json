@@ -13,21 +13,17 @@
   "halls": {
     "show": true,
     "countText": "articles",
-    "hideEmpty": false,
-    "layout": "index"
+    "hideEmpty": false
   },
   "latest": {
     "show": true,
-    "title": "What's new!",
+    "title": "what's new!",
     "count": 4,
     "moreText": "See all",
-    "showMeta": false
+    "showMeta": false,
+    "layout": "gallery"
   },
   "blocks": [
-    {
-      "id": "halls",
-      "type": "halls"
-    },
     {
       "id": "latest",
       "type": "posts"
@@ -36,13 +32,15 @@
       "id": "s-photo",
       "type": "posts",
       "hall": "photo",
-      "show": true
+      "show": true,
+      "layout": "columns"
     },
     {
       "id": "s-text",
       "type": "posts",
       "hall": "text",
-      "show": true
+      "show": true,
+      "layout": "columns"
     }
   ]
 }
