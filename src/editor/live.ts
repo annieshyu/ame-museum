@@ -73,8 +73,9 @@ export function applyHero(el: HTMLElement, j: any = {}) {
   el.dataset.pos = j.textPos || 'center';
   el.dataset.align = j.textAlign || 'center';
   el.classList.toggle('solid', j.style === 'color');
-  // 水波：開關、波紋大小 %、平靜下來的速度 %
+  // 水波：開關、平常的微波 %、波紋大小 %、平靜下來的速度 %
   el.toggleAttribute('data-water', j.water !== false && j.style !== 'color');
+  el.dataset.idle = String(num(j.idle, 30));
   el.dataset.ripple = String(num(j.ripple, 100));
   el.dataset.calm = String(num(j.calm, 30));
   // 整個封面關掉：後台變淡＋「已隱藏」

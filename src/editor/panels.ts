@@ -255,7 +255,8 @@ function hero(blk: HTMLElement, d: Doc): Node[] {
     C.slider('高度', v('height', 100), 'heroHeight', (n) => put('height', n, false), (n) => put('height', n), '螢幕高度的百分比'),
     C.toggle('往下箭頭', v('arrow', true) !== false, (on) => put('arrow', on)),
     style === 'image' ? C.section('水波', '點一下、按住拖曳封面照片') : null,
-    style === 'image' ? C.toggle('水波互動', v('water', true) !== false, (on) => put('water', on), '照片像水面一樣被撥動，停下來就回到原圖') : null,
+    style === 'image' ? C.toggle('水波互動', v('water', true) !== false, (on) => put('water', on), '照片像水面一樣被撥動') : null,
+    style === 'image' ? C.slider('平常的微波', v('idle', 30), { min: 0, max: 100, def: 30 }, (n) => put('idle', n, false), (n) => put('idle', n), '沒碰的時候水面輕輕晃；0% ＝完全靜止') : null,
     style === 'image' ? C.slider('波紋大小', v('ripple', 100), { min: 50, max: 200, def: 100 }, (n) => put('ripple', n, false), (n) => put('ripple', n)) : null,
     style === 'image' ? C.slider('平靜下來的速度', v('calm', 30), { min: 0, max: 100, def: 30 }, (n) => put('calm', n, false), (n) => put('calm', n), '0% ＝水波盪很久') : null,
     hintRow('大標題、副標題：直接長按修改。封面下面的區塊：按住 ⋮ 上下拖曳排順序；最下面按「＋ 新增區塊」。'),
@@ -300,7 +301,7 @@ function postsSec(blk: HTMLElement, d: Doc): Node[] {
     ...(layout !== 'grid' ? [
       C.slider('一次看到幾篇', get('visible', 3), { min: 1, max: 7, def: 3, step: 1, unit: '篇' }, (n) => wset('visible', n, false), (n) => wset('visible', n), '電腦上；手機自動少一點，其他的左右滑'),
       C.slider('中間放大、兩旁縮小', get('zoom', 25), { min: 0, max: 60, def: 25 }, (n) => wset('zoom', n, false), (n) => wset('zoom', n)),
-      C.slider('輪盤彎度', get('curve', 40), { min: 0, max: 100, def: 40 }, (n) => wset('curve', n, false), (n) => wset('curve', n), '0% ＝平的一排'),
+      C.slider('兩旁疊到後面', get('curve', 40), { min: 0, max: 100, def: 40 }, (n) => wset('curve', n, false), (n) => wset('curve', n), '0% ＝平的一排，越大疊越多'),
       C.toggle('自動換下一篇', get('auto', true) !== false, (on) => wset('auto', on), '手指或滑鼠放在上面時會停'),
       C.slider('多久換一篇', get('speed', 4), { min: 2, max: 12, def: 4, step: 1, unit: '秒' }, (n) => wset('speed', n, false), (n) => wset('speed', n)),
       C.toggle('影片自動播放', get('video', true) !== false, (on) => wset('video', on), '文章裡上傳的影片：靜音、iPhone 也會播'),

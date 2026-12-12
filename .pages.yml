@@ -381,7 +381,7 @@ content:
               - { name: custom, label: 自訂順序（文章區，文章資料夾名）, type: string, list: true }
               - { name: visible, label: 一次看到幾篇（文章區）, type: number }
               - { name: zoom, label: 中間放大 %（文章區）, type: number }
-              - { name: curve, label: 輪盤彎度 %（文章區）, type: number }
+              - { name: curve, label: 兩旁疊到後面 %（文章區）, type: number }
               - { name: auto, label: 自動換下一篇（文章區）, type: boolean }
               - { name: speed, label: 幾秒換一篇（文章區）, type: number }
               - { name: cover, label: 顯示封面照片（文章區）, type: boolean }
@@ -413,6 +413,7 @@ content:
               - { name: arrow, label: 顯示往下箭頭, type: boolean, default: true }
               - { name: show, label: 顯示封面, type: boolean, default: true }
               - { name: water, label: 水波互動, description: 點一下、按住拖曳封面照片，像水面一樣被撥動, type: boolean, default: true }
+              - { name: idle, label: 平常的微波（%）, description: 0～100，沒碰的時候水面輕輕晃；0 ＝完全靜止, type: number, default: 30 }
               - { name: ripple, label: 波紋大小（%）, description: 50～200, type: number, default: 100 }
               - { name: calm, label: 平靜下來的速度（%）, description: 0～100，0 ＝水波盪很久, type: number, default: 30 }
           - name: halls
@@ -439,7 +440,7 @@ content:
               - { name: custom, label: 自訂順序, description: 文章資料夾名，由前到後, type: string, list: true }
               - { name: visible, label: 一次看到幾篇, description: 1～7（手機自動少一點）, type: number, default: 3 }
               - { name: zoom, label: 中間放大、兩旁縮小（%）, description: 0～60, type: number, default: 25 }
-              - { name: curve, label: 輪盤彎度（%）, description: 0～100，0＝平的一排, type: number, default: 40 }
+              - { name: curve, label: 兩旁疊到後面（%）, description: 0～100，0＝平的一排, type: number, default: 40 }
               - { name: auto, label: 自動換下一篇, type: boolean, default: true }
               - { name: speed, label: 幾秒換一篇, description: 2～12, type: number, default: 4 }
               - { name: cover, label: 顯示封面照片, type: boolean, default: true }

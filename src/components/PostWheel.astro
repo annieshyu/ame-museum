@@ -1,6 +1,6 @@
 ---
-// 文章輪盤：一排、左右無限滑（像轉盤），中間放大、兩旁縮小，可以自動換下一篇
-// 設定（data-*）：visible 一次看到幾篇、zoom 中間放大 %、curve 彎度 %、auto 自動換、speed 幾秒換一篇、
+// 文章輪盤：一排、左右無限滑（像轉盤），中間放大、兩旁疊在後面，可以自動換下一篇
+// 設定（data-*）：visible 一次看到幾篇、zoom 中間放大 %、curve 兩旁疊到後面 %、auto 自動換、speed 幾秒換一篇、
 // video 影片自動播放、sort=views 時用 GoatCounter 的瀏覽數重新排序
 import { Image } from 'astro:assets';
 import { getHall, url, livePath, formatDate, ed, settings } from '../site';
@@ -112,18 +112,20 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
     const cur = () => Math.round(el.scrollLeft / cw);
     const goto = (i: number, smooth = true) => el.scrollTo({ left: i * cw, behavior: smooth ? 'smooth' : 'instant' });
 
-    // 中間放大、兩旁縮小，彎成輪盤；離太遠的影片先暫停
+    // 中間放大、兩旁縮小，疊到中間那張後面往後退（三張都對齊在同一條中線）；離太遠的影片先暫停
     function paint() {
       const c = el.scrollLeft / cw;
-      const zoom = num(el.dataset.zoom, 25) / 100, curve = num(el.dataset.curve, 40) / 100;
+      const zoom = num(el.dataset.zoom, 25) / 100, tuck = num(el.dataset.curve, 40) / 100;
       const near = visible() / 2 + 1;
       const playOk = !el.classList.contains('novideo');
       cards().forEach((card, i) => {
         const d = i - c, a = Math.min(Math.abs(d), 3);
-        const s = 1 + zoom * 0.5 - zoom * Math.min(a, 1.5);
-        const rot = -Math.max(-2, Math.min(2, d)) * 24 * curve;
-        card.style.transform = `perspective(1200px) rotateY(${rot}deg) scale(${Math.max(0.4, s)})`;
-        card.style.opacity = String(Math.max(0.25, 1 - a * 0.28 * (zoom > 0 || curve > 0 ? 1 : 0)));
+        const s = Math.max(0.4, 1 + zoom * 0.5 - zoom * Math.min(a, 1.5) * (1 - tuck * 0.25));
+        // 往中間靠，靠越遠疊越多（像一疊卡片往後退）
+        const tx = -Math.sign(d) * Math.min(a, 2.5) * cw * tuck * 0.5;
+        card.style.transform = `translateX(${tx}px) scale(${s})`;
+        card.style.filter = a > 0.05 && (zoom > 0 || tuck > 0) ? `brightness(${1 - Math.min(a, 2) * 0.18})` : '';
+        card.style.opacity = String(a < 1.6 ? 1 : Math.max(0, 1 - (a - 1.6) * 0.9));
         card.style.zIndex = String(100 - Math.round(a * 10));
         const v = card.querySelector('video');
         if (v) (playOk && Math.abs(d) < near ? v.play().catch(() => {}) : v.pause());
@@ -175,8 +177,9 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
   .wheel { isolation: isolate; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 26px var(--pad, 20px) 40px; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
   .wheel::-webkit-scrollbar { display: none; }
   .wheel.single { justify-content: center; }
-  .wcard { flex: 0 0 var(--w, 300px); scroll-snap-align: center; padding: 0 10px; position: relative; will-change: transform; }
-  .wcard a { display: block; color: var(--text); background: var(--bg-alt); border-radius: var(--radius); overflow: hidden; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22); }
+  /* 每張卡一樣高，縮放都以正中間為準 → 三張對齊在同一條中線 */
+  .wcard { flex: 0 0 var(--w, 300px); display: flex; scroll-snap-align: center; padding: 0 10px; position: relative; will-change: transform; }
+  .wcard a { flex: 1; display: block; color: var(--text); background: var(--bg-alt); border-radius: var(--radius); overflow: hidden; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22); }
   .wcard a:hover { text-decoration: none; }
   .thumb { aspect-ratio: 4 / 3; position: relative; overflow: hidden; background: linear-gradient(135deg, var(--tint), #000); }
   .thumb :global(img), .thumb video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

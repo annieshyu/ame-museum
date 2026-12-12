@@ -37,7 +37,7 @@ export const BLOCK_DEFAULTS = {
     layout: 'wheel', // wheel 輪盤（一排左右滑）｜grid 格子
     sort: 'date', // date 發布時間｜views 瀏覽數｜custom 自訂
     custom: [] as string[], // 自訂順序：文章資料夾名
-    visible: 3, zoom: 25, curve: 40, // 一次看到幾篇、中間放大 %、彎度 %
+    visible: 3, zoom: 25, curve: 40, // 一次看到幾篇、中間放大 %、兩旁疊到後面 %
     auto: true, speed: 4, // 自動換下一篇、幾秒換一篇
     cover: true, video: true, // 顯示封面照片、影片自動播放
     bigFirst: true, showMeta: true, showSummary: true, // 格子：第一篇大卡片；分類和日期；簡介
@@ -81,7 +81,7 @@ export const settings = {
       blocks: [] as HomeBlockRaw[],
       order: ['latest', 'halls'], // 舊版的區塊順序（沒有 blocks 時才用）
       // 首頁封面：顯示、背景（圖片／純色、圖片變暗 %）、文字、高度（螢幕 %）、水波互動
-      hero: { show: true, style: 'image', image: '', color: '#1d1d1f', dim: 25, textColor: '#ffffff', title: '', subtitle: '', titleSize: 100, textPos: 'center', textAlign: 'center', height: 100 as number | string, arrow: true, water: true, ripple: 100, calm: 30 },
+      hero: { show: true, style: 'image', image: '', color: '#1d1d1f', dim: 25, textColor: '#ffffff', title: '', subtitle: '', titleSize: 100, textPos: 'center', textAlign: 'center', height: 100 as number | string, arrow: true, water: true, idle: 30, ripple: 100, calm: 30 },
       // 分類區：showCount 顯示幾篇、cardSize 卡片大小 %
       halls: { ...BLOCK_DEFAULTS.halls },
       // 文章區
