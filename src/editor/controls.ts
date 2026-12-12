@@ -2,10 +2,14 @@
 import { CFG } from './config';
 import { h } from './ui';
 import { sortable } from './drag';
+import { swipeable, undoToast } from './gesture';
+import { LEVELS, pct } from '../theme-css';
 
 type Opt = [string, string]; // [存的值, 顯示的字]
 
 export const head = (text: string, ...extra: (Node | null)[]) => h('h4', {}, text, ...extra);
+// 分區標題（每一區只放自己的設定，例如「導覽列」「選單」）
+export const section = (text: string, hint = '') => h('div.ed-sec', {}, h('b', {}, text), hint ? h('span', {}, hint) : null);
 
 // 一列：左邊名稱、右邊控制項；hint 是下方灰色小字
 export function row(label: string, control: Node | null, hint = '', col = false) {
@@ -181,16 +185,12 @@ export function dateInput(label: string, value: string, change: (v: string) => v
   return row(label, i);
 }
 
-// 清單：最上面輸入框新增；每列右邊 ≡ 按住拖曳排順序、✕ 刪除
+// 清單：最上面輸入框新增；按住一列再拖＝排順序；左滑（Mac 按右鍵）＝ 🗑 刪除（可以復原）
 export function list(label: string, items: string[], placeholder: string, change: (v: string[]) => void, show: (v: string) => string = (v) => v, hint = '') {
   const ul = h('div.ed-list');
-  const read = () => [...ul.children].map((li) => (li as HTMLElement).dataset.v!);
+  const read = () => [...ul.children].filter((li) => (li as HTMLElement).dataset.v != null).map((li) => (li as HTMLElement).dataset.v!);
   const addRow = (v: string, top = false) => {
-    const li = h('div.ed-item', { 'data-v': v },
-      h('span.ed-item-t', {}, show(v)),
-      h('button.ed-x', { 'aria-label': '刪除', onclick: () => { li.remove(); change(read()); } }, '✕'),
-      h('span.ed-grip', { 'aria-label': '按住拖曳' }, '≡'),
-    );
+    const li = h('div.ed-item', { 'data-v': v }, h('span.ed-item-t', {}, show(v)));
     top ? ul.prepend(li) : ul.append(li);
   };
   items.forEach((v) => addRow(v));
@@ -198,8 +198,50 @@ export function list(label: string, items: string[], placeholder: string, change
   const add = () => { const v = i.value.trim(); if (!v) return; i.value = ''; addRow(v, true); change(read()); };
   i.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); add(); } });
   i.addEventListener('blur', add);
-  sortable(ul, '.ed-item', '.ed-grip', () => change(read()));
-  return row(label, h('div', {}, i, ul), hint, true);
+  sortable(ul, '.ed-item', '.ed-item', () => change(read()));
+  swipeable(ul, '.ed-item', (li) => [{ icon: '🗑', label: '刪除', cls: 'ed-t del', act: () => {
+    const next = li.nextSibling;
+    li.remove();
+    undoToast(`已刪除「${show(li.dataset.v!)}」`, () => ul.insertBefore(li, next), () => change(read()));
+  } }]);
+  return row(label, h('div', {}, i, ul), hint || '按住一列拖曳排順序；往左滑（Mac 按右鍵）刪除', true);
+}
+
+// 大小、程度：滑桿，旁邊顯示 %；每 5% 一格（iPhone 會輕輕震一下）
+// kind＝theme-css.ts 的 LEVELS 種類，或自己給 { min, max, def }；live＝拖的時候畫面跟著變，done＝放開才存
+export function slider(label: string, value: unknown, kind: string | { min: number; max: number; def: number }, live: (v: number) => void, done: (v: number) => void, hint = '') {
+  const L = typeof kind === 'string' ? LEVELS[kind] : kind;
+  let v = typeof kind === 'string' ? pct(kind, value) : value === '' || value == null || !Number.isFinite(Number(value)) ? L.def : Number(value);
+  const step = 5;
+  const r = h('input.ed-range', { type: 'range', min: L.min, max: L.max, step, value: v, 'aria-label': label }) as HTMLInputElement;
+  r.style.setProperty('--ticks', String((L.max - L.min) / step));
+  const out = h('span.ed-pct', {}, `${v}%`);
+  const reset = h('button.ed-link.small', { 'aria-label': '回到原本' }, '原本');
+  const paint = () => {
+    r.style.setProperty('--p', `${((v - L.min) / (L.max - L.min)) * 100}%`);
+    out.textContent = `${v}%`;
+    reset.hidden = v === L.def;
+  };
+  r.addEventListener('input', () => { const n = Number(r.value); if (n === v) return; v = n; paint(); tick(); live(v); });
+  r.addEventListener('change', () => done(v));
+  reset.addEventListener('click', () => { v = L.def; r.value = String(v); paint(); live(v); done(v); });
+  paint();
+  return h('div.ed-row.ed-sliderrow', {},
+    h('div.ed-row-top', {}, h('label', {}, label), h('span.ed-pctbox', {}, reset, out)),
+    r,
+    hint ? h('p.ed-hint', {}, hint) : null,
+  );
+}
+// 每跳一格輕輕震一下：iPhone（iOS 18 起）用開關的觸感，其他手機用震動
+let haptic: HTMLLabelElement | null = null;
+function tick() {
+  if (!haptic) {
+    const cb = h('input', { type: 'checkbox', switch: '' });
+    haptic = h('label.ed-haptic', { 'aria-hidden': 'true' }, cb) as HTMLLabelElement;
+    document.body.append(haptic);
+  }
+  haptic.click();
+  (navigator as any).vibrate?.(5);
 }
 
 // 刪除：按一次變「再按一次確認刪除」，不跳視窗

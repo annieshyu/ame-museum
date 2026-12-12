@@ -5,7 +5,7 @@ import { CFG } from './config';
 import { h, requireLogin, toast } from './ui';
 import { load, save, saveField, getField, flush, type Doc } from './store';
 import { uploadImage, uploadAudio } from './files';
-import { applyTheme, applyText, showImage } from './live';
+import { applyTheme, applyText, showImage, applyHero, applyFooter } from './live';
 import { sortable, dragging } from './drag';
 import { token } from './gh';
 import * as C from './controls';
@@ -158,59 +158,72 @@ const photoPicker = (doc: Doc, field: string, label: string, after?: (url: strin
 };
 const imgSrc = (el: Element | null) => (el as HTMLImageElement | null)?.currentSrc || (el as HTMLImageElement | null)?.src || '';
 
-// 首頁封面
+// 首頁封面：背景／文字／版面 三區
 function hero(blk: HTMLElement, d: Doc): Node[] {
   const set = setter(d, '首頁封面');
   const v = (k: string, def: any) => getField(d, `hero.${k}`) ?? def;
+  // 改一個值：畫面先套用，再存
+  const cur = () => ({ ...(getField(d, 'hero') || {}) });
+  const put = (k: string, val: any, saveIt = true) => {
+    const j = cur(); j[k] = val;
+    if (!d.json.hero) d.json.hero = {};
+    d.json.hero[k] = val;
+    applyHero(blk, j);
+    if (saveIt) set(`hero.${k}`, val);
+  };
   const style = v('style', 'image');
   const img = blk.querySelector('.hero-img') as HTMLImageElement | null;
-  const out: Node[] = [
-    C.seg('樣式', [['image', '圖片'], ['color', '純色']], style, (s) => {
-      set('hero.style', s);
-      blk.classList.toggle('solid', s === 'color');
-      if (img) img.hidden = s === 'color';
-      rebuild(blk); // 換樣式後，下面的選項跟著換（圖片 / 底色）
-    }),
-  ];
-  if (style === 'image') {
-    out.push(C.photo('封面圖片', imgSrc(img), photoPicker(d, 'hero.image', '首頁封面圖片', (u) => img && showImage(img, u)),
-      v('image', '') ? () => set('hero.image', '') : null,
-      '橫式 16:9，寬至少 2880 像素；主角放中間。也可以直接點封面換。'));
-  } else {
-    out.push(C.swatches('封面底色', v('color', ''), (c) => { set('hero.color', c); blk.style.setProperty('--hero-bg', c || '#1d1d1f'); }, '', '#1d1d1f'));
-  }
-  out.push(
-    C.swatches('標題文字顏色', v('textColor', ''), (c) => { set('hero.textColor', c); blk.style.setProperty('--hero-text', c || '#ffffff'); }, '用照片時建議白色', '#ffffff'),
-    C.seg('高度', [['full', '滿版'], ['tall', '四分之三'], ['medium', '一半']], v('height', 'full'), (s) => {
-      set('hero.height', s);
-      blk.style.setProperty('--hero-h', ({ full: '100svh', tall: '75svh', medium: '55svh' } as any)[s]);
-    }),
-    C.toggle('往下箭頭', v('arrow', true) !== false, (on) => { set('hero.arrow', on); const a = blk.querySelector<HTMLElement>('.scroll'); if (a) a.hidden = !on; }),
+  return [
+    C.section('背景'),
+    C.seg('樣式', [['image', '圖片'], ['color', '純色']], style, (s) => { put('style', s); rebuild(blk); }),
+    style === 'image'
+      ? C.photo('封面圖片', imgSrc(img), photoPicker(d, 'hero.image', '首頁封面圖片', (u) => img && showImage(img, u)),
+        v('image', '') ? () => set('hero.image', '') : null,
+        '橫式 16:9，寬至少 2880 像素；主角放中間。也可以直接點封面換。')
+      : C.swatches('底色', v('color', ''), (c) => put('color', c), '', '#1d1d1f'),
+    style === 'image' ? C.slider('圖片變暗', v('dim', 25), { min: 0, max: 80, def: 25 }, (n) => put('dim', n, false), (n) => put('dim', n), '讓白字看得清楚；0% ＝原本的照片') : null,
+    C.section('文字'),
+    C.swatches('文字顏色', v('textColor', ''), (c) => put('textColor', c), '用照片時建議白色', '#ffffff'),
+    C.slider('標題大小', v('titleSize', 100), { min: 50, max: 150, def: 100 }, (n) => put('titleSize', n, false), (n) => put('titleSize', n)),
+    C.seg('上下位置', [['top', '上'], ['center', '中'], ['bottom', '下']], v('textPos', 'center'), (s) => put('textPos', s)),
+    C.seg('左右對齊', [['start', '靠左'], ['center', '置中'], ['end', '靠右']], v('textAlign', 'center'), (s) => put('textAlign', s)),
+    C.section('版面'),
+    C.slider('高度', v('height', 100), 'heroHeight', (n) => put('height', n, false), (n) => put('height', n), '螢幕高度的百分比'),
+    C.toggle('往下箭頭', v('arrow', true) !== false, (on) => put('arrow', on)),
     hintRow('大標題、副標題：直接長按修改。封面下面兩區的順序：按住 ⋮ 上下拖曳。'),
-  );
-  return out;
+  ].filter(Boolean) as Node[];
 }
 
-// 展廳區（首頁）
+// 展廳區（首頁）：顯示／卡片
 function hallsSec(blk: HTMLElement, d: Doc): Node[] {
   const set = setter(d, '展廳區');
   return [
+    C.section('顯示'),
     C.toggle('顯示展廳區', getField(d, 'halls.show') !== false, (on) => { set('halls.show', on); markOff(blk, !on, '已隱藏'); }),
     C.toggle('隱藏沒有文章的分類', getField(d, 'halls.hideEmpty') === true, (on) => set('halls.hideEmpty', on)),
+    C.toggle('顯示作品數量', getField(d, 'halls.showCount') !== false, (on) => { set('halls.showCount', on); blk.classList.toggle('no-count', !on); }, '卡片上的「3 件作品」'),
+    C.section('卡片'),
+    C.slider('卡片大小', getField(d, 'halls.cardSize') ?? 100, { min: 60, max: 150, def: 100 },
+      (n) => blk.style.setProperty('--card-scale', String(n / 100)), (n) => set('halls.cardSize', n), '電腦：越大一排越少張；手機：左右滑的卡片寬度'),
     hintRow('標題和「件作品」直接長按修改。分類卡：按住卡片的 ⋮ 左右拖曳排順序；按標題旁的 ＋ 新增分類。'),
   ];
 }
 
-// 最新文章區（首頁）
+// 最新文章區（首頁）：顯示／卡片
 function latestSec(blk: HTMLElement, d: Doc): Node[] {
   const set = setter(d, '最新文章區');
   const cards = () => [...blk.querySelectorAll<HTMLElement>('.card')];
   return [
+    C.section('顯示'),
     C.toggle('顯示最新文章區', getField(d, 'latest.show') !== false, (on) => { set('latest.show', on); markOff(blk, !on, '已隱藏'); }),
     C.stepper('顯示幾篇', Number(getField(d, 'latest.count')) || 7, 1, 50, '篇', (n) => {
       set('latest.count', n);
       cards().forEach((c, i) => (c.hidden = i >= n));
-    }, '第一篇是大卡片；單數排起來最整齊'),
+    }, '有大卡片時單數排起來最整齊'),
+    C.section('卡片'),
+    C.toggle('第一篇用大卡片', getField(d, 'latest.bigFirst') !== false, (on) => { set('latest.bigFirst', on); blk.classList.toggle('flat', !on); }),
+    C.toggle('顯示分類和日期', getField(d, 'latest.showMeta') !== false, (on) => { set('latest.showMeta', on); blk.classList.toggle('no-meta', !on); }),
+    C.toggle('顯示簡介', getField(d, 'latest.showSummary') !== false, (on) => { set('latest.showSummary', on); blk.classList.toggle('no-sum', !on); }),
     hintRow('標題和「查看全部」直接長按修改。'),
   ];
 }
@@ -227,9 +240,8 @@ function hallCard(blk: HTMLElement, d: Doc): Node[] {
       showImage(i, u);
     }), getField(d, 'cover') ? () => set('cover', '') : null, '直式 4:5，例如 1200×1500 像素。留空用這個分類最新一篇的封面'),
     C.swatches('沒有圖片時的底色', getField(d, 'tint') || '', (c) => { set('tint', c); blk.style.setProperty('--tint', c || '#8a7a66'); }, '', '#8a7a66'),
-    C.toggle('顯示在導覽列', getField(d, 'nav') !== false, (on) => set('nav', on)),
     C.toggle('顯示在首頁', getField(d, 'home') !== false, (on) => { set('home', on); markOff(blk, !on, '首頁不顯示'); }),
-    hintRow('名稱、小字直接長按修改；點卡片進入這個分類。'),
+    hintRow('名稱、小字直接長按修改；點卡片進入這個分類。要不要出現在導覽列：打開右上角選單，往左滑（Mac 按右鍵）按 👁︎。'),
     C.danger('刪除這個分類', () => {
       save({ kind: 'remove', path: d.path }, '刪除分類');
       close();
@@ -270,10 +282,9 @@ function post(blk: HTMLElement, d: Doc): Node[] {
 
 // 分頁
 function page(d: Doc): Node[] {
-  const set = setter(d, '分頁');
   return [
-    C.toggle('先不公開', getField(d, 'draft') === true, (on) => set('draft', on), '打開就只在後台看得到，導覽列不會出現'),
-    hintRow('標題、內文直接長按修改；點封面照片換照片。導覽列上的順序：打開右上角選單，按住 ≡ 拖曳。'),
+    hintRow('標題、內文直接長按修改；點封面照片換照片。'),
+    hintRow('順序、子分頁、隱藏、複製：打開右上角選單操作（按住拖曳；往左滑或 Mac 按右鍵）。'),
     C.danger('刪除這個分頁', async () => {
       save({ kind: 'removeDir', dir: d.path.replace(/\/index\.md$/, '') }, '刪除分頁');
       await flush();
@@ -282,23 +293,32 @@ function page(d: Doc): Node[] {
   ];
 }
 
-// 頁尾
+// 頁尾：內容／版面／外觀 三區
 function footer(blk: HTMLElement, d: Doc): Node[] {
   const set = setter(d, '頁尾');
+  const v = (k: string, def: any) => getField(d, k) ?? def;
+  const put = (k: string, val: any, saveIt = true) => { d.json[k] = val; applyFooter(blk, d.json); if (saveIt) set(k, val); };
   return [
-    C.toggle('顯示分類與分頁連結', getField(d, 'links') !== false, (on) => {
-      set('links', on);
-      const ul = blk.querySelector<HTMLElement>('.footer-links');
-      if (ul) markOff(ul, !on, '已隱藏');
-    }),
-    C.photo('背景圖片', getField(d, 'image') ? (getComputedStyle(blk).backgroundImage.match(/url\("?(.*?)"?\)/)?.[1] ?? '') : '', photoPicker(d, 'image', '頁尾背景圖片', (u) => { blk.style.backgroundImage = `url("${u}")`; blk.classList.add('has-img'); }),
-      getField(d, 'image') ? () => { set('image', ''); blk.style.backgroundImage = ''; blk.classList.remove('has-img'); } : null,
-      '橫式，寬至少 2000 像素；文字會疊在上面，選顏色單純的圖'),
-    C.swatches('底色', getField(d, 'color') || '', (c) => { set('color', c); c ? blk.style.setProperty('--footer-bg', c) : blk.style.removeProperty('--footer-bg'); }, '沒選＝用「設計 → 配色」的卡片背景'),
-    C.swatches('文字顏色', getField(d, 'textColor') || '', (c) => { set('textColor', c); c ? blk.style.setProperty('--footer-text', c) : blk.style.removeProperty('--footer-text'); }, '沒選＝用「設計 → 配色」的說明小字顏色'),
-    C.list('自己加的連結', ((getField(d, 'extraLinks') as any[]) || []).map((x) => `${x.label} ${x.url}`.trim()), '名稱＋網址，例如 Instagram https://instagram.com/…',
-      (v) => set('extraLinks', v.map(parseLink)), (v) => parseLink(v).label || v, '排在分類連結後面；按住 ≡ 排順序'),
-    hintRow('頁尾文字、最下面一行直接長按修改（清空＝用預設）。'),
+    C.section('內容'),
+    C.toggle('頁尾文字', v('showText', true) !== false, (on) => put('showText', on), '文字本身：直接在頁尾長按修改'),
+    C.toggle('分類與分頁連結', v('links', true) !== false, (on) => put('links', on)),
+    C.list('自己加的連結', ((v('extraLinks', []) as any[]) || []).map((x) => `${x.label} ${x.url}`.trim()), '名稱＋網址，例如 Instagram https://instagram.com/…',
+      (list) => set('extraLinks', list.map(parseLink)), (x) => parseLink(x).label || x, 'Email 寫 mailto:你的信箱。按住一列拖曳排順序；往左滑（Mac 按右鍵）刪除'),
+    C.toggle('自己加的連結顯示成圖示', v('icons', false) === true, (on) => put('icons', on), '自動認出 Instagram、YouTube、Threads、X、Facebook、Spotify、SoundCloud、Email'),
+    C.toggle('最下面一行（版權）', v('showCopyright', true) !== false, (on) => put('showCopyright', on), '文字本身：直接長按修改（清空＝用預設）'),
+    C.section('版面'),
+    pics('排法', v('layout', 'left'), [['left', '置左', 'f-left'], ['center', '置中', 'f-center'], ['split', '左右兩邊', 'f-split']], (x) => put('layout', x), '左右兩邊：電腦上文字在左、連結在右；手機一樣是上下排'),
+    C.slider('上下留白', v('space', 100), { min: 50, max: 250, def: 100 }, (n) => put('space', n, false), (n) => put('space', n)),
+    C.slider('文字大小', v('size', 100), { min: 70, max: 160, def: 100 }, (n) => put('size', n, false), (n) => put('size', n)),
+    C.toggle('上方分隔線', v('line', true) !== false, (on) => put('line', on)),
+    C.section('外觀'),
+    C.photo('背景圖片', v('image', '') ? (getComputedStyle(blk).backgroundImage.match(/url\("?(.*?)"?\)/)?.[1] ?? '') : '', photoPicker(d, 'image', '頁尾背景圖片', (u) => { blk.style.backgroundImage = `url("${u}")`; blk.classList.add('has-img'); }),
+      v('image', '') ? () => { set('image', ''); blk.style.backgroundImage = ''; blk.classList.remove('has-img'); } : null,
+      '橫式，寬至少 2000 像素；文字會疊在上面'),
+    C.slider('圖片變暗', v('dim', 0), { min: 0, max: 80, def: 0 }, (n) => put('dim', n, false), (n) => put('dim', n), '有背景圖片時才有作用'),
+    C.swatches('底色', v('color', ''), (c) => put('color', c), '沒選＝用「設計 → 配色」的卡片背景'),
+    C.swatches('文字顏色', v('textColor', ''), (c) => put('textColor', c), '沒選＝用「設計 → 配色」的說明小字'),
+    C.swatches('連結顏色', v('linkColor', ''), (c) => put('linkColor', c), '沒選＝和文字顏色一樣'),
   ];
 }
 // 「Instagram https://…」→ { label, url }
@@ -315,7 +335,7 @@ function site(docs: Doc[]): Node[] {
   const tabs: [string, string, () => Node[]][] = [
     ['color', '配色', () => colorTab(docs[0])],
     ['font', '字型', () => fontTab(docs[0])],
-    ['layout', '版型', () => layoutTab(docs[0])],
+    ['layout', '版型', () => layoutTab(docs[0], docs[2])],
     ['data', '網站資料', () => dataTab(docs[1], docs[2])],
   ];
   const content = h('div');
@@ -403,28 +423,43 @@ function loadAllFonts() {
   document.head.append(h('link', { id: 'ed-allfonts', rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?${fams.map((f) => `family=${f.replace(/ /g, '+')}${f === 'Huninn' ? '' : ':wght@400;700'}`).join('&')}&display=swap` }));
 }
 
-// 版型：導覽列、選單、圓角（每個選項畫成小圖）
-function layoutTab(theme: Doc): Node[] {
+// 圖卡選一個（每個選項畫成小圖）
+function pics(label: string, value: string, opts: [string, string, string][], change: (v: string) => void, hint = '') {
+  const box = h('div.ed-lays', { role: 'radiogroup', 'aria-label': label });
+  for (const [v, n, pic] of opts) {
+    const b = h('button', { role: 'radio', 'aria-checked': String(value === v) }, h('span.ed-sk', { 'data-pic': pic }), h('small', {}, n));
+    b.addEventListener('click', () => { box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); change(v); });
+    box.append(b);
+  }
+  return C.row(label, box, hint, true);
+}
+
+// 版型：導覽列（最上面那條）／選單（右上角按鈕打開的）／卡片 三區，每個設定只在自己那一區
+function layoutTab(theme: Doc, labels: Doc): Node[] {
   const t = theme.json;
   const setT = themeSetter(theme);
-  const nav = document.querySelector<HTMLElement>('.nav')!;
-  const menu = document.querySelector<HTMLElement>('[data-menu]');
-  const pics = (label: string, key: string, def: string, opts: [string, string, string][], apply: (v: string) => void) => {
-    const box = h('div.ed-lays', { role: 'radiogroup', 'aria-label': label });
-    for (const [v, n, pic] of opts) {
-      const b = h('button', { role: 'radio', 'aria-checked': String((t[key] || def) === v) }, h('span.ed-sk', { 'data-pic': pic }), h('small', {}, n));
-      b.addEventListener('click', () => { box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); setT(key, v); apply(v); });
-      box.append(b);
-    }
-    return C.row(label, box, '', true);
-  };
+  const live = (k: string, v: any) => { setDeep(t, k, v); applyTheme(t); }; // 拖滑桿時只改畫面
+  const layout = t.navLayout || 'split';
+  const clear = t.navClear === true || t.navBg === 'clear';
   return [
-    pics('導覽列（最上面那條）', 'navLayout', 'split', [['split', '名稱左、連結右', 'split'], ['center', '置中兩行', 'center'], ['menu', '只有選單鈕', 'menu']], (v) => (nav.dataset.layout = v)),
-    C.seg('導覽列背景', [['blur', '半透明'], ['solid', '實色'], ['clear', '透明']], t.navBg || 'blur', (v) => { setT('navBg', v); nav.dataset.bg = v; }, '透明：在最上面時看得到封面，往下捲才出現底色'),
-    pics('選單打開的樣子', 'menuStyle', 'full', [['full', '整頁大字', 'full'], ['drawer', '側邊抽屜', 'drawer']], (v) => menu && (menu.dataset.style = v)),
-    C.seg('選單文字大小', [['s', '小'], ['m', '中'], ['l', '大']], t.menuSize || 'l', (v) => { setT('menuSize', v); if (menu) menu.dataset.size = v; }),
-    C.seg('卡片圓角', [['large', '大圓角'], ['medium', '小圓角'], ['none', '直角']], t.radius || 'large', (v) => setT('radius', v)),
-  ];
+    C.section('導覽列', '最上面那一條'),
+    pics('排法', layout, [['split', '名稱左、連結右', 'split'], ['center', '置中兩行', 'center'], ['menu', '只有選單鈕', 'menu']], (v) => { setT('navLayout', v); rebuildTab(); }),
+    layout === 'split'
+      ? C.seg('連結位置', [['start', '緊接名稱'], ['center', '置中'], ['end', '靠右']], t.navAlign || 'end', (v) => setT('navAlign', v), '也可以在電腦上按住連結之間的空白，直接左右拖')
+      : null,
+    layout === 'split'
+      ? C.seg('手機上名稱位置', [['start', '靠左'], ['center', '置中']], t.brandAlign || 'start', (v) => setT('brandAlign', v), '也可以在手機上按住網站名稱左右拖')
+      : null,
+    C.toggle('毛玻璃', t.navBg !== 'solid', (on) => setT('navBg', on ? 'blur' : 'solid'), '關掉＝實色背景'),
+    C.toggle('在封面上透明', clear, (on) => { if (t.navBg === 'clear') setT('navBg', 'blur'); setT('navClear', on); }, '最上面時看得到封面，往下捲才出現底色'),
+    C.section('選單', '右上角按鈕打開的那一頁'),
+    pics('打開的樣子', t.menuStyle || 'full', [['full', '整頁大字', 'full'], ['drawer', '側邊抽屜', 'drawer']], (v) => setT('menuStyle', v)),
+    C.slider('文字大小', t.menuSize, 'menuSize', (n) => live('menuSize', n), (n) => setT('menuSize', n), '打開選單就看得到效果'),
+    C.toggle('子分頁先收起來', t.menuCollapse !== false, (on) => setT('menuCollapse', on), '點 ▸ 才展開'),
+    C.textInput('按鈕的朗讀文字', String(getField(labels, 'menu') || ''), '選單', (v) => saveField(labels.path, 'menu', v, '選單說明'), '給視障者的朗讀軟體用，畫面上看不到'),
+    C.section('卡片', '文章卡、分類卡、影片、播放器'),
+    C.slider('圓角', t.radius, 'radius', (n) => live('radius', n), (n) => setT('radius', n), '0% ＝直角'),
+  ].filter(Boolean) as Node[];
 }
 
 // 網站資料：簡介、小圖示、日期、選單說明、登出
@@ -436,8 +471,7 @@ function dataTab(siteDoc: Doc, labels: Doc): Node[] {
       getField(siteDoc, 'favicon') ? () => saveField(siteDoc.path, 'favicon', '', '網站小圖示') : null,
       '瀏覽器分頁和加到 iPhone 主畫面的圖。正方形，至少 512×512 像素'),
     C.seg('日期顯示', [['zh', '2026 年 12 月 9 日'], ['dot', '2026.12.09'], ['en', 'Dec 9, 2026']], getField(labels, 'dateFormat') || 'zh', (v) => saveField(labels.path, 'dateFormat', v, '日期顯示')),
-    C.textInput('選單按鈕的說明', String(getField(labels, 'menu') || ''), '選單', (v) => saveField(labels.path, 'menu', v, '選單說明'), '給視障者的朗讀軟體用，畫面上看不到'),
-    hintRow('分類和分頁的新增、改名、排序、刪除：打開右上角選單。'),
+    hintRow('分類和分頁的新增、改名、排序、子分頁、隱藏、刪除：打開右上角選單直接操作。'),
     h('button.ed-link.ed-logout', { onclick: () => { token.clear(); close(); toast('這台裝置已登出'); } }, '這台裝置登出 GitHub'),
   ];
 }

@@ -43,6 +43,9 @@ body {
 }
 
 img, video, iframe { display: block; max-width: 100%; }
+/* 圖片、影片、連結不能被滑鼠或手指拖走（只拖出一個半透明的影子很怪） */
+img, video, a { -webkit-user-drag: none; }
+img, video { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 

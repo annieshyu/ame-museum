@@ -37,6 +37,7 @@ export function initText() {
   // 放開手指才開始編輯：iPhone 只有在手指動作當下才肯叫出鍵盤
   document.addEventListener('pointerup', () => {
     clearTimeout(timer);
+    if (document.documentElement.classList.contains('ed-dragmode')) return cancel(); // 剛剛是在拖，不是改名
     const el = ready;
     start = null;
     if (!el) return;

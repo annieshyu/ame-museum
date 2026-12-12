@@ -296,9 +296,13 @@ content:
                 - { value: light, label: 永遠淺色 }
                 - { value: dark, label: 永遠深色 }
           - { name: navLayout, label: 導覽列排法, type: select, default: split, options: { values: [{ value: split, label: 名稱左、連結右 }, { value: center, label: 置中兩行 }, { value: menu, label: 只有選單鈕 }] } }
-          - { name: navBg, label: 導覽列背景, type: select, default: blur, options: { values: [{ value: blur, label: 半透明 }, { value: solid, label: 實色 }, { value: clear, label: 透明 }] } }
-          - { name: menuStyle, label: 選單打開的樣子, type: select, default: full, options: { values: [{ value: full, label: 整頁大字 }, { value: drawer, label: 側邊抽屜 }] } }
-          - { name: menuSize, label: 選單文字大小, type: select, default: l, options: { values: [{ value: s, label: 小 }, { value: m, label: 中 }, { value: l, label: 大 }] } }
+          - { name: navAlign, label: 導覽列：連結位置, type: select, default: end, options: { values: [{ value: start, label: 緊接名稱 }, { value: center, label: 置中 }, { value: end, label: 靠右 }] } }
+          - { name: brandAlign, label: 導覽列：手機上名稱位置, type: select, default: start, options: { values: [{ value: start, label: 靠左 }, { value: center, label: 置中 }] } }
+          - { name: navBg, label: 導覽列：毛玻璃, type: select, default: blur, options: { values: [{ value: blur, label: 毛玻璃 }, { value: solid, label: 實色 }] } }
+          - { name: navClear, label: 導覽列：在封面上透明, description: 最上面時透明，往下捲才出現底色, type: boolean, default: false }
+          - { name: menuStyle, label: 選單：打開的樣子, type: select, default: full, options: { values: [{ value: full, label: 整頁大字 }, { value: drawer, label: 側邊抽屜 }] } }
+          - { name: menuSize, label: 選單：文字大小（%）, description: 100 是原本大小，50～150，每 5 一格, type: number, default: 100 }
+          - { name: menuCollapse, label: 選單：子分頁先收起來, type: boolean, default: true }
           - name: titleFont
             label: 標題字型
             type: select
@@ -321,15 +325,7 @@ content:
                 - { value: noto-serif, label: 思源宋體（明體） }
                 - { value: wenkai, label: 霞鶩文楷（手寫感） }
                 - { value: huninn, label: 粉圓（圓體） }
-          - name: radius
-            label: 卡片圓角
-            type: select
-            default: large
-            options:
-              values:
-                - { value: large, label: 大圓角（Apple 風） }
-                - { value: medium, label: 小圓角 }
-                - { value: none, label: 直角 }
+          - { name: radius, label: 卡片圓角（%）, description: 100 是原本的圓角，0 是直角，最多 200, type: number, default: 100 }
           - name: light
             label: 自訂顏色：淺色模式
             description: '留空就用原本的顏色。[看色票](https://annieshyu.github.io/ame-museum/preview/colors/)'
@@ -383,15 +379,11 @@ content:
               - { name: title, label: 大標題, description: 留空就用網站名稱；字很大，建議 12 字以內, type: string }
               - { name: subtitle, label: 副標題, description: 大標題下方的一句話，建議 30 字以內，可留空, type: string }
               - { name: textColor, label: 標題文字顏色, description: '用圖片時建議純白。[看色票](https://annieshyu.github.io/ame-museum/preview/colors/)', type: select, options: { placeholder: 選顏色, values: *colors } }
-              - name: height
-                label: 高度
-                type: select
-                default: full
-                options:
-                  values:
-                    - { value: full, label: 滿版 }
-                    - { value: tall, label: 四分之三 }
-                    - { value: medium, label: 一半 }
+              - { name: height, label: 高度（螢幕的 %）, description: 30～100, type: number, default: 100 }
+              - { name: dim, label: 圖片變暗（%）, description: 0～80, type: number, default: 25 }
+              - { name: titleSize, label: 標題大小（%）, description: 50～150, type: number, default: 100 }
+              - { name: textPos, label: 文字上下位置, type: select, default: center, options: { values: [{ value: top, label: 上 }, { value: center, label: 中 }, { value: bottom, label: 下 }] } }
+              - { name: textAlign, label: 文字左右對齊, type: select, default: center, options: { values: [{ value: start, label: 靠左 }, { value: center, label: 置中 }, { value: end, label: 靠右 }] } }
               - { name: arrow, label: 顯示往下箭頭, type: boolean, default: true }
           - name: halls
             label: 展廳區
@@ -401,6 +393,8 @@ content:
               - { name: title, label: 標題, description: 留空顯示「展廳」, type: string }
               - { name: countText, label: 數量後面的字, description: 留空顯示「件作品」, type: string }
               - { name: hideEmpty, label: 隱藏沒有文章的分類, type: boolean, default: false }
+              - { name: showCount, label: 顯示作品數量, type: boolean, default: true }
+              - { name: cardSize, label: 卡片大小（%）, description: 60～150, type: number, default: 100 }
           - name: latest
             label: 最新文章區
             type: object
@@ -409,6 +403,9 @@ content:
               - { name: title, label: 標題, description: 留空顯示「最新展覽」, type: string }
               - { name: count, label: 顯示幾篇, description: 第一篇會用大卡片；建議 3～13 篇（單數排起來最整齊）, type: number, default: 7 }
               - { name: moreText, label: 「查看全部」連結文字, description: 留空顯示「查看全部」, type: string }
+              - { name: bigFirst, label: 第一篇用大卡片, type: boolean, default: true }
+              - { name: showMeta, label: 顯示分類和日期, type: boolean, default: true }
+              - { name: showSummary, label: 顯示簡介, type: boolean, default: true }
 
       - name: footer
         label: 頁尾（封底）
@@ -416,7 +413,17 @@ content:
         path: src/data/footer.json
         fields:
           - { name: text, label: 頁尾文字, description: 可以換行，可留空, type: text }
+          - { name: showText, label: 顯示頁尾文字, type: boolean, default: true }
           - { name: links, label: 顯示分類與分頁連結, type: boolean, default: true }
+          - { name: extraLinks, label: 自己加的連結, type: object, list: true, fields: [{ name: label, label: 名稱, type: string }, { name: url, label: 網址, type: string }] }
+          - { name: icons, label: 自己加的連結顯示成圖示, type: boolean, default: false }
+          - { name: showCopyright, label: 顯示最下面一行, type: boolean, default: true }
+          - { name: layout, label: 排法, type: select, default: left, options: { values: [{ value: left, label: 置左 }, { value: center, label: 置中 }, { value: split, label: 左右兩邊 }] } }
+          - { name: space, label: 上下留白（%）, description: 50～250, type: number, default: 100 }
+          - { name: size, label: 文字大小（%）, description: 70～160, type: number, default: 100 }
+          - { name: line, label: 上方分隔線, type: boolean, default: true }
+          - { name: dim, label: 背景圖片變暗（%）, description: 0～80, type: number, default: 0 }
+          - { name: linkColor, label: 連結顏色, description: '留空和文字顏色一樣。[看色票](https://annieshyu.github.io/ame-museum/preview/colors/)', type: select, options: { placeholder: 選顏色, values: *colors } }
           - { name: image, label: 背景圖片, description: '可留空。橫式，寬至少 2000 像素；文字會疊在上面，選顏色單純的圖。支援 JPG、PNG、WebP、GIF，20MB 以內；iPhone 的 HEIC 不支援', type: image }
           - { name: color, label: 底色, description: '留空用配色組合的卡片底色。[看色票](https://annieshyu.github.io/ame-museum/preview/colors/)', type: select, options: { placeholder: 選顏色, values: *colors } }
           - { name: textColor, label: 文字顏色, description: '留空用配色組合的灰色小字。[看色票](https://annieshyu.github.io/ame-museum/preview/colors/)', type: select, options: { placeholder: 選顏色, values: *colors } }

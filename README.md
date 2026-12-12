@@ -14,8 +14,11 @@
 | 換照片 | 點照片 → 選新照片 |
 | 改詳細設定 | 點區塊右上角的 **⋮**：Mac 從右邊滑出、iPhone 從下面升起；按 ✕、點旁邊或往下拉就關 |
 | 改整個網站的設計 | 導覽列右邊的 **⋮** →「設計」：配色／字型／版型／網站資料 |
-| 換順序 | 按住 **≡**（或分類卡、首頁區塊的 ⋮）不放，拖到新位置 |
-| 整理分類和分頁（像 iPhone 資料夾） | 打開右上角選單（兩條線）：最上面 **＋** 新增分類或分頁、長按改名、按住 **≡** 拖曳排序、**✕** 按兩次刪除 |
+| 換順序 | 按住那一列（或分類卡、首頁區塊的 ⋮）不放再拖，藍線＝會放在這裡 |
+| 整理分類和分頁（像 iPhone 資料夾） | 打開右上角選單（兩條線）：最下面 **＋ 新增**、長按名字改名、按住再拖排順序、拖到另一項上面（藍框）＝放進去當子分頁、往左拖＝拿出來 |
+| 隱藏／複製／刪除 | 往左滑那一列（Mac 按右鍵）→ 👁︎ 隱藏、⧉ 複製、🗑 刪除；刪錯了按下面的「復原」（到下一個動作前都可以按） |
+| 導覽列連結的位置 | Mac：按住連結之間的空白左右拖，黃色線吸附「緊接名稱／置中／靠右」；iPhone：按住網站名稱左右拖 |
+| 大小、程度（圓角、文字大小、高度…） | 滑桿，旁邊顯示 %，每 5% 一格；「原本」回到預設 |
 | 新增文章 | 「所有文章」或分類頁標題旁的 **＋**（在分類頁新增的會直接歸到那個分類） |
 | 新增分類（首頁） | 首頁「展廳」標題旁的 **＋** |
 | 改文章內文 | 長按內文 → 下面出現工具列（標題、粗體、引用、清單、連結、插入照片）→ 完成 |
@@ -40,12 +43,13 @@
 | 外觀（跟著裝置／永遠淺色／永遠深色） | 設計 → 配色 | [`src/data/theme.json`](src/data/theme.json) `mode` |
 | 顏色：整頁背景、文字、連結和按鈕、卡片背景、說明小字（淺色、深色各一組） | 設計 → 配色：點右邊色塊選色，網站上用到的地方會閃橘色 | [`src/data/theme.json`](src/data/theme.json) `light`、`dark`；沒選的用 `src/site.ts` 的 `BASE_COLORS` |
 | 標題字型、內文字型 | 設計 → 字型 | [`src/data/theme.json`](src/data/theme.json) `titleFont`、`bodyFont` |
-| 卡片圓角 | 設計 → 版型 | [`src/data/theme.json`](src/data/theme.json) `radius` |
-| 導覽列排法、導覽列背景、選單樣子、選單文字大小 | 設計 → 版型 | [`src/data/theme.json`](src/data/theme.json) `navLayout`、`navBg`、`menuStyle`、`menuSize` |
+| 導覽列：排法、連結位置、手機上名稱位置、毛玻璃、在封面上透明 | 設計 → 版型 → 導覽列 | [`src/data/theme.json`](src/data/theme.json) `navLayout`、`navAlign`、`brandAlign`、`navBg`、`navClear` |
+| 選單：打開的樣子、文字大小（%）、子分頁先收起來 | 設計 → 版型 → 選單 | [`src/data/theme.json`](src/data/theme.json) `menuStyle`、`menuSize`、`menuCollapse` |
+| 選單按鈕的朗讀文字（畫面上看不到） | 設計 → 版型 → 選單 | [`src/data/labels.json`](src/data/labels.json) `menu` |
+| 卡片圓角（%） | 設計 → 版型 → 卡片 | [`src/data/theme.json`](src/data/theme.json) `radius` |
 | 日期顯示方式 | 設計 → 網站資料 | [`src/data/labels.json`](src/data/labels.json) `dateFormat` |
-| 選單按鈕說明（畫面上看不到） | 設計 → 網站資料 | [`src/data/labels.json`](src/data/labels.json) `menu` |
-| 導覽列上的分類 | 分類卡 ⋮ → 顯示在導覽列 | `src/content/halls/*.json` `nav` |
-| 導覽列上的分頁、分頁順序 | 右上角選單（拖 ≡ 排序） | `src/content/pages/*/index.md` `order` |
+| 導覽列和選單的順序、子分頁 | 右上角選單（按住拖） | [`src/data/nav.json`](src/data/nav.json)（`items` 依序排，`children` 是子分頁） |
+| 隱藏的分類／分頁 | 選單左滑 → 👁︎ | 分類 `src/content/halls/*.json` 的 `nav`；分頁 `src/content/pages/*/index.md` 的 `draft` |
 | 所有文章、回到大廳、上一間、下一間、展廳沒文章時的話 | 長按那段字 | [`src/data/labels.json`](src/data/labels.json) |
 
 ### 首頁
@@ -54,12 +58,12 @@
 |---|---|---|
 | 封面大標題、副標題 | 長按那段字 | [`src/data/home.json`](src/data/home.json) `hero.title`、`hero.subtitle` |
 | 封面照片 | 點照片 | [`src/data/home.json`](src/data/home.json) `hero.image`，沒設定時用 `src/assets/hero.jpg` |
-| 封面樣式（照片／純色）、底色、文字顏色、高度、往下箭頭 | 封面 ⋮ | [`src/data/home.json`](src/data/home.json) `hero` |
+| 封面：背景（照片／純色、底色、圖片變暗 %）、文字（顏色、標題大小 %、上下位置、左右對齊）、版面（高度 %、往下箭頭） | 封面 ⋮ | [`src/data/home.json`](src/data/home.json) `hero` |
 | 展廳區和最新文章區的上下順序 | 按住區塊標題旁的 ⋮ 拖曳 | [`src/data/home.json`](src/data/home.json) `order` |
 | 展廳區標題、「件作品」字樣 | 長按那段字 | [`src/data/home.json`](src/data/home.json) `halls.title`、`halls.countText` |
-| 展廳區顯示與否、隱藏沒文章的分類 | 展廳標題旁 ⋮ | [`src/data/home.json`](src/data/home.json) `halls` |
+| 展廳區：顯示、隱藏沒文章的分類、顯示作品數量、卡片大小 % | 展廳標題旁 ⋮ | [`src/data/home.json`](src/data/home.json) `halls` |
 | 最新文章區標題、「查看全部」字樣 | 長按那段字 | [`src/data/home.json`](src/data/home.json) `latest.title`、`latest.moreText` |
-| 最新文章區顯示與否、顯示幾篇 | 最新文章標題旁 ⋮ | [`src/data/home.json`](src/data/home.json) `latest` |
+| 最新文章區：顯示、顯示幾篇、第一篇大卡片、顯示分類和日期、顯示簡介 | 最新文章標題旁 ⋮ | [`src/data/home.json`](src/data/home.json) `latest` |
 
 ### 分類（展廳）
 
@@ -68,9 +72,10 @@
 | 網站上看到的 | 後台 | 欄位 |
 |---|---|---|
 | 名稱、上方小字 | 長按分類卡上的字 | `name`、`en` |
-| 順序 | 按住分類卡的 ⋮ 拖曳 | `order` |
+| 首頁上的順序 | 按住分類卡的 ⋮ 拖曳 | `order`（導覽列的順序另外存在 `src/data/nav.json`） |
 | 入口圖片、沒圖片時的底色 | 分類卡 ⋮ | `cover`、`tint` |
-| 放在導覽列、放在首頁 | 分類卡 ⋮ | `nav`、`home` |
+| 放在首頁 | 分類卡 ⋮ | `home` |
+| 放在導覽列（隱藏／顯示） | 右上角選單，左滑 → 👁︎ | `nav` |
 | 刪除 | 分類卡 ⋮ → 刪除（按兩次） | 整個檔案 |
 
 | 檔案 | 現在的名稱 |
@@ -102,14 +107,16 @@
 
 ### 分頁
 
-像「關於我」這種獨立頁面，每頁一個資料夾，放在 [`src/content/pages/`](src/content/pages/)，會出現在導覽列。標題、封面、內文的改法和文章一樣；先不公開、刪除在分頁標題旁 ⋮。現有的 `about`（關於）目前設定為不公開。
+像「關於我」這種獨立頁面，每頁一個資料夾，放在 [`src/content/pages/`](src/content/pages/)，會出現在導覽列。標題、封面、內文的改法和文章一樣；順序、子分頁、隱藏、複製、刪除都在右上角選單裡做。
 
 ### 頁尾（網頁最下面）
 
 | 網站上看到的 | 後台 | 檔案 |
 |---|---|---|
 | 頁尾文字、最下面一行 | 長按那段字 | [`src/data/footer.json`](src/data/footer.json) `text`、`copyright` |
-| 分類連結、背景圖、底色、文字顏色、自己加的連結 | 頁尾 ⋮ | [`src/data/footer.json`](src/data/footer.json)（自己加的連結是 `extraLinks`） |
+| 內容：頁尾文字／分類連結／最下面一行 開關、自己加的連結（`extraLinks`）、顯示成圖示（`icons`） | 頁尾 ⋮ → 內容 | [`src/data/footer.json`](src/data/footer.json) |
+| 版面：排法（置左／置中／左右兩邊）、上下留白 %、文字大小 %、上方分隔線 | 頁尾 ⋮ → 版面 | [`src/data/footer.json`](src/data/footer.json) `layout`、`space`、`size`、`line` |
+| 外觀：背景圖片、圖片變暗 %、底色、文字顏色、連結顏色 | 頁尾 ⋮ → 外觀 | [`src/data/footer.json`](src/data/footer.json) `image`、`dim`、`color`、`textColor`、`linkColor` |
 
 ### 照片和音檔
 
@@ -127,9 +134,10 @@
 | `src/layouts/Base.astro` | 每頁共用的外框：導覽列、頁尾、配色 |
 | `src/components/` | 小零件：文章卡片、影片、音樂播放器 |
 | `src/site.ts` | 讀設定、補預設值、原本的顏色 |
-| `src/theme-css.ts` | 把顏色設定變成網頁的 CSS（網站和後台共用） |
+| `src/theme-css.ts` | 把顏色設定變成網頁的 CSS；滑桿 % 的範圍和換算（網站和後台共用） |
+| `src/social.ts` | 頁尾小圖示（照網址認出 Instagram、YouTube…） |
 | `src/colors.ts` | 100 種常用色（選色時的「常用色」和色票頁都用它） |
-| `src/editor/` | 後台的編輯程式，只放進後台，正式網站沒有 |
+| `src/editor/` | 後台的編輯程式，只放進後台，正式網站沒有（手勢規則在 `gesture.ts`，選單在 `nav.ts`） |
 | `.github/workflows/deploy.yml` | 每次存檔後自動建好後台和正式網站（約 1 分鐘） |
 | `.github/workflows/publish.yml` | 按「發佈」時，把後台的樣子複製到正式網站 |
 
