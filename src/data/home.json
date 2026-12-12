@@ -6,7 +6,7 @@
     "height": "full",
     "arrow": false,
     "ripple": 165,
-    "idle": 60
+    "idle": 35
   },
   "halls": {
     "show": true,
