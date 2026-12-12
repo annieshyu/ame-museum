@@ -3,7 +3,7 @@
     "style": "image",
     "color": "#1d1d1f",
     "textColor": "#ffffff",
-    "height": "full",
+    "height": 60,
     "arrow": false,
     "ripple": 165,
     "idle": 35,
