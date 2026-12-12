@@ -1,6 +1,11 @@
 {
-  "titleFont": "system",
-  "bodyFont": "system",
+  "titleFont": "noto-sans",
+  "bodyFont": "noto-sans",
   "radius": "large",
-  "mode": "auto"
+  "mode": "auto",
+  "dark": {
+    "bg": "#0b1320"
+  },
+  "navLayout": "split",
+  "menuStyle": "drawer"
 }

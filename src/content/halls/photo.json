@@ -1,8 +1,8 @@
 {
-  "name": "圖片",
+  "name": "dear diary",
   "en": "Image",
   "tint": "#e8915a",
   "cover": "",
-  "order": 4,
+  "order": 1,
   "nav": true
 }
