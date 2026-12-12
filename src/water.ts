@@ -1,20 +1,21 @@
 // ===== 首頁封面：像水面一樣被撥動 =====
-// 點一下＝一圈水波；手指按住 0.25 秒再拖（滑鼠直接移）＝劃過水面；滑鼠經過＝輕輕的波紋
-// 照片本身不會被改：每一格畫面都是「原本的照片透過水面看過去」，水平靜後就是原圖
-// 設定（封面 data-*）：water 開關、ripple 波紋大小 %、calm 平靜下來的速度 %
+// 平常水面只輕輕晃（idle）；點一下＝一圈輕柔的水波；按住拖（手指先按 0.25 秒）＝劃過水面
+// 照片本身不會被改：每一格畫面都是「原本的照片透過水面看過去」
+// 設定（封面 data-*）：water 開關、idle 平常的微波 %（0＝完全靜止）、ripple 波紋大小 %、calm 平靜下來的速度 %
 
 const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
-const FS = `precision mediump float;varying vec2 v;uniform sampler2D img,ht;uniform vec2 px,fit;
+const FS = `precision mediump float;varying vec2 v;uniform sampler2D img,ht;uniform vec2 px,fit;uniform float t,amb;
 void main(){
   vec2 uv=vec2(v.x,1.-v.y);
   float l=texture2D(ht,uv-vec2(px.x,0.)).r,r=texture2D(ht,uv+vec2(px.x,0.)).r;
   float u=texture2D(ht,uv-vec2(0.,px.y)).r,d=texture2D(ht,uv+vec2(0.,px.y)).r;
   vec2 g=vec2(r-l,d-u);
-  vec3 c=texture2D(img,clamp((uv-.5)*fit+.5+g*.09,0.,1.)).rgb;   /* 透過水面折射 */
-  vec3 n=normalize(vec3(-g*6.,1.));
-  float spec=pow(max(dot(n,normalize(vec3(-.4,-.5,1.))),0.),60.)*.55; /* 水面反光 */
-  float shade=dot(n,normalize(vec3(.3,.4,1.)))-.92;
-  gl_FragColor=vec4(c+spec+shade*.25,1.);
+  /* 平常的微波：幾道很慢、很淺的波疊在一起 */
+  vec2 w=vec2(sin(uv.y*11.+t*.55)+.6*sin(uv.x*7.+uv.y*5.+t*.8),cos(uv.x*9.-t*.5)+.6*cos(uv.y*6.-uv.x*4.+t*.7))*amb*.0022;
+  vec3 c=texture2D(img,clamp((uv-.5)*fit+.5+g*.035+w,0.,1.)).rgb;  /* 透過水面輕輕折射 */
+  vec3 n=normalize(vec3(-g*3.,1.));
+  float spec=pow(max(dot(n,normalize(vec3(-.4,-.5,1.))),0.),90.)*.08; /* 很淡的反光，不像塑膠 */
+  gl_FragColor=vec4(c+spec,1.);
 }`;
 
 export function initWater(hero: HTMLElement) {
@@ -28,7 +29,9 @@ export function initWater(hero: HTMLElement) {
   let prog: WebGLProgram | null = null;
   let GW = 0, GH = 0, aspect = 1, iasp = 1;
   let h0 = new Float32Array(0), h1 = new Float32Array(0), hb = new Uint8Array(0);
-  let running = false, calm = 0, ready = false, broken = false;
+  let running = false, calm = 0, ready = false, broken = false, active = false, seen = true, flat = false;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const idle = () => (still.matches ? 0 : pct('idle', 30) / 100);
 
   // 水面用小格子算（每格記住現在和上一刻的高度）
   function grid() {
@@ -38,7 +41,7 @@ export function initWater(hero: HTMLElement) {
     cv!.height = Math.round(r.height * d);
     aspect = r.width / r.height;
     GW = 200; GH = Math.max(60, Math.round(GW / aspect));
-    h0 = new Float32Array(GW * GH); h1 = new Float32Array(GW * GH); hb = new Uint8Array(GW * GH * 4);
+    h0 = new Float32Array(GW * GH); h1 = new Float32Array(GW * GH); hb = new Uint8Array(GW * GH * 4); flat = false;
     gl?.viewport(0, 0, cv!.width, cv!.height);
   }
   // 第一次碰到封面時才準備（不碰就完全不花資源）
@@ -75,7 +78,13 @@ export function initWater(hero: HTMLElement) {
     return true;
   }
   // 換了封面照片（後台）：下次碰到時重新準備
-  new MutationObserver(() => { ready = false; gl = null; }).observe(img, { attributes: true, attributeFilter: ['src'] });
+  new MutationObserver(() => { ready = false; gl = null; stop(); kick(); }).observe(img, { attributes: true, attributeFilter: ['src'] });
+  // 後台改了設定（開關、微波大小）：馬上照新的設定動
+  new MutationObserver(() => kick()).observe(hero, { attributes: true, attributeFilter: ['data-water', 'data-idle', 'class'] });
+  // 捲到看不到封面、或切到別的分頁：先停
+  new IntersectionObserver((e) => { seen = e[0].isIntersecting; kick(); }).observe(hero);
+  document.addEventListener('visibilitychange', kick);
+  still.addEventListener('change', kick);
 
   // 在 (x,y)（0～1）丟一滴水
   function drop(x: number, y: number, r: number, s: number) {
@@ -86,49 +95,59 @@ export function initWater(hero: HTMLElement) {
         const d = Math.hypot(i - cx, j - cy) / R;
         if (d < 1) h0[j * GW + i] -= (s * (Math.cos(d * Math.PI) + 1)) / 2;
       }
-    calm = 0;
-    if (!running) {
-      running = true;
-      // 照片的慢慢放大動畫先停住，水面用同樣的大小蓋上去，切換時看不出來
-      hero.classList.add('wet');
-      cv!.style.transform = getComputedStyle(img!).transform;
-      requestAnimationFrame(frame);
-    }
+    calm = 0; active = true; flat = false;
+    kick();
   }
+  // 開始畫水面（看得到封面、而且有微波或水波時才畫）
+  function kick() {
+    if (running || !on() || !seen || document.hidden || !(active || idle() > 0)) return;
+    if (!setup()) { if (!img!.complete) img!.addEventListener('load', kick, { once: true }); return; }
+    running = true;
+    hero.classList.add('wet');
+    requestAnimationFrame(frame);
+  }
+  function stop() { running = false; hero.classList.remove('wet'); }
   // 水波往外傳、慢慢變小
   function step() {
-    const damp = 0.985 - (pct('calm', 30) / 100) * 0.05;
+    const damp = 0.975 - (pct('calm', 30) / 100) * 0.035; // 很快就平靜
     for (let j = 1; j < GH - 1; j++) for (let i = 1; i < GW - 1; i++) {
       const k = j * GW + i;
       h1[k] = ((h0[k - 1] + h0[k + 1] + h0[k - GW] + h0[k + GW]) / 2 - h1[k]) * damp;
     }
     [h0, h1] = [h1, h0];
   }
-  function frame() {
-    if (!gl || !prog) { running = false; hero.classList.remove('wet'); return; }
-    step(); step();
-    let mx = 0;
-    for (let k = 0; k < GW * GH; k++) {
-      const v = h0[k], a = v < 0 ? -v : v;
-      if (a > mx) mx = a;
-      const c = 128 + v * 40;
-      hb[k * 4] = c < 0 ? 0 : c > 255 ? 255 : c;
+  function frame(now: number) {
+    if (!gl || !prog || !on() || !seen || document.hidden) { stop(); return; }
+    // 有水波時才計算水面；平靜了就只剩微波（不花力氣）
+    if (active) {
+      step(); step();
+      let mx = 0;
+      for (let k = 0; k < GW * GH; k++) {
+        const v = h0[k], a = v < 0 ? -v : v;
+        if (a > mx) mx = a;
+        const c = 128 + v * 40;
+        hb[k * 4] = c < 0 ? 0 : c > 255 ? 255 : c;
+      }
+      calm = mx < 0.01 ? calm + 1 : 0;
+      if (calm > 3) { active = false; h0.fill(0); h1.fill(0); }
     }
-    calm = mx < 0.01 ? calm + 1 : 0;
+    if (!active && !flat) { for (let k = 0; k < GW * GH; k++) hb[k * 4] = 128; }
     gl.activeTexture(gl.TEXTURE1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW, GH, 0, gl.RGBA, gl.UNSIGNED_BYTE, hb);
+    if (active || !flat) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW, GH, 0, gl.RGBA, gl.UNSIGNED_BYTE, hb); if (!active) flat = true; }
+    gl.uniform1f(gl.getUniformLocation(prog, 't'), now / 1000);
+    gl.uniform1f(gl.getUniformLocation(prog, 'amb'), idle());
     gl.uniform2f(gl.getUniformLocation(prog, 'px'), 1 / GW, 1 / GH);
     const f = aspect > iasp ? [1, iasp / aspect] : [aspect / iasp, 1]; // 照片填滿封面（像 object-fit: cover）
     gl.uniform2f(gl.getUniformLocation(prog, 'fit'), f[0], f[1]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    // 水完全平靜了：拿掉水面，回到原本的照片
-    if (calm > 3) { running = false; hero.classList.remove('wet'); h0.fill(0); h1.fill(0); return; }
+    // 水完全平靜、也沒有微波：拿掉水面，回到原本的照片
+    if (!active && idle() === 0) { stop(); return; }
     requestAnimationFrame(frame);
   }
   let rw = 0;
   new ResizeObserver(() => { const w = hero.clientWidth; if (ready && w !== rw) { rw = w; grid(); } }).observe(hero);
 
-  const brush = () => 4 + 6 * (pct('ripple', 100) / 100);
+  const brush = () => 3 + 4 * (pct('ripple', 100) / 100);
   const at = (e: PointerEvent) => { const r = hero.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
   // 文字、按鈕、後台的 ⋮ 上面不撥水（才能長按改字）
   const skip = (e: Event) => !!(e.target as HTMLElement).closest('[data-ed], a, button, .ed-dots');
@@ -140,30 +159,26 @@ export function initWater(hero: HTMLElement) {
     drag = false; moved = false; last = at(e);
     // 滑鼠直接劃；手指按住 0.25 秒再劃（不然往下捲頁面會被當成撥水）
     if (e.pointerType === 'mouse') drag = true;
-    else holdT = window.setTimeout(() => { drag = true; hero.setPointerCapture(e.pointerId); drop(last[0], last[1], brush(), 1.2); }, 250);
+    else holdT = window.setTimeout(() => { drag = true; hero.setPointerCapture(e.pointerId); drop(last[0], last[1], brush(), 0.5); }, 250);
   });
   hero.addEventListener('touchmove', (e) => { if (drag) e.preventDefault(); }, { passive: false });
   hero.addEventListener('pointermove', (e) => {
     if (!on()) return;
     const p = at(e);
-    if (!down) {
-      // 滑鼠只是經過：輕輕帶出一點波紋
-      if (e.pointerType === 'mouse' && !skip(e)) drop(p[0], p[1], brush() * 0.6, 0.25);
-      last = p;
-      return;
-    }
+    if (!down) return; // 沒按下去就不動（滑鼠經過不會起波紋）
     if (!drag) { if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) { clearTimeout(holdT); down = null; } return; }
     if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) moved = true;
     // 沿著手指走過的路線一路撥開水面
     const n = Math.max(1, Math.ceil(Math.hypot((p[0] - last[0]) * GW, (p[1] - last[1]) * GH) / 2));
-    for (let i = 1; i <= n; i++) drop(last[0] + ((p[0] - last[0]) * i) / n, last[1] + ((p[1] - last[1]) * i) / n, brush(), 0.35);
+    for (let i = 1; i <= n; i++) drop(last[0] + ((p[0] - last[0]) * i) / n, last[1] + ((p[1] - last[1]) * i) / n, brush() * 0.8, 0.12);
     last = p;
   });
   hero.addEventListener('pointerup', (e) => {
     clearTimeout(holdT);
+    if (!down) return; // 不是從水面開始按的（例如按 ⋮）就不管
     if (down && !moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 10 && Date.now() - down.t < 400) {
       const p = at(e);
-      drop(p[0], p[1], brush() * 1.2, 2.2);
+      drop(p[0], p[1], brush(), 0.9);
     }
     // 拖過水面之後，不要被當成「點一下」（後台點封面＝換照片）
     if (moved) {
@@ -171,7 +186,9 @@ export function initWater(hero: HTMLElement) {
       hero.addEventListener('click', eat, { capture: true, once: true });
       setTimeout(() => hero.removeEventListener('click', eat, { capture: true }), 400);
     }
-    down = null; drag = false;
+    down = null; drag = false; moved = false;
   });
   hero.addEventListener('pointercancel', () => { clearTimeout(holdT); down = null; drag = false; });
+  (hero as any)._water = { busy: () => active }; // 測試用：現在有沒有水波
+  kick(); // 一打開頁面就有平常的微波
 }
