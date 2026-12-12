@@ -5,6 +5,7 @@ import 'lenis/dist/lenis.css';
 
 export function initSmooth() {
   if (!(window as any).__smooth || window.self !== window.top) return;
+  if (document.documentElement.classList.contains('snap')) return; // 首頁一區一個畫面時，用瀏覽器自己的吸附捲動
   if (!matchMedia('(pointer: fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const lenis = new Lenis({
     autoRaf: true,

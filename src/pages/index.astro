@@ -53,6 +53,8 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
 });
 ---
 <Base>
+  {/* 一區一個畫面（設計 → 版型 → 整頁）：先標在 html 上，畫面一出來就生效 */}
+  {settings.theme.snap !== false && <script is:inline>document.documentElement.classList.add('snap')</script>}
   {(heroShow || IS_PREVIEW) && (
   <section class:list={['hero', { solid: useColor, 'ed-off': !heroShow }]} style={heroStyle} data-tag={heroShow ? undefined : '已隱藏'} data-pos={cover.textPos} data-align={cover.textAlign}
     data-water={!useColor && cover.water ? '' : undefined} data-idle={cover.idle} data-ripple={cover.ripple} data-calm={cover.calm}
@@ -213,6 +215,12 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   /* ===== 區塊 ===== */
   .no-hero { height: 24px; }
   .section { padding-top: clamp(80px, 11vw, 130px); }
+  /* ===== 一區一個畫面：每一區至少一個螢幕高、內容置中，滑一下吸到下一區 ===== */
+  :global(html.snap) { scroll-snap-type: y mandatory; }
+  :global(html.snap) .hero, :global(html.snap) .section { scroll-snap-align: start; scroll-snap-stop: always; }
+  :global(html.snap) .section { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-top: 70px; padding-bottom: 40px; }
+  :global(html.snap) .section > :not(.wrap) { width: 100%; }
+  :global(html.snap .footer) { scroll-snap-align: end; margin-top: 0; }
   .section .headline { margin-bottom: 32px; }
   .is-wheel .headline { margin-bottom: 8px; }
   .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }

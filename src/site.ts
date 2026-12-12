@@ -70,6 +70,7 @@ export const settings = {
       search: true, // 搜尋（放大鏡）
       searchPos: 'nav', // 放大鏡放哪：nav 導覽列｜menu 選單裡（電腦上沒有選單鈕時還是在導覽列）
       smooth: true, // 電腦上用滑鼠、觸控板捲動時更滑順
+      snap: true, // 首頁一區一個畫面：滑一下接到下一區
       preview: true, // 點文章先展開成大張預覽（點旁邊縮回）；關掉＝直接換頁
     },
     themeRaw,

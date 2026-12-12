@@ -49,7 +49,7 @@
 | 選單按鈕的朗讀文字（畫面上看不到） | 設計 → 版型 → 選單 | [`src/data/labels.json`](src/data/labels.json) `menu` |
 | 卡片圓角（%） | 設計 → 版型 → 卡片 | [`src/data/theme.json`](src/data/theme.json) `radius` |
 | 搜尋（放大鏡）：開關、放在導覽列／選單裡、提示字 | 設計 → 版型 → 搜尋 | [`src/data/theme.json`](src/data/theme.json) `search`、`searchPos`；字在 [`src/data/labels.json`](src/data/labels.json) `search`、`quickLinks`、`noResults` |
-| 點文章先展開預覽、平滑捲動 | 設計 → 版型 → 整頁 | [`src/data/theme.json`](src/data/theme.json) `preview`、`smooth` |
+| 點文章先展開預覽、平滑捲動、首頁一區一個畫面 | 設計 → 版型 → 整頁 | [`src/data/theme.json`](src/data/theme.json) `preview`、`smooth`、`snap` |
 | 瀏覽數（GoatCounter 代碼、「views」字樣） | 設計 → 網站資料 | [`src/data/site.json`](src/data/site.json) `goatcounter`、[`src/data/labels.json`](src/data/labels.json) `views` |
 | 日期顯示方式 | 設計 → 網站資料 | [`src/data/labels.json`](src/data/labels.json) `dateFormat` |
 | 導覽列和選單的順序、子頁面 | 側欄「頁面」（拖曳） | [`src/data/nav.json`](src/data/nav.json)（`items` 依序排，`children` 是子分頁） |
@@ -146,6 +146,7 @@
 | `src/peek.ts` | 點文章時展開的大張預覽 |
 | `src/logo-nav.ts` | 導覽列「只有 Logo」排法（封面標題縮成 Logo、分類從下面出現） |
 | `src/smooth.ts` | 電腦上的平滑捲動 |
+| `src/snap.ts` | 首頁一區一個畫面（電腦滾輪換區；手機用 `index.astro` 裡的吸附樣式） |
 | `src/site.ts` | 讀設定、補預設值、原本的顏色 |
 | `src/theme-css.ts` | 把顏色設定變成網頁的 CSS；滑桿 % 的範圍和換算（網站和後台共用） |
 | `src/social.ts` | 頁尾小圖示（照網址認出 Instagram、YouTube…） |
