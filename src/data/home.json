@@ -7,7 +7,7 @@
     "arrow": false,
     "ripple": 165,
     "idle": 35,
-    "textPos": "top"
+    "textPos": "center"
   },
   "halls": {
     "show": true,
