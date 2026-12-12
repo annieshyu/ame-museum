@@ -6,7 +6,7 @@
   "dark": {
     "bg": "#0b1320"
   },
-  "navLayout": "split",
+  "navLayout": "center",
   "menuStyle": "drawer",
   "menuSize": "l",
   "navBg": "blur",
