@@ -1,3 +1,16 @@
 {
-  "items": []
+  "items": [
+    {
+      "file": "src/content/halls/photo.json"
+    },
+    {
+      "file": "src/content/halls/text.json"
+    },
+    {
+      "file": "src/content/halls/diary.json",
+      "children": [
+        "src/content/halls/video.json"
+      ]
+    }
+  ]
 }
