@@ -37,7 +37,7 @@ export const BLOCK_DEFAULTS = {
     layout: 'wheel', // wheel 輪盤（一排左右滑）｜grid 格子
     sort: 'date', // date 發布時間｜views 瀏覽數｜custom 自訂
     custom: [] as string[], // 自訂順序：文章資料夾名
-    visible: 3, zoom: 25, curve: 40, // 一次看到幾篇、中間放大 %、兩旁疊到後面 %
+    visible: 3, zoom: 25, // 一次看到幾篇、滑動時兩旁縮小 %
     auto: true, speed: 4, // 自動換下一篇、幾秒換一篇
     cover: true, video: true, // 顯示封面照片、影片自動播放
     bigFirst: true, showMeta: true, showSummary: true, // 格子：第一篇大卡片；分類和日期；簡介

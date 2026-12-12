@@ -147,7 +147,7 @@ const dots = IS_PREVIEW ? { 'data-dots': '' } : {};
       return (
         <section class:list={['section mblock', { 'ed-off': !o.show, wrap: o.width !== 'full' }]} {...secAttrs(b)}>
           <div class="mb-dots" {...dots}></div>
-          <figure class:list={['mb-media reveal', { 'ed-addimg': !img }]} {...edImg(FILES.home, f('image'))} {...(img ? {} : ph('點這裡放照片'))}>
+          <figure class:list={['mb-media reveal', { 'ed-addimg': !img }]} {...edImg(FILES.home, f('image'))} {...(img ? {} : ph('在設定裡放照片'))}>
             {img && <Image src={img} alt={o.caption || ''} widths={[800, 1400, 2000, 2560]} sizes="100vw" />}
           </figure>
           {(o.caption || IS_PREVIEW) && <p class:list={['mb-cap wrap', { 'ed-empty': !o.caption }]} {...ph('說明文字')} {...ed(FILES.home, f('caption'))}>{o.caption}</p>}

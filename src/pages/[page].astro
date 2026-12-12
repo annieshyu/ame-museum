@@ -27,7 +27,7 @@ const file = page.filePath; // 這個分頁的檔案（後台編輯用）
       <Image src={img} alt={page.data.title} widths={[800, 1400, 2000, 2560]} sizes="100vw" loading="eager" />
     </figure>
   ) : IS_PREVIEW && (
-    <figure class="cover ed-addimg" {...edImg(file, 'cover')} {...ph('點這裡加封面照片')}></figure>
+    <figure class="cover ed-addimg" {...edImg(file, 'cover')} {...ph('封面照片在設定裡加')}></figure>
   )}
   <div class="read prose" {...ed(file, 'body')}><Content /></div>
 </Base>

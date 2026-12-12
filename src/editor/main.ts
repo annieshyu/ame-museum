@@ -2,7 +2,6 @@
 import { CFG } from './config';
 import { initBar, toast } from './ui';
 import { initText } from './text';
-import { initPhotos } from './photos';
 import { initPanels, panelOpen } from './panels';
 import { initAdd } from './add';
 import { initNav } from './nav';
@@ -38,7 +37,6 @@ function start() {
   initAdd();
   initNav();
   initText();
-  initPhotos();
 
   // 重新整理後，告訴自己剛剛的修改已經出現在網站上了
   if (sessionStorage.getItem('ame-updated')) {

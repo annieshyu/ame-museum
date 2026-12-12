@@ -1,6 +1,6 @@
 ---
-// 文章輪盤：一排、左右無限滑（像轉盤），中間放大、兩旁疊在後面，可以自動換下一篇
-// 設定（data-*）：visible 一次看到幾篇、zoom 中間放大 %、curve 兩旁疊到後面 %、auto 自動換、speed 幾秒換一篇、
+// 文章輪盤：一排、左右無限滑（像轉盤），停著是一般的一排，滑動時兩旁輕輕縮小，可以自動換下一篇
+// 設定（data-*）：visible 一次看到幾篇、zoom 滑動時兩旁縮小 %、auto 自動換、speed 幾秒換一篇、
 // video 影片自動播放、sort=views 時用 GoatCounter 的瀏覽數重新排序
 import { Image } from 'astro:assets';
 import { getHall, url, livePath, formatDate, ed, settings } from '../site';
@@ -13,7 +13,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
 <div
   class:list={['wheel', { nocover: !opt.cover, novideo: !opt.video }]}
   data-wheel
-  data-visible={opt.visible} data-zoom={opt.zoom} data-curve={opt.curve}
+  data-visible={opt.visible} data-zoom={opt.zoom}
   data-auto={opt.auto ? '' : undefined} data-speed={opt.speed}
   data-sort={opt.sort} data-count={count} data-gc={gc || undefined} data-views={settings.labels.views}
 >
@@ -104,49 +104,55 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
     }
     function size() {
       const W = el.clientWidth;
-      cw = innerWidth < 834 ? W * 0.62 : Math.min(W / Math.max(1, visible() * 0.8), 560); // 疊在一起比較省位置，每張可以大一點
+      cw = innerWidth < 834 ? W * 0.78 : W / visible(); // 平常就是一般的一排，平均分
       el.style.setProperty('--w', cw + 'px');
-      el.style.setProperty('--pad', (W - cw) / 2 + 'px');
+      el.style.setProperty('--pad', innerWidth < 834 ? (W - cw) / 2 + 'px' : '0px');
+      el.classList.toggle('row', innerWidth >= 834); // 電腦：從左邊對齊一排；手機：一張置中、兩旁露一點
     }
     const cards = () => [...el.querySelectorAll<HTMLElement>(':scope > .wcard:not([hidden])')];
     const cur = () => Math.round(el.scrollLeft / cw);
     const goto = (i: number, smooth = true) => el.scrollTo({ left: i * cw, behavior: smooth ? 'smooth' : 'instant' });
 
-    // 中間放大、兩旁縮小，疊到中間那張後面往後退（三張都對齊在同一條中線）；離太遠的影片先暫停
+    // 停著＝一般的一排（同大小、平均間距）；滑動的時候兩旁輕輕縮小、變暗，停下來慢慢回到原樣
+    // 只縮放每張卡自己（以卡片正中間為準），卡片的位置和間距都不動
+    let m = 0, mTo = 0, loopId = 0; // m：滑動效果現在有多少（0～1）
     function paint() {
-      const c = el.scrollLeft / cw;
-      const zoom = num(el.dataset.zoom, 25) / 100, tuck = num(el.dataset.curve, 40) / 100;
+      const c = el.scrollLeft / cw + (innerWidth < 834 ? 0 : (visible() - 1) / 2); // 畫面正中間是第幾張
+      const zoom = num(el.dataset.zoom, 25) / 100;
       const near = visible() / 2 + 1;
       const playOk = !el.classList.contains('novideo');
-      // 一次看到幾篇：中間 1 篇，兩旁各 lim 篇；再外面的藏到後面
-      const lim = Math.max(0, (visible() - 1) / 2);
       cards().forEach((card, i) => {
-        const d = i - c, a = Math.min(Math.abs(d), 4);
-        const side = Math.max(0.4, 1 - zoom); // 兩旁的大小
-        const s = a <= 1 ? 1 - (1 - side) * a : side * Math.pow(0.88, a - 1);
-        // 往中間靠：旁邊那張被中間壓住一部分（tuck 越大壓越多），更外面的一張張疊在後面
-        const p1 = cw * (1 - side) / 2 + tuck * 0.5 * side * cw;
-        const pull = a <= 1 ? a * p1 : p1 + (a - 1) * cw * (1 - 0.3 * side);
-        card.style.transform = `translateX(${-Math.sign(d) * pull}px) scale(${s})`;
-        card.style.filter = a > 0.05 ? `brightness(${1 - Math.min(a, 2) * 0.16})` : '';
-        card.style.opacity = String(a <= lim ? 1 : Math.max(0, 1 - (a - lim) / 0.6));
-        card.style.visibility = a > lim + 0.6 ? 'hidden' : '';
-        card.style.zIndex = String(100 - Math.round(a * 10));
+        const a = Math.min(Math.abs(i - c), 2);
+        const s = 1 - m * zoom * Math.min(a, 1.5) * 0.6;
+        // 縮放的是卡片裡面那一層：外層不動，滑動對齊（snap）的位置才不會跟著變、一直跳
+        const inner = card.firstElementChild as HTMLElement;
+        inner.style.transform = s < 0.999 ? `scale(${s})` : '';
+        inner.style.filter = m > 0.01 && a > 0.05 ? `brightness(${1 - m * Math.min(a, 1.5) * 0.12})` : '';
         const v = card.querySelector('video');
-        if (v) (playOk && Math.abs(d) < near ? v.play().catch(() => {}) : v.pause());
+        if (v) (playOk && Math.abs(i - c) < near ? v.play().catch(() => {}) : v.pause());
       });
     }
-    let raf = 0, still = 0;
+    // 讓效果平順地出現／消失
+    function ease() {
+      cancelAnimationFrame(loopId);
+      const step = () => {
+        m += (mTo - m) * 0.18;
+        if (Math.abs(mTo - m) < 0.005) m = mTo;
+        paint();
+        if (m !== mTo) loopId = requestAnimationFrame(step);
+      };
+      loopId = requestAnimationFrame(step);
+    }
+    let still = 0;
     el.addEventListener('scroll', () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(paint);
-      // 停下來後：如果滑到前後複製的那幾份，悄悄跳回中間那一份（看不出來）
+      if (mTo !== 1) { mTo = 1; ease(); } else paint();
+      // 停下來後：效果慢慢退掉；如果滑到前後複製的那幾份，悄悄跳回中間那一份（看不出來）
       clearTimeout(still);
       still = window.setTimeout(() => {
+        mTo = 0; ease();
         if (n <= 1) return;
         const i = cur(), j = mid * n + (((i % n) + n) % n);
         if (i !== j) goto(j, false);
-        paint();
       }, 140);
     }, { passive: true });
 
@@ -182,9 +188,13 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
   .wheel { isolation: isolate; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 26px var(--pad, 20px) 40px; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
   .wheel::-webkit-scrollbar { display: none; }
   .wheel.single { justify-content: center; }
+  /* 電腦：跟標題同寬的一排（卡片左右各留 10px，外框對齊標題） */
+  .wheel.row { width: min(100% - 24px, calc(var(--max) + 20px)); margin-inline: auto; }
+  .wheel.row .wcard { scroll-snap-align: start; }
   /* 每張卡一樣高，縮放都以正中間為準 → 三張對齊在同一條中線 */
-  .wcard { flex: 0 0 var(--w, 300px); display: flex; scroll-snap-align: center; padding: 0 10px; position: relative; will-change: transform; }
-  .wcard a { flex: 1; display: block; color: var(--text); background: var(--bg-alt); border-radius: var(--radius); overflow: hidden; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22); }
+  .wcard { flex: 0 0 var(--w, 300px); display: flex; scroll-snap-align: center; padding: 0 10px; position: relative; }
+  .wcard > a { will-change: transform; }
+  .wcard a { flex: 1; display: block; color: var(--text); background: var(--bg-alt); border-radius: var(--radius); overflow: hidden; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.10); }
   .wcard a:hover { text-decoration: none; }
   .thumb { aspect-ratio: 4 / 3; position: relative; overflow: hidden; background: linear-gradient(135deg, var(--tint), #000); }
   .thumb :global(img), .thumb video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
