@@ -156,13 +156,28 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
       }, 140);
     }, { passive: true });
 
+    // 電腦的觸控板／滑鼠：先看方向——左右滑一下＝換一篇（像 Apple 網站），上下＝整頁照常捲（不攔）
+    let acc = 0, wheelLock = 0;
+    el.addEventListener('wheel', (e) => {
+      const dx = e.deltaX || (e.shiftKey ? e.deltaY : 0);
+      if (Math.abs(dx) <= Math.abs(e.deltaY) && !e.shiftKey) { acc = 0; return; } // 上下：交給整頁
+      e.preventDefault();
+      if (Date.now() < wheelLock) { wheelLock = Math.max(wheelLock, Date.now() + 200); return; } // 同一下滑動（含慣性）只換一篇
+      acc += dx;
+      if (Math.abs(acc) > 24) {
+        goto(cur() + Math.sign(acc));
+        acc = 0;
+        wheelLock = Date.now() + 450;
+      }
+    }, { passive: false });
+
     // 自動換下一篇：手指或滑鼠在上面時先停；看不到這一區時也停
     let held = false, seen = false, timer = 0;
     const loop = () => {
       clearTimeout(timer);
       if (el.dataset.auto == null || n <= 1) return;
       timer = window.setTimeout(() => {
-        if (!held && seen && !document.hidden && !document.documentElement.classList.contains('peek-open')) goto(cur() + 1);
+        if (el.dataset.auto != null && !held && seen && !document.hidden && !document.documentElement.classList.contains('peek-open')) goto(cur() + 1);
         loop();
       }, Math.max(1, num(el.dataset.speed, 4)) * 1000);
     };
