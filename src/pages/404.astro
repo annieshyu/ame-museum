@@ -1,0 +1,26 @@
+---
+// 找不到頁面：網址打錯或文章刪掉時出現（GitHub Pages 會自動用這一頁）
+// 跟網站一樣的頁首、頁尾、深藍底；字長按就能在後台改（labels.json）
+import Base from '../layouts/Base.astro';
+import { settings, url, FILES, ed } from '../site';
+
+const L = settings.labels;
+const arrow = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M14 7H2M7 2L2 7l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+---
+<Base title={L.notFound}>
+  <section class="wrap nf">
+    <h1 class="display"><span {...ed(FILES.labels, 'notFound', 'Page not found')}>{L.notFound}</span></h1>
+    <p {...ed(FILES.labels, 'notFoundText', 'This page may have moved or no longer exists.')}>{L.notFoundText}</p>
+    <a class="home" href={url()}><Fragment set:html={arrow} /><span>{L.backHome}</span></a>
+  </section>
+</Base>
+
+<style>
+  /* 畫面正中間：大標題、一行說明、回首頁 */
+  .nf { min-height: 70svh; display: grid; place-content: center; justify-items: center; gap: 20px; text-align: center; padding: 80px 20px; }
+  .nf .display { margin: 0; }
+  .nf p { margin: 0; max-width: 32em; color: var(--muted); }
+  .home { display: inline-flex; align-items: center; gap: 10px; margin-top: 12px; color: var(--text); font-size: 14px; letter-spacing: .12em; text-transform: uppercase; }
+  .home :global(svg) { width: 14px; height: 14px; flex: none; }
+  .home:hover { text-decoration: none; opacity: .7; }
+</style>
