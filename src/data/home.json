@@ -5,12 +5,11 @@
     "textColor": "#6d0078",
     "height": 100,
     "arrow": false,
-    "water": false,
     "ripple": 165,
     "idle": 35,
     "textPos": "center",
     "dim": 20,
-    "nameStyle": "water",
+    "nameStyle": "back",
     "titleSize": 115,
     "about": true
   },
