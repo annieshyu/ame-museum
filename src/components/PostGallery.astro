@@ -33,7 +33,7 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
     const t = gal.querySelector<HTMLElement>('.gtitle');
     const fit = () => {
       if (!t) return;
-      t.style.fontSize = '';
+      if (innerWidth >= 834 || !document.querySelector('.nav .links a')) t.style.fontSize = '';
       const room = t.parentElement!.clientWidth - 40; // 左右各留 20px
       if (innerWidth >= 834) {
         // 電腦：標題的字剛好和頁首一樣寬（「AME museum」左邊到搜尋圖示右邊），下面的照片也切齊這兩條線
@@ -42,11 +42,29 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
         t.style.fontSize = `${(parseFloat(getComputedStyle(t).fontSize) * w) / r.getBoundingClientRect().width}px`;
         return;
       }
+      // 手機：標題的字和頁首那排連結一樣寬（「about AME」字頭到「reviews」字尾）
+      const ls = [...document.querySelectorAll<HTMLElement>('.nav .links a')].filter((a) => a.offsetParent);
+      if (ls.length > 1) {
+        const box = (e: Element) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+        const w = box(ls[ls.length - 1]).right - box(ls[0]).left;
+        if (w > 100) {
+          const f = (parseFloat(getComputedStyle(t).fontSize) * w) / box(t).width;
+          if (Math.abs(f - parseFloat(getComputedStyle(t).fontSize)) > 0.3) t.style.fontSize = `${f}px`;
+          return;
+        }
+      }
       if (t.scrollWidth > room) t.style.fontSize = `${(parseFloat(getComputedStyle(t).fontSize) * room) / t.scrollWidth}px`;
     };
     fit();
     document.fonts?.ready.then(fit);
     addEventListener('resize', fit);
+    // 手機：頁首連結在封面時排在別處、捲動後才回到頁首，所以看到這一區時再對一次寬度
+    let fr = 0;
+    addEventListener('scroll', () => {
+      if (innerWidth >= 834) return;
+      cancelAnimationFrame(fr);
+      fr = requestAnimationFrame(() => { const r = gal.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) fit(); });
+    }, { passive: true });
     const pics = [...gal.querySelectorAll<HTMLElement>('.gpic')];
     const row = gal.querySelector<HTMLElement>('[data-wheel]')!;
     if (pics.length < 2) return;
