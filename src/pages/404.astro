@@ -1,50 +1,78 @@
 ---
 // 找不到頁面：網址打錯或文章刪掉時出現（GitHub Pages、Cloudflare Pages 都會自動用這一頁）
-// 「Page not found / Except this one ↓」＋下面推薦一篇文章（Ann 12/14 的點子）
-// 推薦哪一篇：從「精選」文章裡每次隨機挑一篇（沒有精選就從最新 5 篇挑）
+// 「Page not found, except this one ↓」排一行，下面推薦一篇文章（Ann 12/14）
+//   標題那一行和照片同寬（左右切齊）；文章的樣子照首頁 What's new!：沒有框、照片下面 主題 · 日期／標題／一行簡介
+//   推薦哪一篇：從「精選」文章裡每次隨機挑一篇（沒有精選就從最新 5 篇挑）
 // 字長按就能在後台改（labels.json 的 notFound、notFoundText）
+import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
-import PostCard from '../components/PostCard.astro';
-import { settings, FILES, ed } from '../site';
-import { getPosts } from '../media';
+import { settings, FILES, ed, url, getHall, formatDate } from '../site';
+import { getPosts, getImage } from '../media';
 
 const L = settings.labels;
 const posts = (await getPosts()).filter((p) => !p.data.draft);
 const picked = posts.filter((p) => p.data.featured);
-const pool = (picked.length ? picked : posts).slice(0, 6); // 最多放 6 篇候選，打開時隨機留一篇
+const pool = (picked.length ? picked : posts).slice(0, 6); // 最多 6 篇候選，打開時隨機留一篇
 ---
-<Base title={L.notFound}>
-  <section class="wrap nf">
-    {/* 同一行（Ann）：大字 Page not found, ＋小字 except this one ↓，底線對齊 */}
-    <h1 class="line"><span class="display big" {...ed(FILES.labels, 'notFound', 'Page not found,')}>{L.notFound}</span>{pool.length > 0 && <span class="more" {...ed(FILES.labels, 'notFoundText', 'except this one ↓')}>{L.notFoundText}</span>}</h1>
-    {pool.length > 0 && (
-      <div class="pick" data-pick>
-        {pool.map((p, i) => <div class="one" hidden={i > 0}><PostCard post={p} /></div>)}
-      </div>
-    )}
+<Base title={L.notFound.replace(/,\s*$/, '')}>
+  <section class="nf">
+    <div class="col" data-col>
+      <h1 class="line" data-line><span class="big" {...ed(FILES.labels, 'notFound', 'Page not found,')}>{L.notFound}</span>{pool.length > 0 && <span class="more" {...ed(FILES.labels, 'notFoundText', 'except this one ↓')}>{L.notFoundText}</span>}</h1>
+      {pool.map((p, i) => {
+        const img = getImage(p, p.data.cover);
+        const h = getHall(p.data.hall);
+        return (
+          <a class="pick" href={url(`posts/${p.id}/`)} hidden={i > 0} data-pick>
+            <div class="ph" style={`--tint:${h.tint}`}>{img && <Image src={img} alt="" widths={[480, 800, 1200, 1600]} sizes="(max-width: 833px) 100vw, 760px" />}</div>
+            <p class="top">{[h.name, p.data.date && formatDate(p.data.date)].filter(Boolean).join(' · ')}</p>
+            <h2 class="t">{p.data.title}</h2>
+            {p.data.summary && <p class="sum">{p.data.summary}</p>}
+          </a>
+        );
+      })}
+    </div>
   </section>
 </Base>
 
 <script is:inline>
-  // 每次打開隨機留一篇（其他的拿掉，照片也不會下載）
   (function () {
-    var box = document.querySelector('[data-pick]'); if (!box) return;
-    var all = box.querySelectorAll('.one'); var k = Math.floor(Math.random() * all.length);
-    all.forEach(function (el, i) { if (i === k) el.hidden = false; else el.remove(); });
+    // 每次打開隨機留一篇（其他的拿掉，照片也不會下載）
+    var all = document.querySelectorAll('[data-pick]');
+    if (all.length) { var k = Math.floor(Math.random() * all.length); all.forEach(function (el, i) { if (i === k) el.hidden = false; else el.remove(); }); }
+    // 標題一行剛好和照片一樣寬：先用 100px 量寬度，再照比例放大縮小
+    var line = document.querySelector('[data-line]'), col = document.querySelector('[data-col]');
+    // 電腦：整句一行和照片同寬；手機：「Page not found,」一行和照片同寬，except this one ↓ 排在下一行靠右
+    function fit() {
+      if (!line) return; line.style.setProperty('--fs', '100px');
+      var big = line.querySelector('.big'); var w = innerWidth < 834 ? big.getBoundingClientRect().width : line.scrollWidth;
+      if (w) line.style.setProperty('--fs', (100 * col.clientWidth / w).toFixed(2) + 'px'); line.classList.add('ok');
+    }
+    fit(); if (document.fonts) document.fonts.ready.then(fit); addEventListener('resize', fit);
   })();
 </script>
 
 <style>
-  /* 大標題、一行小字、下面一張文章卡片，都置中 */
-  .nf { min-height: 70svh; display: grid; align-content: center; justify-items: center; gap: 14px; text-align: center; padding: clamp(60px, 10vw, 120px) 20px; }
-  .line { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: .45em; }
-  .more { color: var(--muted); font-size: clamp(16px, 2vw, 22px); font-weight: 400; white-space: nowrap; }
-  /* iPhone：整句也排在同一行（字跟著螢幕寬縮小） */
+  /* 一欄置中：電腦 760px 寬、手機左右各留 22px；標題、照片、說明都切齊這一欄 */
+  .nf { min-height: 70svh; display: flex; align-items: center; justify-content: center; padding: clamp(56px, 9vw, 110px) 22px; }
+  .col { width: min(760px, 100%); min-width: 0; }
+  .line { overflow: hidden; }
+  .line { --fs: 64px; margin: 0 0 clamp(20px, 3vw, 32px); display: flex; align-items: baseline; justify-content: space-between; white-space: nowrap; line-height: 1; visibility: hidden; }
+  .line.ok { visibility: visible; }
+  .big { font-family: var(--title-font); font-size: var(--fs); font-weight: 700; letter-spacing: -0.03em; }
+  .more { font-size: calc(var(--fs) * 0.26); font-weight: 400; color: var(--muted); padding-left: .5em; }
+  /* 推薦的文章：照首頁 What's new!（沒有框、沒有圓角；照片電腦 16:9、手機 3:4） */
+  .pick { display: block; color: var(--text); }
+  .pick:hover { text-decoration: none; }
+  .ph { aspect-ratio: 16 / 9; overflow: hidden; background: linear-gradient(135deg, var(--tint), #000); }
+  .ph :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; }
   @media (max-width: 833px) {
-    .nf { padding-left: 0; padding-right: 0; }
-    .line { flex-wrap: nowrap; white-space: nowrap; column-gap: .35em; }
-    .big { font-size: 7.4vw; }
-    .more { font-size: 3.4vw; }
+    .ph { aspect-ratio: 3 / 4; }
+    .line { flex-wrap: wrap; }
+    .more { width: 100%; text-align: right; font-size: 15px; padding: 10px 0 0; }
   }
-  .pick { width: min(520px, 100%); margin-top: 26px; text-align: left; }
+  .top { margin: 12px 0 0; font-size: 12px; letter-spacing: 0.04em; color: var(--muted); }
+  .t { margin: 4px 0 0; font-size: clamp(16px, 1.6vw, 20px); font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
+  .sum { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+  @media (min-width: 834px) { .sum { font-size: 15px; } }
+  .top, .t, .sum { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
