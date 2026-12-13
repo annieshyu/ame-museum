@@ -69,6 +69,7 @@ export function applyHero(el: HTMLElement, j: any = {}) {
   set('--hero-h', heroH(j.height));
   set('--hero-dim', String(num(j.dim, 25) / 100));
   set('--hero-fs', String(num(j.titleSize, 100) / 100));
+  set('--bracket', j.bracketColor || ''); set('--bracket-o', j.bracketColor ? '1' : ''); // 〔 〕的顏色
   el.dataset.pos = j.textPos || 'center';
   el.dataset.align = j.textAlign || 'center';
   el.classList.toggle('solid', j.style === 'color');
