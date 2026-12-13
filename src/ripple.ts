@@ -48,7 +48,7 @@ function pageWater(x: number, y: number, targets: HTMLElement[]) {
   const T = 1500, t0 = performance.now(), far = Math.hypot(innerWidth, innerHeight) * 0.55;
   const frame = (now: number) => {
     const p = Math.min(1, (now - t0) / T), e = 1 - Math.pow(1 - p, 2.2); // 一開始散得快，越外面越慢
-    const R = 30 + far * e, k = 110 * Math.pow(1 - p, 1.5);                 // 越散越淡
+    const R = 30 + far * e, k = 55 * Math.pow(1 - p, 1.5);                 // 越散越淡
     for (const { im, dm, ox, oy } of parts) {
       im.setAttribute('x', String(ox - R)); im.setAttribute('y', String(oy - R));
       im.setAttribute('width', String(R * 2)); im.setAttribute('height', String(R * 2));
