@@ -1,7 +1,7 @@
 ---
 // 頁面：標題、文字；「放文章」打開時列出這一頁的文章
 import Base from '../../layouts/Base.astro';
-import PostColumns from '../../components/PostColumns.astro'; // 三欄錯落（照 Ann 給的 Möbius 錄影）
+import HallPosts from '../../components/HallPosts.astro'; // 精選輪播＋All stories（格子／清單、排序）
 import { HALL_LIST, getHall, settings, url, IS_PREVIEW, FILES, ed, ph } from '../../site';
 import { getPosts } from '../../media';
 import { getEntry } from 'astro:content';
@@ -41,7 +41,7 @@ const tabs = (hall.tabs?.length ? hall.tabs : ['about']).filter(Boolean); // 小
     {(hall.intro || IS_PREVIEW) && <p class:list={['lead intro reveal', { 'ed-empty': !hall.intro }]} {...ph('這一頁的文字', true)} {...ed(file, 'intro')}>{hall.intro}</p>}
   </section>
   {hall.posts && <section class="list">
-    {posts.length > 0 && <PostColumns posts={posts} />}
+    {posts.length > 0 && <HallPosts posts={posts} />}
     {!posts.length && (
       <p class="wrap lead empty"><span {...ed(FILES.labels, 'emptyHall', 'Nothing here yet.')}>{settings.labels.emptyHall}</span><a href={url()} {...ed(FILES.labels, 'backHome', 'Home')}>{settings.labels.backHome}</a></p>
     )}

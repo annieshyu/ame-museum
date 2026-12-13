@@ -406,6 +406,7 @@ function post(blk: HTMLElement, d: Doc): Node[] {
     textField('簡介', d, 'summary', '一句話介紹這篇', false, '卡片和文章標題下面顯示；空白＝不顯示'),
     coverRow(d, '文章封面'),
     C.toggle('先不公開', getField(d, 'draft') === true, (on) => { set('draft', on); markOff(blk, on, '先不公開'); }, '打開就只在後台看得到，正式網站不會出現'),
+    C.toggle('精選', getField(d, 'featured') === true, (on) => set('featured', on), '打開就放進這個分類頁最上面的 Featured 輪播；一篇都沒開時放最新 5 篇'),
     C.dateInput('日期', date ? String(date).slice(0, 10) : '', (v) => set('date', v)),
     C.chips('放在哪一頁', CFG.allHalls.map((x) => [x.file, x.name || '（沒有名稱）']), CFG.allHalls.find((x) => hallOf(x.file) === cur)?.file || '', (v) => set('hall', v)),
     C.list('影片', videos, '貼 YouTube 或 Vimeo 網址，按 done 加入', (v) => set('video', v), (v) => v.replace(/^https?:\/\/(www\.)?/, '').replace(/^\/uploads\//, '🎬 '), 'YouTube（含 Shorts、直播）或 Vimeo，以 16:9 播放器顯示'),
