@@ -89,7 +89,7 @@ export const settings = {
       // What's new!
       latest: { ...BLOCK_DEFAULTS.posts },
       // All articles（資料夾樣子選「直欄輪播」的併成這一區）：標題、停在這區時的底色／字色／淡字色
-      all: { title: 'All articles', bg: '#CBBFAC', text: '#1c2430', muted: '#55503f' },
+      all: { title: 'All articles', bg: '#DDCFB5', text: '#1c2430', muted: '#5d5444' },
     },
     homeRaw,
   ),

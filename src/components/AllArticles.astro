@@ -21,9 +21,9 @@ const SHAPES = ['4 / 5', '1 / 1', '3 / 4', '4 / 3']; // 照片高矮不一
   {strips.map((s, si) => (
     <div class:list={['strip', { 'ed-off': s.off }]} {...s.attrs}>
       <a class="sname" href={url(`hall/${s.hall}/`)}><span {...s.nameAttrs}>{s.name}</span></a>
-      <div class="win">
+      <div class="win aa-win">
         {/* 同一組文章放兩次，往上捲到一半時剛好接回開頭（看起來無限循環）；第二組只是畫面，讀螢幕和 Tab 都跳過 */}
-        <div class="rail" style={`--dur:${Math.max(4, s.posts.length) * 7}s;--delay:-${si * 9}s`}>
+        <div class="rail" data-start={si * 0.37}>
           {[0, 1].map((copy) => (
             <div class="set" aria-hidden={copy ? 'true' : undefined}>
               {s.posts.map((p, i) => {
@@ -48,6 +48,33 @@ const SHAPES = ['4 / 5', '1 / 1', '3 / 4', '4 / 3']; // 照片高矮不一
 <script>
   // 底色跟著捲動一起變：這一區從畫面底部往上進來時，整個畫面的藍慢慢混成米色（--p 0→1），停好時就是米色；往回捲就慢慢變回藍
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 直欄：自己慢慢往上捲（每秒 SPEED 像素），手指或觸控板也可以上下滑；同一組文章放兩次，捲過一半就接回開頭，看起來永遠捲不完
+  const SPEED = 26;
+  document.querySelectorAll<HTMLElement>('.aa-win').forEach((win) => {
+    const rail = win.querySelector<HTMLElement>('.rail')!;
+    const half = () => rail.scrollHeight / 2;
+    let pos = half() * (1 + Number(rail.dataset.start || 0)); // 兩欄錯開起點
+    let hold = 0; // 手在滑的時候先停自動捲，放開一下子再繼續
+    let mine = false; // 自己設的 scrollTop（不算手在滑）
+    const wrap = () => { const h = half(); if (h < 10) return; while (pos < h * 0.5) pos += h; while (pos >= h * 1.5) pos -= h; };
+    const put = () => { wrap(); mine = true; win.scrollTop = pos; };
+    win.addEventListener('scroll', () => {
+      if (mine) { mine = false; return; }
+      pos = win.scrollTop; hold = performance.now() + 1200;
+      const before = pos; wrap(); if (pos !== before) put();
+    }, { passive: true });
+    ['wheel', 'touchstart', 'pointerdown'].forEach((ev) => win.addEventListener(ev, () => { hold = performance.now() + 1200; }, { passive: true }));
+    let t0 = performance.now();
+    const tick = (t: number) => {
+      const dt = Math.min(0.1, (t - t0) / 1000); t0 = t;
+      if (!reduce && t > hold && win.getBoundingClientRect().bottom > 0 && win.getBoundingClientRect().top < innerHeight) { pos += SPEED * dt; put(); }
+      requestAnimationFrame(tick);
+    };
+    addEventListener('load', put);
+    put();
+    requestAnimationFrame(tick);
+  });
+
   document.querySelectorAll<HTMLElement>('.allart').forEach((sec) => {
     const root = getComputedStyle(document.documentElement);
     // 原本（深藍）的顏色先記下來，混色從這裡開始
@@ -90,10 +117,9 @@ const SHAPES = ['4 / 5', '1 / 1', '3 / 4', '4 / 3']; // 照片高矮不一
   .sname { display: block; margin: 0 0 clamp(12px, 1.4vw, 18px); font-size: clamp(11px, 1vw, 13px); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
   .sname:hover { text-decoration: none; color: var(--text); }
   /* 看得到的窗：上下邊緣淡出 */
-  .win { height: clamp(420px, 62vh, 640px); overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 6%, #000 90%, transparent); mask: linear-gradient(transparent, #000 6%, #000 90%, transparent); }
-  .rail { animation: up var(--dur) linear infinite; animation-delay: var(--delay); will-change: transform; }
-  @keyframes up { to { transform: translateY(-50%); } }
-  @media (prefers-reduced-motion: reduce) { .rail { animation: none; } .set[aria-hidden] { display: none; } .win { overflow-y: auto; } }
+  /* 看得到的窗：邊緣切齊（不淡出）；可以上下滑，捲軸藏起來 */
+  .win { height: clamp(420px, 62vh, 640px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .win::-webkit-scrollbar { display: none; }
   .set { display: flex; flex-direction: column; gap: clamp(24px, 3vw, 40px); padding-bottom: clamp(24px, 3vw, 40px); }
 
   /* 卡片：照片、日期、標題、一行簡介（跟三欄錯落同一種） */
