@@ -318,13 +318,11 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     :global(html.snap) .is-wheel :global(.thumb) { flex: 1; min-height: 0; aspect-ratio: auto; }
     :global(html.snap) .is-wheel :global(.nocover .meta) { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
   }
-  /* What's new!（畫廊，Mac 和 iPhone 都一樣）：整區剛好等於「現在看得到的畫面」高（dvh：Safari 網址列縮小時跟著變高，下面不會空一截）；照片滿版、拉長填滿剩下的高度 */
+  /* What's new!（畫廊，Mac 和 iPhone 都一樣）：整區剛好等於「現在看得到的畫面」高（dvh：Safari 網址列縮小時跟著變高，下面不會空一截）；照片比例固定，放不下就整張縮小（PostWheel 的 size()） */
   :global(html.snap) .section.is-gallery { height: 100svh; height: 100dvh; min-height: 0; justify-content: flex-start; padding-bottom: 20px; }
   :global(html.snap.ed-side-on) .section.is-gallery { padding-bottom: 76px; }
-  :global(html.snap) .is-gallery :global(.gal) { flex: 1; min-height: 0; }
-  :global(html.snap) .is-gallery :global(.wheel) { flex: 1; min-height: 0; align-items: stretch; }
-  :global(html.snap) .is-gallery :global(.wcard a) { display: flex; flex-direction: column; }
-  :global(html.snap) .is-gallery :global(.thumb) { flex: 1; min-height: 0; aspect-ratio: auto; }
+  :global(html.snap) .is-gallery :global(.gal) { flex: 1; min-height: 0; justify-content: center; } /* 標題＋卡片整組上下置中 */
+  :global(html.snap) .is-gallery :global(.wheel) { flex: none; align-items: flex-start; }
   .section .headline { margin-bottom: 32px; }
   .is-wheel .headline { margin-bottom: 8px; }
   .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
