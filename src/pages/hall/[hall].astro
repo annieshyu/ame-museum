@@ -24,8 +24,6 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
     <section class="bookpage" aria-label={hall.name}>
       <h1 class="sr" {...ed(file, 'name')}>{hall.name}</h1>
       <div class="_df_book" id="aboutbook" data-pages={JSON.stringify(pages)} data-dflip={url('dflip/')}></div>
-      <button type="button" class="arw prev" data-prev aria-label="Previous page" disabled><svg viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6" /></svg></button>
-      <button type="button" class="arw next" data-next aria-label="Next page"><svg viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg></button>
       {/* DearFlip 免費版的授權要求標出處 */}
       <a class="credit" href="https://dearflip.com" target="_blank" rel="noopener">Flipbook by DearFlip</a>
     </section>
@@ -45,25 +43,21 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
 </Base>
 
 <script is:inline>
-  // 小書：載入 DearFlip（jQuery＋three.js），設定好再交給它畫；左右圓形箭頭＝上一張／下一張
+  // 小書：載入 DearFlip（jQuery＋three.js），設定好再交給它畫；沒有按鈕：手機用手指左右滑、Mac 用觸控板左右滑或滑鼠拖來翻（Ann 定的）
   (function () {
     var el = document.getElementById('aboutbook');
     if (!el) return;
     var base = el.dataset.dflip, src = JSON.parse(el.dataset.pages);
     var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = base + 'css/dflip.min.css'; document.head.appendChild(css);
-    var prev = document.querySelector('[data-prev]'), next = document.querySelector('[data-next]');
-    var last = src.length / 2; // 翻完全部時右邊沒紙（第幾個位置）
-    function sync(app) {
-      var pg = app && app.target ? app.target._activePage : 1;
-      var n = Math.floor(pg / 2); // 0＝封面
-      prev.disabled = n <= 0; next.disabled = n >= last;
-    }
     window.option_aboutbook = {
       source: src, webgl: true, pageMode: 2, // 兩面：翻過去的紙落在左邊
       transparent: true, backgroundColor: 'transparent', shadowOpacity: 0,
       controlsPosition: 'hide', soundEnable: false, duration: 900, height: '100%', // 速度：Ann 選「中」
-      onFlip: function (app) { sync(app); },
-      onReady: function () { setTimeout(function () { el.classList.add('ready'); }, 1200); } // 紙載完才淡入，不會先看到空白
+      onReady: function () {
+        // 每張紙的圖先全部載進 3D 的快取：翻到下一張時馬上有圖，不會晚一步才冒出來
+        if (window.THREE) { THREE.Cache.enabled = true; src.forEach(function (u) { new THREE.ImageLoader().load(u); }); }
+        setTimeout(function () { el.classList.add('ready'); }, 1200); // 紙載完才淡入，不會先看到空白
+      }
     };
     src.forEach(function (u) { var i = new Image(); i.src = u; }); // 先把紙的圖載進來
     function load(u, cb) { var s = document.createElement('script'); s.src = u; s.onload = cb; document.body.appendChild(s); }
@@ -71,8 +65,21 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
       load(base + 'js/dflip.min.js?v=1', function () {
         DFLIP.defaults.mockupjsSrc = base + 'js/libs/mockup.min.js?v=1';
         DFLIP.defaults.threejsSrc = base + 'js/libs/three.min.js';
-        prev.addEventListener('click', function () { window.aboutbook.prev(); });
-        next.addEventListener('click', function () { window.aboutbook.next(); });
+        var sec = el.closest('.bookpage'), lock = 0, sx = null, acc = 0, used = false, wt = 0;
+        function go(d) { var b = window.aboutbook; if (!b || Date.now() < lock) return; lock = Date.now() + 120; d > 0 ? b.next() : b.prev(); } // 120ms：可以連續翻
+        // 手指／滑鼠：往左滑＝下一張，往右滑＝上一張（DearFlip 自己的拖曳關掉，免得翻兩次）
+        sec.addEventListener('pointerdown', function (e) { sx = e.clientX; }, true);
+        sec.addEventListener('pointerup', function (e) { if (sx === null) return; var dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 30) go(dx < 0 ? 1 : -1); }, true);
+        sec.addEventListener('pointercancel', function () { sx = null; }, true);
+        // Mac 觸控板兩指左右滑（橫向的 wheel）
+        sec.addEventListener('wheel', function (e) {
+          if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+          e.preventDefault();
+          clearTimeout(wt); wt = setTimeout(function () { used = false; acc = 0; }, 250); // 手指離開觸控板＝這一下結束
+          if (used) return; // 一次滑動只翻一張，滑快一點就連續翻
+          acc += e.deltaX;
+          if (Math.abs(acc) > 40) { go(acc > 0 ? 1 : -1); used = true; acc = 0; }
+        }, { passive: false });
         addEventListener('keydown', function (e) { if (!window.aboutbook) return; if (e.key === 'ArrowLeft') window.aboutbook.prev(); if (e.key === 'ArrowRight') window.aboutbook.next(); });
       });
     });
@@ -88,25 +95,17 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
   /* ===== 小書 ===== */
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bookpage { position: relative; height: calc(100svh - var(--nav-h, 49px)); min-height: 420px; display: flex; align-items: center; justify-content: center; background: #111012; overflow: hidden; }
-  #aboutbook { width: min(calc(100% - 150px), 1300px); height: min(80%, 760px); opacity: 0; transition: opacity .6s ease; }
+  #aboutbook { width: min(calc(100% - 48px), 1300px); height: min(80%, 760px); opacity: 0; transition: opacity .6s ease; }
   #aboutbook:global(.ready) { opacity: 1; }
   /* DearFlip 預設的白底、方框陰影、工具列都不要（紙邊是撕的） */
   .bookpage :global(#aboutbook), .bookpage :global(.df-container), .bookpage :global(.df-bg) { background: transparent !important; }
   .bookpage :global(.df-book-page), .bookpage :global(.df-page-front), .bookpage :global(.df-page-back), .bookpage :global(.df-page-wrapper) { background-color: transparent !important; }
   .bookpage :global(.df-book-shadow), .bookpage :global(.df-page-fold-outer-shadow), .bookpage :global(.df-page-fold-inner-shadow), .bookpage :global(.df-ui-btn), .bookpage :global(.df-ui-controls) { display: none !important; }
-  /* 左右圓形箭頭：Mac 在書的兩旁；iPhone 並排在書下面，避開下方的後台鈕 */
-  .arw { position: absolute; top: 50%; translate: 0 -50%; width: 46px; height: 46px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.06);
-    display: grid; place-items: center; cursor: pointer; z-index: 20; transition: background .2s, border-color .2s, opacity .2s; -webkit-tap-highlight-color: transparent; }
-  .arw svg { width: 22px; height: 22px; fill: none; stroke: rgba(255,255,255,.85); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-  .arw:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.6); }
-  .arw:disabled { opacity: .25; cursor: default; }
-  .prev { left: max(16px, calc(50% - 680px)); }
-  .next { right: max(16px, calc(50% - 680px)); }
-  .credit { position: absolute; right: 14px; bottom: 10px; font-size: 11px; color: rgba(255,255,255,.28); text-decoration: none; }
+  /* 書：不能選字、不要手機的拖曳捲動（左右滑都給翻頁用） */
+  .bookpage { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .bookpage :global(.df-container) { pointer-events: none; }
+  .credit { position: absolute; left: 50%; translate: -50% 0; bottom: 6px; font-size: 9px; letter-spacing: .02em; color: rgba(255,255,255,.22); text-decoration: none; white-space: nowrap; }
   @media (max-width: 700px) {
-    #aboutbook { width: 100vw; height: 46%; margin-bottom: 90px; }
-    .arw { top: auto; bottom: 110px; translate: 0 0; width: 42px; height: 42px; }
-    .prev { left: calc(50% - 54px); } .next { right: calc(50% - 54px); }
-    .credit { right: auto; left: 14px; }
+    #aboutbook { width: 100vw; height: 56%; }
   }
 </style>
