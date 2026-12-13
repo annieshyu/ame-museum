@@ -1,26 +1,43 @@
 ---
-// 找不到頁面：網址打錯或文章刪掉時出現（GitHub Pages 會自動用這一頁）
-// 跟網站一樣的頁首、頁尾、深藍底；字長按就能在後台改（labels.json）
+// 找不到頁面：網址打錯或文章刪掉時出現（GitHub Pages、Cloudflare Pages 都會自動用這一頁）
+// 「Page not found / Except this one ↓」＋下面推薦一篇文章（Ann 12/14 的點子）
+// 推薦哪一篇：從「精選」文章裡每次隨機挑一篇（沒有精選就從最新 5 篇挑）
+// 字長按就能在後台改（labels.json 的 notFound、notFoundText）
 import Base from '../layouts/Base.astro';
-import { settings, url, FILES, ed } from '../site';
+import PostCard from '../components/PostCard.astro';
+import { settings, FILES, ed } from '../site';
+import { getPosts } from '../media';
 
 const L = settings.labels;
-const arrow = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M14 7H2M7 2L2 7l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const posts = (await getPosts()).filter((p) => !p.data.draft);
+const picked = posts.filter((p) => p.data.featured);
+const pool = (picked.length ? picked : posts).slice(0, 6); // 最多放 6 篇候選，打開時隨機留一篇
 ---
 <Base title={L.notFound}>
   <section class="wrap nf">
     <h1 class="display"><span {...ed(FILES.labels, 'notFound', 'Page not found')}>{L.notFound}</span></h1>
-    <p {...ed(FILES.labels, 'notFoundText', 'Looks like this exhibit wandered off for a coffee. It happens.')}>{L.notFoundText}</p>
-    <a class="home" href={url()}><Fragment set:html={arrow} /><span>{L.backHome}</span></a>
+    {pool.length > 0 && <p class="more" {...ed(FILES.labels, 'notFoundText', 'Except this one ↓')}>{L.notFoundText}</p>}
+    {pool.length > 0 && (
+      <div class="pick" data-pick>
+        {pool.map((p, i) => <div class="one" hidden={i > 0}><PostCard post={p} /></div>)}
+      </div>
+    )}
   </section>
 </Base>
 
+<script is:inline>
+  // 每次打開隨機留一篇（其他的拿掉，照片也不會下載）
+  (function () {
+    var box = document.querySelector('[data-pick]'); if (!box) return;
+    var all = box.querySelectorAll('.one'); var k = Math.floor(Math.random() * all.length);
+    all.forEach(function (el, i) { if (i === k) el.hidden = false; else el.remove(); });
+  })();
+</script>
+
 <style>
-  /* 畫面正中間：大標題、一行說明、回首頁 */
-  .nf { min-height: 70svh; display: grid; place-content: center; justify-items: center; gap: 20px; text-align: center; padding: 80px 20px; }
+  /* 大標題、一行小字、下面一張文章卡片，都置中 */
+  .nf { min-height: 70svh; display: grid; align-content: center; justify-items: center; gap: 14px; text-align: center; padding: clamp(60px, 10vw, 120px) 20px; }
   .nf .display { margin: 0; }
-  .nf p { margin: 0; max-width: 32em; color: var(--muted); }
-  .home { display: inline-flex; align-items: center; gap: 10px; margin-top: 12px; color: var(--text); font-size: 14px; letter-spacing: .12em; text-transform: uppercase; }
-  .home :global(svg) { width: 14px; height: 14px; flex: none; }
-  .home:hover { text-decoration: none; opacity: .7; }
+  .more { margin: 0; color: var(--muted); font-size: 18px; }
+  .pick { width: min(520px, 100%); margin-top: 26px; text-align: left; }
 </style>
