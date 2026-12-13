@@ -91,7 +91,7 @@ const arrowR = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 7h12M7 2
           )}
           {newer && (
             <a class="next" href={url(`posts/${newer.id}/`)}>
-              <span class="lab-row"><span class="lab" {...ed(FILES.labels, 'next', 'Next')}>{settings.labels.next}</span><span class="ar" set:html={arrowR} /></span>
+              <span class="lab-row"><span class="ar" set:html={arrowR} /><span class="lab" {...ed(FILES.labels, 'next', 'Next')}>{settings.labels.next}</span></span>
               <b class="next-title">{newer.data.title}</b>
               {newer.data.summary && <p class="next-ex">{newer.data.summary}</p>}
               {nextImg && <Image class="next-img" src={nextImg} alt="" widths={[800, 1400, 2000]} sizes="(min-width: 1124px) 1080px, calc(100vw - 32px)" />}
