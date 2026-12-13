@@ -270,12 +270,13 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   :global(html.brand-one) .hero h1 { visibility: hidden; } /* 封面標題由左上角的網站名稱放大來演（logo-nav.ts），這裡只佔位置 */
   .hero h1 { font-size: calc(clamp(44px, 9vw, 96px) * var(--hero-fs, 1)); } /* 標題大小（後台滑桿 %） */
   /* 名稱退到後方（後台：封面 → 名稱退到後方）：名稱放大到快滿版、變淡、失焦，about AME 清楚地浮在它前面、壓住它的下緣 */
-  .hero.name-back h1 { --nfs: calc(clamp(44px, 13vw, 200px) * var(--hero-fs, 1)); font-size: var(--nfs); line-height: 1; white-space: nowrap; opacity: var(--name-o, .3); filter: blur(calc(var(--nfs) * .022)); }
+  .hero.name-back h1 { --nfs: calc(clamp(44px, 13cqw, 200px) * var(--hero-fs, 1)); font-size: var(--nfs); line-height: 1; white-space: nowrap; opacity: var(--name-o, .3); filter: blur(calc(var(--nfs) * .022)); }
+  .hero.name-back { container-type: inline-size; } /* 名稱大小跟著封面寬度（後台開著面板時也不會超出去） */
   .hero.name-back .hero-text { gap: 0; }
-  .hero.name-back .drop-btn { z-index: 1; margin-top: calc(clamp(44px, 13vw, 200px) * var(--hero-fs, 1) * 0.04); }
+  .hero.name-back .drop-btn { z-index: 1; margin-top: calc(clamp(44px, 13cqw, 200px) * var(--hero-fs, 1) * 0.04); }
   /* 沉在水裡：about 浮在水面（上面），名稱沉在下面、一直輕輕晃 */
   .hero.name-water h1 { order: 2; filter: url(#ame-sink) blur(calc(var(--nfs) * .012)); }
-  .hero.name-water .drop-btn { order: 1; margin: 0 0 calc(clamp(44px, 13vw, 200px) * var(--hero-fs, 1) * 0.12); }
+  .hero.name-water .drop-btn { order: 1; margin: 0 0 calc(clamp(44px, 13cqw, 200px) * var(--hero-fs, 1) * 0.12); }
   .sink-defs { position: absolute; width: 0; height: 0; }
   /* 文字位置：上／中／下、靠左／置中／靠右 */
   .hero[data-pos='top'] { align-items: start; padding-top: calc(110px + env(safe-area-inset-top)); }
