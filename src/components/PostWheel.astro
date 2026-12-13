@@ -236,10 +236,15 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
         loop();
       }, Math.max(1, num(el.dataset.speed, 4)) * 1000);
     };
-    el.addEventListener('pointerdown', () => (held = true));
-    addEventListener('pointerup', () => setTimeout(() => (held = false), 2500));
-    el.addEventListener('mouseenter', () => (held = true));
-    el.addEventListener('mouseleave', () => (held = false));
+    // 手指按著時先停，放開（或被頁面捲動取消）2.5 秒後繼續
+    // 滑鼠停在上面時先停；只看真的滑鼠（iPhone 點一下也會送出假的 mouseenter、卻不送 mouseleave，會永遠停住）
+    let release = 0;
+    el.addEventListener('pointerdown', () => { held = true; clearTimeout(release); });
+    const up = () => { clearTimeout(release); release = window.setTimeout(() => (held = false), 2500); };
+    addEventListener('pointerup', up);
+    addEventListener('pointercancel', up);
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') held = true; });
+    el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') held = false; });
     new IntersectionObserver((e) => (seen = e[0].isIntersecting), { threshold: 0.3 }).observe(el);
     let rw = innerWidth;
     addEventListener('resize', () => { if (innerWidth === rw) return; rw = innerWidth; const i = cur(); size(); goto(i, false); paint(); });
