@@ -9,9 +9,10 @@ const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=ve
 const FS = `precision mediump float;varying vec2 v;uniform sampler2D img,ht,nm;uniform vec2 px,fit;uniform float t,amb,na;
 void main(){
   vec2 uv=vec2(v.x,1.-v.y);
-  float l=texture2D(ht,uv-vec2(px.x,0.)).r,r=texture2D(ht,uv+vec2(px.x,0.)).r;
-  float u=texture2D(ht,uv-vec2(0.,px.y)).r,d=texture2D(ht,uv+vec2(0.,px.y)).r;
-  vec2 g=vec2(r-l,d-u);
+  /* 水面的斜度：隔兩格取樣、再乘回原本的大小（比較平滑，字的邊不會一格一格的） */
+  float l=texture2D(ht,uv-vec2(px.x*2.,0.)).r,r=texture2D(ht,uv+vec2(px.x*2.,0.)).r;
+  float u=texture2D(ht,uv-vec2(0.,px.y*2.)).r,d=texture2D(ht,uv+vec2(0.,px.y*2.)).r;
+  vec2 g=vec2(r-l,d-u)*.2;
   /* 平常的微波：幾道很慢、很淺的波疊在一起 */
   /* 沒碰的時候水也一直靜靜地起伏：幾道很長、很慢的波（很平滑，不會出現線條） */
   vec2 sw=vec2(sin(uv.y*4.+t*.45)+sin(uv.x*2.3-t*.31),sin(uv.x*3.6+t*.38)+sin(uv.y*2.1-t*.27))*.0035*(.4+amb);
@@ -26,8 +27,8 @@ void main(){
     c=mix(c,nc*caus,a*na);
   }
   vec3 n=normalize(vec3(-g*3.,1.));
-  float spec=min(.22,pow(max(0.,dot(g*24.,normalize(vec2(-.6,1.)))),2.)*.45); /* 水波斜面上的反光（跟 jQuery Ripples 同一種算法；平的地方完全不加，只加亮） */
-  float shade=(dot(n,normalize(vec3(.3,.4,1.)))-.985)*.15; /* 波的暗面：只淡淡一點，不會出現深色的線 */
+  float spec=min(.07,pow(max(0.,dot(g*24.,normalize(vec2(-.6,1.)))),2.)*.15); /* 水波斜面上的反光（跟 jQuery Ripples 同一種算法；平的地方完全不加，只加亮） */
+  float shade=(dot(n,normalize(vec3(.3,.4,1.)))-.985)*.08; /* 波的暗面：只淡淡一點，不會出現深色的線 */
   gl_FragColor=vec4(c+spec+shade,1.);
 }`;
 
@@ -58,7 +59,7 @@ export function initWater(hero: HTMLElement) {
     const rg = document.createRange(); rg.selectNodeContents(title!);
     const r = rg.getBoundingClientRect();
     if (!r.width) return;
-    x.font = `${cs.fontWeight} ${parseFloat(cs.fontSize) * d}px ${cs.fontFamily}`;
+    x.font = `800 ${parseFloat(cs.fontSize) * d}px Montserrat, ${cs.fontFamily}`; // 水底的名稱用粗的幾何字（照樣式三）
     x.textBaseline = 'alphabetic';
     const m = x.measureText(title!.textContent!.trim());
     // 越往下越深（像沉在水裡，下半部被水蓋得比較多）
@@ -140,6 +141,13 @@ export function initWater(hero: HTMLElement) {
   new MutationObserver(() => { if (named() !== wasNamed) { wasNamed = named(); syncName(); } kick(); }).observe(hero, { attributes: true, attributeFilter: ['data-water', 'data-idle', 'class', 'style'] });
   // 字型載完、標題淡入動畫跑完：位置可能變了，重畫一次名稱
   document.fonts?.ready.then(() => ready && syncName());
+  // 水底名稱的字型（Google Fonts 的 Montserrat 粗體）：載好後重畫
+  if (named() && !document.getElementById('ame-name-font')) {
+    const l = document.createElement('link'); l.id = 'ame-name-font'; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap';
+    document.head.append(l);
+    l.onload = () => document.fonts.load('800 100px Montserrat').then(() => ready && syncName());
+  }
   addEventListener('load', () => setTimeout(() => ready && syncName(), 1200));
   // 捲到看不到封面、或切到別的分頁：先停
   new IntersectionObserver((e) => { seen = e[0].isIntersecting; kick(); }).observe(hero);
@@ -203,12 +211,12 @@ export function initWater(hero: HTMLElement) {
     if (!active && !nameReady && now - scrolledAt < 200) { requestAnimationFrame(frame); return; }
     // 有水波時才計算水面；平靜了就只剩微波（不花力氣）
     if (active) {
-      step(); step();
+      step(); // 一格畫面只走一步：水波慢慢地散開
       let mx = 0;
       for (let k = 0; k < GW * GH; k++) {
         const v = h0[k], a = v < 0 ? -v : v;
         if (a > mx) mx = a;
-        const c = 128 + v * 40;
+        const c = 128 + v * 100; // 存得細一點（之前太粗，字的邊會有毛邊）
         hb[k * 4] = c < 0 ? 0 : c > 255 ? 255 : c;
       }
       calm = mx < 0.01 ? calm + 1 : 0;
@@ -230,7 +238,7 @@ export function initWater(hero: HTMLElement) {
     // 平常：隔幾秒在看得到的地方落下一滴水（微波越大，越常、越大滴）
     if (idle() > 0 && now > nextRain) {
       const vis = Math.min(1, innerHeight / Math.max(1, cv!.getBoundingClientRect().height));
-      drop(Math.random(), Math.random() * vis, brush() * (0.5 + idle() * 0.4), 0.2 + idle() * 0.35);
+      drop(Math.random(), Math.random() * vis, brush() * (0.8 + idle() * 0.5), 0.12 + idle() * 0.2);
       nextRain = now + (6000 - idle() * 2500) * (0.7 + Math.random() * 0.6); // 少少幾滴，安靜一點
     }
     requestAnimationFrame(frame);

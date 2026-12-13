@@ -47,7 +47,7 @@ export function initLogoNav() {
   // （封面標題跟網站名稱一樣時才這樣做；不一樣時用下面舊的做法）
   // 新的 Safari（iOS 26 起）、Chrome 都支援「捲動動畫」：由瀏覽器自己跟著捲，最順；舊的才用程式跟著捲
   const cssOne = typeof CSS !== 'undefined' && CSS.supports('animation-timeline: scroll()');
-  let one = false, ox = 0, oy = 0, big = 1, heroColor = '', heroWeight = '', bo = 1;
+  let one = false, ox = 0, oy = 0, big = 1, heroColor = '', heroWeight = '', bo = 1, bf = 'none';
   const measureOne = () => {
     brand!.style.translate = ''; brand!.style.scale = ''; brand!.style.animation = '';
     const r = h1!.getBoundingClientRect(), b = brand!.getBoundingClientRect();
@@ -60,12 +60,14 @@ export function initLogoNav() {
     heroColor = getComputedStyle(h1!).color;
     heroWeight = getComputedStyle(h1!).fontWeight; // 封面標題的粗細（大的時候跟它一樣，縮到左上角才變回網站名稱的粗細）
     // 沉在水裡：名稱一開始在水底（water.ts 畫的，gl-name），左上角的名字先看不到，捲上去才浮現；水面畫不出來時就跟封面上的淡字一樣淡
-    const wet = hero!.classList.contains('name-water');
-    bo = !wet ? 1 : hero!.classList.contains('gl-name') ? 0 : parseFloat(getComputedStyle(h1!).opacity) || 1;
+    // 退到後方：大的時候跟封面上的字一樣淡
+    const wet = hero!.classList.contains('name-water'), back = hero!.classList.contains('name-back');
+    bf = back ? `blur(${(parseFloat(getComputedStyle(h1!).fontSize) * 0.012) / big}px)` : 'none';
+    bo = wet && hero!.classList.contains('gl-name') ? 0 : wet || back ? parseFloat(getComputedStyle(h1!).opacity) || 1 : 1;
     if (cssOne) {
       // 交給瀏覽器跑：把量到的數值放進變數，再把動畫接到整頁捲動上
       const st = brand!.style;
-      st.setProperty('--ox', ox + 'px'); st.setProperty('--oy', oy + 'px'); st.setProperty('--big', String(big)); st.setProperty('--hc', heroColor); st.setProperty('--hw', heroWeight); st.setProperty('--bo', String(bo));
+      st.setProperty('--ox', ox + 'px'); st.setProperty('--oy', oy + 'px'); st.setProperty('--big', String(big)); st.setProperty('--hc', heroColor); st.setProperty('--hw', heroWeight); st.setProperty('--bo', String(bo)); st.setProperty('--bf', bf);
       st.animation = 'brand-one linear both';
       st.setProperty('animation-timeline', 'scroll(root)');
       st.setProperty('animation-range', `0px ${range}px`);
@@ -128,6 +130,7 @@ export function initLogoNav() {
       // 沉在水裡：捲到 60% 時完全浮現
       const q = Math.min(1, Math.max(0, (p - 0.25) / 0.35));
       brand!.style.opacity = bo < 1 ? String(bo + (1 - bo) * q) : '';
+      brand!.style.filter = bf !== 'none' && q < 0.5 ? bf : '';
       return;
     }
     const p = Math.min(1, Math.max(0, scrollY / range));
