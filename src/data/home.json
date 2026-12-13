@@ -10,7 +10,7 @@
     "textPos": "center",
     "dim": 20,
     "nameStyle": "water",
-    "titleSize": 100
+    "titleSize": 115
   },
   "halls": {
     "show": true,
