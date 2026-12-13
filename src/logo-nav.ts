@@ -64,7 +64,7 @@ export function initLogoNav() {
     // 沉在水裡：名稱一開始在水底（water.ts 畫的，gl-name），左上角的名字先看不到，捲上去才浮現；水面畫不出來時就跟封面上的淡字一樣淡
     // 退到後方：大的時候跟封面上的字一樣淡
     const wet = hero!.classList.contains('name-water'), back = hero!.classList.contains('name-back');
-    bf = back ? `blur(${(parseFloat(getComputedStyle(h1!).fontSize) * 0.012) / big}px)` : 'none';
+    bf = 'none'; // 名稱不再模糊
     bo = wet && hero!.classList.contains('gl-name') ? 0 : wet || back ? parseFloat(getComputedStyle(h1!).opacity) || 1 : 1;
     if (cssOne) {
       // 交給瀏覽器跑：把量到的數值放進變數，再把動畫接到整頁捲動上
