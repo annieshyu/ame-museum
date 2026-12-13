@@ -9,7 +9,8 @@
     "idle": 35,
     "textPos": "center",
     "dim": 20,
-    "nameStyle": "water"
+    "nameStyle": "plain",
+    "titleSize": 100
   },
   "halls": {
     "show": true,
