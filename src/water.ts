@@ -26,7 +26,8 @@ export function initWater(hero: HTMLElement) {
   const cv = hero.querySelector<HTMLCanvasElement>('.hero-water');
   const img = hero.querySelector<HTMLImageElement>('.hero-img');
   if (!cv || !img) return;
-  const on = () => hero.hasAttribute('data-water') && !hero.classList.contains('solid');
+  let splashing = false; // 水面效果關著時，點封面分類也會暫時打開水面，滴一滴水（平靜後自己關掉）
+  const on = () => (hero.hasAttribute('data-water') || splashing) && !hero.classList.contains('solid');
   const pct = (k: string, d: number) => { const n = Number(hero.dataset[k]); return Number.isFinite(n) && hero.dataset[k] !== '' ? n : d; };
 
   let gl: WebGLRenderingContext | null = null;
@@ -35,7 +36,7 @@ export function initWater(hero: HTMLElement) {
   let h0 = new Float32Array(0), h1 = new Float32Array(0), hb = new Uint8Array(0);
   let running = false, calm = 0, ready = false, broken = false, active = false, seen = true, flat = false;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const idle = () => (still.matches ? 0 : pct('idle', 30) / 100);
+  const idle = () => (still.matches || !hero.hasAttribute('data-water') ? 0 : pct('idle', 30) / 100);
 
   // 水面用小格子算（每格記住現在和上一刻的高度）
   function grid() {
@@ -110,7 +111,7 @@ export function initWater(hero: HTMLElement) {
     hero.classList.add('wet');
     requestAnimationFrame(frame);
   }
-  function stop() { running = false; hero.classList.remove('wet'); }
+  function stop() { running = false; splashing = false; hero.classList.remove('wet'); }
   // 水波往外傳、慢慢變小
   function step() {
     const damp = 0.975 - (pct('calm', 30) / 100) * 0.035; // 很快就平靜
@@ -208,6 +209,8 @@ export function initWater(hero: HTMLElement) {
     if (on()) { const r = a.getBoundingClientRect(), H = cv!.getBoundingClientRect(); drop((r.left + r.width / 2 - H.left) / H.width, (r.top + r.height / 2 - H.top) / H.height, brush() * 1.4, 1.2); }
     setTimeout(() => { location.href = a.href; }, on() ? 600 : 220);
   }));
-  (hero as any)._water = { busy: () => active }; // 測試用：現在有沒有水波
+  // 點封面上的分類：在點的地方滴一滴水（跟原本 about AME 一樣的水面）
+  const splash = (x: number, y: number) => { splashing = true; if (!setup()) { splashing = false; return false; } const H = cv!.getBoundingClientRect(); drop((x - H.left) / H.width, (y - H.top) / H.height, brush() * 1.4, 1.2); return true; };
+  (hero as any)._water = { busy: () => active, splash }; // 測試用：現在有沒有水波
   kick(); // 一打開頁面就有平常的微波
 }
