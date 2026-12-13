@@ -203,11 +203,15 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
       import { initSmooth } from '../smooth';
       import { initSnap } from '../snap';
       import { initLogoNav } from '../logo-nav';
+      import { initUnderline } from '../underline';
+      import { initRipple } from '../ripple';
       initSearch();
       initPeek();
       initSmooth();
       initSnap();
       initLogoNav();
+      initUnderline();
+      initRipple();
 
       // 按上一頁（iPhone 從左邊往右滑）回來時，回到離開前停的位置（iPhone 會把一區一畫面的首頁吸回封面）
       const backKey = 'ame-back:' + location.pathname;
@@ -368,7 +372,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     .nav[data-layout='split'] .nav-inner { position: relative; flex-wrap: wrap; justify-content: center; height: auto; gap: 0; }
     .nav[data-layout='split'] .brand { margin: 0 auto; display: block; line-height: 44px; }
     .nav[data-layout='split'] .search-btn { position: absolute; right: 0; top: 0; margin: 0 -10px 0 0; }
-    .nav[data-layout='split'] .links { flex: 0 0 100%; height: 30px; align-items: flex-start; justify-content: space-around; gap: 0; overflow: visible !important; }
+    .nav[data-layout='split'] .links { position: relative; flex: 0 0 100%; height: 30px; align-items: flex-start; justify-content: space-around; gap: 0; overflow: visible !important; }
     .nav[data-layout='split'] .links a { font-size: 13px; }
   }
   .nav[data-layout='menu'][data-search='menu'] .search-btn { display: none; }
@@ -430,6 +434,14 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
   .footer-links { align-items: flex-start; }
   /* 分類：跟封面一樣直排（Ann 定案：頁尾順序跟封面一致） */
   .footer-links { flex-direction: column; flex-wrap: nowrap; gap: 12px; }
+  /* 伸縮底線（src/underline.ts）：頁首、頁尾選到的字下面 */
+  .links, .footer-links { position: relative; }
+  :global(.uline) { position: absolute; height: 2px; border-radius: 2px; background: currentColor; opacity: 0; pointer-events: none; }
+  .footer-links :global(.uline) { color: var(--footer-link, inherit); }
+  /* 首頁封面上、分類還在飛的時候不顯示 */
+  :global(html.brand-one:not(.brand-past) .nav .uline) { visibility: hidden; }
+  /* iPhone（沒有滑鼠）不顯示底線 */
+  @media (hover: none) { :global(.uline) { display: none; } }
   .footer[data-layout='center'] .footer-links { align-items: center; }
   /* 最下面的 © 網站名稱：跟網站名稱同一種字（標題字型） */
   .copyright { font-family: var(--title-font, inherit); font-weight: 700; letter-spacing: -0.01em; }
