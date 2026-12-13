@@ -36,7 +36,7 @@ export function initLogoNav() {
   let lastY = scrollY;
   const h1 = document.querySelector<HTMLElement>('.hero:not(.ed-off) h1');
   const hero = h1?.closest<HTMLElement>('.hero') ?? null;
-  const about = hero?.querySelector<HTMLElement>('.drop-btn') ?? null;
+  const coverNav = hero?.querySelector<HTMLElement>('.cover-nav') ?? null; // 封面上直排的分類（頁首同一份清單）
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // iPhone Safari 的捲動動畫跟「一區一畫面」一起用時，大標題和網站名稱會整個不見，所以一律用程式跟著捲（每台都一樣）
   const css = false;
@@ -50,12 +50,16 @@ export function initLogoNav() {
   // iPhone Safari 偶爾會漏掉動畫一下：名字平常的樣子設成「封面上的大名字」（index.astro 的 brand-past），漏掉時看到的也是對的，不會閃出左上角的小名字
   const cssOne = typeof CSS !== 'undefined' && CSS.supports('animation-timeline: scroll()');
   let measuredAt = 0;
+  let pairs: { a: HTMLElement; lx: number; ly: number; ls: number; ex: number; ey: number; nx: number; ny: number }[] = [];
+  const search = nav.querySelector<HTMLElement>('.search-btn');
   let one = false, ox = 0, oy = 0, big = 1, bw = 0, bh = 0, bl = 0, bt = 0, heroColor = '', heroWeight = '', heroFont = '', bo = 1, bf = 'none';
   const measureOne = () => {
     const html = document.documentElement;
     html.classList.add('brand-measure'); // 量的時候用名字原本的位置和大小
     measuredAt = scrollY; // 不在最上面量的（例如按上一頁回來）：回到最上面時再量一次，頁首高度才準
     brand!.style.translate = ''; brand!.style.scale = ''; brand!.style.animation = '';
+    for (const { a } of pairs) { a.style.translate = ''; a.style.scale = ''; a.style.animation = ''; }
+    if (search) { search.style.animation = ''; search.style.opacity = ''; }
     const r = h1!.getBoundingClientRect(), b = brand!.getBoundingClientRect();
     const txt = document.createRange(); txt.selectNodeContents(h1!);
     const tr = txt.getBoundingClientRect();
@@ -75,7 +79,44 @@ export function initLogoNav() {
     bf = 'none';
     bo = parseFloat(getComputedStyle(h1!).opacity) || 1;
     { const st = brand!.style; st.setProperty('--bfs', bfs + 'px'); st.setProperty('--bw', bw + 'px'); st.setProperty('--bh', bh + 'px'); st.setProperty('--sm', String(1 / big)); st.setProperty('--blh', String((parseFloat(bs.lineHeight) || parseFloat(bs.fontSize) * 1.2) / (parseFloat(bs.fontSize) || 17))); st.setProperty('--ox', ox + 'px'); st.setProperty('--oy', oy + 'px'); }
+    // 頁首的分類：跟名字同一招 —— 用封面上分類的大字排，從封面上的位置縮回頁首自己的位置（不會糊、不會跳）
+    pairs = [];
+    if (coverNav && !coverNav.classList.contains('ed-off')) {
+      for (const a of nav!.querySelectorAll<HTMLElement>('.links > li > a')) {
+        const c = coverNav.querySelector<HTMLElement>(`a[data-href="${a.getAttribute('href')}"]`);
+        if (!c) continue;
+        const as = getComputedStyle(a), cs = getComputedStyle(c);
+        const nfs = parseFloat(as.fontSize) || 13, cfs = parseFloat(cs.fontSize) || nfs, r = cfs / nfs;
+        const ar = a.getBoundingClientRect(), apl = parseFloat(as.paddingLeft) || 0, apt = parseFloat(as.paddingTop) || 0;
+        const lw = ar.width - apl - (parseFloat(as.paddingRight) || 0), lh = ar.height - apt - (parseFloat(as.paddingBottom) || 0);
+        const ct = document.createRange(); ct.selectNodeContents(c); const cr = ct.getBoundingClientRect();
+        const st = a.style;
+        st.setProperty('--lfs', cfs + 'px'); st.setProperty('--lw', lw + 'px'); st.setProperty('--lh', lh + 'px');
+        st.setProperty('--llh', String(lh / nfs)); st.setProperty('--ls', String(1 / r)); // 行高照實際量到的高度，縮回去時字的高低才跟其他頁一樣
+        st.setProperty('--lx', '0px'); st.setProperty('--ly', '0px'); st.setProperty('--hero-text-c', cs.color);
+        // 先記下封面上分類字的中心（整頁座標），等大字排好再對準
+        const nt = document.createRange(); nt.selectNodeContents(a); const nr = nt.getBoundingClientRect(); // 頁首字原本的位置（終點）
+        pairs.push({ a, lx: cr.left + cr.width / 2, ly: cr.top + scrollY + cr.height / 2, ls: 1 / r, ex: 0, ey: 0, nx: nr.left + nr.width / 2, ny: nr.top + nr.height / 2 });
+      }
+    }
     html.classList.remove('brand-measure');
+    // 大字排好後量它實際的位置，差多少就移多少：起點跟封面上的字完全重疊
+    const past = html.classList.contains('brand-past');
+    // 終點：縮好後的字跟其他頁頁首的字差多少，就補多少（不會在最後一下跳動）
+    html.classList.add('brand-past');
+    for (const q of pairs) {
+      q.a.style.setProperty('--ex', '0px'); q.a.style.setProperty('--ey', '0px');
+      const t = document.createRange(); t.selectNodeContents(q.a); const k = t.getBoundingClientRect();
+      q.ex = q.nx - (k.left + k.width / 2); q.ey = q.ny - (k.top + k.height / 2);
+      q.a.style.setProperty('--ex', q.ex + 'px'); q.a.style.setProperty('--ey', q.ey + 'px');
+    }
+    html.classList.remove('brand-past');
+    for (const q of pairs) {
+      const t = document.createRange(); t.selectNodeContents(q.a); const k = t.getBoundingClientRect();
+      q.lx = q.lx - (k.left + k.width / 2); q.ly = q.ly - (k.top + k.height / 2);
+      q.a.style.setProperty('--lx', q.lx + 'px'); q.a.style.setProperty('--ly', q.ly + 'px');
+    }
+    if (past) html.classList.add('brand-past');
     if (cssOne) {
       // 交給瀏覽器跑：把量到的數值放進變數，再把動畫接到整頁捲動上
       const st = brand!.style;
@@ -83,7 +124,9 @@ export function initLogoNav() {
       st.animation = 'brand-one linear both';
       st.setProperty('animation-timeline', 'scroll(root)');
       st.setProperty('animation-range', `0px ${range}px`);
-      if (about) { about.style.animation = 'about-out linear both'; about.style.setProperty('animation-timeline', 'scroll(root)'); about.style.setProperty('animation-range', '0px 80px'); }
+      // 分類、搜尋接在同一段捲動上：跟名字同步
+      for (const { a } of pairs) { a.style.animation = 'link-one linear both'; a.style.setProperty('animation-timeline', 'scroll(root)'); a.style.setProperty('animation-range', `0px ${range}px`); }
+      if (search) { search.style.animation = 'search-in linear both'; search.style.setProperty('animation-timeline', 'scroll(root)'); search.style.setProperty('animation-range', `0px ${range}px`); }
     }
   };
   const measure = () => {
@@ -91,6 +134,9 @@ export function initLogoNav() {
     one = !reduce && h1.textContent!.trim() === brand!.textContent!.trim();
     document.documentElement.classList.toggle('brand-one', one);
     if (one) { measureOne(); return; }
+    for (const { a } of pairs) { a.style.translate = ''; a.style.scale = ''; a.style.animation = ''; }
+    pairs = [];
+    if (search) { search.style.animation = ''; search.style.opacity = ''; }
     const t = h1.style.transform;
     h1.style.transform = 'none'; h1.style.animation = 'none'; h1.style.removeProperty('animation-timeline');
     brand!.style.animation = ''; brand!.style.removeProperty('animation-timeline'); brand!.style.opacity = '';
@@ -123,8 +169,8 @@ export function initLogoNav() {
     attach();
   };
   function morph() {
-    // 封面上的 about：一開始捲就淡掉（不然標題往下縮時會疊在它上面）
-    if (about && !(one && cssOne)) { const a = Math.max(0, 1 - scrollY / 80); about.style.opacity = a < 1 ? String(a) : ''; about.style.pointerEvents = a < 0.3 ? 'none' : ''; }
+    // 名字不縮回頁首時（封面標題跟網站名稱不一樣）：封面上的分類一開始捲就淡掉，不然標題往下縮時會疊在它上面
+    if (coverNav && !one) { const a = Math.max(0, 1 - scrollY / 80); coverNav.style.opacity = a < 1 ? String(a) : ''; coverNav.style.pointerEvents = a < 0.3 ? 'none' : ''; }
     if (!h1 || !hero || reduce) return;
     if (css) return; // 交給 CSS 捲動動畫
     if (one) {
@@ -144,6 +190,10 @@ export function initLogoNav() {
       const q = Math.min(1, Math.max(0, (p - 0.25) / 0.35));
       brand!.style.opacity = bo < 1 ? String(bo + (1 - bo) * q) : '';
       brand!.style.filter = bf !== 'none' && q < 0.5 ? bf : '';
+      // 分類跟名字一起縮回頁首；搜尋快到時才淡入
+      for (const { a, lx, ly, ls, ex, ey } of pairs) { a.style.translate = `${lx * (1 - p) + ex * p}px ${ly * (1 - p) + ey * p}px`; a.style.scale = String(1 + (ls - 1) * p); }
+      if (search) search.style.opacity = String(Math.max(0, (p - 0.6) / 0.4) * 0.8);
+      document.documentElement.classList.toggle('brand-past', p >= 1);
       return;
     }
     const p = Math.min(1, Math.max(0, scrollY / range));

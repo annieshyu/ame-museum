@@ -43,7 +43,7 @@
 | 顏色：整頁背景、文字、連結和按鈕、卡片背景、說明小字（只有一組，固定深色，不跟著裝置切換） | 外觀 → 配色：點右邊色塊選色，網站上用到的地方會閃橘色 | [`src/data/theme.json`](src/data/theme.json) `dark`；沒選的用 `src/site.ts` 的 `BASE_COLORS` |
 | 照片顏色：網站上的照片、影片一起變淡（封面不變）（降低彩度、稍微提亮，不會變灰） | 外觀 → 配色 → 照片顏色 | [`src/data/theme.json`](src/data/theme.json) `photoColor`（`src/theme-css.ts` 的 `photoFilter`） |
 | 標題字型、內文字型 | 外觀 → 字型 | [`src/data/theme.json`](src/data/theme.json) `titleFont`、`bodyFont` |
-| 頁首：排法（名稱左連結右／置中兩行／只有選單鈕／只有 Logo）、連結位置、資料夾間距 %（`navGap`）、毛玻璃、在封面上透明。每一種排法：首頁往下捲時封面大標題都會縮成左上的網站名稱（`src/logo-nav.ts`） | 頁首 → 頁首樣式（手機上資料夾也排在最上面那一條：名稱最左、資料夾平均排在右邊；只有「只有選單鈕」才收進選單） | [`src/data/theme.json`](src/data/theme.json) `navLayout`、`navAlign`、`brandAlign`、`navBg`、`navClear` |
+| 頁首：排法（名稱左連結右／置中兩行／只有選單鈕／只有 Logo）、連結位置、資料夾間距 %（`navGap`）、毛玻璃、在封面上透明。每一種排法：首頁往下捲時封面大標題都會縮成左上的網站名稱（`src/logo-nav.ts`） | 頁首 → 頁首樣式（iPhone 名稱左連結右排法是兩排：上排名稱置中、搜尋在右，下排資料夾平均分開；`src/layouts/Base.astro`） | [`src/data/theme.json`](src/data/theme.json) `navLayout`、`navAlign`、`brandAlign`、`navBg`、`navClear` |
 | 選單：打開的樣子、文字大小（%）、子分頁先收起來 | 頁首 → 選單（排法是「只有選單鈕」時才有） | [`src/data/theme.json`](src/data/theme.json) `menuStyle`、`menuSize`、`menuCollapse` |
 | 選單按鈕的朗讀文字（畫面上看不到） | 頁首 → 選單（排法是「只有選單鈕」時才有） | [`src/data/labels.json`](src/data/labels.json) `menu` |
 | 卡片圓角（%） | 外觀 → 圓角 | [`src/data/theme.json`](src/data/theme.json) `radius` |
@@ -62,8 +62,8 @@
 | 封面大標題、副標題（副標題空白＝不顯示） | 側欄「首頁 → 封面」→ 文字 | [`src/data/home.json`](src/data/home.json) `hero.title`、`hero.subtitle` |
 | 封面照片 | 側欄「首頁 → 封面」→ 封面圖片 | [`src/data/home.json`](src/data/home.json) `hero.image`，沒設定時用 `src/assets/hero.jpg` |
 | 封面：背景（照片／純色、底色、圖片變暗 %）、文字（顏色、標題大小 %、上下位置、左右對齊）、版面（高度 %、往下箭頭） | 側欄「首頁 → 封面」 | [`src/data/home.json`](src/data/home.json) `hero` |
-| 封面名稱：名稱用後台的標題字型（和左上角同一種）、文字顏色、淡淡的在後面（不模糊，太寬自動縮小）；〔 about AME 〕實心清楚在前面，括號顏色可另選。往下捲時名稱縮成左上角的網站名稱 | 側欄「首頁 → 封面」→ 文字 → 文字顏色、括號顏色、標題大小、about | [`src/data/home.json`](src/data/home.json) `hero.textColor`、`hero.bracketColor`（版面在 `src/pages/index.astro` 的 `.name-back`；捲動在 `src/logo-nav.ts`） |
-| 封面上的 about：實心文字〔 about AME 〕；點了水面泛起水波再進 about AME（開關、文字） | 側欄「首頁 → 封面」→ 文字 | [`src/data/home.json`](src/data/home.json) `hero.about`、`hero.aboutText`、`hero.aboutLink`（樣子在 `src/pages/index.astro` 的 `.drop-btn`，點下去的水波在 `src/water.ts`） |
+| 封面名稱：名稱用後台的標題字型（和左上角同一種）、文字顏色、淡淡的在後面（不模糊，太寬自動縮小）。往下捲時名稱縮成左上角的網站名稱 | 側欄「首頁 → 封面」→ 文字 → 文字顏色、標題大小 | [`src/data/home.json`](src/data/home.json) `hero.textColor`（版面在 `src/pages/index.astro` 的 `.name-back`；捲動在 `src/logo-nav.ts`） |
+| 封面分類：名稱下面直排，跟頁首同一份清單、同順序；往下捲時一個一個飛回頁首自己的位置（大字排好再縮小，不糊、不跳） | 側欄「首頁 → 封面」→ 封面分類（開關）；順序在側欄「資料夾」 | [`src/data/home.json`](src/data/home.json) `hero.about`（樣子在 `src/pages/index.astro` 的 `.cover-nav`，飛回頁首在 `src/logo-nav.ts`） |
 | 封面：顯示封面、水波互動、平常的水滴 %、波紋大小 %、平靜下來的速度 %（水波程式 `src/water.ts`） | 側欄「首頁 → 封面」→ 版面、水波 | [`src/data/home.json`](src/data/home.json) `hero.show`、`hero.water`、`hero.idle`、`hero.ripple`、`hero.calm` |
 | 封面下面有哪些區、上下順序、隱藏 | 側欄「資料夾」：拖曳、眼睛；資料夾設定 → 顯示 → 首頁 | [`src/data/home.json`](src/data/home.json) `blocks`（`latest`＝What's new!；`hall` 有填的 posts 區＝那個資料夾的一區，標題＝資料夾的名字） |
 | What's new! 標題 | 側欄「資料夾 → What's new!」 | [`src/data/home.json`](src/data/home.json) `latest.title` |
