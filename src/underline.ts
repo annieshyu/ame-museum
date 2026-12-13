@@ -1,7 +1,6 @@
-// 頁首、頁尾的伸縮底線：滑鼠移到哪個字（iPhone 點到哪個字），底線就伸縮滑過去；平常停在目前這一頁的字下面
+// 頁首、頁尾的伸縮底線：滑鼠移到哪個字（iPhone 點到哪個字），底線就伸縮滑過去；滑鼠離開就消失（Ann 12/13：只有滑鼠在的時候才有底線，所在頁面不畫）
 // 往右移時右端先走、左端後跟（往左相反），看起來像一條會伸縮的線
 export function initUnderline() {
-  const path = location.pathname.replace(/\/?$/, '/');
   const boxes = [...document.querySelectorAll<HTMLElement>('.nav .links, .footer-links')];
   for (const box of boxes) {
     const links = [...box.querySelectorAll<HTMLAnchorElement>(':scope > li > a, :scope .fsub a')];
@@ -9,10 +8,6 @@ export function initUnderline() {
     const line = document.createElement('span');
     line.className = 'uline'; line.setAttribute('aria-hidden', 'true');
     box.append(line);
-    // 目前這一頁：網址一樣，或在這個資料夾裡面（首頁不算）
-    const home = new URL(document.querySelector<HTMLAnchorElement>('.nav .brand')?.href || '/', location.href).pathname;
-    const pth = (a: HTMLAnchorElement) => new URL(a.href, location.href).pathname.replace(/\/?$/, '/');
-    const cur = links.filter((a) => pth(a) !== home && path.startsWith(pth(a))).sort((a, b) => pth(b).length - pth(a).length)[0] || null; // 最接近的那一項（頁尾小項優先）
     let at: HTMLElement | null = null, last = { l: 0, r: 0, t: 0 };
     const place = (a: HTMLElement | null, animate = true) => {
       if (!a) { line.style.opacity = '0'; at = null; return; }
@@ -24,7 +19,7 @@ export function initUnderline() {
       line.style.left = l + 'px'; line.style.right = (c.width - rr) + 'px'; line.style.top = top + 'px';
       line.style.opacity = '0.8'; at = a; last = { l, r: rr, t: top };
     };
-    const rest = () => place(cur);
+    const rest = () => place(null); // 滑鼠不在字上：底線淡出
     for (const a of links) {
       a.addEventListener('mouseenter', () => place(a));
       a.addEventListener('focus', () => place(a));
