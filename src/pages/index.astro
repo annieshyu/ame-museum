@@ -252,10 +252,10 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   /* 退到後方（照樣式一）：名稱用寬的幾何粗體、深梅色、大到快滿版、在遠處失焦；about AME 清楚地站在下面的地平線上，底下有倒影；字不漂動 */
   .hero.name-back { container-type: inline-size; }
   .hero.name-back h1 { --nfs: min(calc(9.5cqw * var(--hero-fs, 1)), 11cqw, 190px); text-align: center; /* 名稱最寬到畫面 9 成，手機也不超出 */ font-size: var(--nfs); line-height: 1; white-space: nowrap; font-family: Montserrat, sans-serif; font-weight: 700; letter-spacing: -0.01em; color: var(--hero-text, #fff); opacity: var(--name-o, .4); } /* 用文字顏色、淡淡的在後面；不模糊 */
-  .hero.name-back .hero-text { gap: 0; }
+  .hero.name-back .hero-text { gap: 0; translate: 0 -6svh; } /* 名稱和 about 整組放到畫面正中間（扣掉上面的選單列） */
   .hero.name-back .drop-btn { z-index: 1; }
   /* 〔 about AME 〕：同名稱字體、實心清楚、在前面，用文字顏色 */
-  .hero.name-back .drop-btn, .hero.name-back .drop-btn.has-float { width: auto; aspect-ratio: auto; padding: 8px 4px; animation: none; text-shadow: 0 2px 14px rgba(0,0,0,.35); margin-top: calc(min(calc(9.5cqw * var(--hero-fs, 1)), 11cqw, 190px) * 0.35);
+  .hero.name-back .drop-btn, .hero.name-back .drop-btn.has-float { width: auto; aspect-ratio: auto; padding: 8px 4px; animation: none; text-shadow: 0 2px 14px rgba(0,0,0,.35); margin-top: calc(min(calc(9.5cqw * var(--hero-fs, 1)), 11cqw, 190px) * 0.85); /* 跟名稱拉開 */
     font-family: Montserrat, sans-serif; font-weight: 600; font-size: clamp(14px, 1.35cqw, 21px); letter-spacing: .28em; color: var(--hero-text, #fff); }
   .hero.name-back .drop-btn .float { display: none; }
   .hero.name-back .drop-btn .float-text, .hero.name-back .drop-btn span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; animation: none; white-space: nowrap; }
