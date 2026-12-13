@@ -147,7 +147,7 @@
 | All articles 標題、停在這一區時的底色（淺暖米 #DDCFB5，往下滑時跟著捲動從海軍藍漸變過來〔oklch 色相混色，像天亮〕；頁首維持海軍藍，`html.aa-lit` 在 `src/layouts/Base.astro`） | 側欄「資料夾」點 dear diary 或 reviews → 樣子選「直欄輪播」後下面的「All articles」 | [`src/data/home.json`](src/data/home.json) `all.title`、`all.bg`（字色 `all.text`、淡字 `all.muted`） |
 | `src/pages/index.astro` 標題列 | 首頁樣子是三欄錯落／輪盤／格子的資料夾名稱列：右邊固定圓形箭頭、下面一條細線，點名稱或圓圈進到那個類別（點名稱的程式在 `src/layouts/Base.astro`）；換頁動畫照 Möbius 錄影：舊頁微微縮小淡出、新頁從稍大淡入，點文章和按上一頁都一樣（`src/styles/global.css` 的 `@view-transition`）；三欄的中間欄捲動時走得比兩邊快（`src/components/PostColumns.astro`） |
 | `src/peek.ts` | 點文章時展開的大張預覽（設定→瀏覽方式打開才用；現在關著，改用換頁動畫）（✕、點旁邊、往右滑、在最上面往下拉、上一頁 都能關） |
-| `src/logo-nav.ts` | 首頁往下捲時封面標題縮成左上的網站名稱；封面跟著手指一起往上走，名稱同時縮到左上角（瀏覽器的捲動動畫；名字平常的樣子＝封面上的大名字，捲過封面才換成小名字） |
+| `src/logo-nav.ts` | 首頁往下捲時封面標題縮成左上的網站名稱；封面跟著手指一起往上走，名稱同時縮到左上角（瀏覽器的捲動動畫；名字平常的樣子＝封面上的大名字，捲過封面才換成小名字；按上一頁回來會回到原本位置，見 `src/layouts/Base.astro`） |
 | `src/smooth.ts` | 電腦上的平滑捲動 |
 | `src/snap.ts` | 首頁一區一個畫面（電腦滾輪換區；手機用 `index.astro` 裡的吸附樣式：每區剛好一個畫面高、頁面不會被拉過頭彈回） |
 | `src/site.ts` | 讀設定、補預設值、原本的顏色 |

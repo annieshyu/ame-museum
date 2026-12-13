@@ -42,10 +42,19 @@ function start() {
     toast('網站已更新 ✓');
   }
 
-  // ---- 網站重建好了就自動重新整理（每 10 秒看一次）----
+  // 重新整理前停在哪裡，整理完回到同一個位置（不會跳回封面）
+  const kept = sessionStorage.getItem('ame-y');
+  if (kept) {
+    sessionStorage.removeItem('ame-y');
+    const [path, y] = kept.split('|');
+    if (path === location.pathname) { const go = () => scrollTo({ top: Number(y) || 0, behavior: 'instant' as ScrollBehavior }); go(); addEventListener('load', go, { once: true }); }
+  }
+
+  // ---- 網站重建好了就自動重新整理 ----
+  // 自己剛存的修改：建好就馬上整理（每 10 秒看一次）。別的更新：等切回這個分頁時才整理，不會在瀏覽到一半時突然跳掉
   // 正在打字、⋮ 開著、還有修改沒存完時先不動，免得打斷
   const busy = () => !!document.querySelector('[contenteditable="true"],[contenteditable="plaintext-only"]') || panelOpen() || hasPending() || document.activeElement?.tagName === 'INPUT';
-  async function check() {
+  async function check(e?: Event) {
     if (document.hidden) return;
     try {
       const r = await fetch(`${CFG.base}/version.txt?t=${Date.now()}`, { cache: 'no-store' });
@@ -53,14 +62,16 @@ function start() {
       if (!r.ok || !build || build === CFG.build || sessionStorage.getItem('ame-v') === build || busy()) return;
       // 剛存過：等到「最後一次存的版本」建好才重新整理；超過 5 分鐘就不等了
       const last = myShas[myShas.length - 1];
+      if (!last && !e) return; // 不是自己存的：只在切回分頁時整理
       const savedAt = Number(sessionStorage.getItem('ame-saved-at') || 0);
       if (last && sha !== last && Date.now() - savedAt < 5 * 60_000) return;
       sessionStorage.setItem('ame-v', build);
       if (last) { sessionStorage.setItem('ame-updated', '1'); sessionStorage.removeItem('ame-shas'); }
+      sessionStorage.setItem('ame-y', location.pathname + '|' + Math.round(scrollY));
       location.replace(location.pathname + '?v=' + build + location.hash);
     } catch {}
   }
-  check();
-  setInterval(check, 10000);
+  check(new Event('load'));
+  setInterval(() => check(), 10000);
   document.addEventListener('visibilitychange', check);
 }

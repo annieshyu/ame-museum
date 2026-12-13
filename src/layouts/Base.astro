@@ -210,6 +210,17 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
       initSnap();
       initLogoNav();
 
+      // 按上一頁（iPhone 從左邊往右滑）回來時，回到離開前停的位置（iPhone 會把一區一畫面的首頁吸回封面）
+      const backKey = 'ame-back:' + location.pathname;
+      addEventListener('pagehide', () => sessionStorage.setItem(backKey, String(Math.round(scrollY))));
+      const goBack = () => {
+        const y = sessionStorage.getItem(backKey);
+        if (y != null) scrollTo({ top: Number(y), behavior: 'instant' as ScrollBehavior });
+      };
+      const navType = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
+      if (navType === 'back_forward') { goBack(); requestAnimationFrame(goBack); addEventListener('load', goBack, { once: true }); }
+      addEventListener('pageshow', (e) => { if (e.persisted) { goBack(); requestAnimationFrame(goBack); } });
+
       // 首頁標題列：點名稱跟點圓形箭頭一樣，進到那一頁（後台正在改字時不跳頁）
       document.querySelectorAll<HTMLElement>('.section-head[data-href] .headline').forEach((h) => {
         h.addEventListener('click', () => {
