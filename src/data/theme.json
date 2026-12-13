@@ -12,6 +12,6 @@
   "navBg": "blur",
   "navAlign": "end",
   "navClear": true,
-  "preview": false,
+  "preview": true,
   "photoColor": 70
 }
