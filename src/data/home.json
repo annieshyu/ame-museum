@@ -36,14 +36,14 @@
       "type": "posts",
       "hall": "photo",
       "show": true,
-      "layout": "columns"
+      "layout": "strip"
     },
     {
       "id": "s-text",
       "type": "posts",
       "hall": "text",
       "show": true,
-      "layout": "columns"
+      "layout": "strip"
     }
   ]
 }

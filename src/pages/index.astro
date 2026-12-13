@@ -6,6 +6,7 @@ import PostCard from '../components/PostCard.astro';
 import PostWheel from '../components/PostWheel.astro';
 import PostGallery from '../components/PostGallery.astro';
 import PostColumns from '../components/PostColumns.astro';
+import AllArticles from '../components/AllArticles.astro';
 import VideoBlock from '../components/VideoBlock.astro';
 import { SITE, HALL_LIST, settings, url, IS_PREVIEW, FILES, ed, ph, blk, edImg, homeBlocks } from '../site';
 import { getPosts, getImage, getUpload, getFile, embedUrl } from '../media';
@@ -51,6 +52,9 @@ function hallsFor(opt: any) {
     })
     .filter((h) => IS_PREVIEW || !h.off);
 }
+// All articles：樣子選「直欄輪播」的資料夾併成同一區，放在第一個的位置（設定在 home.json 的 all）
+const stripBlocks = blocks.filter((b) => b.type === 'posts' && b.id !== 'latest' && b.opt.layout === 'strip');
+const allOpt = settings.home.all;
 // 每一區共用的外框屬性：後台加上 ⋮、拖曳用的 id、已隱藏標籤
 const secAttrs = (b: (typeof blocks)[number]) => ({
   'data-tag': b.opt.show ? undefined : '已隱藏',
@@ -99,6 +103,23 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
       const [featured, ...rest] = shown;
       if (!featured && !IS_PREVIEW) return null;
       const titleAttrs = o.titleFile ? ed(o.titleFile, 'name') : ed(FILES.home, f('title'), "What's new!");
+      // 直欄輪播：連同其他直欄輪播的資料夾，併成一個 All articles 區（只在第一個的位置畫一次）
+      if (o.layout === 'strip') {
+        if (b !== stripBlocks[0]) return null;
+        const strips = stripBlocks.map((sb) => ({
+          name: sb.opt.title, hall: sb.opt.hall,
+          nameAttrs: sb.opt.titleFile ? ed(sb.opt.titleFile, 'name') : {},
+          posts: postsFor(sb.opt).slice(0, Math.max(1, Number(sb.opt.count) || 7)),
+          attrs: { ...secAttrs(sb), 'data-tag': sb.opt.show ? undefined : '已隱藏' },
+          off: !sb.opt.show,
+        })).filter((x) => x.posts.length || IS_PREVIEW);
+        if (!strips.length) return null;
+        return (
+          <section class="section allart" style={`--aa-bg:${allOpt.bg};--aa-text:${allOpt.text};--aa-muted:${allOpt.muted}`}>
+            <AllArticles title={allOpt.title} titleAttrs={ed(FILES.home, 'all.title', 'All articles')} strips={strips} />
+          </section>
+        );
+      }
       // 畫廊：超大標題疊照片＋一排卡片（標題在畫廊裡面）
       if (o.layout === 'gallery' && featured) return (
         <section class:list={['section latest is-gallery', { 'ed-off': !o.show }]} {...secAttrs(b)}>
@@ -321,6 +342,13 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   :global(html.snap) .is-gallery :global(.gal) { flex: 1; min-height: 0; justify-content: space-evenly; gap: 0; } /* 上方、標題和卡片之間、下方的空白平均分配 */
   :global(html.snap) .is-gallery :global(.stage) { flex-shrink: 0; }
   :global(html.snap) .is-gallery :global(.wheel) { flex: none; align-items: flex-start; }
+  /* All articles：停在這一區時底色換成沙色、字換深藍，1 秒慢慢漸變（頁首維持海軍藍，見 Base.astro） */
+  .section.allart { color: var(--text); transition: background-color 1s cubic-bezier(0.4, 0, 0.2, 1), color 1s cubic-bezier(0.4, 0, 0.2, 1); }
+  .section.allart.lit { background-color: var(--aa-bg); --text: var(--aa-text); --muted: var(--aa-muted); }
+  :global(html.snap) .section.allart { height: 100svh; height: 100dvh; min-height: 0; justify-content: flex-start; padding-top: clamp(84px, 11vh, 130px); padding-bottom: 0; }
+  :global(html.snap.ed-side-on) .section.allart { padding-bottom: 76px; } /* 後台：留位置給下面的「後台」鈕 */
+  :global(html.snap) .allart :global(.strips) { flex: 1; min-height: 0; }
+  :global(html.snap) .allart :global(.win) { height: auto; flex: 1; min-height: 0; }
   .section .headline { margin-bottom: 32px; }
   .is-wheel .headline { margin-bottom: 8px; }
   /* 標題列：名稱和圓形箭頭同一列，下面一條細線（線色＝文字色 30%，跟 What's new! 卡片的細框一樣） */
