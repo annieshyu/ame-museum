@@ -37,6 +37,7 @@ export const BLOCK_DEFAULTS = {
     layout: 'wheel', // wheel 輪盤（一排左右滑）｜grid 格子｜gallery 畫廊（超大標題疊照片）｜columns 三欄錯落
     sort: 'date', // date 發布時間｜views 瀏覽數｜custom 自訂
     custom: [] as string[], // 自訂順序：文章資料夾名
+    titlePhoto: true, // 畫廊：大標題後面疊一張文章照片（關掉＝只有標題）
     visible: 3, zoom: 25, // 一次看到幾篇、滑動時兩旁縮小 %
     auto: false, speed: 4, // 自動換下一篇（預設關：Ann 不喜歡自己動來動去）、幾秒換一篇
     cover: true, video: true, // 顯示封面照片、影片自動播放

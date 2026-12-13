@@ -12,7 +12,7 @@ interface Props { posts: Post[]; title: string; titleAttrs?: Record<string, any>
 const { posts, title, titleAttrs = {}, opt } = Astro.props;
 const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(p.data.hall), href: url(`posts/${p.id}/`) }));
 ---
-<div class="gal" data-gal>
+<div class:list={['gal', { nopic: opt.titlePhoto === false }]} data-gal>
   <div class="stage">
     <div class="pics">
       {items.map(({ p, img, h, href }, i) => (
@@ -90,6 +90,10 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
   /* 超大標題：跟照片重疊的地方顏色反過來 */
   .gtitle { position: relative; z-index: 2; pointer-events: none; margin: 0; text-align: center; color: #fff; mix-blend-mode: difference;
     font-size: clamp(64px, 13vw, 200px); font-weight: 800; line-height: 0.9; letter-spacing: -0.045em; text-wrap: balance; }
+  /* 關掉「標題後面的照片」：只留標題，用網站的文字顏色 */
+  .nopic .pics { display: none; }
+  .nopic .gtitle { color: var(--text); mix-blend-mode: normal; }
+  .nopic .stage { min-height: 0; padding-top: 8px; padding-bottom: 8px; }
   @media (max-width: 833px) {
     .gal { gap: 18px; }
     .stage { min-height: 34svh; }
