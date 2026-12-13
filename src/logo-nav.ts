@@ -45,9 +45,11 @@ export function initLogoNav() {
   // 標準做法（Webflow／GSAP 的 logo-on-scroll）：只用「一個」名字 —— 左上角的網站名稱本身一開始放大、停在封面標題的位置，
   // 跟著封面一起往上走、同時縮小，剛好縮回左上角。全程只有一個名字，不用交接，不會同時看到兩個。
   // （封面標題跟網站名稱一樣時才這樣做；不一樣時用下面舊的做法）
+  // 新的 Safari（iOS 26 起）、Chrome 都支援「捲動動畫」：由瀏覽器自己跟著捲，最順；舊的才用程式跟著捲
+  const cssOne = typeof CSS !== 'undefined' && CSS.supports('animation-timeline: scroll()');
   let one = false, ox = 0, oy = 0, big = 1, heroColor = '';
   const measureOne = () => {
-    brand!.style.translate = ''; brand!.style.scale = '';
+    brand!.style.translate = ''; brand!.style.scale = ''; brand!.style.animation = '';
     const r = h1!.getBoundingClientRect(), b = brand!.getBoundingClientRect();
     const txt = document.createRange(); txt.selectNodeContents(h1!);
     const tr = txt.getBoundingClientRect();
@@ -56,6 +58,15 @@ export function initLogoNav() {
     oy = r.top + scrollY + r.height / 2 - (b.top + b.height / 2); // 往下多少（捲到這麼多時剛好回到左上角）
     range = Math.max(40, oy);
     heroColor = getComputedStyle(h1!).color;
+    if (cssOne) {
+      // 交給瀏覽器跑：把量到的數值放進變數，再把動畫接到整頁捲動上
+      const st = brand!.style;
+      st.setProperty('--ox', ox + 'px'); st.setProperty('--oy', oy + 'px'); st.setProperty('--big', String(big)); st.setProperty('--hc', heroColor);
+      st.animation = 'brand-one linear both';
+      st.setProperty('animation-timeline', 'scroll(root)');
+      st.setProperty('animation-range', `0px ${range}px`);
+      if (about) { about.style.animation = 'about-out linear both'; about.style.setProperty('animation-timeline', 'scroll(root)'); about.style.setProperty('animation-range', '0px 80px'); }
+    }
   };
   const measure = () => {
     if (!h1 || !hero) return;
@@ -95,10 +106,11 @@ export function initLogoNav() {
   };
   function morph() {
     // 封面上的 about：一開始捲就淡掉（不然標題往下縮時會疊在它上面）
-    if (about) { const a = Math.max(0, 1 - scrollY / 80); about.style.opacity = a < 1 ? String(a) : ''; about.style.pointerEvents = a < 0.3 ? 'none' : ''; }
+    if (about && !(one && cssOne)) { const a = Math.max(0, 1 - scrollY / 80); about.style.opacity = a < 1 ? String(a) : ''; about.style.pointerEvents = a < 0.3 ? 'none' : ''; }
     if (!h1 || !hero || reduce) return;
     if (css) return; // 交給 CSS 捲動動畫
     if (one) {
+      if (cssOne) return; // 瀏覽器自己跑
       const y = Math.max(0, scrollY), p = Math.min(1, y / range);
       // 跟著封面一起往上（1:1，不會自己跑），同時縮小、往左移到網站名稱的位置
       brand!.style.translate = `${ox * (1 - p)}px ${Math.max(0, oy - y)}px`;

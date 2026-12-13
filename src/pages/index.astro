@@ -215,6 +215,15 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     0%, 97% { opacity: 0; }
     100% { opacity: 1; }
   }
+  /* 只有一個名字時（logo-nav.ts 的 one）：左上角的名字從封面標題的位置、原本的大小，跟著捲動縮回左上角。
+     交給瀏覽器的「捲動動畫」跑（跟手指同步、不會慢半拍）；數值由 logo-nav.ts 量好放在 --ox --oy --big --hc */
+  @keyframes brand-one {
+    0% { translate: var(--ox, 0px) var(--oy, 0px); scale: var(--big, 1); color: var(--hc, inherit); }
+    85% { color: var(--hc, inherit); }
+    100% { translate: 0px 0px; scale: 1; color: var(--text); }
+  }
+  /* 封面上的 about：一開始捲就淡掉 */
+  @keyframes about-out { to { opacity: 0; visibility: hidden; } }
   /* ===== 封面 ===== */
   .hero { position: relative; height: var(--hero-h); min-height: 260px; margin-top: -49px; display: grid; place-items: center; overflow: hidden; color: var(--hero-text); background: var(--hero-bg); text-align: center; }
   .hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
