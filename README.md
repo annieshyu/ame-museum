@@ -64,6 +64,8 @@
 | 封面：背景（照片／純色、底色、圖片變暗 %）、文字（顏色、標題大小 %、上下位置、左右對齊）、版面（高度 %、往下箭頭） | 側欄「首頁 → 封面」 | [`src/data/home.json`](src/data/home.json) `hero` |
 | 封面名稱：名稱用後台的標題字型（和左上角同一種）、文字顏色、淡淡的在後面（不模糊，太寬自動縮小）。往下捲時名稱縮成左上角的網站名稱 | 側欄「首頁 → 封面」→ 文字 → 文字顏色、標題大小 | [`src/data/home.json`](src/data/home.json) `hero.textColor`（版面在 `src/pages/index.astro` 的 `.name-back`；捲動在 `src/logo-nav.ts`） |
 | 封面分類：名稱下面直排，跟頁首同一份清單、同順序；往下捲時一個一個飛回頁首自己的位置（大字排好再縮小，不糊、不跳） | 側欄「首頁 → 封面」→ 封面分類（開關）；順序在側欄「資料夾」 | [`src/data/home.json`](src/data/home.json) `hero.about`（樣子在 `src/pages/index.astro` 的 `.cover-nav`，飛回頁首在 `src/logo-nav.ts`） |
+| 頁首、頁尾的伸縮底線（只有 Mac：滑鼠移到哪個字就伸縮滑過去，平常停在目前這一頁；iPhone 不顯示） | 沒有設定 | `src/underline.ts`，樣子在 `src/layouts/Base.astro` 的 `.uline` |
+| 點封面、頁首、頁尾的分類：點的地方泛起水波，再夢幻換頁（舊頁糊開淡出、新頁從霧裡清楚）；名稱和分類在 iPhone 點或長按不反白、不跳複製選單 | 沒有設定 | `src/ripple.ts`，樣子在 `src/styles/global.css` 的 `.rip`、`dreamy` |
 | 封面：顯示封面、水波互動、平常的水滴 %、波紋大小 %、平靜下來的速度 %（水波程式 `src/water.ts`） | 側欄「首頁 → 封面」→ 版面、水波 | [`src/data/home.json`](src/data/home.json) `hero.show`、`hero.water`、`hero.idle`、`hero.ripple`、`hero.calm` |
 | 封面下面有哪些區、上下順序、隱藏 | 側欄「資料夾」：拖曳、眼睛；資料夾設定 → 顯示 → 首頁 | [`src/data/home.json`](src/data/home.json) `blocks`（`latest`＝What's new!；`hall` 有填的 posts 區＝那個資料夾的一區，標題＝資料夾的名字） |
 | What's new! 標題 | 側欄「資料夾 → What's new!」 | [`src/data/home.json`](src/data/home.json) `latest.title` |
