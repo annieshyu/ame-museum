@@ -30,6 +30,9 @@ export function initPull() {
   const ringT = document.querySelector<HTMLElement>('.pull-prev');
   const els = [document.querySelector<HTMLElement>('main')].filter(Boolean) as HTMLElement[]; // 只拉文章，頁首頁尾不動
   const foot = document.querySelector<HTMLElement>('.footer');
+  const lastEl = document.querySelector<HTMLElement>('.endband .next-img') || document.querySelector<HTMLElement>('.endband .pn');
+  // 下一篇照片下緣在整頁的位置（用 offsetTop 量，不受拉動影響）
+  const docBottom = (el: HTMLElement) => { let y = el.offsetHeight, n: HTMLElement | null = el; while (n) { y += n.offsetTop; n = n.offsetParent as HTMLElement | null; } return y; };
   // 拉開後露出來的地方：上面米白、下面頁尾的顏色
   const cs = getComputedStyle(page);
   document.documentElement.style.background = `linear-gradient(${cs.getPropertyValue('--post-bg')} 50%, ${cs.getPropertyValue('--end-bg')} 50%)`;
@@ -52,7 +55,9 @@ export function initPull() {
     if (ringB) {
       const ft = foot ? foot.getBoundingClientRect().top : innerHeight;
       ringB.style.transition = spring ? 'opacity .2s, top .45s' : 'opacity .2s';
-      ringB.style.top = `${Math.min(ft, innerHeight) - db / 2 - 30}px`;
+      // 空白＝下一篇照片下緣到頁尾上緣（文章被拉上去後）；圓圈放正中間
+      const above = (lastEl ? docBottom(lastEl) - scrollY : Math.min(ft, innerHeight)) - db;
+      ringB.style.top = `${(above + Math.min(ft, innerHeight)) / 2 - 30}px`;
     }
     // 上面的圓圈：頁首下面拉開的空白正中間
     if (ringT) {
