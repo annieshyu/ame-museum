@@ -111,6 +111,8 @@ export function initLogoNav() {
     if (!h1 || !hero || reduce) return;
     if (css) return; // 交給 CSS 捲動動畫
     if (one) {
+      // 名字還大大的蓋在封面上時不擋點擊（不然點不到下面的 about）
+      brand!.style.pointerEvents = scrollY < range * 0.9 ? 'none' : '';
       if (cssOne) return; // 瀏覽器自己跑
       const y = Math.max(0, scrollY), p = Math.min(1, y / range);
       // 跟著封面一起往上（1:1，不會自己跑），同時縮小、往左移到網站名稱的位置
