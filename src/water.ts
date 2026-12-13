@@ -32,6 +32,7 @@ export function initWater(hero: HTMLElement) {
 
   let gl: WebGLRenderingContext | null = null;
   let prog: WebGLProgram | null = null;
+  let U: Record<string, WebGLUniformLocation | null> = {};
   let GW = 0, GH = 0, aspect = 1, iasp = 1;
   let h0 = new Float32Array(0), h1 = new Float32Array(0), hb = new Uint8Array(0);
   let running = false, calm = 0, ready = false, broken = false, active = false, seen = true, flat = false;
@@ -41,10 +42,14 @@ export function initWater(hero: HTMLElement) {
   // 水面用小格子算（每格記住現在和上一刻的高度）
   function grid() {
     const r = cv!.getBoundingClientRect();
-    const d = Math.min(devicePixelRatio || 1, 2);
+    aspect = r.width / r.height;
+    // 畫面解析度：照片本身只有這麼多像素，畫得比照片細也不會更清楚，只會讓電腦多算好幾倍（Retina 上是 4 倍）
+    // 所以只畫到照片實際的細緻度為止（至少 1 倍、最多 2 倍螢幕解析度），看起來一樣，水面順很多
+    const f = aspect > iasp ? 1 : aspect / iasp; // 照片寬度有多少露在封面上
+    const need = (img!.naturalWidth * f) / Math.max(1, r.width);
+    const d = Math.min(devicePixelRatio || 1, 2, Math.max(1, need));
     cv!.width = Math.round(r.width * d);
     cv!.height = Math.round(r.height * d);
-    aspect = r.width / r.height;
     GW = 200; GH = Math.max(60, Math.round(GW / aspect));
     h0 = new Float32Array(GW * GH); h1 = new Float32Array(GW * GH); hb = new Uint8Array(GW * GH * 4); flat = false;
     gl?.viewport(0, 0, cv!.width, cv!.height);
@@ -77,6 +82,7 @@ export function initWater(hero: HTMLElement) {
     tex(1);
     gl.uniform1i(gl.getUniformLocation(prog, 'img'), 0);
     gl.uniform1i(gl.getUniformLocation(prog, 'ht'), 1);
+    U = { t: gl.getUniformLocation(prog, 't'), amb: gl.getUniformLocation(prog, 'amb'), px: gl.getUniformLocation(prog, 'px'), fit: gl.getUniformLocation(prog, 'fit') }; // 先記住位置，每一格不用再找
     iasp = img!.naturalWidth / img!.naturalHeight;
     grid();
     ready = true;
@@ -141,11 +147,11 @@ export function initWater(hero: HTMLElement) {
     if (!active && !flat) { for (let k = 0; k < GW * GH; k++) hb[k * 4] = 128; }
     gl.activeTexture(gl.TEXTURE1);
     if (active || !flat) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW, GH, 0, gl.RGBA, gl.UNSIGNED_BYTE, hb); if (!active) flat = true; }
-    gl.uniform1f(gl.getUniformLocation(prog, 't'), now / 1000);
-    gl.uniform1f(gl.getUniformLocation(prog, 'amb'), idle());
-    gl.uniform2f(gl.getUniformLocation(prog, 'px'), 1 / GW, 1 / GH);
+    gl.uniform1f(U.t, now / 1000);
+    gl.uniform1f(U.amb, idle());
+    gl.uniform2f(U.px, 1 / GW, 1 / GH);
     const f = aspect > iasp ? [1, iasp / aspect] : [aspect / iasp, 1]; // 照片填滿封面（像 object-fit: cover）
-    gl.uniform2f(gl.getUniformLocation(prog, 'fit'), f[0], f[1]);
+    gl.uniform2f(U.fit, f[0], f[1]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     // 水完全平靜、也沒有微波：拿掉水面，回到原本的照片
     if (!active && idle() === 0) { stop(); return; }

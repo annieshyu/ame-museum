@@ -42,7 +42,7 @@ function prepWater() {
 }
 function pageWater(x: number, y: number) {
   const w = prepWater(); if (!w) return;
-  const { cv, gl, prog } = w, W = innerWidth, H = innerHeight, d = Math.min(devicePixelRatio || 1, 2);
+  const { cv, gl, prog } = w, W = innerWidth, H = innerHeight, d = 1; // 水波只有柔和的明暗，用 1 倍解析度看起來一樣，Retina 上少算 4 倍，點下去不會頓
   cv.width = Math.round(W * d); cv.height = Math.round(H * d); gl.viewport(0, 0, cv.width, cv.height);
   if (!cv.isConnected) document.body.append(cv);
   const GW = 160, GH = Math.max(60, Math.round((GW * H) / W));
