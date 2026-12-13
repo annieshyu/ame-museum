@@ -15,8 +15,8 @@ const pool = (picked.length ? picked : posts).slice(0, 6); // 最多放 6 篇候
 ---
 <Base title={L.notFound}>
   <section class="wrap nf">
-    <h1 class="display"><span {...ed(FILES.labels, 'notFound', 'Page not found')}>{L.notFound}</span></h1>
-    {pool.length > 0 && <p class="more" {...ed(FILES.labels, 'notFoundText', 'Except this one ↓')}>{L.notFoundText}</p>}
+    {/* 同一行（Ann）：大字 Page not found, ＋小字 except this one ↓，底線對齊 */}
+    <h1 class="line"><span class="display big" {...ed(FILES.labels, 'notFound', 'Page not found,')}>{L.notFound}</span>{pool.length > 0 && <span class="more" {...ed(FILES.labels, 'notFoundText', 'except this one ↓')}>{L.notFoundText}</span>}</h1>
     {pool.length > 0 && (
       <div class="pick" data-pick>
         {pool.map((p, i) => <div class="one" hidden={i > 0}><PostCard post={p} /></div>)}
@@ -37,7 +37,14 @@ const pool = (picked.length ? picked : posts).slice(0, 6); // 最多放 6 篇候
 <style>
   /* 大標題、一行小字、下面一張文章卡片，都置中 */
   .nf { min-height: 70svh; display: grid; align-content: center; justify-items: center; gap: 14px; text-align: center; padding: clamp(60px, 10vw, 120px) 20px; }
-  .nf .display { margin: 0; }
-  .more { margin: 0; color: var(--muted); font-size: 18px; }
+  .line { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: .45em; }
+  .more { color: var(--muted); font-size: clamp(16px, 2vw, 22px); font-weight: 400; white-space: nowrap; }
+  /* iPhone：整句也排在同一行（字跟著螢幕寬縮小） */
+  @media (max-width: 833px) {
+    .nf { padding-left: 0; padding-right: 0; }
+    .line { flex-wrap: nowrap; white-space: nowrap; column-gap: .35em; }
+    .big { font-size: 7.4vw; }
+    .more { font-size: 3.4vw; }
+  }
   .pick { width: min(520px, 100%); margin-top: 26px; text-align: left; }
 </style>
