@@ -17,7 +17,7 @@ export function initRipple() {
     w.innerHTML = '<i></i><i></i><i></i><b></b>';
     document.body.append(w);
     sessionStorage.setItem(KEY, '1');
-    setTimeout(() => { location.href = a.href; }, 520);
+    setTimeout(() => { location.href = a.href; }, 700); // 先讓水波散開一下再換頁
     setTimeout(() => w.remove(), 2600);
   });
   // 舊的那頁：換頁時加上 dreamy

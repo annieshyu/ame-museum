@@ -131,15 +131,16 @@ main img:not(.hero-img), main video { filter: var(--photo, none); } /* 封面保
 /* 照片和照片的距離：電腦版全站統一 40px（Ann 2026-12-13 選的）；手機不設，各區維持原本 */
 @media (min-width: 834px) { :root { --photo-gap: 40px; } }
 
-/* ===== 點分類的水滴（src/ripple.ts）：一圈一圈淡淡散開 ===== */
+/* ===== 點分類的水滴（src/ripple.ts）：像真的水面，一圈一圈散開，越散越慢、越淡、越細；後面的圈比較小 ===== */
 .rip { position: fixed; z-index: 9999; width: 0; height: 0; pointer-events: none; }
 .rip i, .rip b { position: absolute; left: 0; top: 0; border-radius: 50%; translate: -50% -50%; }
-.rip i { width: 520px; height: 520px; border: 2px solid rgba(255, 255, 255, .7); box-shadow: 0 0 18px rgba(255, 255, 255, .35), inset 0 0 18px rgba(255, 255, 255, .25); scale: 0; opacity: 0; animation: rip-ring 1.6s cubic-bezier(.15, .6, .3, 1) both; }
-.rip i:nth-child(2) { animation-delay: .14s; }
-.rip i:nth-child(3) { animation-delay: .28s; }
-.rip b { width: 140px; height: 140px; background: radial-gradient(rgba(255, 255, 255, .5), transparent 70%); scale: .2; opacity: 0; animation: rip-dot .9s ease-out both; }
-@keyframes rip-ring { 0% { scale: .02; opacity: .9; } 100% { scale: 1; opacity: 0; } }
-@keyframes rip-dot { 0% { scale: .2; opacity: .9; } 100% { scale: 1.4; opacity: 0; } }
+.rip i { width: 0; height: 0; border: 1.5px solid rgba(255, 255, 255, .6); box-shadow: 0 0 0 4px rgba(255, 255, 255, .06), inset 0 0 8px rgba(255, 255, 255, .14); filter: blur(.4px); opacity: 0; animation: rip-ring 2s cubic-bezier(.08, .6, .25, 1) both; }
+.rip i:nth-child(1) { --d: 460px; }
+.rip i:nth-child(2) { --d: 330px; animation-delay: .2s; }
+.rip i:nth-child(3) { --d: 210px; animation-delay: .4s; }
+.rip b { width: 70px; height: 70px; background: radial-gradient(rgba(255, 255, 255, .4), transparent 70%); scale: .2; opacity: 0; animation: rip-dot .8s ease-out both; }
+@keyframes rip-ring { 0% { width: 0; height: 0; opacity: 0; } 6% { opacity: .85; } 100% { width: var(--d); height: var(--d); opacity: 0; border-width: .5px; } }
+@keyframes rip-dot { 0% { scale: .2; opacity: .8; } 100% { scale: 1.3; opacity: 0; } }
 /* 夢幻換頁：舊頁糊開、淡出；新頁從霧裡慢慢清楚 */
 html:active-view-transition-type(dreamy)::view-transition-old(root) { animation: .7s cubic-bezier(.4, 0, .2, 1) both vt-dream-out; }
 html:active-view-transition-type(dreamy)::view-transition-new(root) { animation: 1s cubic-bezier(.2, .8, .2, 1) .25s both vt-dream-in; }
