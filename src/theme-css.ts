@@ -10,7 +10,7 @@ export const alpha = (hex: string, a: number) => {
 };
 const vars = (c: Colors) =>
   `--bg:${c.bg};--text:${c.text};--accent:${c.accent};--bg-alt:${c.card};--muted:${c.muted};` +
-  `--nav:${alpha(c.bg, 0.72)};--line:${alpha(c.text, 0.12)}`;
+  `--nav:${alpha(c.bg, 0.9)};--line:${alpha(c.text, 0.12)}`; // 頁首：深藍只透一點點（90%），全站一樣
 
 // 網站只有一組顏色（深色），不跟著裝置切換
 export function themeCss(colors: Colors, radius: string) {
