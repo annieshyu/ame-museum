@@ -17,7 +17,7 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
     <div class="pics">
       {items.map(({ p, img, h, href }, i) => (
         <a class:list={['gpic', { on: i === 0 }]} href={href} data-i={i} style={`--tint:${h.tint}`} aria-label={p.data.title} draggable="false">
-          {img && <Image src={img} alt="" widths={[480, 800, 1200]} sizes="(max-width: 833px) 60vw, 420px" loading={i < 2 ? 'eager' : 'lazy'} />}
+          {img && <Image src={img} alt="" widths={[480, 800, 1200]} sizes="(max-width: 833px) 60vw, 420px" loading={i < 2 && opt.titlePhoto !== false ? 'eager' : 'lazy'} />}{/* 標題後面的照片關掉時不先下載（藏起來的照片不浪費流量） */}
         </a>
       ))}
     </div>

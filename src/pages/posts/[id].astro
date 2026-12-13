@@ -39,7 +39,7 @@ const postBg = settings.theme.postBg || '#F7F3EC';
 const arrowL = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M14 7H2M7 2L2 7l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const arrowR = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 7h12M7 2l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 ---
-<Base title={title} description={summary}>
+<Base title={title} description={summary} image={img}>
   <div class="post-page" style={`--post-bg:${postBg};--end-bg:${endBg}`}>
     {/* 拉換篇過來的：一開始就擋掉剛才拉的餘力，停在最上面（要在頁面讀進來時馬上跑） */}
     <script is:inline>
