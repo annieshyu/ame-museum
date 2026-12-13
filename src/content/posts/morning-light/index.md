@@ -1,6 +1,6 @@
 ---
 title: 晨光
-date: 2026-11-10
+date: '2026-11-10'
 hall: src/content/halls/photo.json
 summary: 一組關於早晨光線的影像。
 cover: ./cover.jpg
