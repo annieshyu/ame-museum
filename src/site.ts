@@ -34,7 +34,7 @@ export const BLOCK_DEFAULTS = {
   posts: {
     show: true, title: "What's new!", count: 7, // 最多幾篇
     hall: '', // 只放某個分類（空白＝全部）
-    layout: 'wheel', // wheel 輪盤（一排左右滑）｜grid 格子｜gallery 畫廊（超大標題疊照片）｜columns 三欄錯落
+    layout: 'wheel', // wheel 輪盤（一排左右滑）｜grid 格子｜gallery 畫廊（超大標題疊照片）｜columns 三欄錯落｜strip 直欄輪播（併進 All articles）
     sort: 'date', // date 發布時間｜views 瀏覽數｜custom 自訂
     custom: [] as string[], // 自訂順序：文章資料夾名
     titlePhoto: true, // 畫廊：大標題後面疊一張文章照片（關掉＝只有標題）
@@ -88,6 +88,8 @@ export const settings = {
       halls: { ...BLOCK_DEFAULTS.halls },
       // What's new!
       latest: { ...BLOCK_DEFAULTS.posts },
+      // All articles（資料夾樣子選「直欄輪播」的併成這一區）：標題、停在這區時的底色／字色／淡字色
+      all: { title: 'All articles', bg: '#D6C6A8', text: '#1c2430', muted: '#5a4f3c' },
     },
     homeRaw,
   ),
