@@ -237,6 +237,8 @@ function hero(blk: HTMLElement, d: Doc): Node[] {
     textField('about 文字', d, 'hero.aboutText', 'about AME', false, '空白＝about AME'),
     C.swatches('文字顏色', v('textColor', ''), (c) => put('textColor', c), '用照片時建議白色', '#ffffff'),
     C.slider('標題大小', v('titleSize', 100), { min: 50, max: 150, def: 100 }, (n) => put('titleSize', n, false), (n) => put('titleSize', n)),
+    C.seg('名稱樣式', [['plain', '原本'], ['back', '退到後方'], ['water', '沉在水裡']], v('nameStyle', 'back'), (st) => { put('nameStyle', st); dispatchEvent(new Event('resize')); rebuild(blk); }),
+    v('nameStyle', 'back') !== 'plain' ? C.slider('名稱濃淡', v('nameFade', 30), { min: 5, max: 100, def: 30 }, (n) => { put('nameFade', n, false); dispatchEvent(new Event('resize')); }, (n) => { put('nameFade', n); dispatchEvent(new Event('resize')); }, '0% 看不到，100% 實心白字') : null,
     C.seg('上下位置', [['top', '上'], ['center', '中'], ['bottom', '下']], v('textPos', 'center'), (s) => put('textPos', s)),
     C.seg('左右對齊', [['start', '靠左'], ['center', '置中'], ['end', '靠右']], v('textAlign', 'center'), (s) => put('textAlign', s)),
     C.section('版面'),
