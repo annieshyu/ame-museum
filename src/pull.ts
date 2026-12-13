@@ -62,12 +62,14 @@ export function initPull() {
       ringB.style.transition = spring ? 'opacity .2s, top .45s' : 'opacity .2s';
       // 空白＝下一篇照片下緣到頁尾上緣（文章被拉上去後）；圓圈放正中間
       const above = (lastEl ? docBottom(lastEl) - scrollY : Math.min(ft, innerHeight)) - db;
-      ringB.style.top = `${(above + Math.min(ft, innerHeight)) / 2 - 30}px`;
+      // 圓圈＋下面的 NEXT 字一起置中，而且整組不會跑出畫面
+      ringB.style.top = `${Math.min((above + Math.min(ft, innerHeight)) / 2 - 42, innerHeight - 100)}px`;
     }
     // 上面的圓圈：頁首下面拉開的空白正中間
     if (ringT) {
       ringT.style.transition = spring ? 'opacity .2s, transform .45s' : 'opacity .2s';
-      ringT.style.transform = dt ? `translateY(${dt / 2 - 30}px)` : '';
+      // 上面的 PREVIOUS 字＋圓圈一起置中，字不會被頁首蓋住
+      ringT.style.transform = dt ? `translateY(${Math.max(dt / 2 - 18, 34)}px)` : '';
     }
     ring(ringB, pb / NEED);
     ring(ringT, pt / NEED);
@@ -82,7 +84,8 @@ export function initPull() {
   };
   // 正在編輯、搜尋、選單打開時不拉
   const blocked = () => !!document.querySelector('[contenteditable="true"],[contenteditable="plaintext-only"]') || /search-open|peek-open|menu-open/.test(document.documentElement.className);
-  const atBottom = () => scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+  // 看到下一篇照片的底邊就算到底，可以開始拉（Ann：滑到這邊就可以開始拉）
+  const atBottom = () => (lastEl ? lastEl.getBoundingClientRect().bottom <= innerHeight + 1 : false) || scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
   const atTop = () => scrollY <= 0;
 
   const feed = (dy: number, touch: boolean) => {
@@ -121,12 +124,15 @@ export function initPull() {
 
   // iPhone：手指拖
   let y0: number | null = null;
-  addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+  // 手指放下時已經在頂端或底部才拉；一路滑過來的不拉（這樣還滑得到頁尾）
+  let edgeStart = false;
+  addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; edgeStart = atBottom() || atTop(); }, { passive: true });
   addEventListener('touchmove', (e) => {
     if (y0 == null) return;
     const y = e.touches[0].clientY;
     const dy = (y0 - y) * 2.2;
     y0 = y;
+    if (!edgeStart && !pb && !pt) return;
     if (feed(dy, true) && e.cancelable) e.preventDefault();
   }, { passive: false });
   const end = () => { y0 = null; if (pb < NEED && pt < NEED) release(); };
