@@ -142,3 +142,9 @@ html.brand-wait .nav .brand, html.brand-wait .nav .links, html.brand-wait .nav .
 .js .hero h1.reveal { transform: none; }
 /* 整個畫面的水波那一層（src/ripple.ts） */
 .page-water { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 9999; pointer-events: none; }
+
+/* 大小寫規則（Ann 12/14 定案）：日期、文章標題、區塊大標題一律小寫；
+   Ann 取的名字（about AME、dear diary…）照原樣；全大寫只給功能小標（Next、Previous、Featured…） */
+.lc, .gtop, .cdate, .hc .d, .eyebrow, .res small,
+.gmeta h3, .ccard h3, .hc h3, .card h3, .wcard h3, .res b,
+.post-page .title, .next-title, .prev b, .headline, .footer a[href$="/posts/"] { text-transform: lowercase; }
