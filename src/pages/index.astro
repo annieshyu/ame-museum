@@ -122,7 +122,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
       // 畫廊：超大標題疊照片＋一排卡片（標題在畫廊裡面）
       if (o.layout === 'gallery' && featured) return (
         <section class:list={['section latest is-gallery', { 'ed-off': !o.show }]} {...secAttrs(b)}>
-          <PostGallery posts={shown} title={o.title} titleAttrs={titleAttrs} opt={o} />
+          <PostGallery posts={shown} title={o.title} titleAttrs={titleAttrs} opt={o} hideHall={!!o.hall} />
         </section>
       );
       return (
@@ -140,10 +140,10 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
             : o.layout === 'columns' ? <PostColumns posts={o.sort === 'views' ? list : shown} sort={o.sort} count={count} />
             : o.layout === 'grid' ? (
               <div class="wrap posts">
-                <PostCard post={featured} large />
-                {rest.length > 0 && <div class="grid">{rest.map((p) => <PostCard post={p} />)}</div>}
+                <PostCard post={featured} large hideHall={!!o.hall} />
+                {rest.length > 0 && <div class="grid">{rest.map((p) => <PostCard post={p} hideHall={!!o.hall} />)}</div>}
               </div>
-            ) : <PostWheel posts={o.sort === 'views' ? list : shown} opt={o} count={count} />}
+            ) : <PostWheel posts={o.sort === 'views' ? list : shown} opt={o} count={count} hideHall={!!o.hall} />}
         </section>
       );
     }

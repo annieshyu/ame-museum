@@ -4,8 +4,8 @@ import { Image } from 'astro:assets';
 import { getHall, url, formatDate, ed } from '../site';
 import { getImage, type Post } from '../media';
 
-interface Props { post: Post; large?: boolean; }
-const { post, large = false } = Astro.props;
+interface Props { post: Post; large?: boolean; hideHall?: boolean; } // hideHall：已經在類別裡就不寫類別名稱
+const { post, large = false, hideHall = false } = Astro.props;
 const { title, summary, date, hall, cover, draft } = post.data;
 const img = getImage(post, cover);
 const h = getHall(hall);
@@ -15,7 +15,7 @@ const h = getHall(hall);
     {img && <Image src={img} alt="" widths={[480, 800, 1200, 1600]} sizes={large ? '(max-width: 1080px) 100vw, 1080px' : '(max-width: 720px) 100vw, 540px'} />}
   </div>
   <div class="meta">
-    <p class="eyebrow">{[h.name, date && formatDate(date)].filter(Boolean).join(' · ')}</p>
+    <p class="eyebrow">{[!hideHall && h.name, date && formatDate(date)].filter(Boolean).join(' · ')}</p>
     <h3 {...ed(post.filePath, 'title')}>{title}</h3>
     {summary && <p class="summary" {...ed(post.filePath, 'summary')}>{summary}</p>}
   </div>

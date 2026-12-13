@@ -8,8 +8,8 @@ import { getHall, url } from '../site';
 import { getImage, type Post } from '../media';
 import PostWheel from './PostWheel.astro';
 
-interface Props { posts: Post[]; title: string; titleAttrs?: Record<string, any>; opt: any; }
-const { posts, title, titleAttrs = {}, opt } = Astro.props;
+interface Props { posts: Post[]; title: string; titleAttrs?: Record<string, any>; opt: any; hideHall?: boolean; }
+const { posts, title, titleAttrs = {}, opt, hideHall = false } = Astro.props;
 const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(p.data.hall), href: url(`posts/${p.id}/`) }));
 ---
 <div class:list={['gal', { nopic: opt.titlePhoto === false }]} data-gal>
@@ -23,7 +23,7 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
     </div>
     <h2 class="gtitle" {...titleAttrs}>{title}</h2>
   </div>
-  <PostWheel posts={posts} opt={opt} count={posts.length} look="gallery" />
+  <PostWheel posts={posts} opt={opt} count={posts.length} look="gallery" hideHall={hideHall} />
 </div>
 
 <script>
