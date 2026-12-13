@@ -81,7 +81,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     </div>
     {cover.arrow && (
       <a class="scroll" href="#main" aria-label="Scroll down">
-        <svg viewBox="0 0 24 24" width="28" height="28"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+        <svg viewBox="0 0 24 24" width="28" height="28"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
       </a>
     )}
   </section>
@@ -132,7 +132,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
             <h2 class="headline reveal" {...titleAttrs}>{o.title}</h2>
             {list.length > 1 && (
               <a class="go reveal" href={url(o.hall ? `hall/${o.hall}/` : 'posts/')} aria-label={`${o.title} — all`}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
               </a>
             )}
           </div>

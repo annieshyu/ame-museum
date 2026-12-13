@@ -106,7 +106,7 @@ const arrowR = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 7h12M7 2
   <div class="pull-ring pull-next" aria-hidden="true"><span class="pull-lab b">{settings.labels.next}</span><svg class="arc" viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" /></svg><svg class="solid" viewBox="0 0 24 24"><path d="M10 3h4v10h5l-7 8-7-8h5z" /></svg></div>
   <div class="pull-ring pull-prev" aria-hidden="true"><span class="pull-lab t">{settings.labels.prev}</span><svg class="arc" viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" /></svg><svg class="solid" viewBox="0 0 24 24"><path d="M10 21h4V11h5l-7-8-7 8h5z" /></svg></div>
   <!-- 回到最上面（Ann 選 C：深色小圓） -->
-  <button class="totop" type="button" aria-label="Back to top"><span class="tl">Top</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 18V6M7 11l5-5 5 5" /></svg></button>
+  <button class="totop" type="button" aria-label="Back to top"><span class="tl">Top</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 18V6M7 11l5-5 5 5" /></svg></button>
 </Base>
 
 <script>
@@ -164,9 +164,9 @@ const arrowR = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 7h12M7 2
   .endband { background: var(--end-bg); color: #f5f5f7; padding: 56px 0 64px; } /* 縮短：整塊一個畫面看得完（Ann） */
   .pn { width: min(100% - 44px, var(--max)); margin-inline: auto; }
   .pn a, .pn a:hover { color: #f5f5f7; display: block; text-decoration: none; } /* Next 不要底線 */
-  .prev { display: flex !important; align-items: center; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid rgba(245, 245, 247, .14); }
-  .prev b { font-weight: 600; font-size: 15px; }
-  .lab { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; }
+  .prev { display: flex !important; align-items: center; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid rgba(245, 245, 247, .12); }
+  .prev b { font-family: var(--title-font); font-weight: 700; font-size: 15px; } /* 文章標題一律用標題字型 */
+  .lab { font-size: 12px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; } /* 全站小標同一種 */
   /* 圓圈箭頭（Ann 選 C）：Previous、Next 一樣大 */
   .ar { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border: 1px solid rgba(245, 245, 247, .6); border-radius: 50%; transition: background .3s, color .3s, border-color .3s; }
   .ar :global(svg) { width: 14px; height: 14px; display: block; }
@@ -188,7 +188,7 @@ const arrowR = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 7h12M7 2
   .pull-ring circle { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 170; stroke-dashoffset: 170; }
   .pull-ring.full circle { stroke-linecap: butt; }
   /* 圓圈旁的字：上面「PREVIOUS ↑」、下面「↓ NEXT」（Ann） */
-  .pull-lab { position: absolute; left: 50%; transform: translateX(-50%); font-size: 12px; letter-spacing: .22em; text-indent: .22em; text-transform: uppercase; white-space: nowrap; }
+  .pull-lab { position: absolute; left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 500; letter-spacing: .14em; text-indent: .14em; text-transform: uppercase; white-space: nowrap; } /* 全站小標同一種 */
   .pull-lab.t { bottom: calc(100% + 10px); } /* 字在箭頭上（PREVIOUS） */
   .pull-lab.b { top: calc(100% + 10px); } /* 字在箭頭下（NEXT） */
   .pull-ring .solid { position: absolute; inset: 15px; fill: currentColor; }
@@ -197,7 +197,7 @@ const arrowR = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 7h12M7 2
 
   /* ---- Top 鈕：深色小圓、白色細箭頭；捲過一個畫面才出現，到尾頁收起來 ---- */
   .totop { position: fixed; right: 28px; bottom: calc(28px + env(safe-area-inset-bottom)); z-index: 60; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(11, 19, 32, .82); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #f5f5f7; cursor: pointer; display: grid; place-items: center; opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .3s, transform .3s, background .3s, color .3s; }
-  .totop .tl { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); font-size: 10px; letter-spacing: .2em; text-indent: .2em; text-transform: uppercase; color: #1c2430; } /* 圓上方的 TOP */
+  .totop .tl { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 500; letter-spacing: .14em; text-indent: .14em; text-transform: uppercase; color: #1c2430; } /* 圓上方的 TOP */
   .totop.lit .tl { color: #f5f5f7; }
   .totop.lit { background: var(--post-bg, #F7F3EC); color: #1c2430; } /* 深色區上：米白圓、深色箭頭 */
   .totop.on { opacity: 1; transform: none; pointer-events: auto; }
