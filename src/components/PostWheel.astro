@@ -123,7 +123,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
         if (document.documentElement.classList.contains('snap') && gal && stage && gal.clientHeight > 0) {
           const meta = el.querySelector<HTMLElement>('.gmeta')?.offsetHeight || 70;
           // 畫面裡標題下面剩下的高度（整區上下置中，所以用整個畫廊的高度來算）
-          const room = gal.clientHeight - stage.offsetHeight - (parseFloat(getComputedStyle(gal).rowGap) || 0) - meta - 24; // 照片最多可以多高
+          const room = gal.clientHeight - stage.offsetHeight - meta - 90; // 照片最多可以多高（留 90px 平均分給上、中、下三段空白）
           cw = Math.max(160, Math.min(cw, room * R + 20)); // +20＝卡片左右各 10px 間距
         }
         el.style.setProperty('--w', cw + 'px');
@@ -250,6 +250,13 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
     addEventListener('resize', () => { if (innerWidth === rw) return; rw = innerWidth; const i = cur(); size(); goto(i, false); paint(); });
     // 電腦：側邊欄打開、寬度改變時重新對齊
     new ResizeObserver(() => { const i = cur(); size(); goto(i, false); paint(); }).observe(el);
+    // 畫廊：標題（字型載入後才是真的高度）或整區高度變了，照片大小要重算，才不會壓到標題
+    if (G) {
+      const gal = el.closest<HTMLElement>('.gal');
+      const redo = () => { const i = cur(); size(); goto(i, false); paint(); };
+      if (gal) { const ro = new ResizeObserver(redo); ro.observe(gal); const st = gal.querySelector('.stage'); if (st) ro.observe(st); }
+      document.fonts?.ready.then(redo);
+    }
 
     el._wheel = { refresh: () => { build(); loop(); } };
     build();
