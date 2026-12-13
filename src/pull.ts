@@ -1,5 +1,5 @@
 // ===== 文章頁：到底再往下拉＝下一篇，到頂再往下拉＝上一篇（Ann 2026-12-13，參考 Goodnotes 的拉頁）=====
-//   拉的時候整頁（連頁尾）跟著手指移動、越拉越重；圓圈中間是實心箭頭，外圈跟著畫滿
+//   拉的時候文章跟著手指移動（頁首、頁尾固定不動，Ann 定案）、越拉越重；圓圈中間是實心箭頭，外圈跟著畫滿
 //   拉一半放開會彈回去；圓圈接成完整的圓就直接換篇（不做滑動、不做換頁動畫）
 //   也處理右下角的 Top 鈕
 const NEED = 900; // 拉多少（手指或觸控板的移動量）才算滿
@@ -28,7 +28,8 @@ export function initPull() {
   const prevUrl = band?.dataset.prev;
   const ringB = document.querySelector<HTMLElement>('.pull-next');
   const ringT = document.querySelector<HTMLElement>('.pull-prev');
-  const els = [document.querySelector<HTMLElement>('main'), document.querySelector<HTMLElement>('.footer')].filter(Boolean) as HTMLElement[];
+  const els = [document.querySelector<HTMLElement>('main')].filter(Boolean) as HTMLElement[]; // 只拉文章，頁首頁尾不動
+  const foot = document.querySelector<HTMLElement>('.footer');
   // 拉開後露出來的地方：上面米白、下面頁尾的顏色
   const cs = getComputedStyle(page);
   document.documentElement.style.background = `linear-gradient(${cs.getPropertyValue('--post-bg')} 50%, ${cs.getPropertyValue('--end-bg')} 50%)`;
@@ -45,12 +46,18 @@ export function initPull() {
     const db = dist(pb), dt = dist(pt), y = db ? -db : dt;
     for (const e of els) {
       e.style.transition = spring ? 'transform .45s cubic-bezier(.2,.9,.25,1.15)' : 'none';
-      e.style.transform = y ? `translateY(${y}px)` : '';
+      e.style.transform = y ? `translateY(${Math.round(y)}px)` : '';
     }
-    for (const [el, d, dir] of [[ringB, db, -1], [ringT, dt, 1]] as const) {
-      if (!el) continue;
-      el.style.transition = spring ? 'opacity .2s, transform .45s' : 'opacity .2s';
-      el.style.transform = d ? `translateY(${dir * (d / 2 - 30)}px)` : '';
+    // 下面的圓圈：放在文章和頁尾之間拉開的空白正中間
+    if (ringB) {
+      const ft = foot ? foot.getBoundingClientRect().top : innerHeight;
+      ringB.style.transition = spring ? 'opacity .2s, top .45s' : 'opacity .2s';
+      ringB.style.top = `${Math.min(ft, innerHeight) - db / 2 - 30}px`;
+    }
+    // 上面的圓圈：頁首下面拉開的空白正中間
+    if (ringT) {
+      ringT.style.transition = spring ? 'opacity .2s, transform .45s' : 'opacity .2s';
+      ringT.style.transform = dt ? `translateY(${dt / 2 - 30}px)` : '';
     }
     ring(ringB, pb / NEED);
     ring(ringT, pt / NEED);
