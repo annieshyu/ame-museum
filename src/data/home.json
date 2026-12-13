@@ -21,7 +21,8 @@
     "count": 4,
     "moreText": "See all",
     "showMeta": false,
-    "layout": "gallery"
+    "layout": "gallery",
+    "titlePhoto": false
   },
   "blocks": [
     {
