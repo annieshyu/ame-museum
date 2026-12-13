@@ -6,11 +6,14 @@ P=ame-museum
 API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
 AUTH="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
 
-# 第一次：建立 Cloudflare 上的專案
-if ! curl -sf -H "$AUTH" "$API/$P" >/dev/null; then
-  curl -sf -X POST -H "$AUTH" -H 'Content-Type: application/json' "$API" -d "{\"name\":\"$P\",\"production_branch\":\"main\"}" >/dev/null
+# 第一次：建立 Cloudflare 上的專案（失敗時印出 Cloudflare 的錯誤訊息，方便找原因）
+cf() { curl -s -H "$AUTH" -H 'Content-Type: application/json' "$@"; }
+R=$(cf "$API/$P")
+if [ "$(echo "$R" | jq -r .success)" != "true" ]; then
+  R=$(cf -X POST "$API" -d "{\"name\":\"$P\",\"production_branch\":\"main\"}")
+  [ "$(echo "$R" | jq -r .success)" = "true" ] || { echo "Cloudflare 回覆錯誤："; echo "$R" | jq -c .errors; exit 1; }
 fi
-SUB=$(curl -sf -H "$AUTH" "$API/$P" | jq -r .result.subdomain)   # 例如 ame-museum.pages.dev
+SUB=$(echo "$R" | jq -r .result.subdomain)   # 例如 ame-museum.pages.dev
 export SITE_URL="https://$SUB"
 echo "網址：$SITE_URL"
 

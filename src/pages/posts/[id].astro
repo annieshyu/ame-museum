@@ -63,7 +63,7 @@ const arrowR = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 7h12M7 2
 
       {img ? (
         <figure class="cover" {...edImg(file, 'cover')}>
-          <Image src={img} alt={title} widths={[800, 1400, 2000]} sizes="(min-width: 1124px) 1080px, calc(100vw - 32px)" loading="eager" fetchpriority="high" />
+          <Image src={img} alt={title} widths={[800, 1400, 2000]} sizes="(min-width: 1124px) 1080px, calc(100vw - 44px)" loading="eager" fetchpriority="high" />
         </figure>
       ) : IS_PREVIEW && (
         <figure class="cover ed-addimg" {...edImg(file, 'cover')} {...ph('封面照片在設定裡加')}></figure>
@@ -94,7 +94,7 @@ const arrowR = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 7h12M7 2
               <span class="lab-row"><span class="ar" set:html={arrowR} /><span class="lab" {...ed(FILES.labels, 'next', 'Next')}>{settings.labels.next}</span></span>
               <b class="next-title">{newer.data.title}</b>
               {newer.data.summary && <p class="next-ex">{newer.data.summary}</p>}
-              {nextImg && <Image class="next-img" src={nextImg} alt="" widths={[800, 1400, 2000]} sizes="(min-width: 1124px) 1080px, calc(100vw - 32px)" />}
+              {nextImg && <Image class="next-img" src={nextImg} alt="" widths={[800, 1400, 2000]} sizes="(min-width: 1124px) 1080px, calc(100vw - 44px)" />}
             </a>
           )}
         </nav>
@@ -119,7 +119,7 @@ const arrowR = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 7h12M7 2
   :global(html:has(.post-page)) { overscroll-behavior-y: none; }
   :global(body:has(.post-page)) { background: transparent; }
   :global(body:has(.post-page) main) { background: var(--post-bg); }
-  :global(body:has(.post-page) .nav) { background: var(--bg) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; } /* 頁首在米白頁上也保持原本的實心深藍 */
+  :global(body:has(.post-page) .nav[data-clear]:not(.scrolled)) { background: var(--nav); border-bottom-color: var(--line); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); } /* 米白頁：頁首一開始就是半透明深藍（跟全站一樣），不會整個透明看不到字 */
   :global(body:has(.endband) .footer) { margin-top: 0; }
   .post-page { --text: #1c2430; --muted: #5d5444; --line: rgba(28, 36, 48, .14); --accent: #1c2430; color: var(--text); background: var(--post-bg); }
 
@@ -198,14 +198,14 @@ const arrowR = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 7h12M7 2
   .totop svg { width: 16px; height: 16px; }
 
   @media (max-width: 833px) {
-    .pw { --in: 0px; --gap: 56px; width: calc(100% - 32px); padding-bottom: 80px; }
+    .pw { --in: 0px; --gap: 56px; width: calc(100% - 44px); padding-bottom: 80px; } /* iPhone 左右 22px，跟全站一樣 */
     .head { padding: 48px 0 40px; }
     .title { font-size: 42px; }
     .lead { font-size: 16px; }
     .post-body { font-size: 16px; line-height: 1.9; }
     .post-body > :global(p:has(> img + img)), .post-body > :global(p:has(> img + img + img)) { grid-template-columns: 1fr; gap: 16px; }
     .endband { padding: 36px 0 44px; }
-    .pn { width: calc(100% - 32px); }
+    .pn { width: calc(100% - 44px); } /* 左右 22px */
     .ar { width: 36px; height: 36px; }
     .next-title { font-size: 30px; }
     .next-ex { font-size: 15px; }

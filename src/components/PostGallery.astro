@@ -23,7 +23,7 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
     </div>
     <h2 class="gtitle" {...titleAttrs}>{title}</h2>
   </div>
-  <PostWheel posts={posts} opt={opt} count={posts.length} look="gallery" hideHall={hideHall} />
+  <PostWheel posts={posts} opt={opt} count={posts.length} look="gallery" hideHall={hideHall} sizes="(max-width: 833px) 56vw, 58vw" />{/* 首頁 What's new!：iPhone 卡片約 52% 寬、Mac 約 53% */}
 </div>
 
 <script>
