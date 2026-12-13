@@ -1,4 +1,4 @@
-// 色票：後台所有顏色都從這 100 色裡點選（色票頁 /preview/colors/ 也用這份）
+// 色票：後台所有顏色都從這 100 色裡點選
 // 格式：[色碼, 名稱, 色系表情]；要加新顏色就在這裡加一行
 export const COLOR_LIST: [string, string, string][] = [
   ['#ffffff', '純白', '🤍'],

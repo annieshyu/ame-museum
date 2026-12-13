@@ -1,31 +1,18 @@
 /* ===== 全站樣式：顏色、字體、間距 ===== */
 
-/* 淺色模式 */
+/* 預設顏色（深色；實際顏色由後台「配色」決定） */
 :root {
-  --bg: #fbfbfd;
-  --bg-alt: #f5f5f7;
-  --text: #1d1d1f;
-  --muted: #6e6e73;
-  --line: rgba(0, 0, 0, 0.1);
-  --accent: #0071e3;
-  --nav: rgba(251, 251, 253, 0.72);
+  --bg: #000;
+  --bg-alt: #161617;
+  --text: #f5f5f7;
+  --muted: #a1a1a6;
+  --line: rgba(255, 255, 255, 0.14);
+  --accent: #2997ff;
+  --nav: rgba(22, 22, 23, 0.72);
   --radius: 22px;
   --max: 1080px;
   --read: 680px;
-  color-scheme: light dark;
-}
-
-/* 深色模式（跟著 iPhone / Mac 的設定自動切換） */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #000;
-    --bg-alt: #161617;
-    --text: #f5f5f7;
-    --muted: #a1a1a6;
-    --line: rgba(255, 255, 255, 0.14);
-    --accent: #2997ff;
-    --nav: rgba(22, 22, 23, 0.72);
-  }
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }

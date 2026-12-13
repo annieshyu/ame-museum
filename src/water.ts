@@ -3,10 +3,9 @@
 // 水面大小＝封面照片那一塊（一區一畫面時封面比照片長，下面那段是底色）
 // 照片本身不會被改：每一格畫面都是「原本的照片透過水面看過去」
 // 設定（封面 data-*）：water 開關、idle 平常的微波 %（0＝完全靜止）、ripple 波紋大小 %、calm 平靜下來的速度 %
-// 名稱沉在水裡（封面 .name-water）：把封面大標題的字畫進水面，跟照片一起被水波折射，平常也跟著水流輕輕晃
 
 const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
-const FS = `precision mediump float;varying vec2 v;uniform sampler2D img,ht,nm;uniform vec2 px,fit;uniform float t,amb,na;
+const FS = `precision mediump float;varying vec2 v;uniform sampler2D img,ht;uniform vec2 px,fit;uniform float t,amb;
 void main(){
   vec2 uv=vec2(v.x,1.-v.y);
   /* 水面的斜度：隔兩格取樣、再乘回原本的大小（比較平滑，字的邊不會一格一格的） */
@@ -17,15 +16,6 @@ void main(){
   /* 沒碰的時候水也一直靜靜地起伏：幾道很長、很慢的波（很平滑，不會出現線條） */
   vec2 sw=vec2(sin(uv.y*4.+t*.45)+sin(uv.x*2.3-t*.31),sin(uv.x*3.6+t*.38)+sin(uv.y*2.1-t*.27))*.0035*(.4+amb);
   vec3 c=texture2D(img,clamp((uv-.5)*fit+.5+g*.3+sw,0.,1.)).rgb;  /* 透過水面輕輕折射 */
-  /* 水底的名稱：跟照片一樣被水波折射，再加一點很慢的水流晃動 */
-  if(na>0.){
-    vec2 flow=vec2(sin(uv.y*16.+t*.9)*.002+sin(uv.y*7.-t*.5)*.0015,sin(uv.x*9.+t*.7)*.003);
-    float a=texture2D(nm,uv+g*.3+flow+sw*1.6).a;
-    /* 水底的顏色：帶著周圍的水色、偏暖，上面有慢慢游動的水光 */
-    vec3 nc=mix(c,vec3(.96,.74,.62),.7); // 照樣式三：暖杏色、斜體
-    float caus=.9+.1*sin(uv.x*14.+sin(uv.y*11.+t*.8)*1.5+t*.6);
-    c=mix(c,nc*caus,a*na);
-  }
   vec3 n=normalize(vec3(-g*3.,1.));
   float spec=min(.07,pow(max(0.,dot(g*24.,normalize(vec2(-.6,1.)))),2.)*.15); /* 水波斜面上的反光（跟 jQuery Ripples 同一種算法；平的地方完全不加，只加亮） */
   float shade=(dot(n,normalize(vec3(.3,.4,1.)))-.985)*.08; /* 波的暗面：只淡淡一點，不會出現深色的線 */
@@ -44,45 +34,6 @@ export function initWater(hero: HTMLElement) {
   let GW = 0, GH = 0, aspect = 1, iasp = 1;
   let h0 = new Float32Array(0), h1 = new Float32Array(0), hb = new Uint8Array(0);
   let running = false, calm = 0, ready = false, broken = false, active = false, seen = true, flat = false;
-  // 水底的名稱：另外一張畫布畫字，當成第三張貼圖
-  const title = hero.querySelector<HTMLElement>('h1');
-  const nc = document.createElement('canvas');
-  const named = () => hero.classList.contains('name-water') && !!title;
-  let nameReady = false;
-  function drawName() {
-    nameReady = false;
-    if (!gl || !named()) return;
-    nc.width = cv!.width; nc.height = cv!.height;
-    const x = nc.getContext('2d')!, d = nc.width / Math.max(1, cv!.clientWidth);
-    x.clearRect(0, 0, nc.width, nc.height);
-    const cs = getComputedStyle(title!), C = cv!.getBoundingClientRect();
-    const rg = document.createRange(); rg.selectNodeContents(title!);
-    const r = rg.getBoundingClientRect();
-    if (!r.width) return;
-    x.font = `italic 800 ${parseFloat(cs.fontSize) * d}px Montserrat, ${cs.fontFamily}`; // 水底的名稱用粗的幾何字（照樣式三）
-    x.textBaseline = 'alphabetic';
-    const m = x.measureText(title!.textContent!.trim());
-    // 越往下越深（像沉在水裡，下半部被水蓋得比較多）
-    const top = (r.top - C.top) * d, gr = x.createLinearGradient(0, top, 0, top + r.height * d);
-    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,.55)');
-    x.fillStyle = gr;
-    x.fillText(title!.textContent!.trim(), (r.left - C.left) * d + (r.width * d - m.width) / 2, (r.top - C.top) * d + m.fontBoundingBoxAscent);
-    gl.activeTexture(gl.TEXTURE2);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, nc);
-    nameReady = true;
-  }
-  // 名稱多淡（後台「名稱濃淡」）× 往下捲時慢慢消失（左上角的名稱同時浮現）
-  const nameAlpha = () => {
-    if (!nameReady || !named()) return 0;
-    const o = parseFloat(getComputedStyle(hero).getPropertyValue('--name-o')) || 0.6;
-    return o * Math.max(0, 1 - scrollY / 100); // 跟 about 一樣，一開始捲就淡掉
-  };
-  // 名稱在水裡畫好了：告訴頁面（藏起原本的字、左上角的名稱從看不到開始）
-  function syncName() {
-    const on2 = ready && named() && on();
-    if (on2) drawName(); else nameReady = false;
-    if (hero.classList.contains('gl-name') !== (on2 && nameReady)) { hero.classList.toggle('gl-name', on2 && nameReady); dispatchEvent(new Event('resize')); }
-  }
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const idle = () => (still.matches ? 0 : pct('idle', 30) / 100);
 
@@ -96,7 +47,6 @@ export function initWater(hero: HTMLElement) {
     GW = 200; GH = Math.max(60, Math.round(GW / aspect));
     h0 = new Float32Array(GW * GH); h1 = new Float32Array(GW * GH); hb = new Uint8Array(GW * GH * 4); flat = false;
     gl?.viewport(0, 0, cv!.width, cv!.height);
-    if (ready) syncName();
   }
   // 第一次碰到封面時才準備（不碰就完全不花資源）
   function setup() {
@@ -123,32 +73,18 @@ export function initWater(hero: HTMLElement) {
     };
     tex(0);
     try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img!); } catch { broken = true; return false; }
-    tex(2);
     tex(1);
     gl.uniform1i(gl.getUniformLocation(prog, 'img'), 0);
     gl.uniform1i(gl.getUniformLocation(prog, 'ht'), 1);
-    gl.uniform1i(gl.getUniformLocation(prog, 'nm'), 2);
     iasp = img!.naturalWidth / img!.naturalHeight;
     grid();
     ready = true;
-    syncName();
     return true;
   }
   // 換了封面照片（後台）：下次碰到時重新準備
   new MutationObserver(() => { ready = false; gl = null; stop(); kick(); }).observe(img, { attributes: true, attributeFilter: ['src'] });
   // 後台改了設定（開關、微波大小）：馬上照新的設定動
-  let wasNamed = named();
-  new MutationObserver(() => { if (named() !== wasNamed || named()) { wasNamed = named(); if (ready) syncName(); } kick(); }).observe(hero, { attributes: true, attributeFilter: ['data-water', 'data-idle', 'class', 'style'] });
-  // 字型載完、標題淡入動畫跑完：位置可能變了，重畫一次名稱
-  document.fonts?.ready.then(() => ready && syncName());
-  // 水底名稱的字型（Google Fonts 的 Montserrat 粗體）：載好後重畫
-  if ((named() || hero.classList.contains('name-back')) && !document.getElementById('ame-name-font')) {
-    const l = document.createElement('link'); l.id = 'ame-name-font'; l.rel = 'stylesheet';
-    l.href = 'https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;0,700;0,800;1,800&display=swap';
-    document.head.append(l);
-    l.onload = () => Promise.all([document.fonts.load("800 100px Montserrat"), document.fonts.load("italic 800 100px Montserrat")]).then(() => { if (ready) syncName(); dispatchEvent(new Event('resize')); });
-  }
-  addEventListener('load', () => setTimeout(() => ready && syncName(), 1200));
+  new MutationObserver(kick).observe(hero, { attributes: true, attributeFilter: ['data-water', 'data-idle'] });
   // 捲到看不到封面、或切到別的分頁：先停
   new IntersectionObserver((e) => { seen = e[0].isIntersecting; kick(); }).observe(hero);
   document.addEventListener('visibilitychange', kick);
@@ -168,32 +104,11 @@ export function initWater(hero: HTMLElement) {
   }
   // 開始畫水面（看得到封面、而且有微波或水波時才畫）
   function kick() {
-    if (running || !on() || !seen || document.hidden || !(active || idle() > 0 || named())) return;
+    if (running || !on() || !seen || document.hidden || !(active || idle() > 0)) return;
     if (!setup()) { if (!img!.complete) img!.addEventListener('load', kick, { once: true }); return; }
     running = true;
     hero.classList.add('wet');
     requestAnimationFrame(frame);
-  }
-  // about AME 的字片浮在水面上：水波經過時被推開、傾斜，之後像被磁鐵吸住一樣慢慢回到原位
-  const letters = [...hero.querySelectorAll<HTMLElement>('.drop-btn .float img')].map((el) => ({ el, x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0 }));
-  function bobLetters() {
-    if (!letters.length || hero.classList.contains('name-back')) return; // 退到後方：字不漂動
-    const C = cv!.getBoundingClientRect();
-    for (const L of letters) {
-      const r = L.el.getBoundingClientRect();
-      const i = Math.round(((r.left + r.width / 2 - L.x - C.left) / C.width) * GW), j = Math.round(((r.top + r.height * 0.7 - L.y - C.top) / C.height) * GH);
-      if (active && i > 2 && j > 2 && i < GW - 3 && j < GH - 3) {
-        const k = j * GW + i, gx = h0[k + 2] - h0[k - 2], gy = h0[k + 2 * GW] - h0[k - 2 * GW];
-        // 水面的斜度推它一下
-        L.vx += -gx * 2.2; L.vy += (h0[k] * 1.2 + gy * 1.4); L.vr += gx * 3;
-      }
-      // 磁鐵：一直被拉回原位，慢慢停下來
-      L.vx = (L.vx - L.x * 0.012) * 0.93; L.vy = (L.vy - L.y * 0.012) * 0.93; L.vr = (L.vr - L.r * 0.012) * 0.93;
-      L.x += L.vx; L.y += L.vy; L.r += L.vr;
-      const still = Math.abs(L.x) + Math.abs(L.y) + Math.abs(L.r) + Math.abs(L.vx) + Math.abs(L.vy) < 0.02;
-      if (still) { L.x = L.y = L.r = L.vx = L.vy = L.vr = 0; }
-      L.el.style.transform = still ? '' : `translate(${L.x.toFixed(2)}px, ${L.y.toFixed(2)}px) rotate(${Math.max(-12, Math.min(12, L.r)).toFixed(2)}deg)`;
-    }
   }
   function stop() { running = false; hero.classList.remove('wet'); }
   // 水波往外傳、慢慢變小
@@ -208,7 +123,7 @@ export function initWater(hero: HTMLElement) {
   function frame(now: number) {
     if (!gl || !prog || !on() || !seen || document.hidden) { stop(); return; }
     // 正在捲動頁面：平常的微波先停一下（只剩捲動本身，iPhone 才順）
-    if (!active && !nameReady && now - scrolledAt < 200) { requestAnimationFrame(frame); return; }
+    if (!active && now - scrolledAt < 200) { requestAnimationFrame(frame); return; }
     // 有水波時才計算水面；平靜了就只剩微波（不花力氣）
     if (active) {
       step(); // 一格畫面只走一步：水波慢慢地散開
@@ -223,31 +138,19 @@ export function initWater(hero: HTMLElement) {
       if (calm > 3) { active = false; h0.fill(0); h1.fill(0); }
     }
     if (!active && !flat) { for (let k = 0; k < GW * GH; k++) hb[k * 4] = 128; }
-    bobLetters(); // 每一格都算：字片被推開後慢慢吸回來
     gl.activeTexture(gl.TEXTURE1);
     if (active || !flat) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW, GH, 0, gl.RGBA, gl.UNSIGNED_BYTE, hb); if (!active) flat = true; }
     gl.uniform1f(gl.getUniformLocation(prog, 't'), now / 1000);
     gl.uniform1f(gl.getUniformLocation(prog, 'amb'), idle());
-    gl.uniform1f(gl.getUniformLocation(prog, 'na'), nameAlpha());
     gl.uniform2f(gl.getUniformLocation(prog, 'px'), 1 / GW, 1 / GH);
     const f = aspect > iasp ? [1, iasp / aspect] : [aspect / iasp, 1]; // 照片填滿封面（像 object-fit: cover）
     gl.uniform2f(gl.getUniformLocation(prog, 'fit'), f[0], f[1]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     // 水完全平靜、也沒有微波：拿掉水面，回到原本的照片
-    if (!active && idle() === 0 && !nameReady) { stop(); return; }
-    // 平常：隔幾秒在看得到的地方落下一滴水（微波越大，越常、越大滴）
-    if (idle() > 0 && !hero.classList.contains('name-back') && now > nextRain) { // 退到後方照樣式一：水面平靜，只有手碰才起波
-      const vis = Math.min(1, innerHeight / Math.max(1, cv!.getBoundingClientRect().height));
-      const ab = named() ? hero.querySelector('.drop-btn')?.getBoundingClientRect() : null, H = cv!.getBoundingClientRect();
-      if (ab && ab.width) {
-        // 沉在水裡（照樣式三）：水波從 about AME 一圈一圈往外散開
-        drop((ab.left + ab.width * (0.3 + Math.random() * 0.4) - H.left) / H.width, (ab.top + ab.height * 0.8 - H.top) / H.height, brush() * 1.1, 0.35 + idle() * 0.25);
-      } else drop(Math.random(), Math.random() * vis, brush() * (0.8 + idle() * 0.5), 0.12 + idle() * 0.2);
-      nextRain = now + (6000 - idle() * 2500) * (0.7 + Math.random() * 0.6); // 少少幾滴，安靜一點
-    }
+    if (!active && idle() === 0) { stop(); return; }
     requestAnimationFrame(frame);
   }
-  let scrolledAt = -1e9, nextRain = 0;
+  let scrolledAt = -1e9;
   addEventListener('scroll', () => (scrolledAt = performance.now()), { passive: true });
   let rw = 0;
   new ResizeObserver(() => { const w = cv!.clientWidth; if (ready && w !== rw) { rw = w; grid(); } }).observe(hero);

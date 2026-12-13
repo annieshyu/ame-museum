@@ -1,8 +1,8 @@
 // ===== ⋮ 展開後裡面的各種控制項（同一種東西全站長得一樣、用法一樣）=====
 import { CFG } from './config';
-import { h } from './ui';
+import { h, icon } from './ui';
 import { sortable } from './drag';
-import { swipeable, undoToast } from './gesture';
+import { undoToast } from './gesture';
 import { LEVELS, pct } from '../theme-css';
 
 type Opt = [string, string]; // [存的值, 顯示的字]
@@ -185,12 +185,20 @@ export function dateInput(label: string, value: string, change: (v: string) => v
   return row(label, i);
 }
 
-// 清單：最上面輸入框新增；按住一列再拖＝排順序；左滑（Mac 按右鍵）＝ 🗑 刪除（可以復原）
+// 清單：最上面輸入框新增；按住一列再拖＝排順序；每列右邊的垃圾桶＝刪除（可以復原）
 export function list(label: string, items: string[], placeholder: string, change: (v: string[]) => void, show: (v: string) => string = (v) => v, hint = '') {
   const ul = h('div.ed-list');
   const read = () => [...ul.children].filter((li) => (li as HTMLElement).dataset.v != null).map((li) => (li as HTMLElement).dataset.v!);
   const addRow = (v: string, top = false) => {
-    const li = h('div.ed-item', { 'data-v': v }, h('span.ed-item-t', {}, show(v)));
+    const del = h('button.ed-item-del', { type: 'button', 'aria-label': '刪除', title: '刪除' }, icon('trash'));
+    const li = h('div.ed-item', { 'data-v': v }, h('span.ed-item-t', {}, show(v)), del);
+    del.addEventListener('pointerdown', (e) => e.stopPropagation()); // 按垃圾桶不算拖曳
+    del.addEventListener('click', (e) => {
+      e.preventDefault();
+      const next = li.nextSibling;
+      li.remove();
+      undoToast(`已刪除「${show(v)}」`, () => ul.insertBefore(li, next), () => change(read()));
+    });
     top ? ul.prepend(li) : ul.append(li);
   };
   items.forEach((v) => addRow(v));
@@ -199,12 +207,7 @@ export function list(label: string, items: string[], placeholder: string, change
   i.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); add(); } });
   i.addEventListener('blur', add);
   sortable(ul, '.ed-item', '.ed-item', () => change(read()));
-  swipeable(ul, '.ed-item', (li) => [{ icon: '🗑', label: '刪除', cls: 'ed-t del', act: () => {
-    const next = li.nextSibling;
-    li.remove();
-    undoToast(`已刪除「${show(li.dataset.v!)}」`, () => ul.insertBefore(li, next), () => change(read()));
-  } }]);
-  return row(label, h('div', {}, i, ul), hint || '按住一列拖曳排順序；往左滑（Mac 按右鍵）刪除', true);
+  return row(label, h('div', {}, i, ul), hint || '按住一列拖曳排順序；按垃圾桶刪除', true);
 }
 
 // 大小、程度：滑桿，旁邊顯示 %；每 5% 一格（iPhone 會輕輕震一下）

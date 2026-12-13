@@ -12,11 +12,9 @@ const vars = (c: Colors) =>
   `--bg:${c.bg};--text:${c.text};--accent:${c.accent};--bg-alt:${c.card};--muted:${c.muted};` +
   `--nav:${alpha(c.bg, 0.72)};--line:${alpha(c.text, 0.12)}`;
 
-// mode：auto 跟著裝置的淺色／深色｜light 永遠淺色｜dark 永遠深色
-export function themeCss(light: Colors, dark: Colors, radius: string, mode: string) {
-  if (mode === 'light') return `html:root{${vars(light)};--radius:${radius};color-scheme:light}`;
-  if (mode === 'dark') return `html:root{${vars(dark)};--radius:${radius};color-scheme:dark}`;
-  return `html:root{${vars(light)};--radius:${radius}}@media (prefers-color-scheme: dark){html:root{${vars(dark)}}}`;
+// 網站只有一組顏色（深色），不跟著裝置切換
+export function themeCss(colors: Colors, radius: string) {
+  return `html:root{${vars(colors)};--radius:${radius};color-scheme:dark}`;
 }
 
 // ===== 大小、程度類的設定：一律存成百分比（後台用滑桿，每 5% 一格）=====

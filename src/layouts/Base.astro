@@ -17,7 +17,7 @@ const tree = await getNavTree(); // 導覽列、選單：分類 + 分頁（可�
 const foot = footNav(await getNavTree(true)); // 頁尾連結：同一份，拿掉「頁尾」關掉的
 
 // ===== 配色：後台「設計 → 配色」每一格自己選的顏色 =====
-const themeCss = themeCssOf(COLORS.light, COLORS.dark, RADIUS, settings.theme.mode);
+const themeCss = themeCssOf(COLORS, RADIUS);
 // 後台「設計 → 版型」：導覽列、選單各自的設定
 const { navLayout, navAlign, menuStyle, menuSize, menuCollapse } = settings.theme;
 const navBg = settings.theme.navBg === 'solid' ? 'solid' : 'blur';
@@ -71,8 +71,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     {isPreview && <meta name="robots" content="noindex" />}
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
-    <meta name="theme-color" content={COLORS.light.bg} media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content={COLORS.dark.bg} media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content={COLORS.bg} />
     <style is:inline id={isPreview ? 'ed-theme' : undefined} set:html={themeCss}></style>
     {fontLink && <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />}
     {fontLink && <link rel="stylesheet" href={fontLink} id={isPreview ? 'ed-fontlink' : undefined} />}

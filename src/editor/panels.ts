@@ -445,7 +445,7 @@ function pagePanel(blk: HTMLElement, d: Doc, home: Doc): Node[] {
     textField('介紹', d, 'intro', '', true, '名稱下面的一段文字；空白＝不顯示'),
     C.toggle('小書', getField(d, 'book') === true, (on) => { set('book', on); rebuild(blk); }, '打開＝這一頁做成手撕紙小書，右邊是便利貼書籤，點了翻頁（存好約 1 分鐘後網站更新）'),
     getField(d, 'book') === true ? C.list('書籤', ((getField(d, 'tabs') as string[]) || []).filter(Boolean), '新增書籤，例如 notes，按 done',
-      (v) => set('tabs', v), (v) => v, '一個書籤＝一頁，頁數越多書越厚｜按住拖曳排順序；往左滑（Mac 按右鍵）刪除') : null,
+      (v) => set('tabs', v), (v) => v, '一個書籤＝一頁，頁數越多書越厚｜按住拖曳排順序；按垃圾桶刪除') : null,
     C.toggle('文章', hasPosts, (on) => { set('posts', on); rebuild(blk); }, '關掉＝只有名稱和介紹，像「關於我」'),
     hasPosts ? C.row(`${posts.length} 篇`, h('div', {}, list, add), '點文章打開；新文章先不公開，寫好再到文章設定打開', true) : null,
     C.section('顯示'),
@@ -552,7 +552,7 @@ function footer(blk: HTMLElement, d: Doc): Node[] {
     v('showText', true) !== false ? textField('頁尾文字內容', d, 'text', '', true) : null,
     C.toggle('資料夾連結', v('links', true) !== false, (on) => put('links', on), '資料夾清單的同一份；每個資料夾要不要出現，在它自己的設定「顯示 → 頁尾」'),
     C.list('自己加的連結', ((v('extraLinks', []) as any[]) || []).map((x) => `${x.label} ${x.url}`.trim()), '名稱＋網址，例如 Instagram https://instagram.com/…',
-      (list) => set('extraLinks', list.map(parseLink)), (x) => parseLink(x).label || x, 'Email 寫 mailto:你的信箱。按住一列拖曳排順序；往左滑（Mac 按右鍵）刪除'),
+      (list) => set('extraLinks', list.map(parseLink)), (x) => parseLink(x).label || x, 'Email 寫 mailto:你的信箱。按住一列拖曳排順序；按垃圾桶刪除'),
     C.toggle('自己加的連結顯示成圖示', v('icons', false) === true, (on) => put('icons', on), '自動認出 Instagram、YouTube、Threads、X、Facebook、Spotify、SoundCloud、Email'),
     C.toggle('最下面一行（版權）', v('showCopyright', true) !== false, (on) => put('showCopyright', on)),
     v('showCopyright', true) !== false ? textField('版權那一行', d, 'copyright', `© ${new Date().getFullYear()} ${CFG.siteTitle}`, false, '空白＝用預設') : null,
@@ -609,7 +609,7 @@ function themeSetter(theme: Doc) {
   return (k: string, v: any) => { saveField(theme.path, k, v, '外觀'); setDeep(theme.json, k, v); applyTheme(theme.json); };
 }
 
-// 配色：外觀模式＋每一格顏色（白話名稱、點了網站上那裡會閃橘色）
+// 配色：每一格顏色（白話名稱、點了網站上那裡會閃橘色）
 const PARTS: [string, string, string, string][] = [
   ['bg', '整頁背景', '網頁最底下那一層', 'bg'],
   ['text', '文字', '標題、內文', 'text'],
@@ -620,25 +620,12 @@ const PARTS: [string, string, string, string][] = [
 function colorTab(theme: Doc): Node[] {
   const t = theme.json;
   const setT = themeSetter(theme);
-  const sysDark = matchMedia('(prefers-color-scheme: dark)').matches;
-  const mode = t.mode || 'auto';
-  let editing: 'light' | 'dark' = mode === 'dark' ? 'dark' : mode === 'light' ? 'light' : sysDark ? 'dark' : 'light';
+  applyTheme(t); // 打開時先照目前的設定套一次（封面名稱也會跟著重新對位置）
   const list = h('div');
-  const paint = () => {
-    // 改深色時的顏色時，網站先暫時用深色顯示，看得到效果；關掉抽屜就回到平常
-    applyTheme(t, mode === 'auto' ? editing : undefined);
-    list.replaceChildren(...PARTS.map(([k, n, desc, part]) =>
-      C.swatches(n, t?.[editing]?.[k] || '', (c) => { setT(`${editing}.${k}`, c); applyTheme(t, mode === 'auto' ? editing : undefined); }, desc, CFG.colorBase[editing][k], () => flash(part)),
-    ));
-  };
-  onClose.push(() => applyTheme(t));
-  paint();
-  const which = mode === 'auto'
-    ? C.seg('正在改', [['light', '淺色時'], ['dark', '深色時']], editing, (v) => { editing = v as any; paint(); }, '裝置開淺色或深色外觀時，各用一組顏色')
-    : null;
+  list.replaceChildren(...PARTS.map(([k, n, desc, part]) =>
+    C.swatches(n, t?.dark?.[k] || '', (c) => { setT(`dark.${k}`, c); applyTheme(t); }, desc, CFG.colorBase[k], () => flash(part)),
+  ));
   return [
-    C.seg('深淺色', [['auto', '跟著裝置'], ['light', '永遠淺色'], ['dark', '永遠深色']], mode, (v) => { setT('mode', v); rebuildTab(); }),
-    which,
     C.head('每一格顏色（點一下打開、再點一下收起；網站上用到的地方會閃橘色）'),
     list,
     C.slider('照片顏色', t.photoColor, 'photoColor', (n) => { setDeep(t, 'photoColor', n); applyTheme(t); }, (n) => setT('photoColor', n), '100% ＝照片原本的顏色；往左越淡（會稍微提亮，不會變灰）'),

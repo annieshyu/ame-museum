@@ -64,11 +64,9 @@ export function initLogoNav() {
     heroColor = getComputedStyle(h1!).color;
     heroFont = getComputedStyle(h1!).fontFamily; // 封面標題的字型（樣式一、三用的粗幾何字），縮到左上角才換回網站名稱的字型
     heroWeight = getComputedStyle(h1!).fontWeight; // 封面標題的粗細（大的時候跟它一樣，縮到左上角才變回網站名稱的粗細）
-    // 沉在水裡：名稱一開始在水底（water.ts 畫的，gl-name），左上角的名字先看不到，捲上去才浮現；水面畫不出來時就跟封面上的淡字一樣淡
-    // 退到後方：大的時候跟封面上的字一樣淡
-    const wet = hero!.classList.contains('name-water'), back = hero!.classList.contains('name-back');
-    bf = 'none'; // 名稱不再模糊
-    bo = wet && hero!.classList.contains('gl-name') ? 0 : wet || back ? parseFloat(getComputedStyle(h1!).opacity) || 1 : 1;
+    // 大的時候跟封面上的字一樣淡
+    bf = 'none';
+    bo = parseFloat(getComputedStyle(h1!).opacity) || 1;
     html.classList.remove('brand-measure');
     if (cssOne) {
       // 交給瀏覽器跑：把量到的數值放進變數，再把動畫接到整頁捲動上

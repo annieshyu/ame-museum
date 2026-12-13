@@ -9,7 +9,6 @@
     "idle": 35,
     "textPos": "center",
     "dim": 20,
-    "nameStyle": "back",
     "titleSize": 115,
     "about": true
   },
