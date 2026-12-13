@@ -42,8 +42,26 @@ export function initLogoNav() {
   const css = false;
   let range = 1, dx = 0, dy = 0, sc = 1;
   // 量一次：標題要走多遠、往左多少、縮多小（只在打開頁面、轉向、改設定時量）
+  // 標準做法（Webflow／GSAP 的 logo-on-scroll）：只用「一個」名字 —— 左上角的網站名稱本身一開始放大、停在封面標題的位置，
+  // 跟著封面一起往上走、同時縮小，剛好縮回左上角。全程只有一個名字，不用交接，不會同時看到兩個。
+  // （封面標題跟網站名稱一樣時才這樣做；不一樣時用下面舊的做法）
+  let one = false, ox = 0, oy = 0, big = 1, heroColor = '';
+  const measureOne = () => {
+    brand!.style.translate = ''; brand!.style.scale = '';
+    const r = h1!.getBoundingClientRect(), b = brand!.getBoundingClientRect();
+    const txt = document.createRange(); txt.selectNodeContents(h1!);
+    const tr = txt.getBoundingClientRect();
+    big = (parseFloat(getComputedStyle(h1!).fontSize) || 1) / (parseFloat(getComputedStyle(brand!).fontSize) || 1);
+    ox = tr.left + tr.width / 2 - (b.left + b.width / 2); // 名字放大時的中心＝封面標題字的中心
+    oy = r.top + scrollY + r.height / 2 - (b.top + b.height / 2); // 往下多少（捲到這麼多時剛好回到左上角）
+    range = Math.max(40, oy);
+    heroColor = getComputedStyle(h1!).color;
+  };
   const measure = () => {
     if (!h1 || !hero) return;
+    one = !reduce && h1.textContent!.trim() === brand!.textContent!.trim();
+    document.documentElement.classList.toggle('brand-one', one);
+    if (one) { measureOne(); return; }
     const t = h1.style.transform;
     h1.style.transform = 'none'; h1.style.animation = 'none'; h1.style.removeProperty('animation-timeline');
     brand!.style.animation = ''; brand!.style.removeProperty('animation-timeline'); brand!.style.opacity = '';
@@ -80,6 +98,17 @@ export function initLogoNav() {
     if (about) { const a = Math.max(0, 1 - scrollY / 80); about.style.opacity = a < 1 ? String(a) : ''; about.style.pointerEvents = a < 0.3 ? 'none' : ''; }
     if (!h1 || !hero || reduce) return;
     if (css) return; // 交給 CSS 捲動動畫
+    if (one) {
+      const y = Math.max(0, scrollY), p = Math.min(1, y / range);
+      // 跟著封面一起往上（1:1，不會自己跑），同時縮小、往左移到網站名稱的位置
+      brand!.style.translate = `${ox * (1 - p)}px ${Math.max(0, oy - y)}px`;
+      brand!.style.scale = String(big + (1 - big) * p);
+      // 在封面上時用封面字的顏色，最後一小段（快到頁首）才換成頁首字的顏色
+      const c = Math.min(1, Math.max(0, (p - 0.85) / 0.15));
+      brand!.style.color = c < 1 ? `color-mix(in srgb, ${heroColor} ${Math.round((1 - c) * 100)}%, var(--text))` : '';
+      brand!.style.opacity = '';
+      return;
+    }
     const p = Math.min(1, Math.max(0, scrollY / range));
     if (p > 0) h1.style.transition = 'opacity .18s linear'; // 開始捲了才換（不影響一開始的淡入）；只有交接時的淡入淡出有過渡
     h1.style.transform = `translate(${dx * p}px, ${dy * p}px) scale(${1 + (sc - 1) * p})`;
