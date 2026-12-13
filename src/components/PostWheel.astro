@@ -235,7 +235,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
   /* 電腦：跟標題同寬的一排（卡片左右各留 10px，外框對齊標題） */
   .wheel.row { width: min(100% - 24px, calc(var(--max) + 20px)); margin-inline: auto; }
   .look-g { padding-top: 0; padding-bottom: 8px; }
-  .look-g .wtrack { align-items: flex-end; }
+  .look-g .wtrack { align-items: flex-start; } /* 每張卡一樣大、照片上緣對齊 */
   .look-g .wcard > a { transition: none; }
   /* 每張卡一樣高，縮放都以正中間為準 → 三張對齊在同一條中線 */
   .wcard { flex: 0 0 var(--w, 300px); display: flex; padding: 0 10px; min-width: 0; position: relative; }
@@ -257,7 +257,9 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
   .look-g .thumb { aspect-ratio: 4 / 3; }
   @media (max-width: 833px) { .look-g .thumb { aspect-ratio: 3 / 4; } }
   .gmeta { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; }
-  .gmeta h3 { margin: 0; text-align: center; font-size: 17px; font-weight: 700; letter-spacing: 0.01em; }
+  /* 說明固定高度 → 每張卡固定大小：電腦標題一行、手機兩行（太長結尾 …） */
+  .gmeta h3 { margin: 0; text-align: center; font-size: 17px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.35; height: 1.35em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 833px) { .gmeta h3 { white-space: normal; height: calc(2 * 1.35em); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } }
   .tags { display: flex; margin: 0; border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
   .tags span { flex: 1; text-align: center; padding: 5px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tags span + span { border-left: 1px solid color-mix(in srgb, var(--text) 30%, transparent); }
