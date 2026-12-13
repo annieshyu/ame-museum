@@ -284,18 +284,19 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
   /* 每張卡一樣高，縮放都以正中間為準 → 三張對齊在同一條中線 */
   .wcard { flex: 0 0 var(--w, 300px); display: flex; padding: 0 10px; min-width: 0; position: relative; }
   .wcard > a { will-change: transform; }
-  .wcard a { flex: 1; display: block; color: var(--text); background: var(--bg-alt); border-radius: var(--radius); overflow: hidden; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.10); }
+  .wcard a { flex: 1; display: block; color: var(--text); } /* 沒有灰底框和陰影（全站統一） */
   .wcard a:hover { text-decoration: none; }
-  .thumb { aspect-ratio: 4 / 3; position: relative; overflow: hidden; background: linear-gradient(135deg, var(--tint), #000); }
+  .thumb { aspect-ratio: 4 / 3; position: relative; overflow: hidden; border-radius: var(--radius); background: linear-gradient(135deg, var(--tint), #000); }
   .thumb :global(img), .thumb video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .novideo video { display: none; }
   .nocover .thumb { display: none; }
-  .meta { padding: 16px 20px 20px; }
+  .meta { padding: 12px 0 0; }
   .meta h3 { font-size: 21px; line-height: 1.25; margin-top: 4px; }
-  .nocover .meta { padding: 26px 22px 28px; }
+  .nocover .meta { padding: 0; }
   .nocover .meta h3 { font-size: 24px; }
   /* 畫廊那一排：沒有卡片底色和陰影 */
   .look-g .wcard a { background: none; box-shadow: none; border-radius: 0; }
+  .look-g .thumb { border-radius: 0; } /* 畫廊照片維持原本的直角 */
   /* 照片比例：電腦橫的 16:9、手機直的 3:4（和輪盤 size() 裡的 R 一樣） */
   .look-g .thumb { aspect-ratio: 16 / 9; }
   @media (max-width: 833px) { .look-g .thumb { aspect-ratio: 3 / 4; } }
