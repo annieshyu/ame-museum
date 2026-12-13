@@ -36,6 +36,8 @@ export function initLogoNav() {
   let lastY = scrollY;
   const h1 = document.querySelector<HTMLElement>('.hero:not(.ed-off) h1');
   const hero = h1?.closest<HTMLElement>('.hero') ?? null;
+  const about = hero?.querySelector<HTMLElement>('.drop-btn') ?? null;
+  const bg = hero && document.documentElement.classList.contains('snap') ? [...hero.querySelectorAll<HTMLElement>('.hero-img, .hero-water')] : [];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // iPhone Safari 的捲動動畫跟「一區一畫面」一起用時，大標題和網站名稱會整個不見，所以一律用程式跟著捲（每台都一樣）
   const css = false;
@@ -75,17 +77,21 @@ export function initLogoNav() {
     attach();
   };
   function morph() {
+    // 封面上的 about：一開始捲就淡掉（不然標題往下縮時會疊在它上面）
+    if (about) { const a = Math.max(0, 1 - scrollY / 80); about.style.opacity = a < 1 ? String(a) : ''; about.style.pointerEvents = a < 0.3 ? 'none' : ''; }
+    // 一區一畫面時封面比螢幕高：照片和水面跟著往下移，一直蓋滿畫面，下面不會變空白
+    if (bg.length) { const y = Math.min(scrollY, Math.max(0, hero!.offsetHeight - innerHeight)); for (const el of bg) el.style.transform = y ? `translateY(${y}px)` : ''; }
     if (!h1 || !hero || reduce) return;
     if (css) return; // 交給 CSS 捲動動畫
     const p = Math.min(1, Math.max(0, scrollY / range));
-    if (p > 0) h1.style.transition = 'none'; // 開始捲了才換（不影響一開始的淡入）
+    if (p > 0) h1.style.transition = 'opacity .18s linear'; // 開始捲了才換（不影響一開始的淡入）；只有交接時的淡入淡出有過渡
     h1.style.transform = `translate(${dx * p}px, ${dy * p}px) scale(${1 + (sc - 1) * p})`;
-    // 最後 3% 才交接：大標題幾乎完全疊在網站名稱上時才換，不會同時看到兩個
-    // 交接：大標題一碰到頁首就開始換成網站名稱（iPhone 的頁首有底色，標題鑽到頁首底下會看不到，所以不能等到最後才換）
+    // 交接：大標題一碰到頁首就換成網站名稱（iPhone 的頁首有底色，標題鑽到頁首底下會看不到，所以不能等到最後才換）
     const nb = nav!.getBoundingClientRect().bottom, tr = h1.getBoundingClientRect();
-    const under = Math.min(1, Math.max(0, (nb - tr.top) / Math.max(1, tr.height)));
-    const k = Math.max(under, p < 0.97 ? 0 : Math.min(1, (p - 0.97) / 0.03));
+    // 一碰到就整個換（0.18 秒），不會有兩個名字各一半同時看得到
+    const k = nb > tr.top + 2 || p > 0.97 ? 1 : 0;
     h1.style.opacity = String(1 - k);
+    brand!.style.transition = 'opacity .18s linear';
     brand!.style.opacity = String(k);
   }
   // 把 index.astro 的 hero-morph 動畫接到整頁捲動上（寫在這裡：CSS 壓縮時會把這幾行併壞）
