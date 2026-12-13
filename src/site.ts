@@ -1,7 +1,7 @@
 // ===== 網站設定 =====
 // 所有設定都存在 src/data/ 底下，可在後台「網站：…」各區直接改：
 //   site.json 基本資料｜theme.json 外觀｜home.json 首頁｜footer.json 頁尾｜labels.json 其他文字｜nav.json 選單順序和子分頁
-// 分類存在 src/content/halls/，文章在 src/content/posts/，分頁在 src/content/pages/
+// 分類存在 src/content/halls/，文章在 src/content/posts/
 
 import { getCollection } from 'astro:content';
 import siteRaw from './data/site.json';
@@ -106,7 +106,7 @@ export const settings = {
     footerRaw,
   ),
   labels: merge(
-    { allPosts: 'All articles', emptyHall: 'Nothing here yet.', backHome: 'Home', prev: 'Previous', next: 'Next', menu: 'Menu', dateFormat: 'en', search: 'Search', noResults: 'No results', quickLinks: 'Quick links', views: 'views', featured: 'Featured', allStories: 'All stories' }, // featured／allStories：分類頁的兩個小標
+    { allPosts: 'All articles', emptyHall: 'Nothing here yet.', backHome: 'Home', prev: 'Previous', next: 'Next', menu: 'Menu', dateFormat: 'en', search: 'Search', noResults: 'No results', quickLinks: 'Quick links', views: 'views', featured: 'Featured', allStories: 'All stories', notFound: 'Page not found', notFoundText: 'This page may have moved or no longer exists.' }, // featured／allStories：分類頁的兩個小標
     labelsRaw,
   ),
   // 選單順序和子分頁：items 依序排，children 是放在它底下的子分頁（最多兩層）；沒列到的照預設順序接在後面
@@ -230,15 +230,10 @@ export function getHall(key: string): Hall {
 
 // 導覽列、選單、頁尾共用的連結：分類 + 分頁，照 nav.json 排順序、分層
 // 網站上（後台也一樣）只出現最後的樣子；隱藏的只在後台「選單」側欄裡看得到（變淡）——all＝連隱藏的一起（給側欄用）
-export async function getPages() {
-  return (await getCollection('pages', (p) => IS_PREVIEW || (!p.data.draft && !!p.data.title))).sort((a, b) => a.data.order - b.data.order);
-}
 export type NavItem = { href: string; label: string; file: string; field: string; off: boolean; foot: boolean; kind: 'hall' | 'page'; children: NavItem[] }; // off＝不在頁首選單｜foot＝在頁尾
 export async function getNavTree(withHidden = false): Promise<NavItem[]> {
-  const pages = await getPages();
   const all: NavItem[] = [
     ...HALL_LIST.filter((h) => h.nav || IS_PREVIEW).map((h) => ({ href: url(`hall/${h.key}/`), label: h.name, file: h.file, field: 'name', off: !h.nav, foot: h.footer, kind: 'hall' as const, children: [] })),
-    ...pages.map((p) => ({ href: url(`${p.id}/`), label: p.data.title, file: p.filePath ?? '', field: 'title', off: p.data.draft, foot: true, kind: 'page' as const, children: [] })),
   ];
   const byFile = new Map(all.map((x) => [x.file, x]));
   const used = new Set<string>();

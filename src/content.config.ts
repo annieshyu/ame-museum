@@ -21,17 +21,6 @@ const posts = defineCollection({
   }),
 });
 
-// 分頁（例如「關於我」）：每頁是 src/content/pages/資料夾名/index.md，網址是 /資料夾名/
-const pages = defineCollection({
-  loader: glob({ pattern: '**/index.md', base: './src/content/pages' }),
-  schema: z.object({
-    title: z.string().default(''), // 分頁標題，也是導覽列上顯示的名字
-    order: z.number().default(1), // 導覽列排序，數字小的在前
-    cover: z.string().optional(), // 封面照片
-    draft: z.boolean().default(false), // true = 先不公開
-  }),
-});
-
 // 頁面（分類和一般頁面合在一起）：每一頁是 src/content/halls/檔名.json，在後台「頁面」新增
 const halls = defineCollection({
   loader: glob({ pattern: '*.json', base: './src/content/halls' }),
@@ -51,4 +40,4 @@ const halls = defineCollection({
   }),
 });
 
-export const collections = { posts, pages, halls };
+export const collections = { posts, halls };

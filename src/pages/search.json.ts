@@ -2,7 +2,7 @@
 // 網站建置時產生 /search.json，按放大鏡時才下載
 import type { APIRoute } from 'astro';
 import { getImage } from 'astro:assets';
-import { getHall, HALL_LIST, getPages, url, formatDate } from '../site';
+import { getHall, HALL_LIST, url, formatDate } from '../site';
 import { getPosts, getImage as postImage } from '../media';
 
 // Markdown → 純文字
@@ -26,7 +26,6 @@ export const GET: APIRoute = async () => {
   }));
   const links = [
     ...HALL_LIST.filter((h) => h.name && h.nav).map((h) => ({ t: h.name, u: url(`hall/${h.key}/`) })),
-    ...(await getPages()).filter((p) => !p.data.draft && p.data.title).map((p) => ({ t: p.data.title, u: url(`${p.id}/`) })),
   ];
   return new Response(JSON.stringify({ posts: items, links }), { headers: { 'Content-Type': 'application/json' } });
 };

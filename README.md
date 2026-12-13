@@ -21,7 +21,7 @@
 | 改這篇文章 | 打開那篇文章後，側欄最上面多一組「文章」 |
 | 改文章內文 | 按住內文約半秒 → 下面出現工具列（標題、粗體、引用、清單、連結、插入照片）→ 完成 |
 | 大小、程度（圓角、文字大小、高度…） | 滑桿，旁邊顯示 %，每 5% 一格；「原本」回到預設 |
-| 發佈到正式網站 | 側欄最上面 **發佈到正式網站** → 再按一次確認 |
+| 發佈到正式網站 | 側欄最上面 **發佈到正式網站** → 再按一次確認（發佈時會保留最近 2 天的舊檔，開著的舊網頁不會跑版；`.github/workflows/deploy.yml`） |
 
 - 改完會立刻顯示，背景自動存檔；側欄最上面顯示「存檔中／已存・網站更新中／已是最新」。
 - Mac 上側欄可以按 « 收起，左下角「後台 »」再打開。
@@ -37,7 +37,7 @@
 
 | 網站上看到的 | 後台 | 檔案 |
 |---|---|---|
-| 網站名稱（左上角、瀏覽器分頁標題） | 設定 → 網站資料 | [`src/data/site.json`](src/data/site.json) `title` |
+| 網站名稱（左上角、瀏覽器分頁標題、分享連結；分享時的封面＝文章封面，其他頁＝首頁封面） | 設定 → 網站資料 | [`src/data/site.json`](src/data/site.json) `title` |
 | 網站簡介（分享連結時顯示） | 設定 → 網站資料 | [`src/data/site.json`](src/data/site.json) `intro` |
 | 網站小圖示 | 設定 → 網站資料 | [`src/data/site.json`](src/data/site.json) `favicon`，沒設定時用 `public/favicon.svg` |
 | 顏色：整頁背景、文字、連結和按鈕、卡片背景、說明小字（只有一組，固定深色，不跟著裝置切換） | 外觀 → 配色：點右邊色塊選色，網站上用到的地方會閃橘色 | [`src/data/theme.json`](src/data/theme.json) `dark`；沒選的用 `src/site.ts` 的 `BASE_COLORS` |
@@ -52,7 +52,7 @@
 | 瀏覽數（GoatCounter 代碼） | 設定 → 網站資料（代碼 annieshyu；次數不顯示在網站上，後台「看瀏覽數 ↗」打開 GoatCounter 統計；填了代碼排序才有「瀏覽數」；畫廊、輪盤、三欄錯落都能照瀏覽數排〔三欄錯落在 `src/components/PostColumns.astro`〕） | [`src/data/site.json`](src/data/site.json) `goatcounter` |
 | 日期顯示方式 | 設定 → 網站資料 | [`src/data/labels.json`](src/data/labels.json) `dateFormat` |
 | 頁首和選單的順序、子頁面 | 側欄「資料夾」（拖曳） | [`src/data/nav.json`](src/data/nav.json)（`items` 依序排，`children` 是子資料夾；`@latest`＝What's new! 排在第幾個） |
-| 隱藏的頁面 | 側欄「資料夾」眼睛（頁首選單、首頁、頁尾一起） | `src/content/halls/*.json` 的 `nav`（舊式頁面 `src/content/pages/*/index.md` 的 `draft`） |
+| 隱藏的頁面 | 側欄「資料夾」眼睛（頁首選單、首頁、頁尾一起） | `src/content/halls/*.json` 的 `nav` |
 | All articles、Home、Previous、Next、頁面沒文章時的話 | 按住那段字約半秒 | [`src/data/labels.json`](src/data/labels.json) |
 
 ### 首頁
@@ -118,10 +118,6 @@
 
 `_template` 是範本，網站上不會顯示。
 
-### 舊式頁面
-
-[`src/content/pages/`](src/content/pages/) 是以前的「分頁」格式（目前沒有）。如果有，會一樣出現在側欄「資料夾」，用法相同。
-
 ### 頁尾（網頁最下面）
 
 | 網站上看到的 | 後台 | 檔案 |
@@ -144,7 +140,7 @@
 | 資料夾／檔案 | 是什麼 |
 |---|---|
 | `src/content/`、`src/data/` | 內容和設定（上面那些表）。後台改的就是這裡 |
-| `src/pages/` | 每種頁面長怎樣：首頁、文章、分類、分頁、所有文章 |
+| `src/pages/` | 每種頁面長怎樣：首頁、文章、分類、所有文章、找不到頁面（404） |
 | `src/layouts/Base.astro` | 每頁共用的外框：頁首、頁尾、配色；手機不能放大縮小（viewport 標籤＋`src/styles/global.css` 的 `touch-action`） |
 | `src/components/` | 小零件：文章卡片、文章輪盤（`PostWheel.astro`）、影片、音樂播放器 |
 | `src/water.ts` | 首頁封面的水波（一區一畫面時只鋪第一個畫面，整張照片都看得到；像 jQuery Ripples：平常隔幾秒落下一滴水、滑鼠滑過隔一段距離留一圈水波、點一下一圈水波） |
