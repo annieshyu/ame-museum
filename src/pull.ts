@@ -8,6 +8,8 @@ const MAXD = 170;
 //   → 觸控板的量放大 1.6 倍，停 0.6 秒內再滑一次會接著拉；大約兩下就換篇
 const WHEEL_GAIN = 1.6;
 const WHEEL_REST = 600;
+// iPhone：手指拉大約 200 像素（約四分之一個畫面）就滿，往上拉、往下拉一樣（Ann：手機要拉太長）
+const TOUCH_GAIN = NEED / 200;
 const C = 170; // 圓圈周長（SVG 用）
 const SKIP = 'ame-pull'; // 換篇時跳過換頁動畫的記號
 
@@ -130,7 +132,7 @@ export function initPull() {
   addEventListener('touchmove', (e) => {
     if (y0 == null) return;
     const y = e.touches[0].clientY;
-    const dy = (y0 - y) * 2.2;
+    const dy = (y0 - y) * TOUCH_GAIN;
     y0 = y;
     if (!edgeStart && !pb && !pt) return;
     if (feed(dy, true) && e.cancelable) e.preventDefault();
