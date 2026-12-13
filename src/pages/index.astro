@@ -227,6 +227,8 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     85% { color: var(--hc, inherit); font-weight: var(--hw, 600); font-family: var(--hff); }
     100% { translate: 0px 0px; scale: 1; color: var(--text); font-weight: 600; opacity: 1; }
   }
+  /* 名字平常（沒有動畫時）的樣子＝封面上的大名字；捲過封面（brand-past）才是左上角的小名字。iPhone Safari 漏掉動畫時也不會閃 */
+  :global(html.brand-one:not(.brand-past):not(.brand-measure) .brand) { translate: var(--ox, 0px) var(--oy, 0px); scale: var(--big, 1); color: var(--hc, inherit); font-weight: var(--hw, 600); font-family: var(--hff, inherit); opacity: var(--bo, 1); filter: var(--bf, none); }
   /* 封面上的 about：一開始捲就淡掉 */
   @keyframes about-out { to { opacity: 0; visibility: hidden; } }
   /* ===== 封面 ===== */
