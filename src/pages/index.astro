@@ -112,7 +112,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
             {list.length > 1 && <a class="more reveal" href={url(o.hall ? `hall/${o.hall}/` : 'posts/')}><span {...ed(FILES.home, f('moreText'), 'See all')}>{o.moreText}</span> ›</a>}
           </div>
           {!featured ? <p class="wrap ed-hint">這一頁還沒有文章</p>
-            : o.layout === 'columns' ? <PostColumns posts={shown} />
+            : o.layout === 'columns' ? <PostColumns posts={o.sort === 'views' ? list : shown} sort={o.sort} count={count} />
             : o.layout === 'grid' ? (
               <div class="wrap posts">
                 <PostCard post={featured} large />

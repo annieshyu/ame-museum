@@ -2,23 +2,25 @@
 // 資料夾的「三欄錯落」樣子（照 Ann 給的錄影）：照片在上、日期、標題、一行簡介
 // 電腦三欄、手機兩欄；中間那欄（手機是右欄）一開始比較低，捲動時走得比兩邊快，慢慢追上（錄影裡的錯開感）
 import { Image } from 'astro:assets';
-import { url, formatDate, getHall, ed } from '../site';
+import { url, formatDate, getHall, ed, settings, livePath } from '../site';
 import { getImage, type Post } from '../media';
 
-interface Props { posts: Post[]; }
-const { posts } = Astro.props;
+// sort＝views：照 GoatCounter 瀏覽數排（瀏覽器裡排；posts 給全部，只留前 count 篇）
+interface Props { posts: Post[]; sort?: string; count?: number; }
+const { posts, sort, count } = Astro.props;
+const gc = sort === 'views' ? String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0-9-]/g, '') : '';
 const SHAPES = ['4 / 5', '1 / 1', '3 / 4', '4 / 3', '4 / 5', '3 / 4']; // 照片高矮不一，看起來才錯落
 const cards = posts.map((p, i) => ({ p, i, img: getImage(p, p.data.cover), tint: getHall(p.data.hall).tint, shape: SHAPES[i % SHAPES.length] }));
 const cols = (n: number) => Array.from({ length: n }, (_, c) => cards.filter((x) => x.i % n === c));
 ---
 {[3, 2].map((n) => (
-  <div class:list={['cols', `n${n}`]} data-cols>
+  <div class:list={['cols', `n${n}`]} data-cols data-n={n} data-gc={gc || undefined} data-count={count} data-views={settings.labels.views}>
     {cols(n).map((col, c) => (
       <div class:list={['col', { mid: c === 1 }]}>
         {col.map(({ p, img, tint, shape }) => (
-          <a class:list={['ccard', { 'ed-off': p.data.draft }]} data-tag={p.data.draft ? '先不公開' : undefined} href={url(`posts/${p.id}/`)} data-arrow draggable="false">
+          <a class:list={['ccard', { 'ed-off': p.data.draft }]} data-tag={p.data.draft ? '先不公開' : undefined} href={url(`posts/${p.id}/`)} data-path={livePath(`posts/${p.id}/`)} data-i={p.id} data-arrow draggable="false">
             <div class="cthumb" style={`--tint:${tint};aspect-ratio:${shape}`}>{img && <Image src={img} alt="" widths={[400, 700, 1000]} sizes="(max-width: 833px) 46vw, 30vw" />}</div>
-            {p.data.date && <p class="cdate">{formatDate(p.data.date)}</p>}
+            {p.data.date && <p class="cdate">{formatDate(p.data.date)}<span class="views"></span></p>}
             <h3 {...ed(p.filePath, 'title')}>{p.data.title}</h3>
             {p.data.summary && <p class="csum" {...ed(p.filePath, 'summary')}>{p.data.summary}</p>}
           </a>
@@ -29,6 +31,27 @@ const cols = (n: number) => Array.from({ length: n }, (_, c) => cards.filter((x)
 ))}
 
 <script>
+  // 照瀏覽數排：跟 GoatCounter 要每篇的次數，多的排前面，重新分到每一欄；只留前 count 篇
+  document.querySelectorAll<HTMLElement>('[data-cols][data-gc]').forEach(async (box) => {
+    const gc = box.dataset.gc!;
+    const cards = [...box.querySelectorAll<HTMLElement>('.ccard')];
+    const views: Record<string, number> = {};
+    await Promise.all(cards.map(async (c) => {
+      try {
+        const r = await fetch(`https://${gc}.goatcounter.com/counter/${encodeURIComponent(c.dataset.path!)}.json`);
+        views[c.dataset.path!] = r.ok ? Number(String((await r.json()).count).replace(/\D/g, '')) || 0 : 0;
+      } catch { views[c.dataset.path!] = 0; }
+    }));
+    const n = Number(box.dataset.n) || 3;
+    const max = Number(box.dataset.count) || cards.length;
+    const cols = [...box.querySelectorAll<HTMLElement>('.col')];
+    cards.sort((a, b) => (views[b.dataset.path!] ?? 0) - (views[a.dataset.path!] ?? 0)).forEach((c, i) => {
+      c.hidden = i >= max;
+      c.querySelector('.views')!.textContent = ` · ${(views[c.dataset.path!] ?? 0).toLocaleString('en')} ${box.dataset.views || 'views'}`;
+      cols[i % n].append(c);
+    });
+  });
+
   // 中間那欄：捲動時比兩邊走得快。這一區從畫面底部進來到離開上緣，中間欄多往上走 --k 那麼遠
   const mids = () => [...document.querySelectorAll<HTMLElement>('[data-cols] .mid')].filter((m) => m.offsetParent);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;

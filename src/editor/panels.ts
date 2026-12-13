@@ -305,9 +305,9 @@ function postsSec(blk: HTMLElement, d: Doc): Node[] {
     C.toggle('顯示分類和日期', get('showMeta', true) !== false, (on) => { set('showMeta', on); blk.classList.toggle('no-meta', !on); }),
     C.toggle('顯示簡介', get('showSummary', true) !== false, (on) => { set('showSummary', on); blk.classList.toggle('no-sum', !on); })]),
     C.section('排序'),
-    // 瀏覽數：填了 GoatCounter 代碼、而且不是三欄錯落才有作用（三欄錯落只照發布時間或自訂排）；沒作用就不放這個選項
-    C.seg('依照', [['date', '發布時間'], ...(hasGc && layout !== 'columns' || sort === 'views' ? [['views', '瀏覽數'] as [string, string]] : []), ['custom', '自訂']], sort, (v) => { set('sort', v); rebuild(blk); toast('約 1 分鐘後換好'); },
-      sort === 'views' && (!hasGc || layout === 'columns') ? (layout === 'columns' ? '三欄錯落不能照瀏覽數排，現在照發布時間排；請改選其他' : '要先在「設定 → 網站資料」填 GoatCounter 代碼，才算得到瀏覽數；沒填之前照發布時間排') : ''),
+    // 瀏覽數：填了 GoatCounter 代碼才有作用；沒填就不放這個選項
+    C.seg('依照', [['date', '發布時間'], ...(hasGc || sort === 'views' ? [['views', '瀏覽數'] as [string, string]] : []), ['custom', '自訂']], sort, (v) => { set('sort', v); rebuild(blk); toast('約 1 分鐘後換好'); },
+      sort === 'views' && !hasGc ? '要先在「設定 → 網站資料」填 GoatCounter 代碼，才算得到瀏覽數；沒填之前照發布時間排' : sort === 'views' ? '瀏覽數只算正式網站的；文章卡片的日期後面會顯示幾次瀏覽' : ''),
     sort === 'custom' ? customOrder(get('custom', []), get('hall', ''), (ids) => set('custom', ids)) : null,
     // What's new! 和資料夾的這一區不在這裡刪：隱藏用眼睛，資料夾要刪在清單裡刪
     blk.dataset.sec === 'latest' || topic ? null : del,
