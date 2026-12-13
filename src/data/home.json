@@ -10,7 +10,7 @@
     "textPos": "center",
     "dim": 20,
     "nameStyle": "plain",
-    "titleSize": 105
+    "titleSize": 100
   },
   "halls": {
     "show": true,
