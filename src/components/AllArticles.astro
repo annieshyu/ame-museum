@@ -49,7 +49,7 @@ const { title, titleAttrs, strips, speed } = Astro.props;
 <script>
   // 底色跟著捲動一起變：這一區從畫面底部往上進來時，整個畫面的藍慢慢混成米色（--p 0→1），停好時就是米色；往回捲就慢慢變回藍
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // 直欄：跟 What's new! 同一個節奏，每隔幾秒（同一個「多久換一篇」設定）往上換一篇；手指或觸控板也可以上下滑，滑的時候先不自動換
+  // 直欄：每隔幾秒（All articles 自己的「多久換一篇」，預設 3 秒）往上換一篇；手指或觸控板也可以上下滑，滑的時候先不自動換
   // 同一組文章放兩次：停下來時如果捲過第一組，就悄悄跳回同樣的位置（內容一模一樣，看不出來），所以永遠捲不完
   document.querySelectorAll<HTMLElement>('.aa-win').forEach((win, si) => {
     const rail = win.querySelector<HTMLElement>('.rail')!;
