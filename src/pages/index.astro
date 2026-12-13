@@ -64,6 +64,8 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
 <Base>
   {/* 一區一個畫面（設計 → 版型 → 整頁）：先標在 html 上，畫面一出來就生效 */}
   {settings.theme.snap !== false && <script is:inline>document.documentElement.classList.add('snap')</script>}
+  {/* 頁首實際高度 → --nav-h（上下留白置中用）；只有高度變了才寫，不每格重算 */}
+  <script is:inline>(function(){var n=document.querySelector('.nav'),h=0;function f(){var v=n?n.offsetHeight:49;if(v!==h){h=v;document.documentElement.style.setProperty('--nav-h',v+'px')}}f();addEventListener('resize',f);addEventListener('scroll',f,{passive:true});document.fonts&&document.fonts.ready.then(f)})()</script>
   {(heroShow || IS_PREVIEW) && (
   <section class:list={['hero name-back', { solid: useColor, 'ed-off': !heroShow }]} style={heroStyle} data-tag={heroShow ? undefined : '已隱藏'} data-pos={cover.textPos} data-align={cover.textAlign}
     data-water={!useColor && cover.water ? '' : undefined} data-idle={cover.idle} data-ripple={cover.ripple} data-calm={cover.calm}
@@ -367,6 +369,20 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   :global(html.snap.ed-side-on) .section.allart { padding-bottom: 76px; } /* 後台：留位置給下面的「後台」鈕 */
   :global(html.snap) .allart :global(.strips) { flex: 1; min-height: 0; }
   :global(html.snap) .allart :global(.win) { height: auto; flex: 1; min-height: 0; }
+  /* ===== 上下、左右留白一樣（Ann 12/14 定案）：what's new!、all articles
+     整區＝一個畫面高；頁首下面的空間上下各留 --vpad，內容放不滿就整組置中
+     → 頁首底到第一個字 ＝ 最後一行字到畫面底（--vfix 補說明文字下面自帶的行距） ===== */
+  :global(html.snap) .section.is-gallery, :global(html.snap) .section.allart { --vpad: 51px; --vfix: 0px; height: 100svh; height: 100dvh; min-height: 0; justify-content: center;
+    padding-top: calc(var(--nav-h, 49px) + var(--vpad)); padding-bottom: calc(var(--vpad) - var(--vfix)); }
+  :global(html.snap) .is-gallery :global(.gal) { flex: 1; min-height: 0; justify-content: center; padding-top: 0; padding-bottom: 0; }
+  :global(html.snap) .is-gallery :global(.gtitle), :global(html.snap) .allart :global(.aa-head .headline) { line-height: 0.74; } /* 字框＝字本身的高度，留白才準 */
+  :global(html.snap) .section.is-gallery { --vfix: 10px; } /* 說明最後一行字下面自帶的行距 */
+  :global(html.snap) .allart.fitted :global(.strips) { flex: none; } /* 直欄量好整數張卡片後，整組置中（AllArticles 的 fit()） */
+  @media (max-width: 833px) {
+    :global(html.snap) .section.is-gallery, :global(html.snap) .section.allart { --vpad: 28px; }
+    :global(html.snap) .section.is-gallery { --vfix: 12px; }
+    :global(html.snap.ed-side-on) .section.is-gallery, :global(html.snap.ed-side-on) .section.allart { padding-bottom: calc(var(--vpad) - var(--vfix) + 56px); } /* 後台：多留「後台」鈕的位置 */
+  }
   .section .headline { margin-bottom: 32px; }
   .is-wheel .headline { margin-bottom: 8px; }
   /* 標題列：名稱和圓形箭頭同一列，下面一條細線（線色＝文字色 30%，跟 What's new! 卡片的細框一樣） */

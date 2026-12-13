@@ -107,9 +107,9 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
         cw = W * (innerWidth < 834 ? 0.84 : 0.78); // 手機的照片可以大一點
         const gal = el.closest<HTMLElement>('.gal'), stage = gal?.querySelector<HTMLElement>('.stage');
         if (document.documentElement.classList.contains('snap') && gal && stage && gal.clientHeight > 0) {
-          const meta = el.querySelector<HTMLElement>('.gmeta')?.offsetHeight || 70;
+          const meta = Math.max(0, ...[...el.querySelectorAll<HTMLElement>('.gmeta')].map((m) => m.offsetHeight)) || 70; // 說明最高的那張（標題兩行的）也要放得下
           const gs = getComputedStyle(gal);
-          const space = parseFloat(gs.paddingTop) + parseFloat(gs.rowGap); // 上面和標題下的固定留白（index.astro）
+          const space = parseFloat(gs.paddingTop) + parseFloat(gs.paddingBottom) + parseFloat(gs.rowGap) + parseFloat(getComputedStyle(el).paddingTop) + parseFloat(getComputedStyle(el).paddingBottom); // 上下、標題下和輪盤自己的留白（index.astro）
           const room = gal.clientHeight - stage.offsetHeight - meta - space;
           const gap = innerWidth < 834 ? 20 : parseFloat(getComputedStyle(el).getPropertyValue('--photo-gap')) || 40; // 照片和照片的距離：電腦用全站的 --photo-gap（global.css）、手機 20px
           cw = Math.max(160, Math.min(cw, room * R + gap)); // 卡片寬＝照片寬＋左右各一半距離
@@ -284,7 +284,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
   /* 每張卡一樣高，縮放都以正中間為準 → 三張對齊在同一條中線 */
   .wcard { flex: 0 0 var(--w, 300px); display: flex; padding: 0 10px; min-width: 0; position: relative; }
   .wcard > a { will-change: transform; }
-  .wcard a { flex: 1; display: block; color: var(--text); } /* 沒有灰底框和陰影（全站統一） */
+  .wcard a { flex: 1; min-width: 0; display: block; color: var(--text); } /* 沒有灰底框和陰影（全站統一）；min-width 0：一行簡介太長也不會把卡片撐寬 */
   .wcard a:hover { text-decoration: none; }
   .thumb { aspect-ratio: 4 / 3; position: relative; overflow: hidden; border-radius: var(--radius); background: linear-gradient(135deg, var(--tint), #000); }
   .thumb :global(img), .thumb video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

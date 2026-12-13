@@ -71,7 +71,13 @@ const { title, titleAttrs, strips, speed } = Astro.props;
     // 卡片大小：直欄的高度剛好放下整數張卡片（不切到文字），照片高度跟著調，選最接近好看比例的張數
     // （電腦照片約 4:3 橫、手機約 4:5 直）；照片不管原本橫的直的，都裁中間填滿
     const fit = () => {
+      const sec = win.closest('.allart'); sec?.classList.remove('fitted'); // 先撐滿量可用高度，量完再整組置中
       win.style.height = ''; win.style.flex = ''; win.style.removeProperty('--ph');
+      // 說明區的高度＝最長那篇的字剛好放得下（不預留空行）→ 停著時最後一行字下面不會多一截空白
+      const caps = [...(sec || win).querySelectorAll<HTMLElement>('.cap')]; // 整區一起量，兩欄卡片一樣大
+      caps.forEach((cap) => { cap.style.height = 'auto'; });
+      const capMax = Math.max(0, ...caps.map((cap) => cap.offsetHeight));
+      if (capMax) caps.forEach((cap) => { cap.style.height = `${capMax}px`; });
       const c = cards()[0]; if (!c) return;
       const gap = parseFloat(getComputedStyle(sets[0]).rowGap) || 0;
       const capH = c.querySelector<HTMLElement>('.cap')!.offsetHeight;
@@ -86,6 +92,7 @@ const { title, titleAttrs, strips, speed } = Astro.props;
       }
       win.style.setProperty('--ph', `${Math.floor(best.ph)}px`);
       win.style.height = `${best.k * (Math.floor(best.ph) + capH) + (best.k - 1) * gap}px`; win.style.flex = 'none';
+      sec?.classList.add('fitted');
     };
     fit(); addEventListener('resize', () => { fit(); settle(); });
     // 起點：第二組的開頭（上下都滑得動）；兩欄錯開半篇

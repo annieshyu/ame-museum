@@ -125,7 +125,7 @@ const arrowR = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 7h12M7 2
 
   /* ---- 版面：照片跟頁首同寬；文字往內縮、窄一欄、靠左 ---- */
   .pw { --in: 72px; --gap: 100px; width: min(100% - 44px, var(--max)); margin-inline: auto; padding-bottom: 140px; }
-  .head { padding: clamp(72px, 10vw, 120px) var(--in) 64px; }
+  .head { padding: 68px var(--in) 69px; } /* 頁首→第一行字 ＝ 最後一行字→封面照片（跟類別頁一樣：電腦約 72、手機約 44） */
   .eyebrow { font-size: 12px; letter-spacing: .04em; color: var(--muted); font-weight: 500; margin-bottom: 18px; }
   .eyebrow a { color: var(--muted); }
   .title { font-family: var(--title-font); font-size: clamp(44px, 9vw, 96px); font-weight: 700; line-height: 1.05; letter-spacing: -.03em; /* 跟類別頁大標題一樣大 */ max-width: 16ch; }
@@ -205,7 +205,7 @@ const arrowR = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 7h12M7 2
 
   @media (max-width: 833px) {
     .pw { --in: 0px; --gap: 56px; width: calc(100% - 44px); padding-bottom: 80px; } /* iPhone 左右 22px，跟全站一樣 */
-    .head { padding: 48px 0 40px; }
+    .head { padding: 40px 0 42px; }
     .title { font-size: 44px; }
     .lead { font-size: 16px; }
     .post-body { font-size: 16px; line-height: 1.9; }
