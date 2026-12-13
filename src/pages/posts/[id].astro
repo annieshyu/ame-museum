@@ -103,8 +103,8 @@ const arrowR = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 7h12M7 2
   </div>
 
   <!-- 拉的時候才出現的圓圈：中間實心箭頭，外圈跟著拉的多少畫滿 -->
-  <div class="pull-ring pull-next" aria-hidden="true"><svg class="arc" viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" /></svg><svg class="solid" viewBox="0 0 24 24"><path d="M10 3h4v10h5l-7 8-7-8h5z" /></svg></div>
-  <div class="pull-ring pull-prev" aria-hidden="true"><svg class="arc" viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" /></svg><svg class="solid" viewBox="0 0 24 24"><path d="M10 21h4V11h5l-7-8-7 8h5z" /></svg></div>
+  <div class="pull-ring pull-next" aria-hidden="true"><span class="pull-lab r">{settings.labels.next}</span><svg class="arc" viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" /></svg><svg class="solid" viewBox="0 0 24 24"><path d="M10 3h4v10h5l-7 8-7-8h5z" /></svg></div>
+  <div class="pull-ring pull-prev" aria-hidden="true"><span class="pull-lab l">{settings.labels.prev}</span><svg class="arc" viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" /></svg><svg class="solid" viewBox="0 0 24 24"><path d="M10 21h4V11h5l-7-8-7 8h5z" /></svg></div>
   <!-- 回到最上面（Ann 選 C：深色小圓） -->
   <button class="totop" type="button" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 18V6M7 11l5-5 5 5" /></svg></button>
 </Base>
@@ -187,6 +187,10 @@ const arrowR = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 7h12M7 2
   .pull-ring .arc { position: absolute; inset: 0; transform: rotate(-90deg); }
   .pull-ring circle { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 170; stroke-dashoffset: 170; }
   .pull-ring.full circle { stroke-linecap: butt; }
+  /* 圓圈旁的字：上面「PREVIOUS ↑」、下面「↓ NEXT」（Ann） */
+  .pull-lab { position: absolute; top: 50%; transform: translateY(-50%); font-size: 12px; letter-spacing: .22em; text-transform: uppercase; white-space: nowrap; }
+  .pull-lab.l { right: calc(100% + 16px); }
+  .pull-lab.r { left: calc(100% + 16px); }
   .pull-ring .solid { position: absolute; inset: 15px; fill: currentColor; }
   :global(body:has(.post-page) main) { position: relative; z-index: 1; }
   :global(body:has(.post-page) .footer) { position: relative; z-index: 2; } /* 頁尾固定不動，文章被拉時從它後面經過 */
