@@ -529,6 +529,7 @@ function colorTab(theme: Doc): Node[] {
   return [
     C.head('每一格顏色（點一下打開、再點一下收起；網站上用到的地方會閃橘色）'),
     list,
+    C.swatches('文章頁底色', t.postBg || '', (c) => { setT('postBg', c); document.querySelector<HTMLElement>('.post-page')?.style.setProperty('--post-bg', c || '#F7F3EC'); }, '每一篇文章頁的底色（頁首、頁尾不變）', '#F7F3EC'),
     C.slider('照片顏色', t.photoColor, 'photoColor', (n) => { setDeep(t, 'photoColor', n); applyTheme(t); }, (n) => setT('photoColor', n), '100% ＝照片原本的顏色；往左越淡（會稍微提亮，不會變灰）'),
   ].filter(Boolean) as Node[];
 }

@@ -150,6 +150,24 @@ html.ed-dragmode, html.ed-dragmode * { cursor: grabbing !important; -webkit-user
 .ed-fmt button:active { background: var(--ed-field); }
 .ed-fmt .ed-fmt-done, .ed-fmt-ok { color: var(--ed-blue) !important; }
 .ed-fmt-link .ed-input { flex: 4; }
+/* 格式列：圖示＋下面一行小字（像 Notes）；iPhone 鍵盤上方只留圖示 */
+.ed-fmt { width: min(100%, 700px); }
+.ed-fmt-tools button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 52px; }
+.ed-fmt-tools .ed-fi { font-size: 16px; line-height: 1; }
+.ed-fmt-tools small { font: 500 10px/1 var(--ed-font); color: var(--ed-muted); }
+.ed-fmt.kb .ed-fmt-tools small { display: none; }
+.ed-fmt.kb .ed-fmt-tools button { height: 42px; }
+/* 照片選單：點內文裡的照片 */
+.ed-pmenu { position: absolute; z-index: 95; display: flex; background: var(--ed-panel); color: var(--ed-text); border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, .3), 0 0 0 .5px var(--ed-line); overflow: hidden; font: 500 14px/1 var(--ed-font); }
+.ed-pmenu[hidden] { display: none; }
+.ed-pmenu button { border: 0; background: none; color: inherit; font: inherit; padding: 12px 14px; border-right: .5px solid var(--ed-line); cursor: pointer; white-space: nowrap; }
+.ed-pmenu button:last-child { border-right: 0; }
+.ed-pmenu .del { color: var(--ed-red); }
+.ed-imgsel { outline: 3px solid var(--ed-blue); outline-offset: 4px; }
+/* 文章頁：空的標題、簡介、內文顯示淡淡的提示字（像 Notes 的新筆記） */
+.post-page .ed-empty:empty { display: block !important; }
+.post-page [data-ph]:empty::before { content: attr(data-ph); opacity: .35; pointer-events: none; }
+.post-page [data-tap] { cursor: text; }
 
 @media print { .ed-side, .ed-mbar, .ed-sopen, .ed-panel { display: none !important; } }
 

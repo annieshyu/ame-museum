@@ -49,6 +49,17 @@ export function initText() {
     setTimeout(() => (swallowClick = false), 400);
     begin(el);
   });
+  // 文章頁（有 data-tap 的標題、簡介、內文）：像 Notes 一樣點一下就打字，點哪裡游標就在哪裡（長按照樣可以）
+  document.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const el = t.closest<HTMLElement>('[data-tap][data-ed]');
+    if (!el || swallowClick || el.isContentEditable || t.closest('.ed-panel, .ed-side')) return;
+    if (document.documentElement.classList.contains('ed-dragmode') || document.querySelector('[contenteditable="true"],[contenteditable="plaintext-only"]')) return;
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || getSelection()?.toString()) return; // 選取文字時不算點
+    e.preventDefault();
+    e.stopPropagation();
+    begin(el, { x: e.clientX, y: e.clientY, img: t.closest('img') });
+  }, true);
   // 長按後放開的那一下，或正在編輯的文字裡的點擊：不要跳到連結
   document.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
@@ -63,11 +74,25 @@ export function initText() {
   });
 }
 
-function begin(el: HTMLElement) {
-  // 先確認登入；沒登入就跳登入卡（登入後再長按一次）
+type At = { x: number; y: number; img?: HTMLImageElement | null };
+
+// 游標放到手指點的位置
+export function caretAt(at?: At) {
+  if (!at) return false;
+  const d = document as any;
+  const r: Range | null = d.caretRangeFromPoint?.(at.x, at.y) ?? (() => { const p = d.caretPositionFromPoint?.(at.x, at.y); if (!p) return null; const x = document.createRange(); x.setStart(p.offsetNode, p.offset); return x; })();
+  if (!r) return false;
+  const sel = getSelection()!;
+  sel.removeAllRanges();
+  sel.addRange(r);
+  return true;
+}
+
+function begin(el: HTMLElement, at?: At) {
+  // 先確認登入；沒登入就跳登入卡（登入後再點一次）
   if (!canEdit()) return;
   const [file, field] = el.dataset.ed!.split('#');
-  if (field === 'body') return editBody(el, file);
+  if (field === 'body') return editBody(el, file, at);
   const before = el.classList.contains('ed-empty') ? '' : el.innerText;
   const multi = el.hasAttribute('data-multi');
   try { el.contentEditable = 'plaintext-only'; } catch { el.contentEditable = 'true'; }
@@ -75,13 +100,15 @@ function begin(el: HTMLElement) {
   el.enterKeyHint = multi ? 'enter' : 'done';
   el.classList.add('ed-editing');
   el.focus();
-  // 游標放到最後面
-  const r = document.createRange();
-  r.selectNodeContents(el);
-  r.collapse(false);
-  const sel = getSelection()!;
-  sel.removeAllRanges();
-  sel.addRange(r);
+  // 游標放到點的位置（長按的話放到最後面）
+  if (!(at && el.textContent && caretAt(at) && el.contains(getSelection()!.anchorNode))) {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    r.collapse(false);
+    const sel = getSelection()!;
+    sel.removeAllRanges();
+    sel.addRange(r);
+  }
 
   let done = false;
   const finish = (keep: boolean) => {
