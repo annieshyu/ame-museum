@@ -115,7 +115,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
     function size() {
       const W = el.clientWidth;
       if (G) { // 畫廊：第一張大，從左邊開始，後面的越來越小
-        cw = innerWidth < 834 ? W * 0.62 : W * 0.33;
+        cw = innerWidth < 834 ? W : W * 0.33; // 手機：一張滿版、後面的不露出來（左右滑換下一張）
         el.style.setProperty('--w', cw + 'px');
         el.style.setProperty('--pad', '0px');
         el.classList.add('row');
@@ -266,6 +266,8 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
   .nocover .meta h3 { font-size: 24px; }
   /* 畫廊那一排：沒有卡片底色和陰影，照片下面是引號標題和一行細框格子 */
   .look-g .wcard a { background: none; box-shadow: none; border-radius: 0; }
+  /* 手機：畫廊那一排的照片是直的 */
+  @media (max-width: 833px) { .look-g .thumb { aspect-ratio: 4 / 5; } }
   .gmeta { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; }
   .gmeta h3 { margin: 0; text-align: center; font-size: 17px; font-weight: 700; letter-spacing: 0.01em; }
   .tags { display: flex; margin: 0; border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
