@@ -49,6 +49,7 @@ type Op =
   | { kind: 'removeDir'; dir: string };
 
 let queue: { op: Op; label: string }[] = [];
+let sending: { op: Op; label: string }[] = []; // 正在存到 GitHub 的那一批（還沒存好）
 let timer = 0;
 let running: Promise<void> | null = null;
 
@@ -100,6 +101,7 @@ export async function flush(): Promise<void> {
   if (running) { await running; if (queue.length) return flush(); return; }
   if (!queue.length) return;
   const batch = queue;
+  sending = batch;
   queue = [];
   const message = '後台：' + [...new Set(batch.map((b) => b.label))].join('、');
   let last: Change[] = [];
@@ -127,6 +129,7 @@ export async function flush(): Promise<void> {
       }, message);
       // 記住剛存的內容（照片等檔案不用記）
       for (const c of last) if (!c.base64) recentDocs[c.path] = { text: c.remove ? null : c.text ?? null, at: Date.now() };
+      sending = []; // 已經算進剛存好的內容了
       keepRecent();
       myShas.push(sha);
       sessionStorage.setItem('ame-shas', JSON.stringify(myShas.slice(-20)));
@@ -136,6 +139,7 @@ export async function flush(): Promise<void> {
       queue = [...batch, ...queue]; // 沒存成功的放回去，可以重試
       setStatus(e instanceof AuthError ? 'auth' : 'error');
     } finally {
+      sending = [];
       running = null;
     }
   })();
@@ -144,9 +148,13 @@ export async function flush(): Promise<void> {
 }
 
 // 讀檔案目前最新的內容（展開 ⋮ 時用），會套上還在排隊、還沒存的修改
+// 讀一個檔案來顯示設定：剛改、還在存的也要算進去，開關才不會彈回去
+// （讀 GitHub 要一點時間，讀的時候剛好開始存的話，改動已經不在 queue 裡，要從 sending 補上；讀完時剛好存好了，就用剛存好的內容）
 export async function load(path: string): Promise<Doc> {
-  const d = parse(path, await readLatest(path));
-  for (const { op } of queue) if (op.kind === 'edit' && op.path === path) op.fn(d);
+  let text = await readLatest(path);
+  if (recentDocs[path]) text = recentDocs[path].text;
+  const d = parse(path, text);
+  for (const { op } of [...sending, ...queue]) if (op.kind === 'edit' && op.path === path) op.fn(d);
   return d;
 }
 
