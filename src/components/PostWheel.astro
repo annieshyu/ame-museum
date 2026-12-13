@@ -163,26 +163,20 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
     // 畫廊：最左邊那張最大，後面一張比一張小、稍暗，像排到遠方；滑動時下一張由遠變近
     // x＝這張離最左邊幾張（可以有小數）；每往後一張縮小 zoom%，最小 40%；縮小後把空隙補起來
     function depth() {
+      // 畫廊那一排也是輪盤：停著時每張一樣大（Ann：不要大小層次不齊）；
+      // 滑動的時候，不在最前面的卡片輕輕縮小、變暗，停下來慢慢回到一樣大（m：滑動效果有多少，0～1）
       const c = el.scrollLeft / cw;
-      // 每張一樣大、一樣亮（Ann：不要大小層次不齊），只留滑動時的位置計算
-      const flat = true;
-      const k = 0, min = 0.4;
-      const s = (x: number) => (x <= 0 ? 1 : Math.max(min, 1 - k * x));
-      // P：這張的左邊要在哪（前面每一張縮小後的寬度加起來；整數之間平均補，滑動時才不會疊在一起）
-      const P = (x: number) => {
-        if (x <= 0) return x;
-        let p = 0, j = 0;
-        for (; j + 1 <= x; j++) p += s(j);
-        return p + (x - j) * s(j);
-      };
+      const zoom = num(el.dataset.zoom, 25) / 100;
       const playOk = !el.classList.contains('novideo');
       cards().forEach((card, i) => {
         const x = i - c;
+        const a = Math.min(Math.abs(x), 1.5);
+        const sc = 1 - m * zoom * a * 0.6;
         const inner = card.firstElementChild as HTMLElement;
-        inner.style.transformOrigin = '0 100%';
-        inner.style.transform = x > 0.001 ? `translateX(${(P(x) - x) * cw}px) scale(${s(x)})` : '';
-        inner.style.opacity = x < 0 ? String(Math.max(0, 1 + x * 1.5)) : '';
-        inner.style.filter = x > 0.05 && !flat ? `brightness(${Math.max(0.6, 1 - x * 0.1)})` : '';
+        inner.style.transformOrigin = '50% 50%';
+        inner.style.transform = sc < 0.999 ? `scale(${sc})` : '';
+        inner.style.opacity = x < 0 ? String(Math.max(0, 1 + x * 1.5)) : ''; // 滑出去的那張淡出
+        inner.style.filter = m > 0.01 && a > 0.05 ? `brightness(${1 - m * a * 0.12})` : '';
         const v = card.querySelector('video');
         if (v) (playOk && x > -1 && x < 4 ? v.play().catch(() => {}) : v.pause());
       });
