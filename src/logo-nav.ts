@@ -179,7 +179,7 @@ export function initLogoNav() {
   let raf = 0;
   addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }, { passive: true });
   addEventListener('load', () => { measure(); frame(); [400, 1500].forEach((ms) => setTimeout(() => { measure(); frame(); }, ms)); }); // 字型、圖片載入後位置會變，載完再補量兩次
-  document.fonts?.ready.then(() => { measure(); frame(); }); // 網站名稱的字（Montserrat）載好後再量一次，不然位置會偏
+  document.fonts?.ready.then(() => { measure(); frame(); }); // 網站名稱的字載好後再量一次，不然位置會偏
   document.fonts?.addEventListener?.('loadingdone', () => { measure(); frame(); });
   // 封面標題大小或位置變了（字型載好、後台側欄打開、改設定）就重量
   if (h1 && 'ResizeObserver' in window) { let t = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { measure(); frame(); }); }); ro.observe(h1); const ht = h1.closest('.hero-text'); if (ht) ro.observe(ht); }

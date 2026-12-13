@@ -62,7 +62,7 @@
 | 封面大標題、副標題（副標題空白＝不顯示） | 側欄「首頁 → 封面」→ 文字 | [`src/data/home.json`](src/data/home.json) `hero.title`、`hero.subtitle` |
 | 封面照片 | 側欄「首頁 → 封面」→ 封面圖片 | [`src/data/home.json`](src/data/home.json) `hero.image`，沒設定時用 `src/assets/hero.jpg` |
 | 封面：背景（照片／純色、底色、圖片變暗 %）、文字（顏色、標題大小 %、上下位置、左右對齊）、版面（高度 %、往下箭頭） | 側欄「首頁 → 封面」 | [`src/data/home.json`](src/data/home.json) `hero` |
-| 封面名稱：名稱用 Montserrat、文字顏色、淡淡的在後面（不模糊）；〔 about AME 〕實心清楚在前面、同樣用文字顏色。往下捲時名稱縮成左上角的網站名稱 | 側欄「首頁 → 封面」→ 文字 → 文字顏色、標題大小、about | [`src/data/home.json`](src/data/home.json) `hero.textColor`（版面在 `src/pages/index.astro` 的 `.name-back`；捲動在 `src/logo-nav.ts`） |
+| 封面名稱：名稱用後台的標題字型（和左上角同一種）、文字顏色、淡淡的在後面（不模糊，太寬自動縮小）；〔 about AME 〕實心清楚在前面，括號顏色可另選。往下捲時名稱縮成左上角的網站名稱 | 側欄「首頁 → 封面」→ 文字 → 文字顏色、括號顏色、標題大小、about | [`src/data/home.json`](src/data/home.json) `hero.textColor`、`hero.bracketColor`（版面在 `src/pages/index.astro` 的 `.name-back`；捲動在 `src/logo-nav.ts`） |
 | 封面上的 about：實心文字〔 about AME 〕；點了水面泛起水波再進 about AME（開關、文字） | 側欄「首頁 → 封面」→ 文字 | [`src/data/home.json`](src/data/home.json) `hero.about`、`hero.aboutText`、`hero.aboutLink`（樣子在 `src/pages/index.astro` 的 `.drop-btn`，點下去的水波在 `src/water.ts`） |
 | 封面：顯示封面、水波互動、平常的水滴 %、波紋大小 %、平靜下來的速度 %（水波程式 `src/water.ts`） | 側欄「首頁 → 封面」→ 版面、水波 | [`src/data/home.json`](src/data/home.json) `hero.show`、`hero.water`、`hero.idle`、`hero.ripple`、`hero.calm` |
 | 封面下面有哪些區、上下順序、隱藏 | 側欄「資料夾」：拖曳、眼睛；資料夾設定 → 顯示 → 首頁 | [`src/data/home.json`](src/data/home.json) `blocks`（`latest`＝What's new!；`hall` 有填的 posts 區＝那個資料夾的一區，標題＝資料夾的名字） |

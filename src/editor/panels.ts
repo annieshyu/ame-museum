@@ -227,6 +227,7 @@ function hero(blk: HTMLElement, d: Doc): Node[] {
     textField('副標題', d, 'hero.subtitle', '', false, '空白＝不顯示'),
     C.toggle('about', v('about', true) !== false, (on) => { put('about', on); blk.querySelector('.drop-btn')?.classList.toggle('ed-off', !on); }, '名稱下面的〔 about AME 〕，點了進 about AME'),
     textField('about 文字', d, 'hero.aboutText', 'about AME', false),
+    C.swatches('括號顏色', v('bracketColor', ''), (c) => put('bracketColor', c), '〔 〕的顏色；沒選＝跟 about 文字同色、淡一點'),
     C.swatches('文字顏色', v('textColor', ''), (c) => put('textColor', c), '用照片時建議白色', '#ffffff'),
     C.slider('標題大小', v('titleSize', 100), { min: 50, max: 150, def: 100 }, (n) => { put('titleSize', n, false); dispatchEvent(new Event('resize')); }, (n) => { put('titleSize', n); dispatchEvent(new Event('resize')); }),
     C.seg('上下位置', [['top', '上'], ['center', '中'], ['bottom', '下']], v('textPos', 'center'), (s) => put('textPos', s)),
