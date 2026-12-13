@@ -192,7 +192,8 @@ const arrowR = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 7h12M7 2
   :global(body:has(.post-page) .footer) { position: relative; z-index: 2; } /* 頁尾固定不動，文章被拉時從它後面經過 */
 
   /* ---- Top 鈕：深色小圓、白色細箭頭；捲過一個畫面才出現，到尾頁收起來 ---- */
-  .totop { position: fixed; right: 28px; bottom: calc(28px + env(safe-area-inset-bottom)); z-index: 60; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(11, 19, 32, .82); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #f5f5f7; cursor: pointer; display: grid; place-items: center; opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .3s, transform .3s; }
+  .totop { position: fixed; right: 28px; bottom: calc(28px + env(safe-area-inset-bottom)); z-index: 60; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(11, 19, 32, .82); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #f5f5f7; cursor: pointer; display: grid; place-items: center; opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .3s, transform .3s, background .3s, color .3s; }
+  .totop.lit { background: var(--post-bg, #F7F3EC); color: #1c2430; } /* 深色區上：米白圓、深色箭頭 */
   .totop.on { opacity: 1; transform: none; pointer-events: auto; }
   .totop svg { width: 16px; height: 16px; }
 
