@@ -37,7 +37,6 @@ export function initLogoNav() {
   const h1 = document.querySelector<HTMLElement>('.hero:not(.ed-off) h1');
   const hero = h1?.closest<HTMLElement>('.hero') ?? null;
   const about = hero?.querySelector<HTMLElement>('.drop-btn') ?? null;
-  const bg = hero && document.documentElement.classList.contains('snap') ? [...hero.querySelectorAll<HTMLElement>('.hero-img, .hero-water')] : [];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // iPhone Safari 的捲動動畫跟「一區一畫面」一起用時，大標題和網站名稱會整個不見，所以一律用程式跟著捲（每台都一樣）
   const css = false;
@@ -79,8 +78,6 @@ export function initLogoNav() {
   function morph() {
     // 封面上的 about：一開始捲就淡掉（不然標題往下縮時會疊在它上面）
     if (about) { const a = Math.max(0, 1 - scrollY / 80); about.style.opacity = a < 1 ? String(a) : ''; about.style.pointerEvents = a < 0.3 ? 'none' : ''; }
-    // 一區一畫面時封面比螢幕高：照片和水面跟著往下移，一直蓋滿畫面，下面不會變空白
-    if (bg.length) { const y = Math.min(scrollY, Math.max(0, hero!.offsetHeight - innerHeight)); for (const el of bg) el.style.transform = y ? `translateY(${y}px)` : ''; }
     if (!h1 || !hero || reduce) return;
     if (css) return; // 交給 CSS 捲動動畫
     const p = Math.min(1, Math.max(0, scrollY / range));
