@@ -1,5 +1,5 @@
 ---
-// 文章輪盤：一排、左右無限滑（像轉盤），停著是一般的一排，滑動時兩旁輕輕縮小，可以自動換下一篇
+// 文章輪盤：一排、頭尾相接無限循環（Embla Carousel），停著是一般的一排，滑動時兩旁輕輕縮小（畫廊不縮），可以自動換下一篇
 // 設定（data-*）：visible 一次看到幾篇、zoom 滑動時兩旁縮小 %、auto 自動換、speed 幾秒換一篇、
 // video 影片自動播放、sort=views 時用 GoatCounter 的瀏覽數重新排序
 import { Image } from 'astro:assets';
@@ -19,6 +19,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
   data-auto={opt.auto ? '' : undefined} data-speed={opt.speed}
   data-sort={opt.sort} data-count={count} data-gc={gc || undefined}
 >
+  <div class="wtrack">
   {posts.map((p, i) => {
     const img = getImage(p, p.data.cover);
     const vid = cardVideo(p);
@@ -46,23 +47,28 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
       </div>
     );
   })}
+  </div>
 </div>
 
 <script>
+  // 輪盤用現成的輪播工具 Embla Carousel（loop 無限循環、Autoplay 自動換、WheelGestures 觸控板左右滑；滑鼠拖、手指滑內建）
   // 每個輪盤各自運作；後台改設定後呼叫 el._wheel.refresh() 重新排
+  import EmblaCarousel, { type EmblaCarouselType } from 'embla-carousel';
+  import Autoplay from 'embla-carousel-autoplay';
+  import { WheelGesturesPlugin } from 'embla-carousel-wheel-gestures';
   type W = HTMLElement & { _wheel?: { refresh: () => void } };
-  const num = (v: string | undefined, d: number) => (v == null || v === '' || !Number.isFinite(Number(v)) ? d : Number(v));
+  const num = (v: any, d: number) => (v == null || v === '' || isNaN(+v) ? d : +v);
 
   function initWheel(el: W) {
-    const originals = [...el.querySelectorAll<HTMLElement>(':scope > .wcard')];
-    let list: HTMLElement[] = originals;
+    const track = el.querySelector<HTMLElement>(':scope > .wtrack')!;
+    const originals = [...track.querySelectorAll<HTMLElement>(':scope > .wcard')];
     const G = el.dataset.look === 'g'; // 畫廊下面那一排
-    let n = 0, copies = 1, cw = 1, mid = 0;
+    let cw = 1, embla: EmblaCarouselType | null = null, auto: ReturnType<typeof Autoplay> | null = null;
 
     // 一次看到幾篇（手機自動少一點）
     const visible = () => {
       const v = Math.max(1, num(el.dataset.visible, 3));
-      return innerWidth < 834 ? Math.min(v, 3) : v; // 手機最多中間一張＋兩旁各露一點
+      return innerWidth < 834 ? Math.min(v, 3) : v;
     };
     // 依瀏覽數排序：跟 GoatCounter 要每篇的次數（要先在後台填代碼）
     let views: Record<string, number> | null = null;
@@ -87,207 +93,150 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
       return a.slice(0, Math.max(1, num(el.dataset.count, a.length)));
     }
 
-    // 排好：複製幾份接在一起，才能一直往同一個方向滑
-    function build() {
-      el.querySelectorAll('.wclone').forEach((c) => c.remove());
-      list = order();
-      originals.forEach((c) => (c.hidden = !list.includes(c)));
-      list.forEach((c) => el.append(c));
-      n = list.length;
-      copies = n > 1 ? Math.max(3, Math.ceil((visible() * 3) / n) | 1) : 1;
-      mid = Math.floor(copies / 2);
-      const all: HTMLElement[] = [];
-      for (let k = 0; k < copies; k++) {
-        for (const c of list) {
-          if (k === mid) { all.push(c); continue; }
-          const x = c.cloneNode(true) as HTMLElement;
-          x.classList.add('wclone');
-          x.setAttribute('aria-hidden', 'true');
-          x.querySelectorAll('a').forEach((a) => a.setAttribute('tabindex', '-1'));
-          all.push(x);
-        }
-      }
-      el.replaceChildren(...all, ...originals.filter((c) => !list.includes(c)));
-      el.classList.toggle('single', n <= 1);
-      size();
-      requestAnimationFrame(() => { goto(mid * n, false); paint(); });
-    }
     function size() {
       const W = el.clientWidth;
-      if (G) { // 畫廊：第一張大，從左邊開始，後面的越來越小
-        // 每張一樣大、幾乎滿版（寬 78%）；照片比例固定：電腦橫的 4:3、手機直的 3:4
+      if (G) {
+        // 畫廊：每張一樣大、幾乎滿版（寬 78%）；照片比例固定：電腦橫的 4:3、手機直的 3:4
         // 一區一個畫面時，照片太高放不下就整張縮小（比例不變），後面的卡片多露一點沒關係
         const R = innerWidth < 834 ? 3 / 4 : 4 / 3;
         cw = W * 0.78;
         const gal = el.closest<HTMLElement>('.gal'), stage = gal?.querySelector<HTMLElement>('.stage');
         if (document.documentElement.classList.contains('snap') && gal && stage && gal.clientHeight > 0) {
           const meta = el.querySelector<HTMLElement>('.gmeta')?.offsetHeight || 70;
-          // 畫面裡標題下面剩下的高度（整區上下置中，所以用整個畫廊的高度來算）
-          const room = gal.clientHeight - stage.offsetHeight - meta - 90; // 照片最多可以多高（留 90px 平均分給上、中、下三段空白）
+          const room = gal.clientHeight - stage.offsetHeight - meta - 90; // 留 90px 平均分給上、中、下三段空白
           cw = Math.max(160, Math.min(cw, room * R + 20)); // +20＝卡片左右各 10px 間距
         }
-        el.style.setProperty('--w', cw + 'px');
-        el.style.setProperty('--pad', '0px');
         el.classList.add('row');
-        return;
+      } else {
+        cw = innerWidth < 834 ? W * 0.88 : W / visible(); // 手機：一張幾乎滿版、兩旁露一點；電腦：一般的一排，平均分
+        el.classList.toggle('row', innerWidth >= 834);
       }
-      cw = innerWidth < 834 ? W * 0.88 : W / visible(); // 手機：一張幾乎滿版、兩旁露一點；電腦：一般的一排，平均分
       el.style.setProperty('--w', cw + 'px');
-      el.style.setProperty('--pad', innerWidth < 834 ? (W - cw) / 2 + 'px' : '0px');
-      el.classList.toggle('row', innerWidth >= 834); // 電腦：從左邊對齊一排；手機：一張置中、兩旁露一點
     }
-    const cards = () => [...el.querySelectorAll<HTMLElement>(':scope > .wcard:not([hidden])')];
-    const cur = () => Math.round(el.scrollLeft / cw);
-    const goto = (i: number, smooth = true) => el.scrollTo({ left: i * cw, behavior: smooth ? 'smooth' : 'instant' });
 
-    // 停著＝一般的一排（同大小、平均間距）；滑動的時候兩旁輕輕縮小、變暗，停下來慢慢回到原樣
-    // 只縮放每張卡自己（以卡片正中間為準），卡片的位置和間距都不動
-    let m = 0, mTo = 0, loopId = 0; // m：滑動效果現在有多少（0～1）
-    function paint() {
-      if (G) return depth();
-      const c = el.scrollLeft / cw + (innerWidth < 834 ? 0 : (visible() - 1) / 2); // 畫面正中間是第幾張
-      const zoom = num(el.dataset.zoom, 25) / 100;
-      const near = visible() / 2 + 1;
-      const playOk = !el.classList.contains('novideo');
-      cards().forEach((card, i) => {
-        const a = Math.min(Math.abs(i - c), 2);
-        const s = 1 - m * zoom * Math.min(a, 1.5) * 0.6;
-        // 縮放的是卡片裡面那一層：外層不動，滑動對齊（snap）的位置才不會跟著變、一直跳
-        const inner = card.firstElementChild as HTMLElement;
-        inner.style.transform = s < 0.999 ? `scale(${s})` : '';
-        inner.style.filter = m > 0.01 && a > 0.05 ? `brightness(${1 - m * Math.min(a, 1.5) * 0.12})` : '';
-        const v = card.querySelector('video');
-        if (v) (playOk && Math.abs(i - c) < near ? v.play().catch(() => {}) : v.pause());
-      });
+    // 排好：篇數太少、不夠繞一圈時，複製幾份接在後面（Embla 的無限循環要夠長才轉得起來）
+    function build() {
+      track.querySelectorAll('.wclone').forEach((c) => c.remove());
+      const list = order();
+      originals.forEach((c) => (c.hidden = !list.includes(c)));
+      list.forEach((c) => track.append(c));
+      el.classList.toggle('single', list.length <= 1);
+      size();
+      if (list.length > 1) {
+        let total = list.length;
+        while (total * cw < el.clientWidth * 2 + cw) {
+          for (const c of list) {
+            const x = c.cloneNode(true) as HTMLElement;
+            x.classList.add('wclone');
+            x.setAttribute('aria-hidden', 'true');
+            x.querySelectorAll('a').forEach((a) => a.setAttribute('tabindex', '-1'));
+            track.append(x);
+          }
+          total += list.length;
+        }
+      }
+      originals.filter((c) => !list.includes(c)).forEach((c) => track.append(c)); // 沒顯示的放最後
+      start(list.length);
     }
-    // 畫廊：最左邊那張最大，後面一張比一張小、稍暗，像排到遠方；滑動時下一張由遠變近
-    // x＝這張離最左邊幾張（可以有小數）；每往後一張縮小 zoom%，最小 40%；縮小後把空隙補起來
-    function depth() {
-      // 畫廊那一排：每張永遠一樣大（Ann：不要大小層次不齊）。「輪盤」＝頭尾相接、無限循環（build() 前後各複製一份）
-      const c = el.scrollLeft / cw;
-      const playOk = !el.classList.contains('novideo');
-      cards().forEach((card, i) => {
-        const x = i - c;
-        const inner = card.firstElementChild as HTMLElement;
-        inner.style.transform = '';
-        inner.style.filter = '';
-        inner.style.opacity = x < 0 ? String(Math.max(0, 1 + x * 1.5)) : ''; // 滑出去的那張淡出
-        const v = card.querySelector('video');
-        if (v) (playOk && x > -1 && x < 4 ? v.play().catch(() => {}) : v.pause());
-      });
+
+    function start(n: number) {
+      embla?.destroy();
+      embla = null;
+      if (n <= 1) return;
+      const plugins: any[] = [WheelGesturesPlugin({ target: (el.closest('.section') as HTMLElement) || el })];
+      auto = el.dataset.auto != null
+        ? Autoplay({ delay: Math.max(1, num(el.dataset.speed, 4)) * 1000, stopOnInteraction: false, stopOnMouseEnter: true, playOnInit: seen })
+        : null;
+      if (auto) plugins.push(auto);
+      embla = EmblaCarousel(el, {
+        loop: true,
+        align: G || innerWidth >= 834 ? 'start' : 'center',
+        slides: track.querySelectorAll<HTMLElement>(':scope > .wcard:not([hidden])'),
+        container: track,
+        duration: 30,
+      }, plugins);
+      embla.on('scroll', paint).on('select', select).on('reInit', paint);
+      // 觸控板輕輕滑一下、拖一小段也算換一篇（Embla 預設要滑過半張才換，不然彈回原位，會像滑不動）
+      let from = 0, at = 0;
+      embla.on('pointerDown', (e) => { from = e.internalEngine().location.get(); at = e.selectedScrollSnap(); });
+      embla.on('pointerUp', (e) => setTimeout(() => {
+        const d = e.internalEngine().location.get() - from;
+        if (e.selectedScrollSnap() === at && Math.abs(d) > 30 && Math.abs(d) < cw * 2) d < 0 ? e.scrollNext() : e.scrollPrev();
+      }));
+      paint();
+      select();
     }
-    // 讓效果平順地出現／消失
-    function ease() {
-      cancelAnimationFrame(loopId);
-      const step = () => {
-        m += (mTo - m) * 0.18;
-        if (Math.abs(mTo - m) < 0.005) m = mTo;
-        paint();
-        if (m !== mTo) loopId = requestAnimationFrame(step);
-      };
-      loopId = requestAnimationFrame(step);
+
+    // 換到哪一篇：通知畫廊上面的照片（data-i）
+    function select() {
+      if (!embla) return;
+      const c = embla.slideNodes()[embla.selectedScrollSnap()];
+      if (c) el.dispatchEvent(new CustomEvent('wheel-select', { detail: Number(c.dataset.i), bubbles: true }));
     }
+
+    // 一般輪盤：滑動的時候兩旁輕輕縮小、變暗，停下來回到原樣（畫廊那一排不縮：Ann 要每張一樣大）
+    // 影片：看得到的才播
     let still = 0;
-    el.addEventListener('scroll', () => {
-      if (mTo !== 1) { mTo = 1; ease(); } else paint();
-      // 停下來後：效果慢慢退掉；如果滑到前後複製的那幾份，悄悄跳回中間那一份（看不出來）
-      clearTimeout(still);
-      still = window.setTimeout(() => {
-        mTo = 0; ease();
-        if (n <= 1) return;
-        const i = cur(), j = mid * n + (((i % n) + n) % n);
-        if (i !== j) goto(j, false);
-      }, 140);
-    }, { passive: true });
-
-    // 電腦的觸控板／滑鼠：先看方向——左右滑一下＝換一篇（像 Apple 網站），上下＝整頁照常捲（不攔）
-    // 觸控板滑一下會送出一連串滾動；開頭幾下常常上下左右都有一點，所以「整串」一起判斷方向：
-    // 累積到夠多才決定，決定前先不讓整頁換區（不然左右滑一開始就被當成往下換到下一區）
-    let acc = 0, wheelLock = 0, gDir = '', gT = 0, gx = 0, gy = 0;
-    el.addEventListener('wheel', (e) => {
-      const dx = e.deltaX || (e.shiftKey ? e.deltaY : 0);
-      const now = Date.now();
-      if (now - gT > 220) { gDir = ''; gx = gy = 0; } // 新的一下
-      gT = now;
-      gx += Math.abs(dx); gy += e.shiftKey ? 0 : Math.abs(e.deltaY);
-      if (!gDir) {
-        if (gx + gy < 10) { e.preventDefault(); e.stopPropagation(); return; } // 還看不出方向：先等
-        gDir = gx > gy * 0.6 ? 'x' : 'y';
+    function paint() {
+      const playOk = !el.classList.contains('novideo');
+      const zoom = G ? 0 : num(el.dataset.zoom, 25) / 100;
+      const moving = !!embla && zoom > 0;
+      const box = el.getBoundingClientRect(), mid = box.left + box.width / 2;
+      el.querySelectorAll<HTMLElement>(':scope > .wtrack > .wcard:not([hidden])').forEach((card) => {
+        const r = card.getBoundingClientRect();
+        const inner = card.firstElementChild as HTMLElement;
+        if (moving) {
+          const a = Math.min(Math.abs(r.left + r.width / 2 - mid) / cw, 1.5);
+          const s = 1 - zoom * a * 0.6;
+          inner.style.transform = s < 0.999 ? `scale(${s})` : '';
+          inner.style.filter = a > 0.05 ? `brightness(${1 - a * 0.12})` : '';
+        }
+        const v = card.querySelector('video');
+        if (v) (playOk && r.right > box.left && r.left < box.right ? v.play().catch(() => {}) : v.pause());
+      });
+      if (moving) {
+        clearTimeout(still);
+        still = window.setTimeout(() => el.querySelectorAll<HTMLElement>('.wcard > a').forEach((a) => { a.style.transform = ''; a.style.filter = ''; }), 160);
       }
-      if (gDir === 'y') { acc = 0; return; } // 上下：交給整頁（換區）
-      e.preventDefault();
-      e.stopPropagation(); // 左右：只換這一排，整頁不動
-      if (Date.now() < wheelLock) { wheelLock = Math.max(wheelLock, Date.now() + 200); return; } // 同一下滑動（含慣性）只換一篇
-      acc += dx;
-      if (Math.abs(acc) > 24) {
-        goto(cur() + Math.sign(acc));
-        acc = 0;
-        wheelLock = Date.now() + 450;
-      }
-    }, { passive: false });
+    }
 
-    // 電腦用滑鼠按住左右拖：拖超過 40px 換一篇；拖過就不算點擊（不會打開文章）
-    let dragX = -1, dragged = false;
-    el.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button === 0) { dragX = e.clientX; dragged = false; } });
-    addEventListener('pointerup', (e) => {
-      if (dragX < 0 || e.pointerType !== 'mouse') return;
-      const d = e.clientX - dragX; dragX = -1;
-      if (Math.abs(d) > 40) { dragged = true; goto(cur() + (d < 0 ? 1 : -1)); }
-    });
-    el.addEventListener('click', (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
-    el.addEventListener('dragstart', (e) => e.preventDefault());
+    // 自動換：看不到這一區、或文章預覽打開時先停
+    let seen = false;
+    new IntersectionObserver((e) => {
+      seen = e[0].isIntersecting;
+      if (!auto) return;
+      if (seen && !document.documentElement.classList.contains('peek-open')) auto.play(); else auto.stop();
+    }, { threshold: 0.3 }).observe(el);
 
-    // 自動換下一篇：手指或滑鼠在上面時先停；看不到這一區時也停
-    let held = false, seen = false, timer = 0;
-    const loop = () => {
-      clearTimeout(timer);
-      if (el.dataset.auto == null || n <= 1) return;
-      timer = window.setTimeout(() => {
-        if (el.dataset.auto != null && !held && seen && !document.hidden && !document.documentElement.classList.contains('peek-open')) goto(cur() + 1);
-        loop();
-      }, Math.max(1, num(el.dataset.speed, 4)) * 1000);
-    };
-    // 手指按著時先停，放開（或被頁面捲動取消）2.5 秒後繼續
-    // 滑鼠停在上面時先停；只看真的滑鼠（iPhone 點一下也會送出假的 mouseenter、卻不送 mouseleave，會永遠停住）
-    let release = 0;
-    el.addEventListener('pointerdown', () => { held = true; clearTimeout(release); });
-    const up = () => { clearTimeout(release); release = window.setTimeout(() => (held = false), 2500); };
-    addEventListener('pointerup', up);
-    addEventListener('pointercancel', up);
-    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') held = true; });
-    el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') held = false; });
-    new IntersectionObserver((e) => (seen = e[0].isIntersecting), { threshold: 0.3 }).observe(el);
-    let rw = innerWidth;
-    addEventListener('resize', () => { if (innerWidth === rw) return; rw = innerWidth; const i = cur(); size(); goto(i, false); paint(); });
-    // 電腦：側邊欄打開、寬度改變時重新對齊
-    new ResizeObserver(() => { const i = cur(); size(); goto(i, false); paint(); }).observe(el);
-    // 畫廊：標題（字型載入後才是真的高度）或整區高度變了，照片大小要重算，才不會壓到標題
+    // 寬度改變（視窗、側邊欄）、畫廊標題字型載入後：重新量大小
+    let rw = el.clientWidth;
+    const redo = () => { size(); embla?.reInit(); };
+    new ResizeObserver(() => { if (el.clientWidth === rw) return; rw = el.clientWidth; build(); }).observe(el);
     if (G) {
       const gal = el.closest<HTMLElement>('.gal');
-      const redo = () => { const i = cur(); size(); goto(i, false); paint(); };
       if (gal) { const ro = new ResizeObserver(redo); ro.observe(gal); const st = gal.querySelector('.stage'); if (st) ro.observe(st); }
       document.fonts?.ready.then(redo);
     }
 
-    el._wheel = { refresh: () => { build(); loop(); } };
+    el._wheel = { refresh: build };
     build();
-    loop();
     if (el.dataset.sort === 'views' && el.dataset.gc) loadViews().then(build);
   }
   document.querySelectorAll<W>('[data-wheel]').forEach(initWheel);
 </script>
 
 <style>
-  .wheel { isolation: isolate; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 26px var(--pad, 20px) 40px; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
-  .wheel::-webkit-scrollbar { display: none; }
-  .wheel.single { justify-content: center; }
+  /* .wheel＝看得到的框（Embla 的 viewport），.wtrack＝整排卡片（Embla 移動的那一層） */
+  .wheel { isolation: isolate; overflow: hidden; padding: 26px 0 40px; }
+  .wtrack { display: flex; touch-action: pan-y pinch-zoom; }
+  .wheel.single .wtrack { justify-content: center; }
   /* 電腦：跟標題同寬的一排（卡片左右各留 10px，外框對齊標題） */
   .wheel.row { width: min(100% - 24px, calc(var(--max) + 20px)); margin-inline: auto; }
-  .wheel.row .wcard { scroll-snap-align: start; }
-  .look-g { align-items: flex-end; padding-top: 0; padding-bottom: 8px; }
+  .look-g { padding-top: 0; padding-bottom: 8px; }
+  .look-g .wtrack { align-items: flex-end; }
   .look-g .wcard > a { transition: none; }
   /* 每張卡一樣高，縮放都以正中間為準 → 三張對齊在同一條中線 */
-  .wcard { flex: 0 0 var(--w, 300px); display: flex; scroll-snap-align: center; padding: 0 10px; position: relative; }
+  .wcard { flex: 0 0 var(--w, 300px); display: flex; padding: 0 10px; min-width: 0; position: relative; }
   .wcard > a { will-change: transform; }
   .wcard a { flex: 1; display: block; color: var(--text); background: var(--bg-alt); border-radius: var(--radius); overflow: hidden; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.10); }
   .wcard a:hover { text-decoration: none; }

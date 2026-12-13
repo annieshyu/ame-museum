@@ -67,7 +67,7 @@
 | 封面：顯示封面、水波互動、平常的水滴 %、波紋大小 %、平靜下來的速度 %（水波程式 `src/water.ts`） | 側欄「首頁 → 封面」→ 版面、水波 | [`src/data/home.json`](src/data/home.json) `hero.show`、`hero.water`、`hero.idle`、`hero.ripple`、`hero.calm` |
 | 封面下面有哪些區、上下順序、隱藏 | 側欄「資料夾」：拖曳、眼睛；資料夾設定 → 顯示 → 首頁 | [`src/data/home.json`](src/data/home.json) `blocks`（`latest`＝What's new!；`hall` 有填的 posts 區＝那個資料夾的一區，標題＝資料夾的名字） |
 | What's new! 標題 | 側欄「資料夾 → What's new!」 | [`src/data/home.json`](src/data/home.json) `latest.title` |
-| 樣子：畫廊（超大標題、後面照片跟著捲動或滑鼠切換；照片換的時候淡入、不閃；下面一排卡片像輪盤一樣輪換，第一張最大、後面越來越小，輪換時由遠變近，「後面越來越小」可調；`src/components/PostGallery.astro`，那一排用 `PostWheel.astro` 的 `look="gallery"`）；「標題後面的照片」可關掉，只留大標題（`titlePhoto`）；大標題永遠一行，太寬自動縮小；手機上那一排Mac 和 iPhone 都是每張一樣大、第一張佔 78%、第二張露不到 1/3、照片比例固定（電腦 4:3 橫、手機 3:4 直），放不下就整張縮小；上、中、下空白平均分配，字型載入後重算不會壓到標題、照片直的（4:5）；手機上整區高度＝看得到的畫面（dvh）、三欄錯落（中間欄捲動速度不同、手機兩欄，`src/components/PostColumns.astro`）、輪盤、格子。目前 what's new! 是畫廊，dear diary、reviews 是三欄錯落 | 側欄「資料夾」點那一個 → 樣子 | [`src/data/home.json`](src/data/home.json) 每一區的 `layout` |
+| 樣子：畫廊（超大標題，永遠一行、太寬自動縮小；「標題後面的照片」可關掉〔`titlePhoto`〕；`src/components/PostGallery.astro`）。下面一排卡片用 `PostWheel.astro` 的 `look="gallery"`：每張一樣大、頭尾相接無限循環、自動換；照片比例電腦 4:3 橫、手機 3:4 直，放不下就整張縮小；上中下空白平均分配。輪盤用 Embla Carousel（loop、Autoplay、WheelGestures：整區任何位置觸控板左右滑都換篇，輕滑也算；滑鼠拖、手指滑）。其他樣子：三欄錯落（`src/components/PostColumns.astro`）、輪盤、格子。目前 what's new! 是畫廊，dear diary、reviews 是三欄錯落 | 側欄「資料夾」點那一個 → 樣子 | [`src/data/home.json`](src/data/home.json) 每一區的 `layout` |
 | （手機、一區一個畫面時，輪盤卡片幾乎滿版、拉長到畫面底，`src/pages/index.astro`）What's new! 和每個主題分區：放哪些文章、最多幾篇、輪盤或格子、一次看到幾篇、滑動時兩旁縮小 %、自動換下一篇和秒數、影片自動播放、封面照片、分類和日期、簡介、排序（發布時間／瀏覽數／自訂） | 側欄「首頁」點那一區 | [`src/data/home.json`](src/data/home.json) `latest`（輪盤程式在 `src/components/PostWheel.astro`） |
 
 ### 頁面

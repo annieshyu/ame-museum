@@ -6,7 +6,7 @@ export function initSnap() {
   let busy = 0; // 換區動畫中（到這個時間點之前）不再接新的滾動
   let last = 0, lastT = 0; // 觸控板放手後還會慢慢送出越來越小的滾動：那是同一下的尾巴，不算新的一下
   addEventListener('wheel', (e) => {
-    if (!html.classList.contains('snap') || e.ctrlKey) return;
+    if (!html.classList.contains('snap') || e.ctrlKey || e.defaultPrevented) return; // 輪盤已經接手的左右滑，不換區
     const t = e.target as HTMLElement;
     if (t.closest?.('.menu, .search, .peek, .ed-panel, .ed-drawer, .ed-side')) return; // 這些地方自己捲
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // 左右滑＝滑輪盤
