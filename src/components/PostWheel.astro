@@ -212,11 +212,22 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
     }, { passive: true });
 
     // 電腦的觸控板／滑鼠：先看方向——左右滑一下＝換一篇（像 Apple 網站），上下＝整頁照常捲（不攔）
-    let acc = 0, wheelLock = 0;
+    // 觸控板滑一下會送出一連串滾動；開頭幾下常常上下左右都有一點，所以「整串」一起判斷方向：
+    // 累積到夠多才決定，決定前先不讓整頁換區（不然左右滑一開始就被當成往下換到下一區）
+    let acc = 0, wheelLock = 0, gDir = '', gT = 0, gx = 0, gy = 0;
     el.addEventListener('wheel', (e) => {
       const dx = e.deltaX || (e.shiftKey ? e.deltaY : 0);
-      if (Math.abs(dx) <= Math.abs(e.deltaY) && !e.shiftKey) { acc = 0; return; } // 上下：交給整頁
+      const now = Date.now();
+      if (now - gT > 220) { gDir = ''; gx = gy = 0; } // 新的一下
+      gT = now;
+      gx += Math.abs(dx); gy += e.shiftKey ? 0 : Math.abs(e.deltaY);
+      if (!gDir) {
+        if (gx + gy < 10) { e.preventDefault(); e.stopPropagation(); return; } // 還看不出方向：先等
+        gDir = gx > gy * 0.6 ? 'x' : 'y';
+      }
+      if (gDir === 'y') { acc = 0; return; } // 上下：交給整頁（換區）
       e.preventDefault();
+      e.stopPropagation(); // 左右：只換這一排，整頁不動
       if (Date.now() < wheelLock) { wheelLock = Math.max(wheelLock, Date.now() + 200); return; } // 同一下滑動（含慣性）只換一篇
       acc += dx;
       if (Math.abs(acc) > 24) {
@@ -225,6 +236,17 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
         wheelLock = Date.now() + 450;
       }
     }, { passive: false });
+
+    // 電腦用滑鼠按住左右拖：拖超過 40px 換一篇；拖過就不算點擊（不會打開文章）
+    let dragX = -1, dragged = false;
+    el.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button === 0) { dragX = e.clientX; dragged = false; } });
+    addEventListener('pointerup', (e) => {
+      if (dragX < 0 || e.pointerType !== 'mouse') return;
+      const d = e.clientX - dragX; dragX = -1;
+      if (Math.abs(d) > 40) { dragged = true; goto(cur() + (d < 0 ? 1 : -1)); }
+    });
+    el.addEventListener('click', (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
+    el.addEventListener('dragstart', (e) => e.preventDefault());
 
     // 自動換下一篇：手指或滑鼠在上面時先停；看不到這一區時也停
     let held = false, seen = false, timer = 0;
