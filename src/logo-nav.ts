@@ -49,7 +49,7 @@ export function initLogoNav() {
   // 捲動動畫由瀏覽器跑（iPhone 也是，用程式跟著捲會卡頓）。
   // iPhone Safari 偶爾會漏掉動畫一下：名字平常的樣子設成「封面上的大名字」（index.astro 的 brand-past），漏掉時看到的也是對的，不會閃出左上角的小名字
   const cssOne = typeof CSS !== 'undefined' && CSS.supports('animation-timeline: scroll()');
-  let one = false, ox = 0, oy = 0, big = 1, heroColor = '', heroWeight = '', heroFont = '', bo = 1, bf = 'none';
+  let one = false, ox = 0, oy = 0, big = 1, bw = 0, bh = 0, bl = 0, bt = 0, heroColor = '', heroWeight = '', heroFont = '', bo = 1, bf = 'none';
   const measureOne = () => {
     const html = document.documentElement;
     html.classList.add('brand-measure'); // 量的時候用名字原本的位置和大小
@@ -58,15 +58,21 @@ export function initLogoNav() {
     const txt = document.createRange(); txt.selectNodeContents(h1!);
     const tr = txt.getBoundingClientRect();
     big = (parseFloat(getComputedStyle(h1!).fontSize) || 1) / (parseFloat(getComputedStyle(brand!).fontSize) || 1);
-    ox = tr.left + tr.width / 2 - (b.left + b.width / 2); // 名字放大時的中心＝封面標題字的中心
-    oy = r.top + scrollY + r.height / 2 - (b.top + b.height / 2); // 往下多少（捲到這麼多時剛好回到左上角）
-    range = Math.max(40, oy);
+    // 量名字佔的框（扣掉內距）；行高跟左上角原本一樣（--blh），縮完才不會偏高
+    const bs = getComputedStyle(brand!), pl = parseFloat(bs.paddingLeft) || 0, pr = parseFloat(bs.paddingRight) || 0, pt = parseFloat(bs.paddingTop) || 0, pb = parseFloat(bs.paddingBottom) || 0;
+    bw = b.width - pl - pr; bh = b.height - pt - pb; bl = b.left + pl; bt = b.top + pt + scrollY;
+    // 名字用大字排、從左上角往右下長出去：大字的中心要對準封面標題字的中心
+    ox = tr.left + tr.width / 2 - (bl + (bw * big) / 2);
+    oy = tr.top + scrollY + tr.height / 2 - (bt + (bh * big) / 2); // 往下多少（對準封面標題字的中心）
+    const bfs = parseFloat(getComputedStyle(h1!).fontSize) || 17;
+    range = Math.max(40, r.top + scrollY + r.height / 2 - (b.top + b.height / 2)); // 捲到這麼多時剛好回到左上角
     heroColor = getComputedStyle(h1!).color;
     heroFont = getComputedStyle(h1!).fontFamily; // 封面標題的字型（樣式一、三用的粗幾何字），縮到左上角才換回網站名稱的字型
     heroWeight = getComputedStyle(h1!).fontWeight; // 封面標題的粗細（大的時候跟它一樣，縮到左上角才變回網站名稱的粗細）
     // 大的時候跟封面上的字一樣淡
     bf = 'none';
     bo = parseFloat(getComputedStyle(h1!).opacity) || 1;
+    { const st = brand!.style; st.setProperty('--bfs', bfs + 'px'); st.setProperty('--bw', bw + 'px'); st.setProperty('--bh', bh + 'px'); st.setProperty('--sm', String(1 / big)); st.setProperty('--blh', String((parseFloat(bs.lineHeight) || parseFloat(bs.fontSize) * 1.2) / (parseFloat(bs.fontSize) || 17))); st.setProperty('--ox', ox + 'px'); st.setProperty('--oy', oy + 'px'); }
     html.classList.remove('brand-measure');
     if (cssOne) {
       // 交給瀏覽器跑：把量到的數值放進變數，再把動畫接到整頁捲動上
@@ -125,8 +131,8 @@ export function initLogoNav() {
       if (cssOne) { document.documentElement.classList.toggle('brand-past', scrollY >= range - 1); return; } // 瀏覽器自己跑；捲過封面後，名字平常的樣子才換回左上角的小名字
       const y = Math.max(0, scrollY), p = Math.min(1, y / range);
       // 跟著封面一起往上（1:1，不會自己跑），同時縮小、往左移到網站名稱的位置
-      brand!.style.translate = `${ox * (1 - p)}px ${Math.max(0, oy - y)}px`;
-      brand!.style.scale = String(big + (1 - big) * p);
+      brand!.style.translate = `${ox * (1 - p)}px ${oy * (1 - p)}px`;
+      brand!.style.scale = String(1 + (1 / big - 1) * p); // 大字縮小（不會糊）
       // 在封面上時用封面字的顏色，最後一小段（快到頁首）才換成頁首字的顏色
       const c = Math.min(1, Math.max(0, (p - 0.85) / 0.15));
       brand!.style.color = c < 1 ? `color-mix(in srgb, ${heroColor} ${Math.round((1 - c) * 100)}%, var(--text))` : '';
@@ -172,7 +178,11 @@ export function initLogoNav() {
   }
   let raf = 0;
   addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }, { passive: true });
-  addEventListener('load', () => { measure(); frame(); }); // 字型載入後大小會變
+  addEventListener('load', () => { measure(); frame(); [400, 1500].forEach((ms) => setTimeout(() => { measure(); frame(); }, ms)); }); // 字型、圖片載入後位置會變，載完再補量兩次
+  document.fonts?.ready.then(() => { measure(); frame(); }); // 網站名稱的字（Montserrat）載好後再量一次，不然位置會偏
+  document.fonts?.addEventListener?.('loadingdone', () => { measure(); frame(); });
+  // 封面標題大小或位置變了（字型載好、後台側欄打開、改設定）就重量
+  if (h1 && 'ResizeObserver' in window) { let t = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { measure(); frame(); }); }); ro.observe(h1); const ht = h1.closest('.hero-text'); if (ht) ro.observe(ht); }
   // 只有寬度變了才重量（iPhone 捲動時網址列伸縮也會觸發 resize，每次重量會卡）
   let lastW = innerWidth;
   addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; measure(); frame(); });

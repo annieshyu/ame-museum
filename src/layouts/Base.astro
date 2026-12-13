@@ -29,11 +29,11 @@ const itemAttrs = (l: (typeof tree)[number]) => (isPreview ? { 'data-file': l.fi
 // ===== 字型：標題和內文各自可選，選了 Google 字型才載入 =====
 const titleFont = font(settings.theme.titleFont);
 const bodyFont = font(settings.theme.bodyFont);
-const families = [...new Set([titleFont.name, bodyFont.name].filter(Boolean))];
+const families = [...new Set([titleFont.name, bodyFont.name, 'Montserrat'].filter(Boolean))]; // Montserrat：網站名稱（封面到左上角同一種字，Ann 選定）
 const fontLink = families.length
   ? `https://fonts.googleapis.com/css2?${families.map((f) => `family=${f.replace(/ /g, '+')}${f === 'Huninn' ? '' : ':wght@400;700'}`).join('&')}&display=swap`
   : '';
-const fontCss = `body{font-family:${bodyFont.css}}h1,h2,h3,.display,.headline,.brand{font-family:${titleFont.css}}`;
+const fontCss = `body{font-family:${bodyFont.css}}h1,h2,h3,.display,.headline{font-family:${titleFont.css}}.brand{font-family:Montserrat,${titleFont.css}}`;
 
 // ===== 網站小圖示：後台有上傳就用它 =====
 const iconImg = getUpload(settings.site.favicon);
@@ -278,7 +278,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     padding-top: env(safe-area-inset-top);
   }
   .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 48px; }
-  .brand { flex-shrink: 0; white-space: nowrap; color: var(--text); font-weight: 600; font-size: 17px; letter-spacing: -0.01em; }
+  .brand { flex-shrink: 0; white-space: nowrap; color: var(--text); font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
   .brand:hover { text-decoration: none; }
   .links { display: flex; gap: calc(clamp(16px, 2.4vw, 32px) * var(--nav-gap, 1)); list-style: none; min-width: 0; }
   .links > li { position: relative; }
