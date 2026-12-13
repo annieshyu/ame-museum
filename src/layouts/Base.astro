@@ -33,7 +33,7 @@ const families = [...new Set([titleFont.name, bodyFont.name].filter(Boolean))];
 const fontLink = families.length
   ? `https://fonts.googleapis.com/css2?${families.map((f) => `family=${f.replace(/ /g, '+')}${f === 'Huninn' ? '' : ':wght@400;700'}`).join('&')}&display=swap`
   : '';
-const fontCss = `body{font-family:${bodyFont.css}}h1,h2,h3,.display,.headline,.brand{font-family:${titleFont.css}}`; // 網站名稱用「標題字型」：封面到左上角同一種字（Ann 選定）;
+const fontCss = `:root{--title-font:${titleFont.css}}body{font-family:${bodyFont.css}}h1,h2,h3,.display,.headline,.brand{font-family:${titleFont.css}}`; // 網站名稱用「標題字型」：封面到左上角同一種字（Ann 選定）;
 
 // ===== 網站小圖示：後台有上傳就用它 =====
 const iconImg = getUpload(settings.site.favicon);
@@ -142,8 +142,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
         <div class="footer-side">
           {(footer.links || isPreview) && foot.length > 0 && (
             <ul class:list={['footer-links', { 'ed-off': !footer.links }]} data-tag={footer.links ? undefined : '已隱藏'}>
-              <li><a href={url('posts/')} {...ed(FILES.labels, 'allPosts', 'All articles')}>{settings.labels.allPosts}</a></li>
-              {/* 跟導覽列同一份頁面清單：同順序，子頁面排在母頁下面，隱藏的不出現 */}
+              {/* 跟導覽列、封面同一份清單：同順序，直排置中；子頁面排在母頁下面，隱藏的不出現 */}
               {foot.map((l) => (
                 <li class:list={{ 'has-kids': l.children.length }}>
                   <a href={l.href}>{l.label}</a>
@@ -365,6 +364,12 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     .nav[data-layout='split'] .links a { font-size: 12px; }
     .nav[data-layout='split'] .links:not(:has(.has-kids)) { overflow-x: auto; scrollbar-width: none; } /* 資料夾太多排不下：可以左右滑 */
     .nav[data-layout='split'] .links::-webkit-scrollbar { display: none; }
+    /* iPhone（Ann 定案）：兩排 —— 上面網站名稱置中、搜尋在右邊；下面分類平均分開 */
+    .nav[data-layout='split'] .nav-inner { position: relative; flex-wrap: wrap; justify-content: center; height: auto; gap: 0; }
+    .nav[data-layout='split'] .brand { margin: 0 auto; display: block; line-height: 44px; }
+    .nav[data-layout='split'] .search-btn { position: absolute; right: 0; top: 0; margin: 0 -10px 0 0; }
+    .nav[data-layout='split'] .links { flex: 0 0 100%; height: 30px; align-items: flex-start; justify-content: space-around; gap: 0; overflow: visible !important; }
+    .nav[data-layout='split'] .links a { font-size: 13px; }
   }
   .nav[data-layout='menu'][data-search='menu'] .search-btn { display: none; }
 
@@ -423,6 +428,11 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
   .footer-links a, .footer-extra a { color: var(--footer-link, inherit); font-size: calc(13px * var(--footer-size, 1)); display: inline-flex; align-items: center; gap: 6px; }
   /* 自己加的連結：文字或小圖示 */
   .footer-links { align-items: flex-start; }
+  /* 分類：跟封面一樣直排（Ann 定案：頁尾順序跟封面一致） */
+  .footer-links { flex-direction: column; flex-wrap: nowrap; gap: 12px; }
+  .footer[data-layout='center'] .footer-links { align-items: center; }
+  /* 最下面的 © 網站名稱：跟網站名稱同一種字（標題字型） */
+  .copyright { font-family: var(--title-font, inherit); font-weight: 700; letter-spacing: -0.01em; }
   .fsub { list-style: none; display: grid; gap: 6px; margin-top: 8px; } /* 子頁面：排在母頁下面，小一點、淡一點 */
   .fsub a { font-size: calc(12px * var(--footer-size, 1)); opacity: .7; }
   .footer-extra :global(.ico) { display: none; width: calc(22px * var(--footer-size, 1)); height: auto; }

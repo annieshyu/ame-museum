@@ -57,7 +57,7 @@ export function applyTheme(t: any) {
     link.href = `https://fonts.googleapis.com/css2?${fams.map((f) => `family=${f.replace(/ /g, '+')}${f === 'Huninn' ? '' : ':wght@400;700'}`).join('&')}&display=swap`;
   }
   document.getElementById('ed-font')!.textContent =
-    `body{font-family:${bf.css}}h1,h2,h3,.display,.headline,.brand{font-family:${tf.css}}`;
+    `:root{--title-font:${tf.css}}body{font-family:${bf.css}}h1,h2,h3,.display,.headline,.brand{font-family:${tf.css}}`;
 }
 
 // ---- 首頁封面、頁尾：把設定套到畫面上（抽屜裡改、重新整理後套用剛存的，都用這兩個）----
@@ -69,7 +69,6 @@ export function applyHero(el: HTMLElement, j: any = {}) {
   set('--hero-h', heroH(j.height));
   set('--hero-dim', String(num(j.dim, 25) / 100));
   set('--hero-fs', String(num(j.titleSize, 100) / 100));
-  set('--bracket', j.bracketColor || ''); set('--bracket-o', j.bracketColor ? '1' : ''); // 〔 〕的顏色
   el.dataset.pos = j.textPos || 'center';
   el.dataset.align = j.textAlign || 'center';
   el.classList.toggle('solid', j.style === 'color');

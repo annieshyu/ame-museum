@@ -99,13 +99,12 @@ function render() {
     }));
     stampCid(mul);
   }
-  // 頁尾連結也一起重畫（第一個「All articles」留著）
+  // 頁尾連結也一起重畫（跟頁首、封面同一份清單）
   const fl = document.querySelector<HTMLElement>('.footer-links');
   if (fl) {
-    const first = fl.firstElementChild;
     // 頁尾：資料夾設定裡「頁尾」關掉的不出現；頁首選單關掉不影響頁尾
     const inFoot = (x: NavItem) => x.foot !== false && !!x.label && x.kind !== 'latest' && !(x.kind === 'page' && x.off);
-    fl.replaceChildren(...(first ? [first] : []), ...tree.filter(inFoot).map((x) => {
+    fl.replaceChildren(...tree.filter(inFoot).map((x) => {
       const kids = x.children.filter(inFoot);
       return h(`li${kids.length ? '.has-kids' : ''}`, {}, siteLink(x), kids.length ? h('ul.fsub', {}, ...kids.map((c) => h('li', {}, siteLink(c)))) : null);
     }));

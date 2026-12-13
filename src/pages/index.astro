@@ -8,7 +8,7 @@ import PostGallery from '../components/PostGallery.astro';
 import PostColumns from '../components/PostColumns.astro';
 import AllArticles from '../components/AllArticles.astro';
 import VideoBlock from '../components/VideoBlock.astro';
-import { SITE, HALL_LIST, settings, url, IS_PREVIEW, FILES, ed, ph, blk, edImg, homeBlocks } from '../site';
+import { SITE, HALL_LIST, settings, url, IS_PREVIEW, FILES, ed, ph, blk, edImg, homeBlocks, getNavTree } from '../site';
 import { getPosts, getImage, getUpload, getFile, embedUrl } from '../media';
 import { heroH } from '../theme-css';
 import defaultHero from '../assets/hero.jpg'; // 預設首頁大圖
@@ -20,12 +20,11 @@ const useColor = cover.style === 'color';
 const heroImg = getUpload(cover.image) ?? defaultHero; // 沒上傳就用預設大圖
 const heroTitle = cover.title || SITE.title;
 const heroHeight = heroH(cover.height); // 螢幕高度的 %（舊的 full/tall/medium 也看得懂）
-// 封面名稱固定一種（Ann 選定）：名稱淡淡在後、〔 about AME 〕清楚在前
-const heroStyle = `--hero-bg:${cover.color};--hero-text:${cover.textColor};--hero-h:${heroHeight};--hero-dim:${Number(cover.dim) / 100};--hero-fs:${Number(cover.titleSize) / 100};--name-o:.4${cover.bracketColor ? `;--bracket:${cover.bracketColor};--bracket-o:1` : ''}`;
+// 封面名稱固定一種（Ann 選定）：名稱淡淡在後，下面直排頁首的分類
+const heroStyle = `--hero-bg:${cover.color};--hero-text:${cover.textColor};--hero-h:${heroHeight};--hero-dim:${Number(cover.dim) / 100};--hero-fs:${Number(cover.titleSize) / 100};--name-o:.4`;
 const heroShow = cover.show !== false;
-// 封面上的 about：連到 aboutLink 那個資料夾（預設 about AME）
-const aboutHall = HALL_LIST.find((h) => h.key === (cover.aboutLink || 'diary'));
-const aboutText = cover.aboutText || 'about AME';
+// 封面上的分類：跟頁首同一份、同順序（後台「資料夾」排的順序）；往下捲時一個個飛回頁首（logo-nav.ts）
+const coverNav = await getNavTree();
 
 const posts = await getPosts();
 const blocks = homeBlocks().filter((b) => b.opt.show || IS_PREVIEW);
@@ -74,10 +73,10 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     <div class="hero-text">
       <h1 class="display reveal" {...ed(FILES.home, 'hero.title', SITE.title)}>{heroTitle}</h1>
       {(cover.subtitle || IS_PREVIEW) && <p class:list={['lead hero-sub reveal', { 'ed-empty': !cover.subtitle }]} {...ed(FILES.home, 'hero.subtitle')}>{cover.subtitle}</p>}
-      {aboutHall && (cover.about !== false || IS_PREVIEW) && (
-        <a class:list={['drop-btn', { 'ed-off': cover.about === false }]} href={url(`hall/${aboutHall.key}/`)} data-drop aria-label={aboutText}>
-          <span {...ed(FILES.home, 'hero.aboutText', 'about AME')}>{aboutText}</span>
-        </a>
+      {coverNav.length > 0 && (cover.about !== false || IS_PREVIEW) && (
+        <nav class:list={['cover-nav', { 'ed-off': cover.about === false }]} aria-label="Folders">
+          {coverNav.map((l) => <a href={l.href} data-href={l.href}>{l.label}</a>)}
+        </nav>
       )}
     </div>
     {cover.arrow && (
@@ -232,13 +231,6 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     if (w > max) h.style.fontSize = (parseFloat(getComputedStyle(h).fontSize) * max / w).toFixed(1) + 'px';
   });
   fitName(); addEventListener('resize', fitName); document.fonts?.ready.then(fitName);
-  // about 的字型（Google Fonts 的 Montserrat）：載好後請左上角的名稱重新量一次位置
-  if (document.querySelector('.hero') && !document.getElementById('ame-name-font')) {
-    const l = document.createElement('link'); l.id = 'ame-name-font'; l.rel = 'stylesheet';
-    l.href = 'https://fonts.googleapis.com/css2?family=Montserrat:wght@600&display=swap';
-    document.head.append(l);
-    l.onload = () => document.fonts.load('600 20px Montserrat').then(() => dispatchEvent(new Event('resize')));
-  }
 </script>
 
 <style>
@@ -262,16 +254,31 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     85% { color: var(--hc, inherit); }
     100% { translate: 0px 0px; scale: var(--sm, 1); color: var(--text); opacity: 1; } /* 字型、粗細全程不變 */
   }
+  /* 頁首的分類：跟名字一樣，從封面上直排的位置、封面的大小，縮回頁首（--lx --ly 由 logo-nav.ts 量好） */
+  @keyframes link-one {
+    0% { translate: var(--lx, 0px) var(--ly, 0px); scale: 1; color: var(--hero-text-c, inherit); }
+    100% { translate: var(--ex, 0px) var(--ey, 0px); scale: var(--ls, 1); }
+  }
+  /* 搜尋：在封面上藏起來，快回到頁首時才淡入 */
+  @keyframes search-in {
+    0%, 60% { opacity: 0; }
+    100% { opacity: .8; }
+  }
   /* 名字平常（沒有動畫時）的樣子＝封面上的大名字；捲過封面（brand-past）才是左上角的小名字。iPhone Safari 漏掉動畫時也不會閃 */
   /* 不糊的關鍵：名字本身用封面的大字排（--bfs），再「縮小」到左上角；以前是小字放大，iPhone 會把放大的字畫糊。
      名字佔的位置固定成左上角小名字的大小（--bw --bh），頁首其他東西不會被擠開 */
-  :global(html.brand-one:not(.brand-measure) .brand) { font-size: var(--bfs, 17px); width: var(--bw, auto); height: var(--bh, auto); line-height: var(--blh, normal); transform-origin: 0 0; overflow: visible; }
+  /* 頁首自己的字級規則（Base.astro，手機版）比這裡優先，所以大字狀態要加 !important */
+  :global(html.brand-one:not(.brand-measure) .brand) { font-size: var(--bfs, 17px) !important; width: var(--bw, auto); height: var(--bh, auto); line-height: var(--blh, normal) !important; transform-origin: 0 0; overflow: visible; }
   :global(html.brand-one.brand-past:not(.brand-measure) .brand) { scale: var(--sm, 1); }
+  /* 分類一樣：用封面的大字排、再縮小（不會糊）；佔的位置固定成頁首原本的大小，頁首不會被擠開 */
+  :global(html.brand-one:not(.brand-measure) .nav .links > li > a) { display: inline-block; font-size: var(--lfs, 13px) !important; width: var(--lw, auto); height: var(--lh, auto); line-height: var(--llh, normal) !important; transform-origin: 0 0; white-space: nowrap; opacity: 1; }
+  :global(html.brand-one.brand-past:not(.brand-measure) .nav .links > li > a) { translate: var(--ex, 0px) var(--ey, 0px); scale: var(--ls, 1); opacity: .8; }
+  :global(html.brand-one:not(.brand-past):not(.brand-measure) .nav .links > li > a) { translate: var(--lx, 0px) var(--ly, 0px); scale: 1; }
+  :global(html.brand-one:not(.brand-past):not(.brand-measure) .nav .search-btn) { opacity: 0; }
+  :global(html.brand-one:not(.brand-measure) .nav .links) { overflow: visible; }
   :global(html.brand-one:not(.brand-past):not(.brand-measure) .brand) { translate: var(--ox, 0px) var(--oy, 0px); scale: 1; color: var(--hc, inherit); font-weight: var(--hw, 600); font-family: var(--hff, inherit); opacity: var(--bo, 1); filter: var(--bf, none); }
-  /* 封面上的 about：一開始捲就淡掉 */
-  @keyframes about-out { to { opacity: 0; visibility: hidden; } }
   /* ===== 封面 ===== */
-  .hero { position: relative; height: var(--hero-h); min-height: 260px; margin-top: -49px; display: grid; place-items: center; overflow: hidden; color: var(--hero-text); background: var(--hero-bg); text-align: center; }
+  .hero { position: relative; height: var(--hero-h); min-height: 260px; margin-top: calc(-1 * var(--nav-h, 49px)); display: grid; place-items: center; overflow: hidden; color: var(--hero-text); background: var(--hero-bg); text-align: center; }
   .hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   /* 水波：平常看不到，撥動時才蓋在照片上（照片本身不會被改） */
   .hero[data-water] { touch-action: pan-y; }
@@ -286,16 +293,13 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   /* 退到後方（照樣式一）：名稱用寬的幾何粗體、深梅色、大到快滿版、在遠處失焦；about AME 清楚地站在下面的地平線上，底下有倒影；字不漂動 */
   .hero.name-back { container-type: inline-size; }
   .hero.name-back h1 { --nfs: min(calc(9.5cqw * var(--hero-fs, 1)), 11cqw, 190px); text-align: center; /* 名稱最寬到畫面 9 成，手機也不超出 */ font-size: var(--nfs); line-height: 1; white-space: nowrap; font-weight: 700; letter-spacing: -0.01em; /* 字型＝後台的標題字型，和左上角一樣 */ color: var(--hero-text, #fff); opacity: var(--name-o, .4); } /* 用文字顏色、淡淡的在後面；不模糊 */
-  .hero.name-back .hero-text { gap: 0; translate: 0 -6svh; } /* 名稱和 about 整組放到畫面正中間（扣掉上面的選單列） */
-  .hero.name-back .drop-btn { z-index: 1; }
-  /* 〔 about AME 〕：同名稱字體、實心清楚、在前面，用文字顏色 */
-  .hero.name-back .drop-btn { padding: 8px 4px; text-shadow: 0 2px 14px rgba(0,0,0,.35); margin-top: calc(min(calc(9.5cqw * var(--hero-fs, 1)), 11cqw, 190px) * 0.85); /* 跟名稱拉開 */
-    font-family: Montserrat, sans-serif; font-weight: 600; font-size: clamp(14px, 1.35cqw, 21px); letter-spacing: .28em; color: var(--hero-text, #fff); }
-  .hero.name-back .drop-btn span { white-space: nowrap; }
-  .hero.name-back .drop-btn span::before, .hero.name-back .drop-btn span::after { font-weight: 300; letter-spacing: 0; color: var(--bracket, inherit); opacity: var(--bracket-o, .55); } /* 括號顏色：後台可選 */
-  .hero.name-back .drop-btn span::before { content: '〔'; margin-right: .55em; }
-  .hero.name-back .drop-btn span::after { content: '〕'; margin-left: .3em; }
-  .hero.name-back .drop-btn:hover { opacity: .8; }
+  .hero.name-back .hero-text { gap: 0; translate: 0 -6svh; } /* 名稱和分類整組放到畫面正中間（扣掉上面的選單列） */
+  /* 封面分類：名稱下面直排，字跟頁首的分類一樣（原本上欄的字），只是大一點 */
+  .cover-nav { position: relative; z-index: 1; display: grid; justify-items: center; gap: clamp(10px, 1.6svh, 16px); margin-top: calc(min(calc(9.5cqw * var(--hero-fs, 1)), 11cqw, 190px) * 0.6); }
+  .cover-nav a { color: var(--hero-text, #fff); font-size: clamp(16px, 1.5cqw, 22px); line-height: 1.2; white-space: nowrap; text-decoration: none; opacity: .95; }
+  .cover-nav a:hover { opacity: 1; text-decoration: none; }
+  /* 名稱縮回頁首時：頁首的分類從這裡的位置飛回去（logo-nav.ts），這裡只佔位置 */
+  :global(html.brand-one) .cover-nav { visibility: hidden; }
   /* 文字位置：上／中／下、靠左／置中／靠右 */
   .hero[data-pos='top'] { align-items: start; padding-top: calc(110px + env(safe-area-inset-top)); }
   .hero[data-pos='bottom'] { align-items: end; padding-bottom: 96px; }
@@ -304,12 +308,6 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .hero[data-align='start'] .hero-text { justify-items: start; padding-left: max(24px, 6vw); }
   .hero[data-align='end'] .hero-text { justify-items: end; padding-right: max(24px, 6vw); }
   .hero-sub { color: inherit; opacity: 0.85; max-width: 640px; text-wrap: balance; }
-  /* about：只有字（沒有按鈕外框）；點下去封面的水面從那裡泛起水波，再進去（water.ts） */
-  .drop-btn { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; position: relative; margin-top: 18px; padding: 6px 2px; color: rgba(255,255,255,.72); font-size: 18px; letter-spacing: 0.06em; text-decoration: none; outline: none;
-    text-shadow: 0 0 14px rgba(255,255,255,.22), 0 1px 2px rgba(0,0,0,.12); transition: scale .25s ease, opacity .25s; }
-  .drop-btn span { display: inline-block; }
-  .drop-btn:hover { text-decoration: none; color: rgba(255,255,255,.9); }
-  .drop-btn.press { scale: .96; opacity: .5; transition-duration: .15s; }
   .scroll { position: absolute; bottom: calc(28px + env(safe-area-inset-bottom)); z-index: 1; color: inherit; opacity: .8; animation: bob 3.2s ease-in-out infinite; }
   @keyframes bob { 50% { transform: translateY(4px); } }
   @media (prefers-reduced-motion: reduce) { .scroll { animation: none; } }
