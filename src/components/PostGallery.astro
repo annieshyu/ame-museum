@@ -29,6 +29,17 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
 <script>
   // 換照片：照片和卡片用同一個編號（data-i）
   document.querySelectorAll<HTMLElement>('[data-gal]').forEach((gal) => {
+    // 大標題永遠排成一行：太寬就把字縮小到剛好放得下（手機、窄視窗）
+    const t = gal.querySelector<HTMLElement>('.gtitle');
+    const fit = () => {
+      if (!t) return;
+      t.style.fontSize = '';
+      const room = t.parentElement!.clientWidth - 40; // 左右各留 20px
+      if (t.scrollWidth > room) t.style.fontSize = `${(parseFloat(getComputedStyle(t).fontSize) * room) / t.scrollWidth}px`;
+    };
+    fit();
+    document.fonts?.ready.then(fit);
+    addEventListener('resize', fit);
     const pics = [...gal.querySelectorAll<HTMLElement>('.gpic')];
     const row = gal.querySelector<HTMLElement>('[data-wheel]')!;
     if (pics.length < 2) return;
@@ -89,7 +100,7 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
   .gpic { transition: opacity 0.6s ease; }
   /* 超大標題：跟照片重疊的地方顏色反過來 */
   .gtitle { position: relative; z-index: 2; pointer-events: none; margin: 0; text-align: center; color: #fff; mix-blend-mode: difference;
-    font-size: clamp(64px, 13vw, 200px); font-weight: 800; line-height: 0.9; letter-spacing: -0.045em; text-wrap: balance; }
+    font-size: clamp(64px, 13vw, 200px); font-weight: 800; line-height: 0.9; letter-spacing: -0.045em; white-space: nowrap; }
   /* 關掉「標題後面的照片」：只留標題，用網站的文字顏色 */
   .nopic .pics { display: none; }
   .nopic .gtitle { color: var(--text); mix-blend-mode: normal; }
