@@ -1,6 +1,6 @@
 // ===== 設定抽屜：後台側欄點一列，這一項的設定從右邊（iPhone 從下面）滑出；網站露在旁邊，改了馬上看得到 =====
 // 種類（data-blk）：site 設計、hero 首頁封面、
-// 首頁區塊 posts 文章區／halls 頁面卡片／text 文字區／photo 照片區／video 影片區（data-base＝設定存在 home.json 哪裡）、
+// 首頁區塊 posts 文章區（What's new! 和每個資料夾的那一區；data-base＝設定存在 home.json 哪裡）、
 // hall 頁面、post 文章、page 舊式頁面、footer 頁尾
 // 網站本身不放任何後台按鈕：所有入口都在左邊的後台側欄（side.ts）
 import { CFG } from './config';
@@ -64,19 +64,15 @@ export function showBlock(id: string, base: string, on: boolean) {
   if (el) markOff(el, !on, '已隱藏');
 }
 export const blockBase = (id: string) => (id === 'latest' || id === 'halls' ? id : `blocks.@${id}`);
-// 新增區塊的種類（側欄「＋ 新增區塊」用）
-export const BLOCK_NAMES: Record<string, string> = { posts: "What's new!", topic: '某一頁的文章', halls: '資料夾卡片', text: '文字', photo: '照片', video: '影片' };
-export const BLOCK_DESC: Record<string, string> = { posts: '最新文章，一排左右滑', topic: '選一頁，放那一頁的文章', halls: '每一頁一張卡片', text: '標題＋一段文字', photo: '一張大照片', video: '上傳影片或 YouTube' };
-// 建立一區（hall＝「某一頁的文章」選的那一頁）；回傳新區塊的 id
-export function createBlock(type: string, hall = ''): string {
+// 首頁區塊的預設名稱
+export const BLOCK_NAMES: Record<string, string> = { posts: "What's new!" };
+// 資料夾在首頁開一區（hall＝哪個資料夾）；回傳新區塊的 id
+export function createBlock(type: 'topic', hall: string): string {
   const have = CFG.blocks.map((b) => b.id);
-  // 內建的「What's new!」「頁面卡片」刪掉過的話，用回原本的設定
-  const id = type === 'posts' && !have.includes('latest') ? 'latest' : type === 'halls' && !have.includes('halls') ? 'halls'
-    : type === 'topic' ? (have.includes(`s-${hall}`) ? `s-${hall}-${stamp().slice(-4)}` : `s-${hall}`) : `b${stamp().replace('-', '')}`;
-  const blockJson = id === 'latest' || id === 'halls' ? { id, type } : type === 'topic' ? { id, type: 'posts', hall, show: true } : { id, type, show: true };
+  const id = have.includes(`s-${hall}`) ? `s-${hall}-${stamp().slice(-4)}` : `s-${hall}`;
   save({ kind: 'edit', path: FILES.home, fn: (d) => {
     const bl = ensureBlocks(d.json).filter((b) => b.id !== id);
-    d.json.blocks = [...bl, blockJson];
+    d.json.blocks = [...bl, { id, type: 'posts', hall, show: true }];
   } }, '新增首頁區塊');
   return id;
 }
@@ -84,7 +80,7 @@ export function createBlock(type: string, hall = ''): string {
 export const topicBlock = (key: string) => CFG.blocks.find((b) => b.type === 'posts' && b.id !== 'latest' && b.hall === key) ?? null;
 
 // 抽屜的標題
-const TITLE: Record<string, string> = { site: '設計', hero: '封面', posts: "What's new!", halls: '資料夾卡片', text: '文字區', photo: '照片區', video: '影片區', hall: '資料夾', post: '文章', page: '資料夾', footer: '頁尾' };
+const TITLE: Record<string, string> = { site: '設計', hero: '封面', posts: "What's new!", hall: '資料夾', post: '文章', page: '資料夾', footer: '頁尾' };
 const titleOf = (blk: HTMLElement) => blk.dataset.name || TITLE[blk.dataset.blk!] || '設定';
 
 // 打開設定：寬螢幕從右邊滑出、窄螢幕從下面升起一半；網站露在旁邊／上面，改了馬上看得到
@@ -175,11 +171,7 @@ async function build(blk: HTMLElement): Promise<Node[]> {
   switch (blk.dataset.blk) {
     case 'hero': return hero(blk, await load(FILES.home));
     case 'posts': return postsSec(blk, await load(FILES.home));
-    case 'halls': return hallsSec(blk, await load(FILES.home));
-    case 'text': return textSec(blk, await load(FILES.home));
-    case 'photo': return photoSec(blk, await load(FILES.home));
-    case 'video': return videoSec(blk, await load(FILES.home));
-    case 'hall': return pagePanel(blk, await load(file), await load(FILES.home));
+    case 'hall': return pagePanel(blk, await load(file));
     case 'post': return post(blk, await load(file));
     case 'page': return page(await load(file));
     case 'footer': return onlyParts(footer(blk, await load(FILES.footer)), blk.dataset.part);
@@ -331,94 +323,11 @@ function customOrder(saved: string[], hall: string, change: (ids: string[]) => v
   return C.row('自訂順序', ul, '按住一列上下拖曳；約 1 分鐘後更新', true);
 }
 
-// 分類區（首頁）：顯示／卡片
-function hallsSec(blk: HTMLElement, d: Doc): Node[] {
-  const { get, set, show, del } = blockIO(blk, d, '資料夾卡片');
-  const base = blockBase(blk.dataset.sec!);
-  return [
-    C.section('顯示'),
-    show('這一區'),
-    C.textInput('標題', String(get('title', '')), 'Categories', (v) => { set('title', v); applyText(`${d.path}#${base}.title`, v); }),
-    C.textInput('篇數後面的字', String(get('countText', '')), 'articles', (v) => { set('countText', v); applyText(`${d.path}#${base}.countText`, v); }),
-    C.toggle('隱藏沒有文章的資料夾', get('hideEmpty', false) === true, (on) => set('hideEmpty', on)),
-    C.toggle('顯示文章數量', get('showCount', true) !== false, (on) => { set('showCount', on); blk.classList.toggle('no-count', !on); }, '卡片上的「3 articles」'),
-    C.section('卡片'),
-    C.slider('卡片大小', get('cardSize', 100), { min: 60, max: 150, def: 100 },
-      (n) => blk.style.setProperty('--card-scale', String(n / 100)), (n) => set('cardSize', n), '電腦：越大一排越少張；手機：左右滑的卡片寬度'),
-    hintRow('哪些資料夾有卡片：在資料夾的設定裡開關「首頁卡片」。順序＝資料夾清單的順序。'),
-    del,
-  ];
-}
-
-// 文字區：顯示／樣子
-function textSec(blk: HTMLElement, d: Doc): Node[] {
-  const { get, set, show, del } = blockIO(blk, d, '文字區');
-  const base = blockBase(blk.dataset.sec!);
-  return [
-    C.section('顯示'),
-    show('這一區'),
-    C.section('內容'),
-    textField('標題', d, `${base}.title`),
-    textField('文字', d, `${base}.text`, '', true),
-    C.section('樣子'),
-    C.seg('對齊', [['start', '靠左'], ['center', '置中']], get('align', 'start'), (v) => { set('align', v); blk.dataset.align = v; }),
-    C.slider('文字大小', get('size', 100), { min: 70, max: 160, def: 100 }, (n) => blk.style.setProperty('--t-size', String(n / 100)), (n) => set('size', n)),
-    del,
-  ];
-}
-
-// 照片區：顯示／照片／寬度
-function photoSec(blk: HTMLElement, d: Doc): Node[] {
-  const { get, set, show, del } = blockIO(blk, d, '照片區');
-  const base = blk.dataset.base!;
-  const fig = blk.querySelector<HTMLElement>('.mb-media')!;
-  return [
-    C.section('顯示'),
-    show('這一區'),
-    C.section('照片'),
-    C.photo('照片', get('image', '') ? imgSrc(fig.querySelector('img')) : '', photoPicker(d, `${base}.image`, '首頁照片', (u) => {
-      let i = fig.querySelector('img');
-      if (!i) { i = document.createElement('img'); fig.append(i); fig.classList.remove('ed-addimg'); }
-      showImage(i, u);
-    }), null, '橫式或直式都可以，寬至少 2000 像素。'),
-    textField('說明文字', d, `${base}.caption`, '', false, '照片下面的一行小字；空白＝不顯示'),
-    C.seg('寬度', [['wide', '內縮'], ['full', '滿版']], get('width', 'wide'), (v) => { set('width', v); blk.classList.toggle('wrap', v !== 'full'); }),
-    del,
-  ];
-}
-
-// 影片區：顯示／影片／寬度
-function videoSec(blk: HTMLElement, d: Doc): Node[] {
-  const { get, set, show, del } = blockIO(blk, d, '影片區');
-  const cur = String(get('video', ''));
-  const name = h('span.ed-file', {}, cur ? '🎬 ' + cur.replace(/^https?:\/\/(www\.)?/, '').split('/').pop() : '還沒有影片');
-  const media = blk.querySelector<HTMLElement>('.mb-media')!;
-  return [
-    C.section('顯示'),
-    show('這一區'),
-    C.section('影片'),
-    C.row('上傳影片', h('div.ed-photo', {}, name, h('button.ed-btn.sec.small', { onclick: async () => {
-      const up = await uploadVideo();
-      if (!up) return;
-      set('video', up.value);
-      name.textContent = '🎬 ' + up.name;
-      media.replaceChildren(h('video', { src: up.url, autoplay: '', muted: '', loop: '', playsinline: '', style: 'width:100%;display:block' }));
-      (media.firstChild as HTMLVideoElement).muted = true;
-    } }, '選檔案')), 'MP4、MOV，25MB 以內；自動靜音循環播放'),
-    C.textInput('或貼 YouTube 網址', /^https?:/.test(cur) ? cur : '', 'https://youtu.be/…', (v) => { set('video', v); name.textContent = v ? '🎬 ' + v : '還沒有影片'; }, '有網址就用 YouTube 播放器（約 1 分鐘後出現）'),
-    textField('說明文字', d, `${blockBase(blk.dataset.sec!)}.caption`, '', false, '影片下面的一行小字；空白＝不顯示'),
-    C.seg('寬度', [['wide', '內縮'], ['full', '滿版']], get('width', 'wide'), (v) => { set('width', v); blk.classList.toggle('wrap', v !== 'full'); }),
-    del,
-  ];
-}
-
 // 頁面（不管從側欄、哪裡點進來都是這一個）：名稱、文字、放文章、出現在哪裡、外觀
-function pagePanel(blk: HTMLElement, d: Doc, home: Doc): Node[] {
+function pagePanel(blk: HTMLElement, d: Doc): Node[] {
   const set = setter(d, '資料夾');
   const key = d.path.split('/').pop()!.replace(/\.json$/, '');
   const href = `${CFG.base}/hall/${key}/`;
-  const card = document.querySelector<HTMLElement>(`.hall[data-file="${d.path}"]`); // 首頁卡片（有的話）
-  const img = card?.querySelector('img') ?? null;
   const posts = CFG.posts.filter((p) => p.hall === key);
   const hasPosts = getField(d, 'posts') !== false;
   const topic = topicBlock(key);
@@ -457,21 +366,7 @@ function pagePanel(blk: HTMLElement, d: Doc, home: Doc): Node[] {
       rebuild(blk);
     }, '首頁多一區，放這個資料夾的文章') : null,
     C.toggle('頁尾', getField(d, 'footer') !== false, (on) => { set('footer', on); dispatchEvent(new CustomEvent('ame:foot', { detail: { file: d.path, on } })); }),
-    CFG.blocks.some((b) => b.type === 'halls')
-      ? C.toggle('首頁卡片', getField(d, 'home') !== false, (on) => { set('home', on); if (card) markOff(card, !on, '已隱藏'); })
-      : null,
     topic && topic.show ? h('button.ed-btn.sec.small.ed-topicbtn', { type: 'button', onclick: () => { const el = secEl(topic.id); if (el) openPanel(el); else toast('回到首頁才能設定'); } }, '首頁那一區的排法') : null,
-    // 圖片、底色只用在首頁的「資料夾卡片」；沒有那一區就不放（沒作用的設定不出現）
-    ...(CFG.blocks.some((x) => x.type === 'halls') ? [
-    C.section('外觀'),
-      C.photo('圖片', getField(d, 'cover') ? imgSrc(img) : '', photoPicker(d, 'cover', '資料夾圖片', (u) => {
-        if (!card) return;
-        let i = card.querySelector('img');
-        if (!i) { i = document.createElement('img'); card.prepend(i); }
-        showImage(i, u);
-      }), getField(d, 'cover') ? () => set('cover', '') : null, '首頁卡片用。直式 4:5，例如 1200×1500 像素；留空用最新一篇的封面'),
-      C.swatches('底色', getField(d, 'tint') || '', (c) => { set('tint', c); card?.style.setProperty('--tint', c || '#8a7a66'); }, '沒有圖片時用', '#8a7a66'),
-    ] : []),
   ].filter(Boolean) as Node[];
 }
 const today = () => new Date().toLocaleDateString('sv-SE'); // 2026-12-12
