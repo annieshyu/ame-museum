@@ -28,7 +28,8 @@ const noEditorOnLive = {
 
 export default defineConfig({
   integrations: [noEditorOnLive],
-  site: 'https://annieshyu.github.io',
+  // 網站網址：Cloudflare 版建置時由 deploy.yml 給（SITE_URL），沒給就是 GitHub Pages
+  site: process.env.SITE_URL || 'https://annieshyu.github.io',
   // 預覽網站建置時會改成 /ame-museum/preview（見 .github/workflows/deploy.yml）
   base,
   // 文章裡的照片自動產生多種尺寸，手機載入更快
