@@ -83,7 +83,7 @@ export const settings = {
       blocks: [] as HomeBlockRaw[],
       order: ['latest', 'halls'], // 舊版的區塊順序（沒有 blocks 時才用）
       // 首頁封面：顯示、背景（圖片／純色、圖片變暗 %）、文字、高度（螢幕 %）、水波互動
-      hero: { show: true, style: 'image', image: '', color: '#1d1d1f', dim: 25, textColor: '#ffffff', title: '', subtitle: '', titleSize: 100, textPos: 'center', textAlign: 'center', height: 100 as number | string, arrow: true, water: true, idle: 30, ripple: 100, calm: 30, about: true, aboutText: 'about AME', aboutLink: 'diary' },
+      hero: { show: true, style: 'image', image: '', color: '#1d1d1f', dim: 25, textColor: '#ffffff', title: '', subtitle: '', titleSize: 100, textPos: 'center', textAlign: 'center', height: 100 as number | string, arrow: true, water: true, idle: 30, ripple: 100, calm: 30, about: true, aboutText: 'about AME', aboutLink: 'diary', nameStyle: 'back', nameFade: 30 },
       // 分類區：showCount 顯示幾篇、cardSize 卡片大小 %
       halls: { ...BLOCK_DEFAULTS.halls },
       // What's new!

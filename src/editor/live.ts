@@ -71,6 +71,11 @@ export function applyHero(el: HTMLElement, j: any = {}) {
   set('--hero-h', heroH(j.height));
   set('--hero-dim', String(num(j.dim, 25) / 100));
   set('--hero-fs', String(num(j.titleSize, 100) / 100));
+  // 名稱樣式（原本／退到後方／沉在水裡）＋濃淡 %
+  const ns = ['plain', 'back', 'water'].includes(j.nameStyle) ? j.nameStyle : 'back';
+  el.classList.toggle('name-back', ns !== 'plain');
+  el.classList.toggle('name-water', ns === 'water');
+  set('--name-o', ns === 'plain' ? '1' : String(num(j.nameFade, 30) / 100));
   el.dataset.pos = j.textPos || 'center';
   el.dataset.align = j.textAlign || 'center';
   el.classList.toggle('solid', j.style === 'color');
