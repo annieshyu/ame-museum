@@ -7,8 +7,10 @@ import { getHall, url, livePath, formatDate, ed, settings } from '../site';
 import { getImage, cardVideo, type Post } from '../media';
 
 // look='gallery'：畫廊下面那一排的卡片樣子（照片、引號標題、細框格子），動法跟輪盤一樣
-interface Props { posts: Post[]; opt: any; count: number; look?: 'gallery'; hideHall?: boolean; } // hideHall：已經在某個類別裡，日期前面不再寫類別名稱（Ann 12/13，全站規則）
-const { posts, opt, count, look, hideHall = false } = Astro.props;
+interface Props { posts: Post[]; opt: any; count: number; look?: 'gallery'; hideHall?: boolean; sizes?: string; } // hideHall：已經在某個類別裡，日期前面不再寫類別名稱（Ann 12/13，全站規則）
+const { posts, opt, count, look, hideHall = false, sizes } = Astro.props;
+// 照片實際顯示多寬（讓瀏覽器挑剛好清楚的那一張，不多下載也不糊）：類別頁精選 iPhone 約 74%、Mac 約 56% 寬；首頁另外給
+const gSizes = sizes || '(max-width: 833px) 78vw, 58vw';
 const g = look === 'gallery';
 const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
 ---
@@ -28,7 +30,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
       <div class:list={['wcard', { 'ed-off': p.data.draft }]} data-tag={p.data.draft ? '先不公開' : undefined} data-path={livePath(`posts/${p.id}/`)} data-i={i}>
         <a href={url(`posts/${p.id}/`)} draggable="false">
           <div class="thumb" style={`--tint:${h.tint}`}>
-            {img && <Image src={img} alt="" widths={g ? [480, 800, 1200, 1600, 2000] : [480, 800, 1200]} sizes={g ? '78vw' : '(max-width: 833px) 70vw, 480px'} />}
+            {img && <Image src={img} alt="" widths={g ? [480, 800, 1200, 1600, 2000] : [480, 800, 1200]} sizes={g ? gSizes : '(max-width: 833px) 70vw, 480px'} />}
             {vid && <video src={vid} muted loop playsinline preload="metadata" autoplay></video>}
           </div>
           {g ? (
