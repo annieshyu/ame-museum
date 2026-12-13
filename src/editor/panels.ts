@@ -362,7 +362,7 @@ function pagePanel(blk: HTMLElement, d: Doc): Node[] {
     textField('介紹', d, 'intro', '', true, '名稱下面的一段文字；空白＝不顯示'),
     // 手撕紙小書是 about AME 專屬的（不給其他資料夾開關）；about AME 只能改書籤
     getField(d, 'book') === true ? C.list('書籤', ((getField(d, 'tabs') as string[]) || []).filter(Boolean), '新增書籤，例如 notes，按 done',
-      (v) => set('tabs', v), (v) => v, '一個書籤＝一頁，最多 5 頁｜按住拖曳排順序；按垃圾桶刪除', 5) : null,
+      (v) => set('tabs', v), (v) => v, '一個書籤＝一頁，頁數越多書越厚｜按住拖曳排順序；按垃圾桶刪除') : null,
     C.toggle('文章', hasPosts, (on) => { set('posts', on); rebuild(blk); }, '關掉＝只有名稱和介紹，像「關於我」'),
     hasPosts ? C.row(`${posts.length} 篇`, h('div', {}, list, add), '點文章打開；新文章先不公開，寫好再到文章設定打開', true) : null,
     C.section('顯示'),
