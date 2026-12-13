@@ -13,12 +13,17 @@ void main(){
   float u=texture2D(ht,uv-vec2(0.,px.y)).r,d=texture2D(ht,uv+vec2(0.,px.y)).r;
   vec2 g=vec2(r-l,d-u);
   /* 平常的微波：幾道很慢、很淺的波疊在一起 */
-  vec3 c=texture2D(img,clamp((uv-.5)*fit+.5+g*.3,0.,1.)).rgb;  /* 透過水面輕輕折射 */
+  /* 沒碰的時候水也一直靜靜地起伏：幾道很長、很慢的波（很平滑，不會出現線條） */
+  vec2 sw=vec2(sin(uv.y*4.+t*.45)+sin(uv.x*2.3-t*.31),sin(uv.x*3.6+t*.38)+sin(uv.y*2.1-t*.27))*.0035*(.4+amb);
+  vec3 c=texture2D(img,clamp((uv-.5)*fit+.5+g*.3+sw,0.,1.)).rgb;  /* 透過水面輕輕折射 */
   /* 水底的名稱：跟照片一樣被水波折射，再加一點很慢的水流晃動 */
   if(na>0.){
-    vec2 flow=vec2(sin(uv.y*16.+t*.9)*.0014+sin(uv.y*7.-t*.5)*.001,sin(uv.x*9.+t*.7)*.002);
-    float a=texture2D(nm,uv+g*.3+flow).a;
-    c=mix(c,vec3(1.),a*na);
+    vec2 flow=vec2(sin(uv.y*16.+t*.9)*.002+sin(uv.y*7.-t*.5)*.0015,sin(uv.x*9.+t*.7)*.003);
+    float a=texture2D(nm,uv+g*.3+flow+sw*1.6).a;
+    /* 水底的顏色：帶著周圍的水色、偏暖，上面有慢慢游動的水光 */
+    vec3 nc=mix(c,vec3(1.,.86,.76),.55);
+    float caus=.9+.1*sin(uv.x*14.+sin(uv.y*11.+t*.8)*1.5+t*.6);
+    c=mix(c,nc*caus,a*na);
   }
   vec3 n=normalize(vec3(-g*3.,1.));
   float spec=min(.22,pow(max(0.,dot(g*24.,normalize(vec2(-.6,1.)))),2.)*.45); /* 水波斜面上的反光（跟 jQuery Ripples 同一種算法；平的地方完全不加，只加亮） */
@@ -54,8 +59,12 @@ export function initWater(hero: HTMLElement) {
     const r = rg.getBoundingClientRect();
     if (!r.width) return;
     x.font = `${cs.fontWeight} ${parseFloat(cs.fontSize) * d}px ${cs.fontFamily}`;
-    x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
+    x.textBaseline = 'alphabetic';
     const m = x.measureText(title!.textContent!.trim());
+    // 越往下越深（像沉在水裡，下半部被水蓋得比較多）
+    const top = (r.top - C.top) * d, gr = x.createLinearGradient(0, top, 0, top + r.height * d);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,.55)');
+    x.fillStyle = gr;
     x.fillText(title!.textContent!.trim(), (r.left - C.left) * d + (r.width * d - m.width) / 2, (r.top - C.top) * d + m.fontBoundingBoxAscent);
     gl.activeTexture(gl.TEXTURE2);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, nc);
@@ -64,7 +73,7 @@ export function initWater(hero: HTMLElement) {
   // 名稱多淡（後台「名稱濃淡」）× 往下捲時慢慢消失（左上角的名稱同時浮現）
   const nameAlpha = () => {
     if (!nameReady || !named()) return 0;
-    const o = parseFloat(getComputedStyle(hero).getPropertyValue('--name-o')) || 0.3;
+    const o = parseFloat(getComputedStyle(hero).getPropertyValue('--name-o')) || 0.6;
     return o * Math.max(0, 1 - scrollY / 100); // 跟 about 一樣，一開始捲就淡掉
   };
   // 名稱在水裡畫好了：告訴頁面（藏起原本的字、左上角的名稱從看不到開始）
@@ -157,17 +166,25 @@ export function initWater(hero: HTMLElement) {
     hero.classList.add('wet');
     requestAnimationFrame(frame);
   }
-  // about AME 的字片浮在水面上：水波經過時，每個字片跟著那裡的水面起伏、傾斜
-  const letters = [...hero.querySelectorAll<HTMLElement>('.drop-btn .float img')];
+  // about AME 的字片浮在水面上：水波經過時被推開、傾斜，之後像被磁鐵吸住一樣慢慢回到原位
+  const letters = [...hero.querySelectorAll<HTMLElement>('.drop-btn .float img')].map((el) => ({ el, x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0 }));
   function bobLetters() {
     if (!letters.length) return;
     const C = cv!.getBoundingClientRect();
-    for (const el of letters) {
-      const r = el.getBoundingClientRect();
-      const i = Math.round(((r.left + r.width / 2 - C.left) / C.width) * GW), j = Math.round(((r.top + r.height * 0.7 - C.top) / C.height) * GH);
-      if (i < 2 || j < 2 || i > GW - 3 || j > GH - 3) continue;
-      const k = j * GW + i, hgt = h0[k], gx = h0[k + 2] - h0[k - 2], gy = h0[k + 2 * GW] - h0[k - 2 * GW];
-      el.style.transform = active ? `translate(${(-gx * 10).toFixed(2)}px, ${(hgt * 14 + gy * 5).toFixed(2)}px) rotate(${(gx * 16).toFixed(2)}deg)` : '';
+    for (const L of letters) {
+      const r = L.el.getBoundingClientRect();
+      const i = Math.round(((r.left + r.width / 2 - L.x - C.left) / C.width) * GW), j = Math.round(((r.top + r.height * 0.7 - L.y - C.top) / C.height) * GH);
+      if (active && i > 2 && j > 2 && i < GW - 3 && j < GH - 3) {
+        const k = j * GW + i, gx = h0[k + 2] - h0[k - 2], gy = h0[k + 2 * GW] - h0[k - 2 * GW];
+        // 水面的斜度推它一下
+        L.vx += -gx * 2.2; L.vy += (h0[k] * 1.2 + gy * 1.4); L.vr += gx * 3;
+      }
+      // 磁鐵：一直被拉回原位，慢慢停下來
+      L.vx = (L.vx - L.x * 0.012) * 0.93; L.vy = (L.vy - L.y * 0.012) * 0.93; L.vr = (L.vr - L.r * 0.012) * 0.93;
+      L.x += L.vx; L.y += L.vy; L.r += L.vr;
+      const still = Math.abs(L.x) + Math.abs(L.y) + Math.abs(L.r) + Math.abs(L.vx) + Math.abs(L.vy) < 0.02;
+      if (still) { L.x = L.y = L.r = L.vx = L.vy = L.vr = 0; }
+      L.el.style.transform = still ? '' : `translate(${L.x.toFixed(2)}px, ${L.y.toFixed(2)}px) rotate(${Math.max(-12, Math.min(12, L.r)).toFixed(2)}deg)`;
     }
   }
   function stop() { running = false; hero.classList.remove('wet'); }
@@ -195,10 +212,10 @@ export function initWater(hero: HTMLElement) {
         hb[k * 4] = c < 0 ? 0 : c > 255 ? 255 : c;
       }
       calm = mx < 0.01 ? calm + 1 : 0;
-      bobLetters();
-      if (calm > 3) { active = false; h0.fill(0); h1.fill(0); bobLetters(); }
+      if (calm > 3) { active = false; h0.fill(0); h1.fill(0); }
     }
     if (!active && !flat) { for (let k = 0; k < GW * GH; k++) hb[k * 4] = 128; }
+    bobLetters(); // 每一格都算：字片被推開後慢慢吸回來
     gl.activeTexture(gl.TEXTURE1);
     if (active || !flat) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW, GH, 0, gl.RGBA, gl.UNSIGNED_BYTE, hb); if (!active) flat = true; }
     gl.uniform1f(gl.getUniformLocation(prog, 't'), now / 1000);

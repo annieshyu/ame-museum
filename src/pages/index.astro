@@ -21,7 +21,7 @@ const heroTitle = cover.title || SITE.title;
 const heroHeight = heroH(cover.height); // 螢幕高度的 %（舊的 full/tall/medium 也看得懂）
 // 名稱樣式：plain 原本／water 沉在水裡（名稱畫進封面的水面，跟水波一起折射；about 浮在上面）
 const nameStyle = cover.nameStyle === 'plain' ? 'plain' : 'water';
-const heroStyle = `--hero-bg:${cover.color};--hero-text:${cover.textColor};--hero-h:${heroHeight};--hero-dim:${Number(cover.dim) / 100};--hero-fs:${Number(cover.titleSize) / 100};--name-o:${nameStyle === 'plain' ? 1 : Number(cover.nameFade ?? 30) / 100}`;
+const heroStyle = `--hero-bg:${cover.color};--hero-text:${cover.textColor};--hero-h:${heroHeight};--hero-dim:${Number(cover.dim) / 100};--hero-fs:${Number(cover.titleSize) / 100};--name-o:${nameStyle === 'plain' ? 1 : Number(cover.nameFade ?? 60) / 100}`;
 const heroShow = cover.show !== false;
 // 封面上漂在水面的 about 按鈕：連到 aboutLink 那個資料夾（預設 about AME）
 const aboutHall = HALL_LIST.find((h) => h.key === (cover.aboutLink || 'diary'));
@@ -245,7 +245,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   /* 沉在水裡（後台：封面 → 名稱樣式）：about 浮在水面（上面），名稱放大、沉在下面的水底。
      名稱本身由 water.ts 畫進水面（跟水波一起折射）；這裡的字只佔位置、給左上角名稱量大小，看不到 */
   .hero.name-water { container-type: inline-size; } /* 名稱大小跟著封面寬度（後台開著面板時也不會超出去） */
-  .hero.name-water h1 { --nfs: calc(clamp(44px, 13cqw, 200px) * var(--hero-fs, 1)); font-size: var(--nfs); line-height: 1; white-space: nowrap; order: 2; opacity: var(--name-o, .3); }
+  .hero.name-water h1 { --nfs: calc(clamp(44px, 13cqw, 200px) * var(--hero-fs, 1)); font-size: var(--nfs); line-height: 1; white-space: nowrap; order: 2; opacity: var(--name-o, .6); }
   .hero.name-water.gl-name h1 { opacity: 0; }
   .hero.name-water .hero-text { gap: 0; }
   .hero.name-water .drop-btn { z-index: 1; order: 1; margin: 0 0 calc(clamp(44px, 13cqw, 200px) * var(--hero-fs, 1) * 0.12); }
