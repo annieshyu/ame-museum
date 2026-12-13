@@ -115,7 +115,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
     function size() {
       const W = el.clientWidth;
       if (G) { // 畫廊：第一張大，從左邊開始，後面的越來越小
-        cw = innerWidth < 834 ? W : W * 0.33; // 手機：一張滿版、後面的不露出來（左右滑換下一張）
+        cw = innerWidth < 834 ? W * 0.82 : W * 0.33; // 手機：第一張佔 82%，第二張（縮小後）只露出約 1/3
         el.style.setProperty('--w', cw + 'px');
         el.style.setProperty('--pad', '0px');
         el.classList.add('row');
