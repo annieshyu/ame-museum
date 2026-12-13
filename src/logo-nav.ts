@@ -47,7 +47,7 @@ export function initLogoNav() {
   // （封面標題跟網站名稱一樣時才這樣做；不一樣時用下面舊的做法）
   // 新的 Safari（iOS 26 起）、Chrome 都支援「捲動動畫」：由瀏覽器自己跟著捲，最順；舊的才用程式跟著捲
   const cssOne = typeof CSS !== 'undefined' && CSS.supports('animation-timeline: scroll()');
-  let one = false, ox = 0, oy = 0, big = 1, heroColor = '';
+  let one = false, ox = 0, oy = 0, big = 1, heroColor = '', heroWeight = '';
   const measureOne = () => {
     brand!.style.translate = ''; brand!.style.scale = ''; brand!.style.animation = '';
     const r = h1!.getBoundingClientRect(), b = brand!.getBoundingClientRect();
@@ -58,10 +58,11 @@ export function initLogoNav() {
     oy = r.top + scrollY + r.height / 2 - (b.top + b.height / 2); // 往下多少（捲到這麼多時剛好回到左上角）
     range = Math.max(40, oy);
     heroColor = getComputedStyle(h1!).color;
+    heroWeight = getComputedStyle(h1!).fontWeight; // 封面標題的粗細（大的時候跟它一樣，縮到左上角才變回網站名稱的粗細）
     if (cssOne) {
       // 交給瀏覽器跑：把量到的數值放進變數，再把動畫接到整頁捲動上
       const st = brand!.style;
-      st.setProperty('--ox', ox + 'px'); st.setProperty('--oy', oy + 'px'); st.setProperty('--big', String(big)); st.setProperty('--hc', heroColor);
+      st.setProperty('--ox', ox + 'px'); st.setProperty('--oy', oy + 'px'); st.setProperty('--big', String(big)); st.setProperty('--hc', heroColor); st.setProperty('--hw', heroWeight);
       st.animation = 'brand-one linear both';
       st.setProperty('animation-timeline', 'scroll(root)');
       st.setProperty('animation-range', `0px ${range}px`);
@@ -118,6 +119,7 @@ export function initLogoNav() {
       // 在封面上時用封面字的顏色，最後一小段（快到頁首）才換成頁首字的顏色
       const c = Math.min(1, Math.max(0, (p - 0.85) / 0.15));
       brand!.style.color = c < 1 ? `color-mix(in srgb, ${heroColor} ${Math.round((1 - c) * 100)}%, var(--text))` : '';
+      brand!.style.fontWeight = c < 0.5 ? heroWeight : '';
       brand!.style.opacity = '';
       return;
     }

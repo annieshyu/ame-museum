@@ -218,9 +218,9 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   /* 只有一個名字時（logo-nav.ts 的 one）：左上角的名字從封面標題的位置、原本的大小，跟著捲動縮回左上角。
      交給瀏覽器的「捲動動畫」跑（跟手指同步、不會慢半拍）；數值由 logo-nav.ts 量好放在 --ox --oy --big --hc */
   @keyframes brand-one {
-    0% { translate: var(--ox, 0px) var(--oy, 0px); scale: var(--big, 1); color: var(--hc, inherit); }
-    85% { color: var(--hc, inherit); }
-    100% { translate: 0px 0px; scale: 1; color: var(--text); }
+    0% { translate: var(--ox, 0px) var(--oy, 0px); scale: var(--big, 1); color: var(--hc, inherit); font-weight: var(--hw, 600); }
+    85% { color: var(--hc, inherit); font-weight: var(--hw, 600); }
+    100% { translate: 0px 0px; scale: 1; color: var(--text); font-weight: 600; }
   }
   /* 封面上的 about：一開始捲就淡掉 */
   @keyframes about-out { to { opacity: 0; visibility: hidden; } }
@@ -237,6 +237,9 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .hero-text { position: relative; z-index: 1; padding: 0 24px; display: grid; gap: 18px; justify-items: center; }
   :global(html.brand-one) .hero h1 { visibility: hidden; } /* 封面標題由左上角的網站名稱放大來演（logo-nav.ts），這裡只佔位置 */
   .hero h1 { font-size: calc(clamp(44px, 9vw, 96px) * var(--hero-fs, 1)); } /* 標題大小（後台滑桿 %） */
+  /* 封面有 about 字片時（Gemini 方案二）：網站名稱放大、變細、半透明，退到後面當遠景；about 字片浮在前面 */
+  .hero:has(.drop-btn.has-float) h1 { font-size: calc(clamp(56px, 14vw, 150px) * var(--hero-fs, 1)); font-weight: 400; letter-spacing: -0.01em; color: color-mix(in srgb, var(--hero-text, #fff) 42%, transparent); }
+  .hero:has(.drop-btn.has-float) .drop-btn { margin-top: -0.35em; z-index: 2; }
   /* 文字位置：上／中／下、靠左／置中／靠右 */
   .hero[data-pos='top'] { align-items: start; padding-top: calc(110px + env(safe-area-inset-top)); }
   .hero[data-pos='bottom'] { align-items: end; padding-bottom: 96px; }
@@ -247,7 +250,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .hero-sub { color: inherit; opacity: 0.85; max-width: 640px; text-wrap: balance; }
   /* about：只有字，半透明地浮在水面上，輕輕漂、微微晃（沒有按鈕外框）
      點下去：字往下沉一下、封面的水面從那裡泛起水波，再進去（water.ts） */
-  .drop-btn { -webkit-tap-highlight-color: transparent; position: relative; margin-top: 18px; padding: 6px 2px; color: rgba(255,255,255,.72); font-size: 18px; letter-spacing: 0.06em; text-decoration: none; outline: none;
+  .drop-btn { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; position: relative; margin-top: 18px; padding: 6px 2px; color: rgba(255,255,255,.72); font-size: 18px; letter-spacing: 0.06em; text-decoration: none; outline: none;
     text-shadow: 0 0 14px rgba(255,255,255,.22), 0 1px 2px rgba(0,0,0,.12); animation: drop-float 6s ease-in-out infinite; transition: scale .25s ease, opacity .25s; }
   .drop-btn span { display: inline-block; animation: drop-sway 4.3s ease-in-out infinite; }
   /* 字片：每個字母各自浮在水上，起伏、傾斜的節奏都不一樣；底下一層淡淡的影子像浸在水裡 */
@@ -257,7 +260,8 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     animation: bob calc(3.6s + var(--i) * .37s) ease-in-out calc(var(--i) * -.53s) infinite; }
   .drop-btn .float-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); animation: none; } /* 看不到、但讀得到（也能在後台改） */
   .drop-btn.has-float:hover .float img { filter: drop-shadow(0 6px 6px rgba(0,0,0,.18)) brightness(1.08); }
-  .drop-btn.has-float.press { scale: .97; opacity: .8; }
+  .drop-btn.has-float.press { scale: none; opacity: 1; } /* 點下去字片保持原狀 */
+  .drop-btn .float img { pointer-events: none; -webkit-user-drag: none; -webkit-touch-callout: none; } /* 按住不會跳出存圖片、拷貝 */
   @keyframes bob { 0%, 100% { translate: 0 0; rotate: -1.2deg; } 35% { translate: 0 -3px; rotate: .8deg; } 70% { translate: 0 1.5px; rotate: -.3deg; } }
   .drop-btn:hover { text-decoration: none; color: rgba(255,255,255,.9); }
   .drop-btn.press { scale: .96; opacity: .5; transition-duration: .15s; }
