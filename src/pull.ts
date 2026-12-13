@@ -1,5 +1,6 @@
 // ===== 文章頁：到底再往下拉＝下一篇，到頂再往下拉＝上一篇（Ann 2026-12-13，參考 Goodnotes 的拉頁）=====
 //   拉的時候文章跟著手指移動（頁首、頁尾固定不動，Ann 定案）、越拉越重；圓圈中間是實心箭頭，外圈跟著畫滿
+//   圓圈就在 PREVIOUS（文章最上面）、NEXT（尾頁）正上方，平常看不到（Ann 2026-12-14 上下對稱）
 //   拉一半放開會彈回去；圓圈接成完整的圓就直接換篇（不做滑動、不做換頁動畫）
 //   也處理右下角的 Top 鈕（深色區上變米白）
 const NEED = 900; // 拉多少（手指或觸控板的移動量）才算滿
@@ -23,8 +24,8 @@ if (sessionStorage.getItem(SKIP)) {
 }
 
 export function initPull() {
-  // 圓圈和 Top 鈕搬到最外層（頁面被拉動時它們不能跟著動）
-  document.querySelectorAll('.pull-ring, .totop').forEach((el) => document.body.append(el));
+  // Top 鈕搬到最外層（頁面被拉動時它不能跟著動）
+  document.querySelectorAll('.totop').forEach((el) => document.body.append(el));
   const band = document.querySelector<HTMLElement>('.endband');
   const page = document.querySelector<HTMLElement>('.post-page');
   const top = document.querySelector<HTMLButtonElement>('.totop');
@@ -32,17 +33,35 @@ export function initPull() {
   if (!page || window.self !== window.top) return; // 文章預覽（小視窗）裡不拉
   const nextUrl = band?.dataset.next;
   const prevUrl = band?.dataset.prev;
-  const ringB = document.querySelector<HTMLElement>('.pull-next');
-  const ringT = document.querySelector<HTMLElement>('.pull-prev');
+  const ringB = document.querySelector<HTMLElement>('.endband .next .ring');
+  const ringT = document.querySelector<HTMLElement>('.pv .ring');
   const els = [document.querySelector<HTMLElement>('main')].filter(Boolean) as HTMLElement[]; // 只拉文章，頁首頁尾不動
-  const foot = document.querySelector<HTMLElement>('.footer');
   const lastEl = document.querySelector<HTMLElement>('.endband .next-img') || document.querySelector<HTMLElement>('.endband .pn');
-  // 下一篇照片下緣在整頁的位置（用 offsetTop 量，不受拉動影響）
-  const docBottom = (el: HTMLElement) => { let y = el.offsetHeight, n: HTMLElement | null = el; while (n) { y += n.offsetTop; n = n.offsetParent as HTMLElement | null; } return y; };
   // 拉開後露出來的地方：上面米白、下面頁尾的顏色
   const cs = getComputedStyle(page);
   document.documentElement.style.setProperty('--post-bg', cs.getPropertyValue('--post-bg')); // Top 鈕在深色區用
   document.documentElement.style.background = `linear-gradient(${cs.getPropertyValue('--post-bg')} 50%, ${cs.getPropertyValue('--end-bg')} 50%)`;
+
+  const pv = document.querySelector<HTMLElement>('.pv');
+  // 半透明頁首下面別透出上一篇的字：上一篇快被頁首蓋住時淡掉
+  if (pv) {
+    const nav = document.querySelector('.nav');
+    const fade = () => {
+      const gap = pv.getBoundingClientRect().bottom - (nav ? nav.getBoundingClientRect().bottom : 0);
+      pv.style.opacity = String(Math.max(0, Math.min(1, (gap - 24) / 96)));
+    };
+    addEventListener('scroll', fade, { passive: true });
+    fade();
+    (window as any).__pvFade = fade;
+  }
+  const want = (window as any).__pvTop as number | undefined;
+  if (pv && want) document.fonts?.ready.then(() => {
+    if (Math.abs(scrollY - want) > 2) return; // 讀者已經自己捲了
+    const nav = document.querySelector('.nav');
+    const y = pv.getBoundingClientRect().bottom + scrollY - (nav ? nav.getBoundingClientRect().bottom : 0);
+    const lenis = (window as any).__lenis;
+    if (lenis) lenis.scrollTo(y, { immediate: true }); else scrollTo({ top: y, behavior: 'instant' as ScrollBehavior });
+  });
 
   let pb = 0, pt = 0, busy = false, idle = 0;
   const dist = (v: number) => MAXD * (1 - Math.exp(-2.2 * Math.min(v, NEED) / NEED)) / (1 - Math.exp(-2.2)); // 橡皮筋：越拉越重
@@ -58,21 +77,7 @@ export function initPull() {
       e.style.transition = spring ? 'transform .45s cubic-bezier(.2,.9,.25,1.15)' : 'none';
       e.style.transform = y ? `translateY(${Math.round(y)}px)` : '';
     }
-    // 下面的圓圈：放在文章和頁尾之間拉開的空白正中間
-    if (ringB) {
-      const ft = foot ? foot.getBoundingClientRect().top : innerHeight;
-      ringB.style.transition = spring ? 'opacity .2s, top .45s' : 'opacity .2s';
-      // 空白＝下一篇照片下緣到頁尾上緣（文章被拉上去後）；圓圈放正中間
-      const above = (lastEl ? docBottom(lastEl) - scrollY : Math.min(ft, innerHeight)) - db;
-      // 圓圈＋下面的 NEXT 字一起置中，而且整組不會跑出畫面
-      ringB.style.top = `${Math.min((above + Math.min(ft, innerHeight)) / 2 - 42, innerHeight - 100)}px`;
-    }
-    // 上面的圓圈：頁首下面拉開的空白正中間
-    if (ringT) {
-      ringT.style.transition = spring ? 'opacity .2s, transform .45s' : 'opacity .2s';
-      // 上面的 PREVIOUS 字＋圓圈一起置中，字不會被頁首蓋住
-      ringT.style.transform = dt ? `translateY(${Math.max(dt / 2 - 18, 34)}px)` : '';
-    }
+    (window as any).__pvFade?.();
     ring(ringB, pb / NEED);
     ring(ringT, pt / NEED);
   };
