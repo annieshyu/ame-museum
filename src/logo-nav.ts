@@ -49,10 +49,12 @@ export function initLogoNav() {
   // 捲動動畫由瀏覽器跑（iPhone 也是，用程式跟著捲會卡頓）。
   // iPhone Safari 偶爾會漏掉動畫一下：名字平常的樣子設成「封面上的大名字」（index.astro 的 brand-past），漏掉時看到的也是對的，不會閃出左上角的小名字
   const cssOne = typeof CSS !== 'undefined' && CSS.supports('animation-timeline: scroll()');
+  let measuredAt = 0;
   let one = false, ox = 0, oy = 0, big = 1, bw = 0, bh = 0, bl = 0, bt = 0, heroColor = '', heroWeight = '', heroFont = '', bo = 1, bf = 'none';
   const measureOne = () => {
     const html = document.documentElement;
     html.classList.add('brand-measure'); // 量的時候用名字原本的位置和大小
+    measuredAt = scrollY; // 不在最上面量的（例如按上一頁回來）：回到最上面時再量一次，頁首高度才準
     brand!.style.translate = ''; brand!.style.scale = ''; brand!.style.animation = '';
     const r = h1!.getBoundingClientRect(), b = brand!.getBoundingClientRect();
     const txt = document.createRange(); txt.selectNodeContents(h1!);
@@ -60,7 +62,7 @@ export function initLogoNav() {
     big = (parseFloat(getComputedStyle(h1!).fontSize) || 1) / (parseFloat(getComputedStyle(brand!).fontSize) || 1);
     // 量名字佔的框（扣掉內距）；行高跟左上角原本一樣（--blh），縮完才不會偏高
     const bs = getComputedStyle(brand!), pl = parseFloat(bs.paddingLeft) || 0, pr = parseFloat(bs.paddingRight) || 0, pt = parseFloat(bs.paddingTop) || 0, pb = parseFloat(bs.paddingBottom) || 0;
-    bw = b.width - pl - pr; bh = b.height - pt - pb; bl = b.left + pl; bt = b.top + pt + scrollY;
+    bw = b.width - pl - pr; bh = b.height - pt - pb; bl = b.left + pl; bt = b.top + pt; // 名字固定在頁首（不跟著捲），不加 scrollY；加了的話捲到一半時量（例如按上一頁回來）名字會跑到畫面外
     // 名字用大字排、從左上角往右下長出去：大字的中心要對準封面標題字的中心
     ox = tr.left + tr.width / 2 - (bl + (bw * big) / 2);
     oy = tr.top + scrollY + tr.height / 2 - (bt + (bh * big) / 2); // 往下多少（對準封面標題字的中心）
@@ -128,7 +130,7 @@ export function initLogoNav() {
     if (one) {
       // 名字還大大的蓋在封面上時不擋點擊（不然點不到下面的 about）
       brand!.style.pointerEvents = scrollY < range * 0.9 ? 'none' : '';
-      if (cssOne) { document.documentElement.classList.toggle('brand-past', scrollY >= range - 1); return; } // 瀏覽器自己跑；捲過封面後，名字平常的樣子才換回左上角的小名字
+      if (cssOne) { if (measuredAt > 0 && scrollY <= 0) measureOne(); document.documentElement.classList.toggle('brand-past', scrollY >= range - 1); return; } // 瀏覽器自己跑；捲過封面後，名字平常的樣子才換回左上角的小名字
       const y = Math.max(0, scrollY), p = Math.min(1, y / range);
       // 跟著封面一起往上（1:1，不會自己跑），同時縮小、往左移到網站名稱的位置
       brand!.style.translate = `${ox * (1 - p)}px ${oy * (1 - p)}px`;
@@ -188,6 +190,8 @@ export function initLogoNav() {
   addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; measure(); frame(); });
   // 後台換了排法：馬上套用
   new MutationObserver(() => { measure(); frame(); }).observe(nav, { attributes: true, attributeFilter: ['data-layout'] });
+  // 按上一頁回來（iPhone 會直接拿出離開前的畫面）：重新量、重新接上捲動動畫，名稱才會在對的位置
+  addEventListener('pageshow', (e) => { if (e.persisted) { measure(); frame(); } });
   measure();
   frame();
 }
