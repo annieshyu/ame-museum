@@ -131,7 +131,6 @@ main img:not(.hero-img), main video { filter: var(--photo, none); } /* 封面保
 /* 照片和照片的距離：電腦版全站統一 40px（Ann 2026-12-13 選的）；手機不設，各區維持原本 */
 @media (min-width: 834px) { :root { --photo-gap: 40px; } }
 
-/* 夢幻換頁的動作（上面「換頁動畫」用） */
 
 /* 名稱和分類（封面、頁首、頁尾）：iPhone 點或長按時，不出現藍色框、反白、複製選單 */
 .nav a:not([contenteditable="true"]), .cover-nav a, .footer-links a, .hero h1:not([contenteditable="true"]) { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
