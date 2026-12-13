@@ -145,7 +145,7 @@ const { title, titleAttrs, strips, speed } = Astro.props;
   .strips { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: clamp(16px, 3.4vw, 48px); }
   @media (max-width: 833px) { .strips { grid-template-columns: repeat(min(var(--n), 2), minmax(0, 1fr)); } }
   .strip { display: flex; flex-direction: column; min-height: 0; }
-  .sname { display: block; margin: 0 0 clamp(12px, 1.4vw, 18px); font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .sname { display: block; margin: 0 0 clamp(12px, 1.4vw, 18px); font-size: 13px; font-weight: 500; letter-spacing: 0.04em; text-transform: none; color: var(--muted); } /* 類別名照原樣大小寫（Ann 12/14） */
   .sname:hover { text-decoration: none; color: var(--text); }
   /* 看得到的窗：上下邊緣淡出 */
   /* 看得到的窗：邊緣切齊（不淡出）；可以上下滑，捲軸藏起來 */

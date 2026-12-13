@@ -45,7 +45,7 @@ a:hover { text-decoration: underline; }
 /* 大標題字級，跟著螢幕大小縮放 */
 .display { font-size: clamp(44px, 9vw, 96px); font-weight: 700; line-height: 1.04; letter-spacing: -0.03em; }
 .headline { font-size: clamp(32px, 5.5vw, 56px); font-weight: 700; line-height: 1.08; letter-spacing: -0.02em; }
-.eyebrow { font-size: 14px; font-weight: 600; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+.eyebrow { font-size: 14px; font-weight: 600; color: var(--muted); letter-spacing: 0.04em; } /* 類別名、日期照原樣大小寫 */
 .lead { font-size: clamp(19px, 2.4vw, 24px); color: var(--muted); line-height: 1.45; }
 
 /* 滑動時淡入的動畫 */
