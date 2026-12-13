@@ -237,7 +237,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .hero-sub { color: inherit; opacity: 0.85; max-width: 640px; text-wrap: balance; }
   /* about：只有字，半透明地浮在水面上，輕輕漂、微微晃（沒有按鈕外框）
      點下去：字往下沉一下、封面的水面從那裡泛起水波，再進去（water.ts） */
-  .drop-btn { position: relative; margin-top: 18px; padding: 6px 2px; color: rgba(255,255,255,.72); font-size: 18px; letter-spacing: 0.06em; text-decoration: none; outline: none;
+  .drop-btn { -webkit-tap-highlight-color: transparent; position: relative; margin-top: 18px; padding: 6px 2px; color: rgba(255,255,255,.72); font-size: 18px; letter-spacing: 0.06em; text-decoration: none; outline: none;
     text-shadow: 0 0 14px rgba(255,255,255,.22), 0 1px 2px rgba(0,0,0,.12); animation: drop-float 6s ease-in-out infinite; transition: scale .25s ease, opacity .25s; }
   .drop-btn span { display: inline-block; animation: drop-sway 4.3s ease-in-out infinite; }
   /* 字片：每個字母各自浮在水上，起伏、傾斜的節奏都不一樣；底下一層淡淡的影子像浸在水裡 */
@@ -268,8 +268,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
      標題縮成網站名稱的動畫也跟著拉長到這一整段（logo-nav.ts 量封面底部） */
   :global(html.snap) .hero { --run: 100svh; height: calc(var(--hero-h) + var(--run)); padding-bottom: var(--run); }
   /* 照片和水面只鋪第一個畫面（整張照片看得到，不會被放大成一塊顏色）；下面那段是底色，照片底部淡進去 */
-  :global(html.snap) .hero-img, :global(html.snap) .hero-water { height: calc(100% - var(--run)); }
-  :global(html.snap) .hero::before { content: ''; position: absolute; left: 0; right: 0; top: calc(100% - var(--run) - 30vh); height: 30vh; z-index: 1; pointer-events: none; background: linear-gradient(180deg, transparent, var(--hero-bg)); }
+  :global(html.snap) .hero-img, :global(html.snap) .hero-water { height: calc(100% - var(--run)); will-change: transform; } /* 捲動時 logo-nav.ts 把它們往下移，一直蓋滿畫面 */
   :global(html.snap) .hero[data-pos='bottom'] { padding-bottom: calc(96px + var(--run)); }
   :global(html.snap) .section { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-top: 70px; padding-bottom: 40px; }
   :global(html.snap) .section > :not(.wrap) { width: 100%; }
