@@ -259,6 +259,17 @@ export async function getNavTree(withHidden = false): Promise<NavItem[]> {
 // 頁首選單關掉不影響頁尾；只有還沒公開的分頁、沒名字的不出現
 const inFoot = (x: NavItem) => x.foot && !!x.label && !(x.kind === 'page' && x.off);
 export const footNav = (tree: NavItem[]) => tree.filter(inFoot).map((x) => ({ ...x, children: x.children.filter(inFoot) }));
+// 頁尾排法（Ann 定案）：about AME 這類小書／分頁自己一項；放文章的分類（dear diary、reviews）收進「All articles」下面當小項
+const isArticles = (x: NavItem) => x.kind === 'hall' && !HALL_LIST.find((h) => h.file === x.file)?.book;
+export function footGroups(items: NavItem[]): (NavItem & { all?: boolean })[] {
+  const kids = items.filter(isArticles).flatMap((x) => [x, ...x.children]);
+  if (!kids.length) return items;
+  const first = items.findIndex(isArticles);
+  const all = { href: url('posts/'), label: settings.labels.allPosts || 'All articles', file: FILES.labels, field: 'allPosts', off: false, foot: true, kind: 'page' as const, children: kids, all: true };
+  const rest = items.filter((x) => !isArticles(x));
+  rest.splice(Math.min(first, rest.length), 0, all);
+  return rest;
+}
 // 「What's new!」在資料夾清單裡排第幾個（nav.json 裡的 @latest；沒有＝最前面）
 export const LATEST = '@latest';
 

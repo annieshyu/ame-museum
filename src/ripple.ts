@@ -68,7 +68,7 @@ function pageWater(x: number, y: number) {
 
 export function initRipple() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const sel = '.cover-nav a, .nav .links > li > a, .footer-links > li > a';
+  const sel = '.cover-nav a, .nav .links > li > a, .footer-links a';
   // 手指一碰到分類就先把水面準備好，放開時水波馬上出現（第一次點也不會卡）
   document.addEventListener('pointerdown', (e) => {
     const a = (e.target as Element).closest?.(sel); if (!a) return;

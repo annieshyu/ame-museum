@@ -4,14 +4,15 @@ export function initUnderline() {
   const path = location.pathname.replace(/\/?$/, '/');
   const boxes = [...document.querySelectorAll<HTMLElement>('.nav .links, .footer-links')];
   for (const box of boxes) {
-    const links = [...box.querySelectorAll<HTMLAnchorElement>(':scope > li > a')];
+    const links = [...box.querySelectorAll<HTMLAnchorElement>(':scope > li > a, :scope .fsub a')];
     if (!links.length) continue;
     const line = document.createElement('span');
     line.className = 'uline'; line.setAttribute('aria-hidden', 'true');
     box.append(line);
     // 目前這一頁：網址一樣，或在這個資料夾裡面（首頁不算）
     const home = new URL(document.querySelector<HTMLAnchorElement>('.nav .brand')?.href || '/', location.href).pathname;
-    const cur = links.find((a) => { const p = new URL(a.href, location.href).pathname.replace(/\/?$/, '/'); return p !== home && path.startsWith(p); }) || null;
+    const pth = (a: HTMLAnchorElement) => new URL(a.href, location.href).pathname.replace(/\/?$/, '/');
+    const cur = links.filter((a) => pth(a) !== home && path.startsWith(pth(a))).sort((a, b) => pth(b).length - pth(a).length)[0] || null; // 最接近的那一項（頁尾小項優先）
     let at: HTMLElement | null = null, last = { l: 0, r: 0, t: 0 };
     const place = (a: HTMLElement | null, animate = true) => {
       if (!a) { line.style.opacity = '0'; at = null; return; }
