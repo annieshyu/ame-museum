@@ -88,7 +88,7 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
   /* ===== 小書 ===== */
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bookpage { position: relative; height: calc(100svh - var(--nav-h, 49px)); min-height: 420px; display: flex; align-items: center; justify-content: center; background: #111012; overflow: hidden; }
-  #aboutbook { width: min(92vw, 1300px); height: min(80%, 760px); opacity: 0; transition: opacity .6s ease; }
+  #aboutbook { width: min(calc(100% - 150px), 1300px); height: min(80%, 760px); opacity: 0; transition: opacity .6s ease; }
   #aboutbook:global(.ready) { opacity: 1; }
   /* DearFlip 預設的白底、方框陰影、工具列都不要（紙邊是撕的） */
   .bookpage :global(#aboutbook), .bookpage :global(.df-container), .bookpage :global(.df-bg) { background: transparent !important; }
