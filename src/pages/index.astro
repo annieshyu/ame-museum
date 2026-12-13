@@ -253,16 +253,9 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .hero.name-back { container-type: inline-size; }
   .hero.name-back h1 { --nfs: min(calc(9.5cqw * var(--hero-fs, 1)), 11cqw, 190px); text-align: center; /* 名稱最寬到畫面 9 成，手機也不超出 */ font-size: var(--nfs); line-height: 1; white-space: nowrap; font-family: Montserrat, sans-serif; font-weight: 700; letter-spacing: -0.01em; color: rgb(92, 30, 74); opacity: min(1, calc(var(--name-o, .6) * 1.5)); filter: blur(calc(var(--nfs) * .03)); }
   .hero.name-back .hero-text { gap: 0; }
-  .hero.name-back .drop-btn { z-index: 1; }
-  /* 退到後方：about AME 改成〔 about AME 〕文字，同名稱字體、細、字距寬，不晃不倒影 */
-  .hero.name-back .drop-btn, .hero.name-back .drop-btn.has-float { width: auto; aspect-ratio: auto; padding: 8px 4px; animation: none; text-shadow: none; margin-top: calc(min(calc(9.5cqw * var(--hero-fs, 1)), 11cqw, 190px) * 0.35);
-    font-family: Montserrat, sans-serif; font-weight: 500; font-size: clamp(14px, 1.35cqw, 21px); letter-spacing: .28em; color: rgba(255,255,255,.82); }
-  .hero.name-back .drop-btn .float { display: none; }
-  .hero.name-back .drop-btn .float-text, .hero.name-back .drop-btn span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; animation: none; white-space: nowrap; }
-  .hero.name-back .drop-btn span::before, .hero.name-back .drop-btn span::after { font-weight: 300; letter-spacing: 0; color: rgba(255,255,255,.5); }
-  .hero.name-back .drop-btn span::before { content: '〔'; margin-right: .55em; }
-  .hero.name-back .drop-btn span::after { content: '〕'; margin-left: .3em; }
-  .hero.name-back .drop-btn:hover { color: #fff; }
+  .hero.name-back .drop-btn { z-index: 1; margin-top: calc(min(calc(9.5cqw * var(--hero-fs, 1)), 11cqw, 190px) * 0.9); }
+  .hero.name-back .drop-btn .float { -webkit-box-reflect: below 1px linear-gradient(transparent 55%, rgba(255,255,255,.18)); }
+  .hero.name-back .drop-btn .float img { animation: none; }
   .hero.name-water.gl-name .hero-water { opacity: 1; } /* 水面一直看得到（名稱在裡面） */
   /* 文字位置：上／中／下、靠左／置中／靠右 */
   .hero[data-pos='top'] { align-items: start; padding-top: calc(110px + env(safe-area-inset-top)); }
@@ -317,8 +310,8 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     :global(html.snap) .is-wheel :global(.wcard a) { display: flex; flex-direction: column; }
     :global(html.snap) .is-wheel :global(.thumb) { flex: 1; min-height: 0; aspect-ratio: auto; }
     :global(html.snap) .is-wheel :global(.nocover .meta) { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
-    /* What's new!（畫廊）：整區剛好一個畫面高（比畫面高時 iPhone 會一直把你吸回上一區）；照片滿版、拉長填滿剩下的高度 */
-    :global(html.snap) .section.is-gallery { height: 100svh; min-height: 0; justify-content: flex-start; padding-bottom: 20px; }
+    /* What's new!（畫廊）：整區剛好等於「現在看得到的畫面」高（dvh：Safari 網址列縮小時跟著變高，下面不會空一截）；照片滿版、拉長填滿剩下的高度 */
+    :global(html.snap) .section.is-gallery { height: 100svh; height: 100dvh; min-height: 0; justify-content: flex-start; padding-bottom: 20px; }
     :global(html.snap.ed-side-on) .section.is-gallery { padding-bottom: 76px; }
     :global(html.snap) .is-gallery :global(.gal) { flex: 1; min-height: 0; }
     :global(html.snap) .is-gallery :global(.wheel) { flex: 1; min-height: 0; align-items: stretch; }
