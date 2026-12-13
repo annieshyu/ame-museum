@@ -377,11 +377,12 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   :global(html.snap) .is-gallery :global(.gal) { flex: 1; min-height: 0; justify-content: center; padding-top: 0; padding-bottom: 0; }
   :global(html.snap) .is-gallery :global(.gtitle), :global(html.snap) .allart :global(.aa-head .headline) { line-height: 0.74; } /* 字框＝字本身的高度，留白才準 */
   :global(html.snap) .section.is-gallery { --vfix: 10px; } /* 說明最後一行字下面自帶的行距 */
+  /* 後台開著也一樣（不另外留「後台」鈕的位置），Ann 在後台看到的＝正式網站 */
+  :global(html.snap.ed-side-on) .section.is-gallery, :global(html.snap.ed-side-on) .section.allart { padding-bottom: calc(var(--vpad) - var(--vfix)); }
   :global(html.snap) .allart.fitted :global(.strips) { flex: none; } /* 直欄量好整數張卡片後，整組置中（AllArticles 的 fit()） */
   @media (max-width: 833px) {
     :global(html.snap) .section.is-gallery, :global(html.snap) .section.allart { --vpad: 28px; }
     :global(html.snap) .section.is-gallery { --vfix: 12px; }
-    :global(html.snap.ed-side-on) .section.is-gallery, :global(html.snap.ed-side-on) .section.allart { padding-bottom: calc(var(--vpad) - var(--vfix) + 56px); } /* 後台：多留「後台」鈕的位置 */
   }
   .section .headline { margin-bottom: 32px; }
   .is-wheel .headline { margin-bottom: 8px; }
