@@ -9,7 +9,7 @@ export type Cfg = {
   live: string; // 正式網站網址
   build: string; // 這一頁是哪一次建置
   colors: [string, string, string][]; // 100 色
-  colorBase: { light: Record<string, string>; dark: Record<string, string> }; // 沒選顏色時用的原本顏色
+  colorBase: Record<string, string>; // 沒選顏色時用的原本顏色
   fonts: Record<string, { name: string; css: string }>;
   nav: NavItem[]; // 資料夾清單（樹狀，最多兩層）
   navLatest: number; // What's new! 排在清單第幾個

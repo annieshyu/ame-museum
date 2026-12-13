@@ -28,12 +28,10 @@ const pick = (base: Record<string, string>, over: Record<string, string> = {}) =
   return out;
 };
 
-// force：暫時用淺色或深色顯示（在後台改「深色時」的顏色時才看得到效果）
-export function applyTheme(t: any, force?: 'light' | 'dark') {
-  const light = pick(CFG.colorBase.light, t.light);
-  const dark = pick(CFG.colorBase.dark, t.dark);
+export function applyTheme(t: any) {
+  const colors = pick(CFG.colorBase, t.dark);
   const radius = radiusCss(t.radius);
-  document.getElementById('ed-theme')!.textContent = themeCss(light, dark, radius, force || t.mode || 'auto');
+  document.getElementById('ed-theme')!.textContent = themeCss(colors, radius);
   document.documentElement.style.setProperty('--photo', photoFilter(t.photoColor));
   // 版型
   const nav = document.querySelector<HTMLElement>('.nav');

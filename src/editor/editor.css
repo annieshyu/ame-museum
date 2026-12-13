@@ -96,6 +96,10 @@ figure.cover.ed-addimg:not(:has(img)) { display: none; }
 .ed-panel > div > .ed-list .ed-item { padding: 4px 16px; }
 .ed-item-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ed-text); }
 a.ed-item-t { color: var(--ed-blue); }
+/* 清單每一列右邊的垃圾桶（刪除） */
+.ed-item-del { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 0; background: none; color: var(--ed-muted); cursor: pointer; border-radius: 8px; }
+.ed-item-del:hover { color: var(--ed-text); background: var(--ed-line); }
+.ed-item-del .ed-ic { width: 18px; height: 18px; }
 .ed-x { border: 0; background: none; color: var(--ed-muted) !important; font-size: 14px; padding: 6px; }
 .ed-grip { color: var(--ed-muted); font-size: 20px; padding: 4px 6px; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
 /* 刪除 */

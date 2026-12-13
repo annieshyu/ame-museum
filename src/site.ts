@@ -56,10 +56,9 @@ export const settings = {
   site: merge({ title: 'AME museum', intro: '', favicon: '', goatcounter: '' }, siteRaw),
   theme: merge(
     {
-      mode: 'auto', // 外觀：auto 跟著裝置｜light 永遠淺色｜dark 永遠深色
       titleFont: 'system', bodyFont: 'system',
       radius: 100 as number | string, // 卡片圓角（%，100＝22px）
-      light: blankColors, dark: blankColors, // 每一格顏色，沒選就用 BASE_COLORS
+      dark: blankColors, // 每一格顏色，沒選就用 BASE_COLORS
       navLayout: 'split', // 導覽列排法：split 名稱左、連結右｜center 置中兩行｜menu 只有選單鈕
       navGap: 100, // 頁首資料夾之間的距離（%）
       photoColor: 100, // 照片顏色（%）：100 原色，越小越淡
@@ -84,7 +83,7 @@ export const settings = {
       blocks: [] as HomeBlockRaw[],
       order: ['latest', 'halls'], // 舊版的區塊順序（沒有 blocks 時才用）
       // 首頁封面：顯示、背景（圖片／純色、圖片變暗 %）、文字、高度（螢幕 %）、水波互動
-      hero: { show: true, style: 'image', image: '', color: '#1d1d1f', dim: 25, textColor: '#ffffff', title: '', subtitle: '', titleSize: 100, textPos: 'center', textAlign: 'center', height: 100 as number | string, arrow: true, water: true, idle: 30, ripple: 100, calm: 30, about: true, aboutText: 'about AME', aboutLink: 'diary', nameStyle: 'water', nameFade: 60 },
+      hero: { show: true, style: 'image', image: '', color: '#1d1d1f', dim: 25, textColor: '#ffffff', title: '', subtitle: '', titleSize: 100, textPos: 'center', textAlign: 'center', height: 100 as number | string, arrow: true, water: true, idle: 30, ripple: 100, calm: 30, about: true, aboutText: 'about AME', aboutLink: 'diary' },
       // 分類區：showCount 顯示幾篇、cardSize 卡片大小 %
       halls: { ...BLOCK_DEFAULTS.halls },
       // What's new!
@@ -190,18 +189,12 @@ export const SITE = {
   intro: settings.site.intro, // 只在搜尋結果、分享連結時顯示
 };
 
-// ===== 顏色（淺色／深色各一組）=====
+// ===== 顏色（只有一組；設定存在 theme.json 的 dark）=====
 // bg 整頁背景、text 文字、accent 連結和按鈕、card 卡片背景、muted 日期和說明小字
 // 沒選的格子用這裡的原本顏色；每一格都在後台「設計 → 配色」自己選
 type Palette = typeof blankColors;
-export const BASE_COLORS: { light: Palette; dark: Palette } = {
-  light: { bg: '#fbfbfd', text: '#1d1d1f', accent: '#0071e3', card: '#f5f5f7', muted: '#6e6e73' },
-  dark: { bg: '#000000', text: '#f5f5f7', accent: '#2997ff', card: '#161617', muted: '#a1a1a6' },
-};
-export const COLORS = {
-  light: merge(BASE_COLORS.light, settings.theme.light),
-  dark: merge(BASE_COLORS.dark, settings.theme.dark),
-};
+export const BASE_COLORS: Palette = { bg: '#000000', text: '#f5f5f7', accent: '#2997ff', card: '#161617', muted: '#a1a1a6' };
+export const COLORS = merge(BASE_COLORS, settings.theme.dark);
 
 // 圓角大小
 export const RADIUS = radiusCss(settings.theme.radius);
