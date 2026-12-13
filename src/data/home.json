@@ -11,7 +11,7 @@
     "dim": 20,
     "nameStyle": "water",
     "titleSize": 115,
-    "about": false
+    "about": true
   },
   "halls": {
     "show": true,
