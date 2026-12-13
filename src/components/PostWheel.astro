@@ -7,8 +7,8 @@ import { getHall, url, livePath, formatDate, ed, settings } from '../site';
 import { getImage, cardVideo, type Post } from '../media';
 
 // look='gallery'：畫廊下面那一排的卡片樣子（照片、引號標題、細框格子），動法跟輪盤一樣
-interface Props { posts: Post[]; opt: any; count: number; look?: 'gallery'; }
-const { posts, opt, count, look } = Astro.props;
+interface Props { posts: Post[]; opt: any; count: number; look?: 'gallery'; hideHall?: boolean; } // hideHall：已經在某個類別裡，日期前面不再寫類別名稱（Ann 12/13，全站規則）
+const { posts, opt, count, look, hideHall = false } = Astro.props;
 const g = look === 'gallery';
 const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
 ---
@@ -33,13 +33,13 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
           </div>
           {g ? (
           <div class="gmeta">
-            <p class="gtop">{[h.name, p.data.date && formatDate(p.data.date)].filter(Boolean).join(' · ')}</p>
+            <p class="gtop">{[!hideHall && h.name, p.data.date && formatDate(p.data.date)].filter(Boolean).join(' · ')}</p>
             <h3 {...ed(p.filePath, 'title')}>{p.data.title}</h3>
             {p.data.summary && <p class="gsum" {...ed(p.filePath, 'summary')}>{p.data.summary}</p>}
           </div>
           ) : (
           <div class="meta">
-            <p class="eyebrow"><span class="when">{[h.name, p.data.date && formatDate(p.data.date)].filter(Boolean).join(' · ')}</span></p>
+            <p class="eyebrow"><span class="when">{[!hideHall && h.name, p.data.date && formatDate(p.data.date)].filter(Boolean).join(' · ')}</span></p>
             <h3 {...ed(p.filePath, 'title')}>{p.data.title}</h3>
             {p.data.summary && <p class="summary" {...ed(p.filePath, 'summary')}>{p.data.summary}</p>}
           </div>

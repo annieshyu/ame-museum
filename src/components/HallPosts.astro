@@ -20,7 +20,7 @@ const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stro
 <div class="hp" data-hp>
   {featured.length > 0 && <>
     <p class="wrap hlab" {...ed(FILES.labels, 'featured', 'Featured')}>{settings.labels.featured}</p>
-    <div class="hfx"><PostWheel posts={featured} opt={wheelOpt} count={featured.length} look="gallery" /></div>
+    <div class="hfx"><PostWheel posts={featured} opt={wheelOpt} count={featured.length} look="gallery" hideHall /></div>
   </>}
 
   <div class="wrap hbar">
