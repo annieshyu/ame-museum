@@ -63,14 +63,23 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
     function load(u, cb) { var s = document.createElement('script'); s.src = u; s.onload = cb; document.body.appendChild(s); }
     load(base + 'js/libs/jquery.min.js', function () {
       load(base + 'js/dflip.min.js?v=2', function () {
-        DFLIP.defaults.mockupjsSrc = base + 'js/libs/mockup.min.js?v=1';
+        DFLIP.defaults.mockupjsSrc = base + 'js/libs/mockup.min.js?v=2';
         DFLIP.defaults.threejsSrc = base + 'js/libs/three.min.js';
         var sec = el.closest('.bookpage'), lock = 0, sx = null, acc = 0, used = false, wt = 0;
         function go(d) { var b = window.aboutbook; if (!b || Date.now() < lock) return; lock = Date.now() + 120; d > 0 ? b.next() : b.prev(); } // 120ms：可以連續翻
         // 手指／滑鼠：往左滑＝下一張，往右滑＝上一張（DearFlip 自己的拖曳關掉，免得翻兩次）
-        sec.addEventListener('pointerdown', function (e) { sx = e.clientX; }, true);
-        sec.addEventListener('pointerup', function (e) { if (sx === null) return; var dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 30) go(dx < 0 ? 1 : -1); }, true);
-        sec.addEventListener('pointercancel', function () { sx = null; }, true);
+        // 手機：手指左右滑翻頁（被動監聽，不會卡住上下捲動）；只算橫向為主的滑動，上下滑照常捲頁面
+        var sy = 0;
+        sec.addEventListener('touchstart', function (e) { if (e.touches.length > 1) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+        sec.addEventListener('touchend', function (e) { if (sx === null) return; var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null; if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1); }, { passive: true });
+        sec.addEventListener('touchcancel', function () { sx = null; }, { passive: true });
+        // 兩指捏合不放大（只擋兩指，一指捲動不受影響）
+        sec.addEventListener('touchmove', function (e) { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+        sec.addEventListener('gesturechange', function (e) { e.preventDefault(); });
+        // Mac：滑鼠按住左右拖
+        var mx = null;
+        sec.addEventListener('mousedown', function (e) { mx = e.clientX; });
+        addEventListener('mouseup', function (e) { if (mx === null) return; var dx = e.clientX - mx; mx = null; if (Math.abs(dx) > 30) go(dx < 0 ? 1 : -1); });
         // Mac 觸控板兩指左右滑（橫向的 wheel）
         sec.addEventListener('wheel', function (e) {
           if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
@@ -94,7 +103,7 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
 
   /* ===== 小書 ===== */
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .bookpage { position: relative; height: calc(100svh - var(--nav-h, 49px)); min-height: 420px; display: flex; align-items: center; justify-content: center; background: #111012; overflow: hidden; }
+  .bookpage { position: relative; height: calc(100svh - var(--nav-h, 49px)); min-height: 420px; display: flex; align-items: center; justify-content: center; background: var(--bg); overflow: hidden; } /* 跟網站一樣的深藍 */
   #aboutbook { width: min(calc(100% - 48px), 1300px); height: min(80%, 760px); opacity: 0; transition: opacity .6s ease; }
   #aboutbook:global(.ready) { opacity: 1; }
   /* DearFlip 預設的白底、方框陰影、工具列都不要（紙邊是撕的） */
@@ -102,7 +111,7 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
   .bookpage :global(.df-book-page), .bookpage :global(.df-page-front), .bookpage :global(.df-page-back), .bookpage :global(.df-page-wrapper) { background-color: transparent !important; }
   .bookpage :global(.df-book-shadow), .bookpage :global(.df-page-fold-outer-shadow), .bookpage :global(.df-page-fold-inner-shadow), .bookpage :global(.df-ui-btn), .bookpage :global(.df-ui-controls) { display: none !important; }
   /* 書：不能選字、不要手機的拖曳捲動（左右滑都給翻頁用） */
-  .bookpage { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .bookpage { user-select: none; -webkit-user-select: none; }
   .bookpage :global(.df-container) { pointer-events: none; }
   .credit { position: absolute; left: 50%; translate: -50% 0; bottom: 6px; font-size: 9px; letter-spacing: .02em; color: rgba(255,255,255,.22); text-decoration: none; white-space: nowrap; }
   @media (max-width: 700px) {
