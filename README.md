@@ -13,7 +13,7 @@
 | 改某一項的設定 | 側欄點那一列 → 設定從右邊滑出（iPhone 從下面升起），網站露在旁邊，改了馬上看得到；按 ✕ 關；iPhone 按左上「‹ 後台」回到清單 |
 | 改文字 | 設定裡的文字欄位；或在網站上按住那段字約半秒直接改 |
 | 換照片 | 那一項的設定 → 照片（點網站上的照片不會跳出選照片） |
-| 側欄怎麼分 | 六組，照網站由上到下，每個東西只出現一次：**頁首**（頁首樣式、選單、搜尋）｜**首頁**（封面、捲動方式）｜**資料夾**（What's new! 和每個資料夾，一份清單）｜**頁尾**（頁尾內容、頁尾樣式）｜**外觀**（配色、字型、圓角）｜**設定**（網站資料、瀏覽方式） |
+| 側欄怎麼分 | 六組，照網站由上到下，每個東西只出現一次：**頁首**（頁首樣式、選單〔只有選單鈕排法才出現〕、搜尋）｜**首頁**（封面、捲動方式）｜**資料夾**（What's new! 和每個資料夾，一份清單）｜**頁尾**（頁尾內容、頁尾樣式）｜**外觀**（配色、字型、圓角）｜**設定**（網站資料、瀏覽方式） |
 | 首頁有哪些區、順序 | 首頁由上到下＝封面 → 側欄「資料夾」清單的順序。資料夾要不要出現在首頁：資料夾設定 → 顯示 → 首頁。清單拖一次順序，頁首選單、首頁、頁尾一起變 |
 | 出現在哪裡 | 每個資料夾自己的設定 → 顯示：頁首選單／首頁／頁尾 三個開關（側欄的眼睛＝三個地方一起隱藏／顯示） |
 | 資料夾 | 側欄「資料夾」：點一下＝設定、▶ 展開子資料夾、點兩下名字＝改名、拖曳排順序（拖到另一個上變藍框＝放進去、往左拖＝拿出來）、滑鼠移上去有 眼睛 ⋯、右鍵＝設定／打開／在裡面新增資料夾／重新命名／隱藏／複製／刪除；最下面「新增資料夾」。iPhone：按住一列＝選單 |
@@ -51,7 +51,7 @@
 | 卡片圓角（%） | 外觀 → 圓角 | [`src/data/theme.json`](src/data/theme.json) `radius` |
 | 搜尋（放大鏡）：開關、放在頁首／選單裡、提示字 | 頁首 → 搜尋 | [`src/data/theme.json`](src/data/theme.json) `search`、`searchPos`；字在 [`src/data/labels.json`](src/data/labels.json) `search`、`quickLinks`、`noResults` |
 | 點文章先展開預覽、平滑捲動、首頁一區一個畫面 | 設定 → 瀏覽方式（預覽、平滑捲動）；首頁 → 捲動方式（一區一個畫面） | [`src/data/theme.json`](src/data/theme.json) `preview`、`smooth`、`snap` |
-| 瀏覽數（GoatCounter 代碼、「views」字樣） | 設定 → 網站資料 | [`src/data/site.json`](src/data/site.json) `goatcounter`、[`src/data/labels.json`](src/data/labels.json) `views` |
+| 瀏覽數（GoatCounter 代碼、「views」字樣） | 設定 → 網站資料（填了代碼才出現「views」那一格和排序的「瀏覽數」；三欄錯落不能照瀏覽數排） | [`src/data/site.json`](src/data/site.json) `goatcounter`、[`src/data/labels.json`](src/data/labels.json) `views` |
 | 日期顯示方式 | 設定 → 網站資料 | [`src/data/labels.json`](src/data/labels.json) `dateFormat` |
 | 頁首和選單的順序、子頁面 | 側欄「資料夾」（拖曳） | [`src/data/nav.json`](src/data/nav.json)（`items` 依序排，`children` 是子資料夾；`@latest`＝What's new! 排在第幾個） |
 | 隱藏的頁面 | 側欄「資料夾」眼睛（頁首選單、首頁、頁尾一起） | `src/content/halls/*.json` 的 `nav`（舊式頁面 `src/content/pages/*/index.md` 的 `draft`） |

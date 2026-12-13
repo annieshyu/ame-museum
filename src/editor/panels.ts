@@ -287,7 +287,8 @@ function postsSec(blk: HTMLElement, d: Doc): Node[] {
     topic
       ? C.row('標題', h('span.ed-file', {}, hallName || '（還沒有名字）'), '＝資料夾的名字；要改請到那個資料夾的設定')
       : C.textInput('標題', String(get('title', '')), BLOCK_NAMES.posts, (v) => { set('title', v); applyText(`${d.path}#${blockBase(blk.dataset.sec!)}.title`, v); }),
-    C.textInput('「See all」連結的字', String(get('moreText', '')), 'See all', (v) => { set('moreText', v); applyText(`${d.path}#${blockBase(blk.dataset.sec!)}.moreText`, v); }),
+    // 畫廊沒有 See all 連結，這一格只給其他排法（沒作用的設定不出現）
+    layout === 'gallery' ? null : C.textInput('「See all」連結的字', String(get('moreText', '')), 'See all', (v) => { set('moreText', v); applyText(`${d.path}#${blockBase(blk.dataset.sec!)}.moreText`, v); }),
     topic ? null : C.chips('放哪些文章', [['', '全部'], ...CFG.allHalls.map((x) => [x.key, x.name || '（沒有名稱）'] as [string, string])], hall, (v) => set('hall', v), '選一個資料夾＝只放它的文章（約 1 分鐘後更新）'),
     C.stepper('最多幾篇', Number(get('count', 7)) || 7, 1, 50, '篇', (n) => set('count', n), '約 1 分鐘後更新'),
     // 資料夾的這一區：要不要出現在首頁，在資料夾自己的設定「顯示 → 首頁」（一個開關只放一個地方）
@@ -312,8 +313,9 @@ function postsSec(blk: HTMLElement, d: Doc): Node[] {
     C.toggle('顯示分類和日期', get('showMeta', true) !== false, (on) => { set('showMeta', on); blk.classList.toggle('no-meta', !on); }),
     C.toggle('顯示簡介', get('showSummary', true) !== false, (on) => { set('showSummary', on); blk.classList.toggle('no-sum', !on); })]),
     C.section('排序'),
-    C.seg('依照', [['date', '發布時間'], ['views', '瀏覽數'], ['custom', '自訂']], sort, (v) => { set('sort', v); rebuild(blk); toast('約 1 分鐘後換好'); },
-      sort === 'views' && !hasGc ? '要先在「設定 → 網站資料」填 GoatCounter 代碼，才算得到瀏覽數；沒填之前照發布時間排' : ''),
+    // 瀏覽數：填了 GoatCounter 代碼、而且不是三欄錯落才有作用（三欄錯落只照發布時間或自訂排）；沒作用就不放這個選項
+    C.seg('依照', [['date', '發布時間'], ...(hasGc && layout !== 'columns' || sort === 'views' ? [['views', '瀏覽數'] as [string, string]] : []), ['custom', '自訂']], sort, (v) => { set('sort', v); rebuild(blk); toast('約 1 分鐘後換好'); },
+      sort === 'views' && (!hasGc || layout === 'columns') ? (layout === 'columns' ? '三欄錯落不能照瀏覽數排，現在照發布時間排；請改選其他' : '要先在「設定 → 網站資料」填 GoatCounter 代碼，才算得到瀏覽數；沒填之前照發布時間排') : ''),
     sort === 'custom' ? customOrder(get('custom', []), get('hall', ''), (ids) => set('custom', ids)) : null,
     // What's new! 和資料夾的這一區不在這裡刪：隱藏用眼睛，資料夾要刪在清單裡刪
     blk.dataset.sec === 'latest' || topic ? null : del,
@@ -563,7 +565,7 @@ function footer(blk: HTMLElement, d: Doc): Node[] {
     C.photo('背景圖片', v('image', '') ? (getComputedStyle(blk).backgroundImage.match(/url\("?(.*?)"?\)/)?.[1] ?? '') : '', photoPicker(d, 'image', '頁尾背景圖片', (u) => { blk.style.backgroundImage = `url("${u}")`; blk.classList.add('has-img'); }),
       v('image', '') ? () => { set('image', ''); blk.style.backgroundImage = ''; blk.classList.remove('has-img'); } : null,
       '橫式，寬至少 2000 像素；文字會疊在上面'),
-    C.slider('圖片變暗', v('dim', 0), { min: 0, max: 80, def: 0 }, (n) => put('dim', n, false), (n) => put('dim', n), '有背景圖片時才有作用'),
+    v('image', '') ? C.slider('圖片變暗', v('dim', 0), { min: 0, max: 80, def: 0 }, (n) => put('dim', n, false), (n) => put('dim', n), '讓字在圖片上看得清楚') : null,
     C.swatches('底色', v('color', ''), (c) => put('color', c), '沒選＝用「設計 → 配色」的卡片背景'),
     C.swatches('文字顏色', v('textColor', ''), (c) => put('textColor', c), '沒選＝用「設計 → 配色」的說明小字'),
     C.swatches('連結顏色', v('linkColor', ''), (c) => put('linkColor', c), '沒選＝和文字顏色一樣'),
@@ -694,8 +696,8 @@ function layoutTab(theme: Doc): Node[] {
   const setT = themeSetter(theme);
   const live = (k: string, v: any) => { setDeep(t, k, v); applyTheme(t); }; // 拖滑桿時只改畫面
   return [
-    C.section('卡片', '文章卡、分類卡、影片、播放器'),
-    C.slider('圓角', t.radius, 'radius', (n) => live('radius', n), (n) => setT('radius', n), '0% ＝直角'),
+    C.section('卡片', '文章裡的照片、影片、音樂播放器'),
+    C.slider('圓角', t.radius, 'radius', (n) => live('radius', n), (n) => setT('radius', n), '文章裡的照片、影片、音樂播放器的四個角；0% ＝直角'),
     C.section('首頁'),
     C.toggle('一區一個畫面', t.snap !== false, (on) => { setT('snap', on); document.documentElement.classList.toggle('snap', on && !!document.querySelector('.sections')); }, '首頁每一區佔滿一個畫面，滑一下接到下一區'),
     C.section('瀏覽'),
@@ -748,10 +750,10 @@ function dataTab(siteDoc: Doc, labels: Doc): Node[] {
       '瀏覽器分頁和加到 iPhone 主畫面的圖。正方形，至少 512×512 像素'),
     C.textInput('瀏覽數：GoatCounter 代碼', String(getField(siteDoc, 'goatcounter') || ''), '例如 ame-museum', (v) => saveField(siteDoc.path, 'goatcounter', v.toLowerCase().replace(/^https?:\/\//, '').replace(/\.goatcounter\.com.*$/, '').replace(/[^a-z0-9-]/g, ''), 'GoatCounter 代碼'),
       '免費、沒有廣告。註冊時取的名字（xxx.goatcounter.com 的 xxx）。填了才算得到瀏覽數，What’s new! 才能照瀏覽數排'),
-    C.textInput('瀏覽數後面的字', String(getField(labels, 'views') || ''), 'views', (v) => saveField(labels.path, 'views', v, '瀏覽數文字'), '照瀏覽數排時，卡片上顯示「123 views」'),
+    getField(siteDoc, 'goatcounter') ? C.textInput('瀏覽數後面的字', String(getField(labels, 'views') || ''), 'views', (v) => saveField(labels.path, 'views', v, '瀏覽數文字'), '照瀏覽數排時，卡片上顯示「123 views」') : null,
     C.seg('日期顯示', [['zh', '2026 年 12 月 9 日'], ['dot', '2026.12.09'], ['en', 'Dec 9, 2026']], getField(labels, 'dateFormat') || 'zh', (v) => saveField(labels.path, 'dateFormat', v, '日期顯示')),
     h('button.ed-link.ed-logout', { onclick: () => { token.clear(); close(); toast('這台裝置已登出'); } }, '這台裝置登出 GitHub'),
-  ];
+  ].filter(Boolean) as Node[];
 }
 
 // 側欄改了某個東西的顯示：開著的設定跟著更新

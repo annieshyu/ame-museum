@@ -310,6 +310,7 @@ html.ed-flash-muted :is(.eyebrow, time, .date, .hall-count, .copyright) { outlin
 .sgroup { padding: 6px 0 4px; }
 .sgroup h5 { margin: 8px 8px 2px; font: 600 11.5px var(--ed-font); color: var(--ed-muted); letter-spacing: .02em; }
 .srow, .prow { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 6px; border-radius: 6px; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; position: relative; }
+.srow[hidden] { display: none; } /* 沒東西可調的一列（例如沒有選單鈕時的「選單」）不出現 */
 .srow:hover, .prow:hover { background: var(--ed-field); }
 .srow.sel, .prow.sel { background: color-mix(in srgb, var(--ed-blue) 14%, transparent); }
 .srow.off .nm, .srow.off .pic, .prow.off .nm, .prow.off .pic { opacity: .45; }

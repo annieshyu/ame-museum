@@ -131,6 +131,15 @@ function siteRow(tab: string, name: string, part = '') {
   sitePanels.set(tab + part, v);
   return srow('', name, `site:${tab}:${part}`, () => { sheet(false); openPanel(v); });
 }
+// 頁首的「選單」：只有「只有選單鈕」排法才有選單鈕；其他排法這一列沒有東西可調，就不出現（改了排法馬上跟著出現／消失）
+function menuRow() {
+  const r = siteRow('head', '選單', '選單');
+  const nav = document.querySelector<HTMLElement>('.nav');
+  const sync = () => { r.hidden = (nav?.dataset.layout || 'split') !== 'menu'; };
+  if (nav) new MutationObserver(sync).observe(nav, { attributes: true, attributeFilter: ['data-layout'] });
+  sync();
+  return r;
+}
 // 頁尾的一列（part＝頁尾設定裡的哪幾區）
 const footRow = (name: string, part: string) =>
   srow('', name, `footer:${part}`, () => { sheet(false); openPart(document.querySelector<HTMLElement>('[data-blk="footer"]')!, part, name); });
@@ -155,7 +164,7 @@ export function initSide() {
   const body = h('div.ed-sbody', {},
     postGroup(),
     // 網站的四個部位，照網站由上到下：頁首 → 首頁 → 資料夾 → 頁尾；每一組裡面是那個部位自己的東西
-    group('頁首', siteRow('head', '頁首樣式', '版面'), siteRow('head', '選單', '選單'), siteRow('head', '搜尋', '搜尋')),
+    group('頁首', siteRow('head', '頁首樣式', '版面'), menuRow(), siteRow('head', '搜尋', '搜尋')),
     homeGroup(),
     group('資料夾', pageTree()),
     group('頁尾', footRow('頁尾內容', '內容'), footRow('頁尾樣式', '版面,外觀')),
