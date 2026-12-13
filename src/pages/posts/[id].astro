@@ -1,5 +1,7 @@
 ---
-// 文章頁＝展覽室：大標題、滿版封面、影片 / 音樂、內文
+// 文章頁＝圖文部落格（參考 Studio Doe journal，Ann 2026-12-13 定）
+//   米白底、大標題靠左、照片跟頁首同寬（兩張並排）、內文窄一欄靠左
+//   最後是頁尾顏色的「上一篇／下一篇」區；到底再往下拉換下一篇、到頂往下拉回上一篇（src/pull.ts）
 import { Image } from 'astro:assets';
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
@@ -10,9 +12,11 @@ import { getPosts, getImage, getFile, embedUrl, type Post } from '../../media';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
+  const n = posts.length;
+  // 上一篇＝比較舊的、下一篇＝比較新的；到頭了就接回另一端，永遠拉得到下一篇
   return posts.map((post, i) => ({
     params: { id: post.id },
-    props: { post, newer: posts[i - 1], older: posts[i + 1] },
+    props: { post, newer: n > 1 ? posts[(i - 1 + n) % n] : undefined, older: n > 1 ? posts[(i + 1) % n] : undefined },
   }));
 }
 
@@ -27,51 +31,187 @@ const hallName = getHall(hall).name; // 分類被刪掉時是空的，就不顯�
 const videos = [video ?? []].flat().map((v) => ({ embed: embedUrl(v), file: getFile(post, v) })).filter((v) => v.embed || v.file);
 // 有 SoundCloud 網址就用它，否則用上傳的音檔
 const audioSrc = audioLink || (audio && (/^https?:/.test(audio) ? audio : getFile(post, audio)));
+// 下一篇的預告：標題、一段吸引人的簡介、封面（不放日期和分類）
+const nextImg = newer ? getImage(newer, newer.data.cover) : undefined;
+// 尾頁區用頁尾本來的底色（頁尾、頁首的顏色一律不動）
+const endBg = settings.footer.color || 'var(--bg-alt)';
+const postBg = settings.theme.postBg || '#F7F3EC';
+const arrowL = '<svg viewBox="0 0 120 12" preserveAspectRatio="none" aria-hidden="true"><path d="M120 6H2M8 1L2 6l6 5" fill="none" stroke="currentColor" stroke-width="1"/></svg>';
+const arrowR = '<svg viewBox="0 0 120 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6h118M112 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1"/></svg>';
 ---
 <Base title={title} description={summary}>
-  <article>
-    <header class:list={['wrap head', { 'ed-off': draft }]} data-tag={draft ? '先不公開' : undefined} {...blk('post', file)}>
-      <p class="eyebrow reveal">{hallName && <a href={url(`hall/${hall}/`)}>{hallName}</a>}{hallName && date && ' · '}{date && formatDate(date)}</p>
-      <h1 class="display reveal" {...ed(file, 'title')}>{title}</h1>
-      {(summary || IS_PREVIEW) && <p class:list={['lead reveal', { 'ed-empty': !summary }]} {...ph('一句話簡介')} {...ed(file, 'summary')}>{summary}</p>}
-    </header>
+  <div class="post-page" style={`--post-bg:${postBg};--end-bg:${endBg}`}>
+    {/* 拉換篇過來的：一開始就擋掉剛才拉的餘力，停在最上面（要在頁面讀進來時馬上跑） */}
+    <script is:inline>
+      if (sessionStorage.getItem('ame-pull')) {
+        var t0 = performance.now(), last = t0;
+        // 同一次滑動（中間沒停）都擋；手指停下來再滑才算新的捲動
+        var stop = function (e) {
+          var now = performance.now();
+          if (now - last > 200 || now - t0 > 3000) return removeEventListener('wheel', stop, true);
+          last = now; e.preventDefault(); e.stopImmediatePropagation();
+        };
+        addEventListener('wheel', stop, { passive: false, capture: true });
+      }
+    </script>
+    <article class="pw">
+      <header class:list={['head', { 'ed-off': draft }]} data-tag={draft ? '先不公開' : undefined} {...blk('post', file)}>
+        <p class="eyebrow reveal">{hallName && <a href={url(`hall/${hall}/`)}>{hallName}</a>}{hallName && date && ' · '}{date && formatDate(date)}</p>
+        <h1 class:list={['title reveal', { 'ed-empty': !title }]} {...ph('標題')} {...ed(file, 'title')} data-tap>{title}</h1>
+        {(summary || IS_PREVIEW) && <p class:list={['lead reveal', { 'ed-empty': !summary }]} {...ph('一句話簡介（可留空）')} {...ed(file, 'summary')} data-tap>{summary}</p>}
+      </header>
 
-    {img ? (
-      <figure class="cover" {...edImg(file, 'cover')}>
-        <Image class="cover-img" src={img} alt={title} widths={[800, 1400, 2000, 2560]} sizes="100vw" loading="eager" fetchpriority="high" />
-      </figure>
-    ) : IS_PREVIEW && (
-      <figure class="cover ed-addimg" {...edImg(file, 'cover')} {...ph('封面照片在設定裡加')}></figure>
+      {img ? (
+        <figure class="cover" {...edImg(file, 'cover')}>
+          <Image src={img} alt={title} widths={[800, 1400, 2000]} sizes="(min-width: 1124px) 1080px, calc(100vw - 32px)" loading="eager" fetchpriority="high" />
+        </figure>
+      ) : IS_PREVIEW && (
+        <figure class="cover ed-addimg" {...edImg(file, 'cover')} {...ph('封面照片在設定裡加')}></figure>
+      )}
+
+      {videos.map((v) => (
+        <div class="media reveal"><VideoBlock embed={v.embed} file={v.file} title={title} /></div>
+      ))}
+      {audioSrc && (
+        <div class="media text-col reveal"><AudioPlayer src={audioSrc} title={title} /></div>
+      )}
+
+      <div class="post-body" {...ph('開始寫…（照片、並排在下面的工具列）', true)} {...ed(file, 'body')} data-tap><Content /></div>
+    </article>
+
+    {(older || newer) && (
+      <section class="endband" data-prev={older ? url(`posts/${older.id}/`) : undefined} data-next={newer ? url(`posts/${newer.id}/`) : undefined}>
+        <nav class="pn" aria-label="More stories">
+          {older && (
+            <a class="prev" href={url(`posts/${older.id}/`)}>
+              <span class="ar" set:html={arrowL} />
+              <span class="lab" {...ed(FILES.labels, 'prev', 'Previous')}>{settings.labels.prev}</span>
+              <b>{older.data.title}</b>
+            </a>
+          )}
+          {newer && (
+            <a class="next" href={url(`posts/${newer.id}/`)}>
+              <span class="lab-row"><span class="lab" {...ed(FILES.labels, 'next', 'Next')}>{settings.labels.next}</span><span class="ar" set:html={arrowR} /></span>
+              <b class="next-title">{newer.data.title}</b>
+              {newer.data.summary && <p class="next-ex">{newer.data.summary}</p>}
+              {nextImg && <Image class="next-img" src={nextImg} alt="" widths={[800, 1400, 2000]} sizes="(min-width: 1124px) 1080px, calc(100vw - 32px)" />}
+            </a>
+          )}
+        </nav>
+      </section>
     )}
+  </div>
 
-    {videos.map((v) => (
-      <div class="wrap media reveal"><VideoBlock embed={v.embed} file={v.file} title={title} /></div>
-    ))}
-    {audioSrc && (
-      <div class="read media reveal"><AudioPlayer src={audioSrc} title={title} /></div>
-    )}
-
-    <div class="read prose" {...ed(file, 'body')}><Content /></div>
-
-    <nav class="wrap pager">
-      {older ? <a href={url(`posts/${older.id}/`)}><span {...ed(FILES.labels, 'prev', 'Previous')}>{settings.labels.prev}</span>{older.data.title}</a> : <span />}
-      {newer && <a class="next" href={url(`posts/${newer.id}/`)}><span {...ed(FILES.labels, 'next', 'Next')}>{settings.labels.next}</span>{newer.data.title}</a>}
-    </nav>
-  </article>
+  <!-- 拉的時候才出現的圓圈：中間實心箭頭，外圈跟著拉的多少畫滿 -->
+  <div class="pull-ring pull-next" aria-hidden="true"><svg class="arc" viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" /></svg><svg class="solid" viewBox="0 0 24 24"><path d="M10 3h4v10h5l-7 8-7-8h5z" /></svg></div>
+  <div class="pull-ring pull-prev" aria-hidden="true"><svg class="arc" viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" /></svg><svg class="solid" viewBox="0 0 24 24"><path d="M10 21h4V11h5l-7-8-7 8h5z" /></svg></div>
+  <!-- 回到最上面（Ann 選 C：深色小圓） -->
+  <button class="totop" type="button" aria-label="Back to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 18V6M7 11l5-5 5 5" /></svg></button>
 </Base>
 
+<script>
+  import { initPull } from '../../pull';
+  initPull();
+</script>
+
 <style>
-  .head { padding: clamp(72px, 11vw, 130px) 0 clamp(40px, 6vw, 64px); text-align: center; display: grid; gap: 16px; justify-items: center; }
-  .head .lead { max-width: 640px; text-wrap: balance; }
-  .cover { width: 100%; max-height: 88vh; overflow: hidden; }
-  .cover :global(img) { width: 100%; height: 100%; max-height: 88vh; object-fit: cover; }
-  .read { width: min(100% - 44px, var(--read)); margin-inline: auto; }
-  .media { margin-top: clamp(48px, 7vw, 80px); }
+  /* ---- 整頁：米白底、深色字；頁首維持實心深藍（跟 All articles 一樣），頁尾不動 ---- */
+  :global(html:has(.post-page)) { overscroll-behavior-y: none; }
+  :global(body:has(.post-page)) { background: transparent; }
+  :global(body:has(.post-page) main) { background: var(--post-bg); }
+  :global(body:has(.post-page) .nav) { background: var(--bg) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; } /* 頁首在米白頁上也保持原本的實心深藍 */
+  :global(body:has(.endband) .footer) { margin-top: 0; }
+  .post-page { --text: #1c2430; --muted: #5d5444; --line: rgba(28, 36, 48, .14); --accent: #1c2430; color: var(--text); background: var(--post-bg); }
 
-  /* 內文排版在 global.css 的 .prose（文章和分頁共用） */
+  /* ---- 版面：照片跟頁首同寬；文字往內縮、窄一欄、靠左 ---- */
+  .pw { --in: 72px; --gap: 100px; width: min(100% - 44px, var(--max)); margin-inline: auto; padding-bottom: 140px; }
+  .head { padding: clamp(72px, 10vw, 120px) var(--in) 64px; }
+  .eyebrow { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 500; margin-bottom: 18px; }
+  .eyebrow a { color: var(--muted); }
+  .title { font-family: var(--title-font); font-size: clamp(44px, 7vw, 88px); font-weight: 700; line-height: 1.05; letter-spacing: -.02em; max-width: 16ch; }
+  .lead { font-size: 18px; color: var(--muted); margin-top: 20px; max-width: 36em; }
+  .cover { margin: 0; }
+  .cover :global(img) { width: 100%; height: auto; border-radius: var(--radius); }
+  .media { margin-top: var(--gap); }
+  .text-col { padding-inline: var(--in); max-width: calc(720px + var(--in) * 2); }
 
-  .pager { display: flex; justify-content: space-between; gap: 20px; margin-top: 120px; padding-top: 28px; border-top: 1px solid var(--line); }
-  .pager a { color: var(--text); font-weight: 600; max-width: 48%; }
-  .pager span { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
-  .pager .next { text-align: right; margin-left: auto; }
+  /* ---- 內文（Markdown 轉出來的） ---- */
+  .post-body { margin-top: var(--gap); font-size: 17px; line-height: 1.95; }
+  .post-body > :global(*) { margin-left: var(--in); max-width: 720px; }
+  .post-body > :global(* + *) { margin-top: 1.2em; }
+  .post-body :global(h2) { font-family: var(--title-font); font-size: 20px; font-weight: 700; line-height: 1.4; letter-spacing: .01em; margin-top: var(--gap); }
+  .post-body :global(h2 + *) { margin-top: 20px; }
+  .post-body :global(h3) { font-size: 17px; font-weight: 700; margin-top: 2em; }
+  .post-body :global(blockquote) { font-family: var(--title-font); font-size: clamp(22px, 2.6vw, 28px); line-height: 1.45; font-weight: 600; margin-top: calc(var(--gap) * .7); margin-bottom: calc(var(--gap) * .7); }
+  .post-body :global(blockquote p) { margin: 0; }
+  .post-body :global(ul), .post-body :global(ol) { padding-left: 1.3em; }
+  .post-body :global(hr) { border: 0; height: 1px; background: var(--line); margin-top: var(--gap); margin-bottom: var(--gap); }
+  .post-body :global(a) { text-decoration: underline; text-underline-offset: 3px; }
+  /* 照片：整段只有照片＝跟頁首同寬；兩張在同一段＝並排 */
+  .post-body > :global(p:has(> img)), .post-body > :global(p:has(> iframe)) { margin-left: 0; max-width: none; margin-top: var(--gap); }
+  .post-body :global(img) { width: 100%; height: auto; border-radius: var(--radius); }
+  .post-body > :global(p:has(> img + img)) { display: grid; grid-template-columns: 1fr 1fr; gap: var(--photo-gap, 40px); align-items: start; }
+  .post-body > :global(p:has(> img + img) > img) { aspect-ratio: 4 / 5; object-fit: cover; }
+  .post-body > :global(p:has(> img + img + img)) { grid-template-columns: repeat(3, 1fr); }
+  /* 照片下一行只有斜體字＝圖說：小字、靠左、貼著照片 */
+  .post-body > :global(p:has(> img) + p:has(> em:only-child)) { margin-left: 0; margin-top: 12px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+  .post-body :global(p:has(> img) + p:has(> em:only-child) em) { font-style: normal; }
+  /* 照片後面接的文字，跟照片拉開一大段 */
+  .post-body > :global(p:has(> img) + :not(p:has(> img)):not(p:has(> em:only-child))), .post-body > :global(p:has(> em:only-child) + :not(p:has(> img))) { margin-top: var(--gap); }
+  .post-body :global(iframe) { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius); }
+
+  /* ---- 尾頁：頁尾的顏色、全寬，一路接到頁尾；字是白色（跟 What's new! 一樣） ---- */
+  .endband { background: var(--end-bg); color: #f5f5f7; padding: 90px 0 120px; }
+  .pn { width: min(100% - 44px, var(--max)); margin-inline: auto; }
+  .pn a { color: #f5f5f7; display: block; }
+  .prev { display: flex !important; align-items: center; gap: 16px; padding-bottom: 26px; border-bottom: 1px solid rgba(245, 245, 247, .14); }
+  .prev b { font-weight: 600; font-size: 15px; }
+  .lab { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; }
+  .ar { display: block; width: 56px; height: 12px; flex: none; transition: width .5s cubic-bezier(.2, .8, .2, 1); }
+  .ar :global(svg) { width: 100%; height: 100%; display: block; }
+  .next { margin-top: 56px; }
+  .lab-row { display: flex; align-items: center; gap: 16px; }
+  .next .ar { width: 120px; }
+  .next-title { display: block; font-family: var(--title-font); font-size: clamp(44px, 9vw, 120px); line-height: 1; letter-spacing: -.03em; margin: 14px 0 22px; }
+  .next-ex { font-size: 17px; line-height: 1.7; max-width: 40em; margin-bottom: 34px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .next :global(.next-img) { width: 100%; height: auto; aspect-ratio: 21 / 9; object-fit: cover; border-radius: var(--radius); }
+  @media (hover: hover) {
+    .prev:hover .ar { width: 96px; }
+    .next:hover .ar { width: 180px; }
+  }
+
+  /* ---- 拉的圓圈（平常看不到） ---- */
+  .pull-ring { position: fixed; left: 50%; width: 60px; height: 60px; margin-left: -30px; z-index: 0; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .pull-ring.on { opacity: 1; }
+  .pull-next { bottom: 0; color: #f5f5f7; }
+  .pull-prev { top: var(--nav-h, 49px); color: #1c2430; }
+  .pull-ring .arc { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .pull-ring circle { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 170; stroke-dashoffset: 170; }
+  .pull-ring.full circle { stroke-linecap: butt; }
+  .pull-ring .solid { position: absolute; inset: 15px; fill: currentColor; }
+  :global(body:has(.post-page) main), :global(body:has(.post-page) .footer) { position: relative; z-index: 1; }
+
+  /* ---- Top 鈕：深色小圓、白色細箭頭；捲過一個畫面才出現，到尾頁收起來 ---- */
+  .totop { position: fixed; right: 28px; bottom: calc(28px + env(safe-area-inset-bottom)); z-index: 60; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(11, 19, 32, .82); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #f5f5f7; cursor: pointer; display: grid; place-items: center; opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .3s, transform .3s; }
+  .totop.on { opacity: 1; transform: none; pointer-events: auto; }
+  .totop svg { width: 16px; height: 16px; }
+
+  @media (max-width: 833px) {
+    .pw { --in: 0px; --gap: 56px; width: calc(100% - 32px); padding-bottom: 80px; }
+    .head { padding: 48px 0 40px; }
+    .title { font-size: 42px; }
+    .lead { font-size: 16px; }
+    .post-body { font-size: 16px; line-height: 1.9; }
+    .post-body > :global(p:has(> img + img)), .post-body > :global(p:has(> img + img + img)) { grid-template-columns: 1fr; gap: 16px; }
+    .endband { padding: 56px 0 80px; }
+    .pn { width: calc(100% - 32px); }
+    .ar { width: 36px; }
+    .next .ar { width: 64px; }
+    .next-title { font-size: 40px; }
+    .next-ex { font-size: 15px; }
+    .next :global(.next-img) { aspect-ratio: 4 / 3; }
+    .totop { right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); }
+  }
+  /* 後台：iPhone 下方有「後台」鈕，Top 鈕往上讓 */
+  :global(html.ed-on) .totop { bottom: calc(84px + env(safe-area-inset-bottom)); }
 </style>

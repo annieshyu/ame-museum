@@ -73,6 +73,7 @@ export const settings = {
       smooth: true, // 電腦上用滑鼠、觸控板捲動時更滑順
       snap: true, // 首頁一區一個畫面：滑一下接到下一區
       preview: true, // 點文章先展開成大張預覽（點旁邊縮回）；關掉＝直接換頁
+      postBg: '#F7F3EC', // 文章頁的底色（Ann 選的米白 4 號）；頁首、頁尾不跟著變
     },
     themeRaw,
   ),

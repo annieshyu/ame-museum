@@ -84,9 +84,11 @@ export function initPeek() {
     pushed = false;
   }
 
-  // 點任何文章連結（首頁輪盤、格子、分類頁、搜尋結果）
+  // 只有在首頁點文章才先跳出預覽（Ann 2026-12-13）；其他頁（文章頁、分類頁、搜尋）直接進文章頁
+  const brand = document.querySelector<HTMLAnchorElement>('.nav .brand');
+  const onHome = () => !!brand && location.pathname.replace(/\/?$/, '/') === new URL(brand.href).pathname.replace(/\/?$/, '/');
   document.addEventListener('click', (e) => {
-    if (!peek.hasAttribute('data-on') || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!peek.hasAttribute('data-on') || !onHome() || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
     if (!a || a.target || a.closest('[data-peek], .ed-panel, [contenteditable="true"]') || a.origin !== location.origin || !POST.test(a.pathname)) return;
     if (document.documentElement.classList.contains('ed-dragmode') || document.querySelector('[contenteditable="true"]')) return;

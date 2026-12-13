@@ -1,9 +1,11 @@
-// ===== 內文：長按整段變成可以打字，鍵盤上方有格式列（標題、粗體、斜體、引言、清單、連結、照片）=====
+// ===== 內文：點一下（或長按）整段變成可以打字，像 Notes；下方有格式列（標題、粗體、斜體、引言、清單、照片、並排、連結）=====
+// 點內文裡的照片：跳出照片選單（換照片、圖說、上移、下移、刪除）
 // 存檔時把畫面上的內文轉回 Markdown（網站內文的檔案格式）
 import TurndownService from 'turndown';
 import { load, getField, saveField } from './store';
 import { h, toast } from './ui';
 import { uploadImage } from './files';
+import { caretAt } from './text';
 
 // 內文裡照片的寫法：![說明](網址)
 const IMG = /!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+["'][^"']*["'])?\s*\)/g;
@@ -21,7 +23,7 @@ td.addRule('img', {
 
 let active: HTMLElement | null = null;
 
-export function editBody(el: HTMLElement, file: string) {
+export function editBody(el: HTMLElement, file: string, at?: { x: number; y: number; img?: HTMLImageElement | null }) {
   if (active) return;
   active = el;
   const original = el.innerHTML;
@@ -29,6 +31,7 @@ export function editBody(el: HTMLElement, file: string) {
   el.contentEditable = 'true';
   el.classList.add('ed-editing', 'ed-body');
   el.focus();
+  if (at) caretAt(at); // 游標放在點的位置
   // 背景讀內文檔案，對應每張照片原本的檔名（存檔時寫回原檔名）
   let mapped = false;
   const ready = load(file).then((d) => {
@@ -58,30 +61,95 @@ export function editBody(el: HTMLElement, file: string) {
   linkInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addLink(); } });
   linkBox.append(linkInput, h('button.ed-fmt-ok', { onclick: addLink }, '加入'));
 
-  const btn = (label: string, title: string, run: () => void) => {
-    const b = h('button', { title, 'aria-label': title }, label);
+  const btn = (label: string, title: string, run: () => void, name = '') => {
+    const b = h('button', { title, 'aria-label': title }, h('span.ed-fi', {}, label), name ? h('small', {}, name) : null);
     b.addEventListener('pointerdown', (e) => e.preventDefault()); // 按格式鍵時鍵盤不要收起來
     b.addEventListener('click', run);
     return b;
   };
+  // 新照片的 HTML
+  const imgHtml = (up: { url: string; value: string }) => `<img src="${up.url}" data-md="${up.value}" alt="">`;
+  // 游標所在的那一段（內文最外層的那一塊）
+  const blockAt = (): HTMLElement | null => {
+    restore();
+    let n: Node | null = getSelection()?.anchorNode ?? null;
+    while (n && n.parentNode !== el) n = n.parentNode;
+    return n instanceof HTMLElement ? n : null;
+  };
+  const isPhotoP = (n: Element | null): n is HTMLElement => !!n && n.tagName === 'P' && !!n.querySelector(':scope > img');
   const tools = h('div.ed-fmt-tools', {},
-    btn('標題', '大標題', () => block('h2')),
-    btn('B', '粗體', () => cmd('bold')),
-    btn('I', '斜體（照片下一行的斜體字＝圖說）', () => cmd('italic')),
-    btn('❝', '引言', () => block('blockquote')),
-    btn('• 清單', '清單', () => cmd('insertUnorderedList')),
-    btn('🔗', '連結', () => { keep(); tools.hidden = true; linkBox.hidden = false; linkInput.focus(); }),
-    btn('🖼', '插入照片', async () => {
+    btn('Aa', '大標題', () => block('h2'), '標題'),
+    btn('B', '粗體', () => cmd('bold'), '粗體'),
+    btn('I', '斜體', () => cmd('italic'), '斜體'),
+    btn('❝', '引言', () => block('blockquote'), '引言'),
+    btn('•≡', '清單', () => cmd('insertUnorderedList'), '清單'),
+    btn('▢', '插入照片', async () => {
       keep();
       const up = await uploadImage();
       if (!up) return;
-      cmd('insertHTML', `<p><img src="${up.url}" data-md="${up.value}" alt=""></p><p><br></p>`);
-    }),
+      cmd('insertHTML', `<p>${imgHtml(up)}</p><p><br></p>`);
+    }, '照片'),
+    btn('▢▢', '並排：放在旁邊那張照片的右邊（最多三張）', async () => {
+      keep();
+      // 選中的照片、游標所在或上一段的照片 → 加在它旁邊；都沒有就新開一段
+      const cur = selImg?.closest('p') ?? blockAt();
+      const target = [cur, cur?.previousElementSibling ?? null].find((n) => isPhotoP(n) && n.querySelectorAll(':scope > img').length < 3) as HTMLElement | undefined;
+      const up = await uploadImage();
+      if (!up) return;
+      if (target) target.insertAdjacentHTML('beforeend', imgHtml(up));
+      else { cmd('insertHTML', `<p>${imgHtml(up)}</p><p><br></p>`); toast('再按一次「並排」，放第二張在旁邊'); }
+      closeMenu();
+    }, '並排'),
+    btn('🔗', '連結', () => { keep(); tools.hidden = true; linkBox.hidden = false; linkInput.focus(); }, '連結'),
     btn('完成', '完成並存檔', () => finish()),
   );
   tools.lastElementChild!.classList.add('ed-fmt-done');
   const bar = h('div.ed-fmt', {}, tools, linkBox);
   document.body.append(bar);
+
+  // ---- 照片選單：點內文裡的照片 ----
+  let selImg: HTMLImageElement | null = null;
+  const menu = h('div.ed-pmenu', { hidden: true });
+  const unit = (p: HTMLElement) => { const c = p.nextElementSibling; return c && c.tagName === 'P' && c.children.length === 1 && c.firstElementChild!.tagName === 'EM' && c.textContent === c.firstElementChild!.textContent ? [p, c as HTMLElement] : [p]; };
+  const mbtn = (label: string, run: () => void, cls = '') => { const b = h(`button${cls}`, { type: 'button' }, label); b.addEventListener('pointerdown', (e) => e.preventDefault()); b.addEventListener('click', (e) => { e.stopPropagation(); run(); }); return b; };
+  menu.append(
+    mbtn('換照片', async () => { const img = selImg; if (!img) return; const up = await uploadImage(); if (!up) return; img.src = up.url; img.removeAttribute('srcset'); img.dataset.md = up.value; place(); }),
+    mbtn('圖說', () => {
+      const p = selImg?.closest('p'); if (!p) return;
+      const u = unit(p);
+      let cap = u[1];
+      if (!cap) { cap = h('p', {}, h('em', {}, '圖說')) as HTMLElement; p.after(cap); }
+      closeMenu();
+      const r = document.createRange(); r.selectNodeContents(cap.querySelector('em')!); const sel = getSelection()!; sel.removeAllRanges(); sel.addRange(r); el.focus();
+    }),
+    mbtn('↑', () => { const p = selImg?.closest('p'); if (!p) return; const u = unit(p); let prev = u[0].previousElementSibling; if (!prev) return; const pu = prev.previousElementSibling; if (pu && unit(pu as HTMLElement)[1] === prev) prev = pu; prev.before(...u); place(); }),
+    mbtn('↓', () => { const p = selImg?.closest('p'); if (!p) return; const u = unit(p); let next = u[u.length - 1].nextElementSibling as HTMLElement | null; if (!next) return; const nu = unit(next); next = nu[nu.length - 1]; next.after(...u); place(); }),
+    mbtn('刪除', () => {
+      const img = selImg; if (!img) return; const p = img.closest('p') as HTMLElement | null;
+      img.remove();
+      if (p && !p.querySelector('img') && !p.textContent!.trim()) unit(p).forEach((n) => n.remove());
+      closeMenu();
+    }, '.del'),
+  );
+  document.body.append(menu);
+  const place = () => {
+    if (!selImg || !selImg.isConnected) return closeMenu();
+    const r = selImg.getBoundingClientRect();
+    menu.hidden = false;
+    menu.style.left = `${Math.max(8, r.left + scrollX + 12)}px`;
+    menu.style.top = `${Math.max(scrollY + 60, r.top + scrollY + 12)}px`;
+  };
+  const closeMenu = () => { selImg?.classList.remove('ed-imgsel'); selImg = null; menu.hidden = true; };
+  const pickImg = (img: HTMLImageElement) => { selImg?.classList.remove('ed-imgsel'); selImg = img; img.classList.add('ed-imgsel'); place(); };
+  // 掛在 document 的捕捉階段（編輯中的點擊會被 text.ts 擋下，不會傳到內文本身）
+  const onImg = (e: MouseEvent) => {
+    const t = e.target as HTMLElement;
+    if (menu.contains(t)) return;
+    const img = t.closest('img');
+    if (img && el.contains(img)) { e.preventDefault(); pickImg(img as HTMLImageElement); } else if (selImg) closeMenu();
+  };
+  document.addEventListener('click', onImg, true);
+  if (at?.img && el.contains(at.img)) pickImg(at.img);
 
   // iPhone：格式列貼在鍵盤正上方
   const vv = window.visualViewport;
@@ -100,7 +168,7 @@ export function editBody(el: HTMLElement, file: string) {
   // 點內文和格式列以外的地方＝完成
   const outside = (e: PointerEvent) => {
     const t = e.target as HTMLElement;
-    if (!el.contains(t) && !bar.contains(t)) finish();
+    if (!el.contains(t) && !bar.contains(t) && !menu.contains(t)) finish();
   };
   setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
 
@@ -109,6 +177,9 @@ export function editBody(el: HTMLElement, file: string) {
     vv?.removeEventListener('resize', stick);
     vv?.removeEventListener('scroll', stick);
     bar.remove();
+    closeMenu();
+    menu.remove();
+    document.removeEventListener('click', onImg, true);
     el.contentEditable = 'false';
     el.removeAttribute('contenteditable');
     el.classList.remove('ed-editing', 'ed-body');
