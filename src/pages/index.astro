@@ -226,6 +226,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,calc(var(--hero-dim, .25) * .6)), rgba(0,0,0,calc(var(--hero-dim, .25) * 1.4))); }
   .hero.solid::after { display: none; } /* 純色封面不加暗色漸層 */
   .hero-text { position: relative; z-index: 1; padding: 0 24px; display: grid; gap: 18px; justify-items: center; }
+  :global(html.brand-one) .hero h1 { visibility: hidden; } /* 封面標題由左上角的網站名稱放大來演（logo-nav.ts），這裡只佔位置 */
   .hero h1 { font-size: calc(clamp(44px, 9vw, 96px) * var(--hero-fs, 1)); } /* 標題大小（後台滑桿 %） */
   /* 文字位置：上／中／下、靠左／置中／靠右 */
   .hero[data-pos='top'] { align-items: start; padding-top: calc(110px + env(safe-area-inset-top)); }
