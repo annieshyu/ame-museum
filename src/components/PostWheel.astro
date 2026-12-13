@@ -27,7 +27,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
       <div class:list={['wcard', { 'ed-off': p.data.draft }]} data-tag={p.data.draft ? '先不公開' : undefined} data-path={livePath(`posts/${p.id}/`)} data-i={i}>
         <a href={url(`posts/${p.id}/`)} draggable="false" data-arrow={g ? '' : undefined}>
           <div class="thumb" style={`--tint:${h.tint}`}>
-            {img && <Image src={img} alt="" widths={[480, 800, 1200]} sizes="(max-width: 833px) 70vw, 480px" />}
+            {img && <Image src={img} alt="" widths={g ? [480, 800, 1200, 1600, 2000] : [480, 800, 1200]} sizes={g ? '78vw' : '(max-width: 833px) 70vw, 480px'} />}
             {vid && <video src={vid} muted loop playsinline preload="metadata" autoplay></video>}
           </div>
           {g ? (
@@ -115,7 +115,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
     function size() {
       const W = el.clientWidth;
       if (G) { // 畫廊：第一張大，從左邊開始，後面的越來越小
-        cw = innerWidth < 834 ? W * 0.78 : W * 0.33; // 手機：每張一樣大，第一張佔 78%，第二張露出不到 1/3
+        cw = W * 0.78; // 每張一樣大、幾乎滿版：第一張佔 78%，第二張露出不到 1/3（Mac、iPhone 都一樣）
         el.style.setProperty('--w', cw + 'px');
         el.style.setProperty('--pad', '0px');
         el.classList.add('row');
@@ -154,9 +154,9 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
     // x＝這張離最左邊幾張（可以有小數）；每往後一張縮小 zoom%，最小 40%；縮小後把空隙補起來
     function depth() {
       const c = el.scrollLeft / cw;
-      // 手機：每張一樣大、一樣亮（不做遠近）；電腦：後面越來越小
-      const flat = innerWidth < 834;
-      const k = flat ? 0 : num(el.dataset.zoom, 25) / 100, min = 0.4;
+      // 每張一樣大、一樣亮（Ann：不要大小層次不齊），只留滑動時的位置計算
+      const flat = true;
+      const k = 0, min = 0.4;
       const s = (x: number) => (x <= 0 ? 1 : Math.max(min, 1 - k * x));
       // P：這張的左邊要在哪（前面每一張縮小後的寬度加起來；整數之間平均補，滑動時才不會疊在一起）
       const P = (x: number) => {
