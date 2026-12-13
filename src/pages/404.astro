@@ -10,7 +10,7 @@ const arrow = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M14 7H2M7 2L
 <Base title={L.notFound}>
   <section class="wrap nf">
     <h1 class="display"><span {...ed(FILES.labels, 'notFound', 'Page not found')}>{L.notFound}</span></h1>
-    <p {...ed(FILES.labels, 'notFoundText', 'This page may have moved or no longer exists.')}>{L.notFoundText}</p>
+    <p {...ed(FILES.labels, 'notFoundText', 'Looks like this exhibit wandered off for a coffee. It happens.')}>{L.notFoundText}</p>
     <a class="home" href={url()}><Fragment set:html={arrow} /><span>{L.backHome}</span></a>
   </section>
 </Base>
