@@ -11,13 +11,12 @@ import { SITE, HALL_LIST, settings, url, IS_PREVIEW, FILES, ed, ph, blk, edImg, 
 import { getPosts, getImage, getUpload, getFile, embedUrl } from '../media';
 import { heroH } from '../theme-css';
 import defaultHero from '../assets/hero.jpg'; // 預設首頁大圖
-import duskHero from '../assets/hero-dusk.webp'; // 樣式一的背景：上青綠、地平線紫橘、下黑
 
 const cover = settings.home.hero;
 
 // 封面：圖片或純色，高度可選；可以整個關掉
 const useColor = cover.style === 'color';
-const heroImg = getUpload(cover.image) ?? (cover.nameStyle === 'back' ? duskHero : defaultHero); // 沒上傳就用預設大圖；退到後方用樣式一的黃昏海面
+const heroImg = getUpload(cover.image) ?? defaultHero; // 沒上傳就用預設大圖
 const heroTitle = cover.title || SITE.title;
 const heroHeight = heroH(cover.height); // 螢幕高度的 %（舊的 full/tall/medium 也看得懂）
 // 名稱樣式：plain 原本／back 退到後方（名稱大大地在上面、深色、輕微失焦，about 在下面離遠一點、有倒影）／water 沉在水裡（名稱畫進封面的水面，跟水波一起折射；about 浮在上面）
