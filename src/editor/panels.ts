@@ -307,7 +307,7 @@ function postsSec(blk: HTMLElement, d: Doc): Node[] {
     C.section('排序'),
     // 瀏覽數：填了 GoatCounter 代碼才有作用；沒填就不放這個選項
     C.seg('依照', [['date', '發布時間'], ...(hasGc || sort === 'views' ? [['views', '瀏覽數'] as [string, string]] : []), ['custom', '自訂']], sort, (v) => { set('sort', v); rebuild(blk); toast('約 1 分鐘後換好'); },
-      sort === 'views' && !hasGc ? '要先在「設定 → 網站資料」填 GoatCounter 代碼，才算得到瀏覽數；沒填之前照發布時間排' : sort === 'views' ? '瀏覽數只算正式網站的；文章卡片的日期後面會顯示幾次瀏覽' : ''),
+      sort === 'views' && !hasGc ? '要先在「設定 → 網站資料」填 GoatCounter 代碼，才算得到瀏覽數；沒填之前照發布時間排' : sort === 'views' ? '瀏覽數只算正式網站的，網站上不顯示次數' : ''),
     sort === 'custom' ? customOrder(get('custom', []), get('hall', ''), (ids) => set('custom', ids)) : null,
     // What's new! 和資料夾的這一區不在這裡刪：隱藏用眼睛，資料夾要刪在清單裡刪
     blk.dataset.sec === 'latest' || topic ? null : del,
@@ -631,8 +631,9 @@ function dataTab(siteDoc: Doc, labels: Doc): Node[] {
       getField(siteDoc, 'favicon') ? () => saveField(siteDoc.path, 'favicon', '', '網站小圖示') : null,
       '瀏覽器分頁和加到 iPhone 主畫面的圖。正方形，至少 512×512 像素'),
     C.textInput('瀏覽數：GoatCounter 代碼', String(getField(siteDoc, 'goatcounter') || ''), '例如 ame-museum', (v) => saveField(siteDoc.path, 'goatcounter', v.toLowerCase().replace(/^https?:\/\//, '').replace(/\.goatcounter\.com.*$/, '').replace(/[^a-z0-9-]/g, ''), 'GoatCounter 代碼'),
-      '免費、沒有廣告。註冊時取的名字（xxx.goatcounter.com 的 xxx）。填了才算得到瀏覽數，What’s new! 才能照瀏覽數排'),
-    getField(siteDoc, 'goatcounter') ? C.textInput('瀏覽數後面的字', String(getField(labels, 'views') || ''), 'views', (v) => saveField(labels.path, 'views', v, '瀏覽數文字'), '照瀏覽數排時，卡片上顯示「123 views」') : null,
+      '免費、沒有廣告。註冊時取的名字（xxx.goatcounter.com 的 xxx）。填了才算得到瀏覽數，可以照瀏覽數排；次數只有妳看得到，網站上不顯示'),
+    // 看瀏覽數：打開 GoatCounter 的統計頁（要登入 GoatCounter）
+    getField(siteDoc, 'goatcounter') ? h('a.ed-open', { href: `https://${getField(siteDoc, 'goatcounter')}.goatcounter.com/`, target: '_blank', rel: 'noopener' }, '看瀏覽數 ↗') : null,
     C.seg('日期顯示', [['zh', '2026 年 12 月 9 日'], ['dot', '2026.12.09'], ['en', 'Dec 9, 2026']], getField(labels, 'dateFormat') || 'zh', (v) => saveField(labels.path, 'dateFormat', v, '日期顯示')),
     h('button.ed-link.ed-logout', { onclick: () => { token.clear(); close(); toast('這台裝置已登出'); } }, '這台裝置登出 GitHub'),
   ].filter(Boolean) as Node[];

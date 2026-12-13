@@ -17,7 +17,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
   data-wheel data-look={g ? 'g' : undefined}
   data-visible={opt.visible} data-zoom={opt.zoom}
   data-auto={opt.auto ? '' : undefined} data-speed={opt.speed}
-  data-sort={opt.sort} data-count={count} data-gc={gc || undefined} data-views={settings.labels.views}
+  data-sort={opt.sort} data-count={count} data-gc={gc || undefined}
 >
   {posts.map((p, i) => {
     const img = getImage(p, p.data.cover);
@@ -37,7 +37,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
           </div>
           ) : (
           <div class="meta">
-            <p class="eyebrow"><span class="when">{[h.name, p.data.date && formatDate(p.data.date)].filter(Boolean).join(' · ')}</span><span class="views"></span></p>
+            <p class="eyebrow"><span class="when">{[h.name, p.data.date && formatDate(p.data.date)].filter(Boolean).join(' · ')}</span></p>
             <h3 {...ed(p.filePath, 'title')}>{p.data.title}</h3>
             {p.data.summary && <p class="summary" {...ed(p.filePath, 'summary')}>{p.data.summary}</p>}
           </div>
@@ -82,7 +82,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
       let a = [...originals];
       if (el.dataset.sort === 'views' && views) {
         a.sort((x, y) => (views![y.dataset.path!] ?? 0) - (views![x.dataset.path!] ?? 0));
-        a.forEach((c) => (c.querySelector('.views')!.textContent = ` · ${(views![c.dataset.path!] ?? 0).toLocaleString('en')} ${el.dataset.views || 'views'}`));
+        // 次數不顯示在網站上（Ann 只要在 GoatCounter 自己看）
       }
       return a.slice(0, Math.max(1, num(el.dataset.count, a.length)));
     }
