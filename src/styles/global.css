@@ -113,9 +113,11 @@ html.in-peek main { padding-top: 12px; }
 
 /* ===== 換頁動畫 ===== */
 @view-transition { navigation: auto; }
-/* 每一次換頁（點文章、點分類、按上一頁）都是夢幻換頁：舊頁糊開淡出、新頁從霧裡慢慢清楚（Ann：要浪漫地打開） */
-::view-transition-old(root) { animation: .7s cubic-bezier(.4, 0, .2, 1) both vt-dream-out; }
-::view-transition-new(root) { animation: 1s cubic-bezier(.2, .8, .2, 1) .25s both vt-dream-in; }
+/* 點文章、按上一頁：舊的那頁微微縮小、淡進底色；新的那頁從稍微放大、淡淡的慢慢收回原本大小（Ann 不要夢幻換頁，12/13） */
+::view-transition-old(root) { animation: 0.38s cubic-bezier(0.4, 0, 0.2, 1) both vt-out; }
+::view-transition-new(root) { animation: 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.18s both vt-in; }
+@keyframes vt-out { to { opacity: 0; transform: scale(0.96); } }
+@keyframes vt-in { from { opacity: 0; transform: scale(1.05); } }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 
 /* ===== 文章卡片的游標：黑色圓形箭頭 ===== */
@@ -130,8 +132,6 @@ main img:not(.hero-img), main video { filter: var(--photo, none); } /* 封面保
 @media (min-width: 834px) { :root { --photo-gap: 40px; } }
 
 /* 夢幻換頁的動作（上面「換頁動畫」用） */
-@keyframes vt-dream-out { to { opacity: 0; filter: blur(14px) brightness(1.15); transform: scale(1.03); } }
-@keyframes vt-dream-in { from { opacity: 0; filter: blur(16px) brightness(1.2); transform: scale(.985); } }
 
 /* 名稱和分類（封面、頁首、頁尾）：iPhone 點或長按時，不出現藍色框、反白、複製選單 */
 .nav a:not([contenteditable="true"]), .cover-nav a, .footer-links a, .hero h1:not([contenteditable="true"]) { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
