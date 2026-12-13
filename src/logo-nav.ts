@@ -46,7 +46,8 @@ export function initLogoNav() {
   // 跟著封面一起往上走、同時縮小，剛好縮回左上角。全程只有一個名字，不用交接，不會同時看到兩個。
   // （封面標題跟網站名稱一樣時才這樣做；不一樣時用下面舊的做法）
   // 新的 Safari（iOS 26 起）、Chrome 都支援「捲動動畫」：由瀏覽器自己跟著捲，最順；舊的才用程式跟著捲
-  const cssOne = typeof CSS !== 'undefined' && CSS.supports('animation-timeline: scroll()');
+  // iPhone／iPad（手指操作）一律用程式跟著捲：iPhone Safari 的捲動動畫在頁面被拉動、網址列伸縮時會掉拍，左上角的小名稱會閃一下
+  const cssOne = typeof CSS !== 'undefined' && CSS.supports('animation-timeline: scroll()') && matchMedia('(pointer: fine)').matches;
   let one = false, ox = 0, oy = 0, big = 1, heroColor = '', heroWeight = '', heroFont = '', bo = 1, bf = 'none';
   const measureOne = () => {
     brand!.style.translate = ''; brand!.style.scale = ''; brand!.style.animation = '';
