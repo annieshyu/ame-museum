@@ -14,13 +14,13 @@ const cards = posts.map((p, i) => ({ p, i, img: getImage(p, p.data.cover), tint:
 const cols = (n: number) => Array.from({ length: n }, (_, c) => cards.filter((x) => x.i % n === c));
 ---
 {[3, 2].map((n) => (
-  <div class:list={['cols', `n${n}`]} data-cols data-n={n} data-gc={gc || undefined} data-count={count} data-views={settings.labels.views}>
+  <div class:list={['cols', `n${n}`]} data-cols data-n={n} data-gc={gc || undefined} data-count={count}>
     {cols(n).map((col, c) => (
       <div class:list={['col', { mid: c === 1 }]}>
         {col.map(({ p, img, tint, shape }) => (
           <a class:list={['ccard', { 'ed-off': p.data.draft }]} data-tag={p.data.draft ? '先不公開' : undefined} href={url(`posts/${p.id}/`)} data-path={livePath(`posts/${p.id}/`)} data-i={p.id} data-arrow draggable="false">
             <div class="cthumb" style={`--tint:${tint};aspect-ratio:${shape}`}>{img && <Image src={img} alt="" widths={[400, 700, 1000]} sizes="(max-width: 833px) 46vw, 30vw" />}</div>
-            {p.data.date && <p class="cdate">{formatDate(p.data.date)}<span class="views"></span></p>}
+            {p.data.date && <p class="cdate">{formatDate(p.data.date)}</p>}
             <h3 {...ed(p.filePath, 'title')}>{p.data.title}</h3>
             {p.data.summary && <p class="csum" {...ed(p.filePath, 'summary')}>{p.data.summary}</p>}
           </a>
@@ -31,7 +31,7 @@ const cols = (n: number) => Array.from({ length: n }, (_, c) => cards.filter((x)
 ))}
 
 <script>
-  // 照瀏覽數排：跟 GoatCounter 要每篇的次數，多的排前面，重新分到每一欄；只留前 count 篇
+  // 照瀏覽數排：跟 GoatCounter 要每篇的次數，多的排前面，重新分到每一欄；只留前 count 篇（次數不顯示在網站上，只在 GoatCounter 看）
   document.querySelectorAll<HTMLElement>('[data-cols][data-gc]').forEach(async (box) => {
     const gc = box.dataset.gc!;
     const cards = [...box.querySelectorAll<HTMLElement>('.ccard')];
@@ -47,7 +47,6 @@ const cols = (n: number) => Array.from({ length: n }, (_, c) => cards.filter((x)
     const cols = [...box.querySelectorAll<HTMLElement>('.col')];
     cards.sort((a, b) => (views[b.dataset.path!] ?? 0) - (views[a.dataset.path!] ?? 0)).forEach((c, i) => {
       c.hidden = i >= max;
-      c.querySelector('.views')!.textContent = ` · ${(views[c.dataset.path!] ?? 0).toLocaleString('en')} ${box.dataset.views || 'views'}`;
       cols[i % n].append(c);
     });
   });

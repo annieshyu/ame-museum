@@ -49,7 +49,7 @@
 | 卡片圓角（%） | 外觀 → 圓角 | [`src/data/theme.json`](src/data/theme.json) `radius` |
 | 搜尋（放大鏡）：開關、放在頁首／選單裡、提示字 | 頁首 → 搜尋 | [`src/data/theme.json`](src/data/theme.json) `search`、`searchPos`；字在 [`src/data/labels.json`](src/data/labels.json) `search`、`quickLinks`、`noResults` |
 | 點文章先展開預覽、平滑捲動、首頁一區一個畫面 | 設定 → 瀏覽方式（預覽、平滑捲動）；首頁 → 捲動方式（一區一個畫面） | [`src/data/theme.json`](src/data/theme.json) `preview`、`smooth`、`snap` |
-| 瀏覽數（GoatCounter 代碼、「views」字樣） | 設定 → 網站資料（代碼 annieshyu；填了代碼才出現「views」那一格和排序的「瀏覽數」；畫廊、輪盤、三欄錯落都能照瀏覽數排〔三欄錯落在 `src/components/PostColumns.astro`〕） | [`src/data/site.json`](src/data/site.json) `goatcounter`、[`src/data/labels.json`](src/data/labels.json) `views` |
+| 瀏覽數（GoatCounter 代碼） | 設定 → 網站資料（代碼 annieshyu；次數不顯示在網站上，後台「看瀏覽數 ↗」打開 GoatCounter 統計；填了代碼排序才有「瀏覽數」；畫廊、輪盤、三欄錯落都能照瀏覽數排〔三欄錯落在 `src/components/PostColumns.astro`〕） | [`src/data/site.json`](src/data/site.json) `goatcounter` |
 | 日期顯示方式 | 設定 → 網站資料 | [`src/data/labels.json`](src/data/labels.json) `dateFormat` |
 | 頁首和選單的順序、子頁面 | 側欄「資料夾」（拖曳） | [`src/data/nav.json`](src/data/nav.json)（`items` 依序排，`children` 是子資料夾；`@latest`＝What's new! 排在第幾個） |
 | 隱藏的頁面 | 側欄「資料夾」眼睛（頁首選單、首頁、頁尾一起） | `src/content/halls/*.json` 的 `nav`（舊式頁面 `src/content/pages/*/index.md` 的 `draft`） |
