@@ -186,7 +186,7 @@ export function dateInput(label: string, value: string, change: (v: string) => v
 }
 
 // 清單：最上面輸入框新增；按住一列再拖＝排順序；每列右邊的垃圾桶＝刪除（可以復原）
-export function list(label: string, items: string[], placeholder: string, change: (v: string[]) => void, show: (v: string) => string = (v) => v, hint = '') {
+export function list(label: string, items: string[], placeholder: string, change: (v: string[]) => void, show: (v: string) => string = (v) => v, hint = '', max = Infinity) {
   const ul = h('div.ed-list');
   const read = () => [...ul.children].filter((li) => (li as HTMLElement).dataset.v != null).map((li) => (li as HTMLElement).dataset.v!);
   const addRow = (v: string, top = false) => {
@@ -197,16 +197,19 @@ export function list(label: string, items: string[], placeholder: string, change
       e.preventDefault();
       const next = li.nextSibling;
       li.remove();
-      undoToast(`已刪除「${show(v)}」`, () => ul.insertBefore(li, next), () => change(read()));
+      full();
+      undoToast(`已刪除「${show(v)}」`, () => { ul.insertBefore(li, next); full(); }, () => change(read()));
     });
     top ? ul.prepend(li) : ul.append(li);
   };
   items.forEach((v) => addRow(v));
   const i = h('input.ed-input', { placeholder, enterkeyhint: 'done' }) as HTMLInputElement;
-  const add = () => { const v = i.value.trim(); if (!v) return; i.value = ''; addRow(v, true); change(read()); };
+  const full = () => { i.hidden = read().length >= max; }; // 到上限就收起輸入框（例如小書最多 5 頁）
+  const add = () => { const v = i.value.trim(); if (!v || read().length >= max) return; i.value = ''; addRow(v, true); change(read()); full(); };
   i.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); add(); } });
   i.addEventListener('blur', add);
   sortable(ul, '.ed-item', '.ed-item', () => change(read()));
+  full();
   return row(label, h('div', {}, i, ul), hint || '按住一列拖曳排順序；按垃圾桶刪除', true);
 }
 
