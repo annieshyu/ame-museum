@@ -81,7 +81,7 @@
 | 名稱、上方小字、介紹 | 頁面設定 → 文字 | `name`、`en`、`intro` |
 | 放不放文章、這一頁的文章清單、＋ 新增文章 | 頁面設定 → 文章 | `posts`（文章歸哪一頁在文章的 `hall`） |
 | 點進資料夾看到的文章排法：三欄錯落（跟首頁那一區同一個樣子，手機兩欄，`src/components/PostColumns.astro`；頁面本身在 `src/pages/hall/[hall].astro`） | — | — |
-| 做成一本小書（手撕紙、暗紅縫線，右邊便利貼書籤點了翻頁；書籤幾個就幾頁，越多書越厚；內頁目前空白） | about AME 專屬（其他資料夾沒有這個選項）；about AME 設定 → 內容 → 書籤 | `book`、`tabs`（書的圖 `public/img/book.webp`，書籤手寫字 `public/fonts/caveat.woff2`，樣子在 `src/pages/hall/[hall].astro`） |
+| 做成一本小書（3D 真的一張一張翻：封面＋29 張手撕紙，中間暗紅縫線；左右圓形箭頭翻頁；內頁目前空白） | about AME 專屬（其他資料夾沒有這個選項）；about AME 設定 → 內容 | `book`（紙的圖 `public/img/book/`：c＝封面、f＝正面、b＝背面；翻頁工具 DearFlip 在 `public/dflip/`，改過的地方寫在那裡的 README；樣子在 `src/pages/hall/[hall].astro`） |
 | 頁首（隱藏／顯示；關掉頁首選單不影響頁尾） | 資料夾設定 → 顯示 → 頁首選單 | `nav` |
 | 首頁分區（放這一頁的文章） | 頁面設定 → 出現在哪裡 | [`src/data/home.json`](src/data/home.json) `blocks` 裡 `hall` 是這一頁的那一區 |
 | 頁尾（要不要出現在頁尾連結） | 資料夾設定 → 顯示 → 頁尾 | `footer` |

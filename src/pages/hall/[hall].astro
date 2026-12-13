@@ -14,25 +14,20 @@ const key = Astro.params.hall!;
 const hall = getHall(key);
 const file = (await getEntry('halls', key))?.filePath; // 這個分類的檔案（後台編輯用）
 const posts = (await getPosts()).filter((p) => p.data.hall === key);
-const tabs = (hall.tabs?.length ? hall.tabs : ['about']).filter(Boolean); // 小書的書籤
+const SHEETS = 29; // 小書：封面＋29 張內頁＝30 張紙（Ann 定的）
+const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 1}`, `b${i + 1}`]).flat()].map((n) => url(`img/book/${n}.webp`) + '?v=1');
 ---
 <Base title={hall.name}>
   {hall.book ? (
-    /* 小書：Canva 生的手撕紙、暗紅縫線照片（public/img/book.webp）；便利貼書籤是網頁做的，點了翻到那一頁
-       頁數＝書籤數；超過三頁時後面多疊幾層紙（越多越厚） */
-    <section class="bookpage" aria-label={hall.name} style={`--book:url('${url('img/book.webp')}')`}>
-      <Fragment set:html={`<style>@font-face{font-family:'Hand';src:url('${url('fonts/caveat.woff2')}') format('woff2');font-display:swap}</style>`} />
+    /* 小書：DearFlip 3D 翻頁（真的一張一張翻，翻過去的紙落在左邊）。手撕紙、中間暗紅縫線；封面用原本 Canva 封面的縫線和小線頭
+       紙的圖在 public/img/book/（c＝封面，f＝每張紙正面，b＝背面）；DearFlip 在 public/dflip/（有改過，見 README） */
+    <section class="bookpage" aria-label={hall.name}>
       <h1 class="sr" {...ed(file, 'name')}>{hall.name}</h1>
-      <div class="book" data-book style={`--extra:${Math.max(0, tabs.length - 3)}`}>
-        {Array.from({ length: Math.max(0, tabs.length - 3) }, (_, i) => <img class="sheet back" src={url('img/book.webp')} alt="" style={`--k:${i + 1}`} />)}
-        <img class="sheet" src={url('img/book.webp')} alt="" />
-        <div class="paper" data-paper></div>
-        <div class="tabs">
-          {tabs.map((t, i) => (
-            <button type="button" class:list={['tab', { on: i === 0 }]} data-tab={i} style={`--y:${i};--n:${tabs.length};--r:${[-2.5, 1.8, -1, 2.6, -1.8, 1.2][i % 6]}deg;--c:${i % 2 ? '#c9c4e8' : '#efc2cb'}`}>{t}</button>
-          ))}
-        </div>
-      </div>
+      <div class="_df_book" id="aboutbook" data-pages={JSON.stringify(pages)} data-dflip={url('dflip/')}></div>
+      <button type="button" class="arw prev" data-prev aria-label="Previous page" disabled><svg viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6" /></svg></button>
+      <button type="button" class="arw next" data-next aria-label="Next page"><svg viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6" /></svg></button>
+      {/* DearFlip 免費版的授權要求標出處 */}
+      <a class="credit" href="https://dearflip.com" target="_blank" rel="noopener">Flipbook by DearFlip</a>
     </section>
   ) : <>
   <section class="wrap head">
@@ -49,24 +44,39 @@ const tabs = (hall.tabs?.length ? hall.tabs : ['about']).filter(Boolean); // 小
   </>}
 </Base>
 
-<script>
-  // 小書：點便利貼＝翻頁（目前這頁從縫線那邊翻過去，露出下一頁）
-  document.querySelectorAll<HTMLElement>('[data-book]').forEach((book) => {
-    const paper = book.querySelector<HTMLElement>('[data-paper]')!;
-    const tabs = [...book.querySelectorAll<HTMLButtonElement>('[data-tab]')];
-    let cur = 0, busy = false;
-    tabs.forEach((t, i) => t.addEventListener('click', () => {
-      if (i === cur || busy) return;
-      busy = true;
-      const leaf = paper.cloneNode() as HTMLElement; // 翻走的那一頁
-      leaf.className = 'paper leaf';
-      leaf.style.setProperty('--dir', i > cur ? '1' : '-1');
-      book.append(leaf);
-      tabs[cur].classList.remove('on'); t.classList.add('on'); cur = i;
-      requestAnimationFrame(() => leaf.classList.add('go'));
-      setTimeout(() => { leaf.remove(); busy = false; }, 900);
-    }));
-  });
+<script is:inline>
+  // 小書：載入 DearFlip（jQuery＋three.js），設定好再交給它畫；左右圓形箭頭＝上一張／下一張
+  (function () {
+    var el = document.getElementById('aboutbook');
+    if (!el) return;
+    var base = el.dataset.dflip, src = JSON.parse(el.dataset.pages);
+    var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = base + 'css/dflip.min.css'; document.head.appendChild(css);
+    var prev = document.querySelector('[data-prev]'), next = document.querySelector('[data-next]');
+    var last = src.length / 2; // 翻完全部時右邊沒紙（第幾個位置）
+    function sync(app) {
+      var pg = app && app.target ? app.target._activePage : 1;
+      var n = Math.floor(pg / 2); // 0＝封面
+      prev.disabled = n <= 0; next.disabled = n >= last;
+    }
+    window.option_aboutbook = {
+      source: src, webgl: true, pageMode: 2, // 兩面：翻過去的紙落在左邊
+      transparent: true, backgroundColor: 'transparent', shadowOpacity: 0,
+      controlsPosition: 'hide', soundEnable: false, duration: 900, height: '100%', // 速度：Ann 選「中」
+      onFlip: function (app) { sync(app); },
+      onReady: function () { setTimeout(function () { el.classList.add('ready'); }, 1200); } // 紙載完才淡入，不會先看到空白
+    };
+    src.forEach(function (u) { var i = new Image(); i.src = u; }); // 先把紙的圖載進來
+    function load(u, cb) { var s = document.createElement('script'); s.src = u; s.onload = cb; document.body.appendChild(s); }
+    load(base + 'js/libs/jquery.min.js', function () {
+      load(base + 'js/dflip.min.js?v=1', function () {
+        DFLIP.defaults.mockupjsSrc = base + 'js/libs/mockup.min.js?v=1';
+        DFLIP.defaults.threejsSrc = base + 'js/libs/three.min.js';
+        prev.addEventListener('click', function () { window.aboutbook.prev(); });
+        next.addEventListener('click', function () { window.aboutbook.next(); });
+        addEventListener('keydown', function (e) { if (!window.aboutbook) return; if (e.key === 'ArrowLeft') window.aboutbook.prev(); if (e.key === 'ArrowRight') window.aboutbook.next(); });
+      });
+    });
+  })();
 </script>
 
 <style>
@@ -77,26 +87,26 @@ const tabs = (hall.tabs?.length ? hall.tabs : ['about']).filter(Boolean); // 小
 
   /* ===== 小書 ===== */
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  /* 背景跟照片一樣是黑色，照片邊緣看不出來 */
-  /* 照片只有中間是書，四周的黑邊裁掉；書盡量放大 */
-  .bookpage { height: calc(100svh - var(--nav-h, 49px)); min-height: 420px; display: flex; align-items: center; justify-content: center; background: #111012; overflow: hidden; }
-  .book { position: relative; width: min(calc(92vw / .63), calc((100svh - 110px) / .86 * 1.327)); margin-top: 3%; flex: none; aspect-ratio: 1800 / 1356; isolation: isolate; container-type: inline-size; }
-  .sheet { position: absolute; inset: 0; width: 100%; height: 100%; display: block; mix-blend-mode: lighten; user-select: none; -webkit-user-drag: none;
-    -webkit-mask-image: radial-gradient(ellipse 52% 56% at 47% 47%, #000 82%, transparent 100%); mask-image: radial-gradient(ellipse 52% 56% at 47% 47%, #000 82%, transparent 100%); }
-  /* 多出來的頁：同一張紙往右下多疊幾層，暗一點 */
-  .sheet.back { transform: translate(calc(var(--k) * 0.35%), calc(var(--k) * 0.45%)); filter: brightness(.82); }
-  /* 紙張那一塊（照片裡的位置）：翻頁時用 */
-  .paper { position: absolute; left: 20.1%; top: 9.7%; width: 52.7%; height: 72.7%; pointer-events: none; }
-  .paper.leaf { background: var(--book) no-repeat; background-size: calc(100% / .527) calc(100% / .727); background-position: 42.5% 35.5%;
-    transform-origin: 0 50%; transition: transform .85s cubic-bezier(.45,.05,.3,1), opacity .85s ease, filter .85s; box-shadow: 0 0 0 rgba(0,0,0,0); z-index: 2; }
-  .paper.leaf.go { transform: perspective(1600px) rotateY(calc(var(--dir) * -105deg)); opacity: 0; filter: brightness(.7); }
-  /* 便利貼書籤：一半貼在紙上、一半伸出去，角度各自有點歪 */
-  .tabs { position: absolute; left: 70.5%; top: 15%; width: 8.6%; display: flex; flex-direction: column; gap: 2.2cqw; z-index: 3; }
-  .tab { position: relative; width: 100%; aspect-ratio: 1.12; border: 0; padding: 0 0 0 22%; background: var(--c); color: #2b2a55; font: 400 1.75cqw / 1 'Hand', 'Caveat', cursive;
-    display: grid; place-items: center; transform: rotate(var(--r)); box-shadow: 0 1px 1px rgba(0,0,0,.25), 0 4px 8px rgba(0,0,0,.25); cursor: pointer;
-    background-image: linear-gradient(90deg, rgba(0,0,0,.06), rgba(0,0,0,0) 30%, rgba(255,255,255,.12)); transition: translate .25s ease, filter .25s; }
-  .tab:hover { translate: 4px 0; }
-  @media (max-width: 720px) { .book { translate: -1.5% 0; } .tabs { width: 11%; gap: 2.6cqw; } .tab { font-size: 2.6cqw; } }
-  .tab.on { translate: 10px 0; filter: brightness(1.04); }
-  .tab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .bookpage { position: relative; height: calc(100svh - var(--nav-h, 49px)); min-height: 420px; display: flex; align-items: center; justify-content: center; background: #111012; overflow: hidden; }
+  #aboutbook { width: min(92vw, 1300px); height: min(80%, 760px); opacity: 0; transition: opacity .6s ease; }
+  #aboutbook:global(.ready) { opacity: 1; }
+  /* DearFlip 預設的白底、方框陰影、工具列都不要（紙邊是撕的） */
+  .bookpage :global(#aboutbook), .bookpage :global(.df-container), .bookpage :global(.df-bg) { background: transparent !important; }
+  .bookpage :global(.df-book-page), .bookpage :global(.df-page-front), .bookpage :global(.df-page-back), .bookpage :global(.df-page-wrapper) { background-color: transparent !important; }
+  .bookpage :global(.df-book-shadow), .bookpage :global(.df-page-fold-outer-shadow), .bookpage :global(.df-page-fold-inner-shadow), .bookpage :global(.df-ui-btn), .bookpage :global(.df-ui-controls) { display: none !important; }
+  /* 左右圓形箭頭：Mac 在書的兩旁；iPhone 並排在書下面，避開下方的後台鈕 */
+  .arw { position: absolute; top: 50%; translate: 0 -50%; width: 46px; height: 46px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.06);
+    display: grid; place-items: center; cursor: pointer; z-index: 20; transition: background .2s, border-color .2s, opacity .2s; -webkit-tap-highlight-color: transparent; }
+  .arw svg { width: 22px; height: 22px; fill: none; stroke: rgba(255,255,255,.85); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .arw:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.6); }
+  .arw:disabled { opacity: .25; cursor: default; }
+  .prev { left: max(16px, calc(50% - 680px)); }
+  .next { right: max(16px, calc(50% - 680px)); }
+  .credit { position: absolute; right: 14px; bottom: 10px; font-size: 11px; color: rgba(255,255,255,.28); text-decoration: none; }
+  @media (max-width: 700px) {
+    #aboutbook { width: 100vw; height: 46%; margin-bottom: 90px; }
+    .arw { top: auto; bottom: 110px; translate: 0 0; width: 42px; height: 42px; }
+    .prev { left: calc(50% - 54px); } .next { right: calc(50% - 54px); }
+    .credit { right: auto; left: 14px; }
+  }
 </style>
