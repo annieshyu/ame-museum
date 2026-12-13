@@ -237,9 +237,6 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .hero-text { position: relative; z-index: 1; padding: 0 24px; display: grid; gap: 18px; justify-items: center; }
   :global(html.brand-one) .hero h1 { visibility: hidden; } /* 封面標題由左上角的網站名稱放大來演（logo-nav.ts），這裡只佔位置 */
   .hero h1 { font-size: calc(clamp(44px, 9vw, 96px) * var(--hero-fs, 1)); } /* 標題大小（後台滑桿 %） */
-  /* 封面有 about 字片時（Gemini 方案二）：網站名稱放大、變細、半透明，退到後面當遠景；about 字片浮在前面 */
-  .hero:has(.drop-btn.has-float) h1 { font-size: calc(clamp(56px, 14vw, 150px) * var(--hero-fs, 1)); font-weight: 400; letter-spacing: -0.01em; color: color-mix(in srgb, var(--hero-text, #fff) 42%, transparent); }
-  .hero:has(.drop-btn.has-float) .drop-btn { margin-top: -0.35em; z-index: 2; }
   /* 文字位置：上／中／下、靠左／置中／靠右 */
   .hero[data-pos='top'] { align-items: start; padding-top: calc(110px + env(safe-area-inset-top)); }
   .hero[data-pos='bottom'] { align-items: end; padding-bottom: 96px; }
