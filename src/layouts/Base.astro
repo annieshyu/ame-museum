@@ -204,13 +204,19 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
       import { initSmooth } from '../smooth';
       import { initSnap } from '../snap';
       import { initLogoNav } from '../logo-nav';
-      import { initArrow } from '../arrow';
       initSearch();
       initPeek();
       initSmooth();
       initSnap();
       initLogoNav();
-      initArrow();
+
+      // 首頁標題列：點名稱跟點圓形箭頭一樣，進到那一頁（後台正在改字時不跳頁）
+      document.querySelectorAll<HTMLElement>('.section-head[data-href] .headline').forEach((h) => {
+        h.addEventListener('click', () => {
+          if (h.isContentEditable || h.closest('.ed-editing')) return;
+          location.href = h.closest<HTMLElement>('.section-head')!.dataset.href!;
+        });
+      });
 
       // 元素滑進畫面時加上 .in，觸發淡入
       const io = new IntersectionObserver((entries) => {

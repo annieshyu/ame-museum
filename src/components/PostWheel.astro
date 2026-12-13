@@ -25,7 +25,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
     const h = getHall(p.data.hall);
     return (
       <div class:list={['wcard', { 'ed-off': p.data.draft }]} data-tag={p.data.draft ? '先不公開' : undefined} data-path={livePath(`posts/${p.id}/`)} data-i={i}>
-        <a href={url(`posts/${p.id}/`)} draggable="false" data-arrow={g ? '' : undefined}>
+        <a href={url(`posts/${p.id}/`)} draggable="false">
           <div class="thumb" style={`--tint:${h.tint}`}>
             {img && <Image src={img} alt="" widths={g ? [480, 800, 1200, 1600, 2000] : [480, 800, 1200]} sizes={g ? '78vw' : '(max-width: 833px) 70vw, 480px'} />}
             {vid && <video src={vid} muted loop playsinline preload="metadata" autoplay></video>}
