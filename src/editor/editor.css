@@ -401,3 +401,8 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
 .srow.plain { padding-left: 8px; }
 .ed-ptree.nokids .car { display: none; } /* 沒有任何子資料夾時，不留 ▶ 的空位，圖示才會跟上面對齊 */
 .ed-topicbtn { margin: 6px 16px 0; }
+
+/* 換頁動畫時，後台側欄（iPhone 的後台列）不跟著網站縮小淡出，原地不動 */
+.ed-side { view-transition-name: ed-side; }
+::view-transition-group(ed-side), ::view-transition-new(ed-side) { animation: none; }
+::view-transition-old(ed-side) { display: none; }
