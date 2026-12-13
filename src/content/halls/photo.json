@@ -4,5 +4,6 @@
   "tint": "#e8915a",
   "cover": "",
   "order": 1,
-  "nav": true
+  "nav": true,
+  "book": false
 }
