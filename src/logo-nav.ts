@@ -46,10 +46,13 @@ export function initLogoNav() {
   // 跟著封面一起往上走、同時縮小，剛好縮回左上角。全程只有一個名字，不用交接，不會同時看到兩個。
   // （封面標題跟網站名稱一樣時才這樣做；不一樣時用下面舊的做法）
   // 新的 Safari（iOS 26 起）、Chrome 都支援「捲動動畫」：由瀏覽器自己跟著捲，最順；舊的才用程式跟著捲
-  // iPhone／iPad（手指操作）一律用程式跟著捲：iPhone Safari 的捲動動畫在頁面被拉動、網址列伸縮時會掉拍，左上角的小名稱會閃一下
-  const cssOne = typeof CSS !== 'undefined' && CSS.supports('animation-timeline: scroll()') && matchMedia('(pointer: fine)').matches;
+  // 捲動動畫由瀏覽器跑（iPhone 也是，用程式跟著捲會卡頓）。
+  // iPhone Safari 偶爾會漏掉動畫一下：名字平常的樣子設成「封面上的大名字」（index.astro 的 brand-past），漏掉時看到的也是對的，不會閃出左上角的小名字
+  const cssOne = typeof CSS !== 'undefined' && CSS.supports('animation-timeline: scroll()');
   let one = false, ox = 0, oy = 0, big = 1, heroColor = '', heroWeight = '', heroFont = '', bo = 1, bf = 'none';
   const measureOne = () => {
+    const html = document.documentElement;
+    html.classList.add('brand-measure'); // 量的時候用名字原本的位置和大小
     brand!.style.translate = ''; brand!.style.scale = ''; brand!.style.animation = '';
     const r = h1!.getBoundingClientRect(), b = brand!.getBoundingClientRect();
     const txt = document.createRange(); txt.selectNodeContents(h1!);
@@ -66,6 +69,7 @@ export function initLogoNav() {
     const wet = hero!.classList.contains('name-water'), back = hero!.classList.contains('name-back');
     bf = 'none'; // 名稱不再模糊
     bo = wet && hero!.classList.contains('gl-name') ? 0 : wet || back ? parseFloat(getComputedStyle(h1!).opacity) || 1 : 1;
+    html.classList.remove('brand-measure');
     if (cssOne) {
       // 交給瀏覽器跑：把量到的數值放進變數，再把動畫接到整頁捲動上
       const st = brand!.style;
@@ -120,7 +124,7 @@ export function initLogoNav() {
     if (one) {
       // 名字還大大的蓋在封面上時不擋點擊（不然點不到下面的 about）
       brand!.style.pointerEvents = scrollY < range * 0.9 ? 'none' : '';
-      if (cssOne) return; // 瀏覽器自己跑
+      if (cssOne) { document.documentElement.classList.toggle('brand-past', scrollY >= range - 1); return; } // 瀏覽器自己跑；捲過封面後，名字平常的樣子才換回左上角的小名字
       const y = Math.max(0, scrollY), p = Math.min(1, y / range);
       // 跟著封面一起往上（1:1，不會自己跑），同時縮小、往左移到網站名稱的位置
       brand!.style.translate = `${ox * (1 - p)}px ${Math.max(0, oy - y)}px`;
@@ -171,7 +175,9 @@ export function initLogoNav() {
   let raf = 0;
   addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }, { passive: true });
   addEventListener('load', () => { measure(); frame(); }); // 字型載入後大小會變
-  addEventListener('resize', () => { measure(); frame(); });
+  // 只有寬度變了才重量（iPhone 捲動時網址列伸縮也會觸發 resize，每次重量會卡）
+  let lastW = innerWidth;
+  addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; measure(); frame(); });
   // 後台換了排法：馬上套用
   new MutationObserver(() => { measure(); frame(); }).observe(nav, { attributes: true, attributeFilter: ['data-layout'] });
   measure();
