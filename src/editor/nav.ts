@@ -9,7 +9,7 @@
 import { CFG, type NavItem } from './config';
 import { h, canEdit, toast, icon } from './ui';
 import { openPanel, panelBlk, secEl, showBlock, blockBase, topicBlock, refresh } from './panels';
-import { save, saveField, serialize, load, recentDocsList } from './store';
+import { save, saveField, load, recentDocsList } from './store';
 import { stamp } from './files';
 import { nameInput } from './add';
 import { token } from './gh';
@@ -288,16 +288,11 @@ async function copy(x: NavItem) {
   const id = stamp();
   const d = await load(x.file);
   const name = `${x.label || '未命名'} 副本`;
-  let item: NavItem;
-  if (x.kind === 'hall') {
-    const path = `src/content/halls/${id}.json`;
-    save({ kind: 'put', path, text: JSON.stringify({ ...d.json, name }, null, 2) + '\n' }, '複製資料夾');
-    item = { ...x, file: path, label: name, href: `${CFG.base}/hall/${id}/`, children: [] };
-  } else {
-    const path = `src/content/pages/${id}/index.md`;
-    save({ kind: 'put', path, text: serialize({ path, fm: { ...d.fm, title: name }, body: d.body }) }, '複製資料夾');
-    item = { ...x, file: path, label: name, href: `${CFG.base}/${id}/`, children: [] };
-  }
+  // 複製資料夾（舊式「分頁」已拿掉，只剩資料夾）
+  if (x.kind !== 'hall') return;
+  const path = `src/content/halls/${id}.json`;
+  save({ kind: 'put', path, text: JSON.stringify({ ...d.json, name }, null, 2) + '\n' }, '複製資料夾');
+  const item: NavItem = { ...x, file: path, label: name, href: `${CFG.base}/hall/${id}/`, children: [] };
   const f = find(x.file)!;
   f.list.splice(f.list.indexOf(f.item) + 1, 0, item);
   saveNav('複製');

@@ -59,6 +59,28 @@ jobs:
           mkdir site
           cp -r live/dist/. site/
           cp -r preview/dist site/preview
+      # 發佈後不跑版：瀏覽器會把網頁記 10 分鐘，舊網頁還會去找上一版的樣式、程式、照片檔。
+      # 所以把最近 2 天用過的舊檔一起放上去（不蓋過新檔），舊網頁也找得到
+      - name: 取回上幾版的檔案
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: old-assets
+          key: old-assets-${{ github.run_id }}
+          restore-keys: old-assets-
+      - name: 保留上幾版的檔案（2 天內）
+        run: |
+          mkdir -p old-assets/live old-assets/preview
+          find old-assets -type f -mtime +2 -delete            # 超過 2 天沒用到的丟掉
+          cp -r site/_astro/. old-assets/live/                 # 這一版的檔案（時間＝現在）
+          cp -r site/preview/_astro/. old-assets/preview/
+          cp -rn old-assets/live/. site/_astro/                # 補回舊檔，不蓋過新檔
+          cp -rn old-assets/preview/. site/preview/_astro/
+          du -sh old-assets
+      - name: 存起來給下一次
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: old-assets
+          key: old-assets-${{ github.run_id }}
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
           path: site

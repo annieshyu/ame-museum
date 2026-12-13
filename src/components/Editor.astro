@@ -1,11 +1,10 @@
 ---
 // 後台編輯程式：只有預覽網站（/preview）會放進頁面，正式網站完全沒有
 // 這裡把編輯時要用的資料（100 色、原本顏色、分類與分頁清單…）寫進頁面，程式在 src/editor/
-import { BUILD_ID, BASE_COLORS, FONTS, HALL_LIST, getPages, getNavTree, url, settings, homeBlocks, SITE } from '../site';
+import { BUILD_ID, BASE_COLORS, FONTS, HALL_LIST, getNavTree, url, settings, homeBlocks, SITE } from '../site';
 import { getPosts } from '../media';
 import { COLOR_LIST } from '../colors';
 
-const pages = await getPages();
 const navTree = await getNavTree(true);
 // 「What's new!」在資料夾清單裡排第幾個（nav.json 裡的 @latest；沒有＝最前面）
 const navItems = (settings.nav.items || []) as { file: string }[];
@@ -23,7 +22,6 @@ const config = {
   nav: navTree, // 資料夾清單：含子資料夾和隱藏的
   navLatest,
   halls: HALL_LIST.map((h) => ({ file: h.file, key: h.key, name: h.name, order: h.order })),
-  pages: pages.map((p) => ({ file: p.filePath, title: p.data.title, order: p.data.order, draft: p.data.draft, href: url(`${p.id}/`) })),
   allHalls: HALL_LIST.map((h) => ({ file: h.file, key: h.key, name: h.name })), // 文章選分類用（照分類順序）
   siteTitle: SITE.title,
   goatcounter: String(settings.site.goatcounter || ''),

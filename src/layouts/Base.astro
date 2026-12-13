@@ -69,7 +69,8 @@ const L = settings.labels;
 const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg>';
 ---
 <!doctype html>
-<html lang="zh-Hant" style={`--photo:${photoFilter(settings.theme.photoColor)}`}>
+<!-- 前台是英文，標成英文：Chrome 不會跳「翻譯中文網頁」；文章裡的中文照樣用 Noto Sans TC 顯示 -->
+<html lang="en" style={`--photo:${photoFilter(settings.theme.photoColor)}`}>
   <head>
     <meta charset="utf-8" />
     <!-- 手機不能放大縮小（Ann 2026-12-13）：maximum-scale=1 讓 iPhone 點輸入框不會自動放大；user-scalable=no 給 Android；iPhone 的雙指縮放由 global.css 的 touch-action 擋 -->
