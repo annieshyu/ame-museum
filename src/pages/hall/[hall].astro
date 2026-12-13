@@ -71,11 +71,15 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
         // 手機：手指左右滑翻頁（被動監聽，不會卡住上下捲動）；只算橫向為主的滑動，上下滑照常捲頁面
         var sy = 0;
         sec.addEventListener('touchstart', function (e) { if (e.touches.length > 1) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-        sec.addEventListener('touchend', function (e) { if (sx === null) return; var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null; if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1); }, { passive: true });
+        sec.addEventListener('touchend', function (e) { if (sx === null) return; var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null; if (window.visualViewport && visualViewport.scale > 1.05) return; /* 放大時左右滑是移動畫面，不翻頁 */ if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1); }, { passive: true });
         sec.addEventListener('touchcancel', function () { sx = null; }, { passive: true });
-        // 兩指捏合不放大（只擋兩指，一指捲動不受影響）
-        sec.addEventListener('touchmove', function (e) { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
-        sec.addEventListener('gesturechange', function (e) { e.preventDefault(); });
+        // 書可以兩指放大看細節（Ann 要的）：全站擋放大的 gesturestart 在書這裡不往上傳
+        sec.addEventListener('gesturestart', function (e) { e.stopPropagation(); });
+        // 頁面高度＝螢幕扣掉頁首，上下滑到書的邊緣用 CSS 吸附做出阻力、彈回（Ann 要的）
+        var nav = document.querySelector('.nav');
+        function fit() { document.documentElement.style.setProperty('--nav-h', (nav ? nav.offsetHeight : 49) + 'px'); }
+        fit(); addEventListener('resize', fit);
+        document.documentElement.classList.add('booksnap');
         // Mac：滑鼠按住左右拖
         var mx = null;
         sec.addEventListener('mousedown', function (e) { mx = e.clientX; });
@@ -111,7 +115,11 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
   .bookpage :global(.df-book-page), .bookpage :global(.df-page-front), .bookpage :global(.df-page-back), .bookpage :global(.df-page-wrapper) { background-color: transparent !important; }
   .bookpage :global(.df-book-shadow), .bookpage :global(.df-page-fold-outer-shadow), .bookpage :global(.df-page-fold-inner-shadow), .bookpage :global(.df-ui-btn), .bookpage :global(.df-ui-controls) { display: none !important; }
   /* 書：不能選字、不要手機的拖曳捲動（左右滑都給翻頁用） */
-  .bookpage { user-select: none; -webkit-user-select: none; }
+  .bookpage { user-select: none; -webkit-user-select: none; touch-action: auto; scroll-snap-align: end; scroll-snap-stop: always; }
+  /* 上下滑的阻力：書和頁尾是兩個吸附點，輕滑會彈回書，用力滑才到頁尾 */
+  :global(html.booksnap) { scroll-snap-type: y mandatory; touch-action: auto; }
+  :global(html.booksnap .nav), :global(html.booksnap .footer) { touch-action: pan-x pan-y; }
+  :global(html.booksnap .footer) { scroll-snap-align: end; }
   .bookpage :global(.df-container) { pointer-events: none; }
   .credit { position: absolute; left: 50%; translate: -50% 0; bottom: 6px; font-size: 9px; letter-spacing: .02em; color: rgba(255,255,255,.22); text-decoration: none; white-space: nowrap; }
   @media (max-width: 700px) {
