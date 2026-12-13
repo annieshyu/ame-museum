@@ -128,7 +128,7 @@ const arrowR = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 7h12M7 2
   .head { padding: clamp(72px, 10vw, 120px) var(--in) 64px; }
   .eyebrow { font-size: 12px; letter-spacing: .04em; color: var(--muted); font-weight: 500; margin-bottom: 18px; }
   .eyebrow a { color: var(--muted); }
-  .title { font-family: var(--title-font); font-size: clamp(44px, 7vw, 88px); font-weight: 700; line-height: 1.05; letter-spacing: -.02em; max-width: 16ch; }
+  .title { font-family: var(--title-font); font-size: clamp(44px, 9vw, 96px); font-weight: 700; line-height: 1.05; letter-spacing: -.03em; /* 跟類別頁大標題一樣大 */ max-width: 16ch; }
   .lead { font-size: 18px; color: var(--muted); margin-top: 20px; max-width: 36em; }
   .cover { margin: 0; }
   .cover :global(img) { width: 100%; height: auto; border-radius: var(--radius); }
@@ -206,7 +206,7 @@ const arrowR = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M0 7h12M7 2
   @media (max-width: 833px) {
     .pw { --in: 0px; --gap: 56px; width: calc(100% - 44px); padding-bottom: 80px; } /* iPhone 左右 22px，跟全站一樣 */
     .head { padding: 48px 0 40px; }
-    .title { font-size: 42px; }
+    .title { font-size: 44px; }
     .lead { font-size: 16px; }
     .post-body { font-size: 16px; line-height: 1.9; }
     .post-body > :global(p:has(> img + img)), .post-body > :global(p:has(> img + img + img)) { grid-template-columns: 1fr; gap: 16px; }
