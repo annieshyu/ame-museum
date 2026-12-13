@@ -1,7 +1,7 @@
 // ===== 文章頁：到底再往下拉＝下一篇，到頂再往下拉＝上一篇（Ann 2026-12-13，參考 Goodnotes 的拉頁）=====
 //   拉的時候文章跟著手指移動（頁首、頁尾固定不動，Ann 定案）、越拉越重；圓圈中間是實心箭頭，外圈跟著畫滿
 //   拉一半放開會彈回去；圓圈接成完整的圓就直接換篇（不做滑動、不做換頁動畫）
-//   也處理右下角的 Top 鈕
+//   也處理右下角的 Top 鈕（深色區上變米白）
 const NEED = 900; // 拉多少（手指或觸控板的移動量）才算滿
 const MAXD = 170; // 整頁最多被拉開幾像素
 const C = 170; // 圓圈周長（SVG 用）
@@ -35,6 +35,7 @@ export function initPull() {
   const docBottom = (el: HTMLElement) => { let y = el.offsetHeight, n: HTMLElement | null = el; while (n) { y += n.offsetTop; n = n.offsetParent as HTMLElement | null; } return y; };
   // 拉開後露出來的地方：上面米白、下面頁尾的顏色
   const cs = getComputedStyle(page);
+  document.documentElement.style.setProperty('--post-bg', cs.getPropertyValue('--post-bg')); // Top 鈕在深色區用
   document.documentElement.style.background = `linear-gradient(${cs.getPropertyValue('--post-bg')} 50%, ${cs.getPropertyValue('--end-bg')} 50%)`;
 
   let pb = 0, pt = 0, busy = false, idle = 0;
@@ -132,9 +133,13 @@ export function initPull() {
 // 右下角 Top 鈕：捲過一個畫面才出現；到尾頁（頁尾顏色那區）收起來
 function initTop(btn: HTMLButtonElement | null, band: HTMLElement | null) {
   if (!btn) return;
+  const foot = document.querySelector<HTMLElement>('.footer');
   const update = () => {
-    const bandTop = band ? band.getBoundingClientRect().top : Infinity;
-    btn.classList.toggle('on', scrollY > innerHeight * 0.9 && bandTop > innerHeight * 0.85);
+    btn.classList.toggle('on', scrollY > innerHeight * 0.9);
+    // 鈕底下是深色區（尾頁、頁尾）時改成米白圓、深色箭頭（Ann 2026-12-14）
+    const r = btn.getBoundingClientRect(), y = r.top + r.height / 2;
+    const dark = [band, foot].some((el) => { if (!el) return false; const b = el.getBoundingClientRect(); return y >= b.top && y <= b.bottom; });
+    btn.classList.toggle('lit', dark);
   };
   addEventListener('scroll', update, { passive: true });
   update();
