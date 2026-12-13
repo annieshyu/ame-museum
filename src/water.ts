@@ -211,6 +211,6 @@ export function initWater(hero: HTMLElement) {
   }));
   // 點封面上的分類：在點的地方滴一滴水（跟原本 about AME 一樣的水面）
   const splash = (x: number, y: number) => { splashing = true; if (!setup()) { splashing = false; return false; } const H = cv!.getBoundingClientRect(); drop((x - H.left) / H.width, (y - H.top) / H.height, brush() * 1.4, 0.6); return true; };
-  (hero as any)._water = { busy: () => active, splash }; // 測試用：現在有沒有水波
+  (hero as any)._water = { busy: () => active, splash, prep: () => setup() }; // 測試用：現在有沒有水波
   kick(); // 一打開頁面就有平常的微波
 }

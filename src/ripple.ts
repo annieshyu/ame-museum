@@ -1,71 +1,73 @@
-// 點封面、頁首、頁尾的分類：點的地方像水面滴一滴水，再夢幻地換到下一頁
+// 點封面、頁首、頁尾的分類：點的地方像水面滴一滴水，再換到下一頁（夢幻換頁在 global.css 的「換頁動畫」）
 // 封面上：用封面原本的水面（照片透過水面折射，src/water.ts）
 // 其他地方：把畫面本身當水面，用同樣的水波算法讓底下的內容跟著水波折射（SVG 位移濾鏡）
-// 換頁效果在 global.css 的 dreamy（舊頁慢慢糊開淡出、新頁從霧裡清楚起來）
-const KEY = 'ame-dreamy';
 
-// 畫面當水面：在 (x,y) 滴一滴水，讓 targets 裡的元素跟著水波折射、扭動
-// 水波的樣子（幾圈越外越淡的波）只算一次，之後只把它一路放大、慢慢變淡：瀏覽器不用一直重新載入圖，馬上就看得到
-let ringMap = '';
-function ring() {
-  if (ringMap) return ringMap;
-  const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S;
-  const ctx = cv.getContext('2d')!, img = ctx.createImageData(S, S), d = img.data;
-  // 水面的高低：從中心往外三圈波，越外面越淡、最外圈收到 0
-  const h = (r: number) => (r >= 1 ? 0 : Math.sin(r * Math.PI * 7) * Math.pow(r, 0.6) * Math.pow(1 - r, 1.6));
-  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
-    const x = (i + 0.5) / S * 2 - 1, y = (j + 0.5) / S * 2 - 1, r = Math.hypot(x, y), e = 1.5 / S;
-    const gx = (h(Math.hypot(x + e, y)) - h(Math.hypot(x - e, y))) / (2 * e), gy = (h(Math.hypot(x, y + e)) - h(Math.hypot(x, y - e))) / (2 * e);
-    const k = (j * S + i) * 4, m = r >= 1 ? 0 : 1;
-    d[k] = 128 + Math.max(-127, Math.min(127, gx * 9 * m)); d[k + 1] = 128 + Math.max(-127, Math.min(127, gy * 9 * m)); d[k + 2] = 128; d[k + 3] = 255;
-  }
-  ctx.putImageData(img, 0, 0);
-  return (ringMap = cv.toDataURL());
+// 畫面當水面（沒有封面照片的地方）：整個畫面上蓋一層透明的水，從點的地方一圈一圈泛開
+// 跟封面同一種水波算法；只畫水面上的反光和陰影（不重畫底下的網頁），所以很輕，每一次點都跑得動
+const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+const FS = `precision mediump float;varying vec2 v;uniform sampler2D ht;uniform vec2 px;uniform float k;
+void main(){
+  vec2 uv=vec2(v.x,1.-v.y);
+  float l=texture2D(ht,uv-vec2(px.x*2.,0.)).r,r=texture2D(ht,uv+vec2(px.x*2.,0.)).r;
+  float u=texture2D(ht,uv-vec2(0.,px.y*2.)).r,d=texture2D(ht,uv+vec2(0.,px.y*2.)).r;
+  vec2 g=vec2(r-l,d-u);
+  float lit=dot(g,normalize(vec2(-.6,1.)));
+  float spec=pow(max(0.,lit*6.),2.)*.5;   /* 迎光那面：淡淡的亮 */
+  float shade=max(0.,-lit*6.)*.35;        /* 背光那面：淡淡的暗 */
+  gl_FragColor=vec4(vec3(spec>shade?1.:0.),min(.45,(spec+shade)*k));
+}`;
+let water: { cv: HTMLCanvasElement; gl: WebGLRenderingContext; prog: WebGLProgram } | null = null;
+function prepWater() {
+  if (water) return water;
+  const cv = document.createElement('canvas');
+  cv.className = 'page-water'; cv.setAttribute('aria-hidden', 'true');
+  const gl = cv.getContext('webgl', { premultipliedAlpha: false, antialias: false });
+  if (!gl) return null;
+  const sh = (t: number, src: string) => { const x = gl.createShader(t)!; gl.shaderSource(x, src); gl.compileShader(x); return x; };
+  const prog = gl.createProgram()!;
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+  return (water = { cv, gl, prog });
 }
-function pageWater(x: number, y: number, targets: HTMLElement[]) {
-  if (!targets.length) return;
-  const NS = 'http://www.w3.org/2000/svg', url = ring();
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.position = 'absolute';
-  const parts = targets.map((el, n) => {
-    const f = document.createElementNS(NS, 'filter');
-    f.id = 'ame-water-' + n;
-    for (const [k, v] of [['filterUnits', 'userSpaceOnUse'], ['primitiveUnits', 'userSpaceOnUse'], ['color-interpolation-filters', 'sRGB']]) f.setAttribute(k, v);
-    // 水波圖以外的地方是「不動」（128 灰），所以先鋪一層灰再疊水波
-    const fl = document.createElementNS(NS, 'feFlood'); fl.setAttribute('flood-color', 'rgb(128,128,128)'); fl.setAttribute('result', 'g');
-    const im = document.createElementNS(NS, 'feImage'); im.setAttribute('preserveAspectRatio', 'none'); im.setAttribute('href', url); im.setAttribute('result', 'w');
-    const mg = document.createElementNS(NS, 'feMerge'); mg.setAttribute('result', 'm');
-    for (const i of ['g', 'w']) { const n2 = document.createElementNS(NS, 'feMergeNode'); n2.setAttribute('in', i); mg.append(n2); }
-    const dm = document.createElementNS(NS, 'feDisplacementMap');
-    dm.setAttribute('in', 'SourceGraphic'); dm.setAttribute('in2', 'm'); dm.setAttribute('xChannelSelector', 'R'); dm.setAttribute('yChannelSelector', 'G');
-    f.append(fl, im, mg, dm); svg.append(f);
-    const r = el.getBoundingClientRect();
-    for (const [k, v] of [['x', -r.left], ['y', -r.top], ['width', innerWidth], ['height', innerHeight]] as const) f.setAttribute(k, String(v));
-    el.style.filter = `url(#${f.id})`;
-    return { el, im, dm, ox: x - r.left, oy: y - r.top };
-  });
-  document.body.append(svg);
-  const T = 1500, t0 = performance.now(), far = Math.hypot(innerWidth, innerHeight) * 0.55;
+function pageWater(x: number, y: number) {
+  const w = prepWater(); if (!w) return;
+  const { cv, gl, prog } = w, W = innerWidth, H = innerHeight, d = Math.min(devicePixelRatio || 1, 2);
+  cv.width = Math.round(W * d); cv.height = Math.round(H * d); gl.viewport(0, 0, cv.width, cv.height);
+  if (!cv.isConnected) document.body.append(cv);
+  const GW = 160, GH = Math.max(60, Math.round((GW * H) / W));
+  let h0 = new Float32Array(GW * GH), h1 = new Float32Array(GW * GH);
+  const hb = new Uint8Array(GW * GH * 4), cx = (x / W) * GW, cy = (y / H) * GH, R = 4;
+  for (let j = 1; j < GH - 1; j++) for (let i = 1; i < GW - 1; i++) { const q = Math.hypot(i - cx, j - cy) / R; if (q < 1) h0[j * GW + i] -= (0.6 * (Math.cos(q * Math.PI) + 1)) / 2; }
+  gl.uniform2f(gl.getUniformLocation(prog, 'px'), 1 / GW, 1 / GH);
+  const t0 = performance.now(), T = 1800;
   const frame = (now: number) => {
-    const p = Math.min(1, (now - t0) / T), e = 1 - Math.pow(1 - p, 2.2); // 一開始散得快，越外面越慢
-    const R = 30 + far * e, k = 55 * Math.pow(1 - p, 1.5);                 // 越散越淡
-    for (const { im, dm, ox, oy } of parts) {
-      im.setAttribute('x', String(ox - R)); im.setAttribute('y', String(oy - R));
-      im.setAttribute('width', String(R * 2)); im.setAttribute('height', String(R * 2));
-      dm.setAttribute('scale', String(k));
-    }
-    if (p < 1) requestAnimationFrame(frame);
-    else { for (const { el } of parts) el.style.filter = ''; svg.remove(); }
+    const p = (now - t0) / T;
+    if (p >= 1) { cv.remove(); return; }
+    for (let j = 1; j < GH - 1; j++) for (let i = 1; i < GW - 1; i++) { const k = j * GW + i; h1[k] = ((h0[k - 1] + h0[k + 1] + h0[k - GW] + h0[k + GW]) / 2 - h1[k]) * 0.975; }
+    [h0, h1] = [h1, h0];
+    for (let k = 0; k < GW * GH; k++) { const c = 128 + h0[k] * 100; hb[k * 4] = c < 0 ? 0 : c > 255 ? 255 : c; }
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GW, GH, 0, gl.RGBA, gl.UNSIGNED_BYTE, hb);
+    gl.uniform1f(gl.getUniformLocation(prog, 'k'), 1 - p * p); // 越散越淡
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
 }
 
 export function initRipple() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // 水波圖先準備好（點的時候馬上就有）
-  const warm = () => { const im = new Image(); im.src = ring(); };
-  ('requestIdleCallback' in window ? requestIdleCallback : setTimeout)(warm as any);
   const sel = '.cover-nav a, .nav .links > li > a, .footer-links > li > a';
+  // 手指一碰到分類就先把水面準備好，放開時水波馬上出現（第一次點也不會卡）
+  document.addEventListener('pointerdown', (e) => {
+    const a = (e.target as Element).closest?.(sel); if (!a) return;
+    const w = (a.closest('.hero') as any)?._water;
+    if (w?.prep) w.prep(); else prepWater();
+  }, { passive: true });
   document.addEventListener('click', (e) => {
     const a = (e.target as Element).closest<HTMLAnchorElement>(sel);
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0 || a.closest('.ed-editing')) return;
@@ -75,16 +77,7 @@ export function initRipple() {
     const x = e.clientX || b.left + b.width / 2, y = e.clientY || b.top + b.height / 2;
     const hero = a.closest<HTMLElement>('.hero') ?? null;
     const w = (hero as any)?._water;
-    if (!(w && w.splash(x, y))) {
-      // 不在封面上：頁面內容（不含頁首）當水面
-      const t = [...document.querySelectorAll<HTMLElement>('main, .footer')].filter((el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
-      pageWater(x, y, t);
-    }
-    sessionStorage.setItem(KEY, '1');
+    if (!(w && w.splash(x, y))) pageWater(x, y); // 不在封面上：整個畫面當水面
     setTimeout(() => { location.href = a.href; }, 900); // 先讓水波散開一下再換頁
   });
-  // 舊的那頁：換頁時加上 dreamy
-  addEventListener('pageswap', (e: any) => { if (sessionStorage.getItem(KEY) && e.viewTransition) e.viewTransition.types.add('dreamy'); });
-  // 新的那頁：從霧裡清楚起來
-  addEventListener('pagereveal', (e: any) => { if (sessionStorage.getItem(KEY)) { sessionStorage.removeItem(KEY); e.viewTransition?.types.add('dreamy'); } });
 }
