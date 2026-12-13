@@ -5,7 +5,12 @@
 // 畫面當水面（沒有封面照片的地方）：整個畫面上蓋一層透明的水，從點的地方一圈一圈泛開
 // 跟封面同一種水波算法；只畫水面上的反光和陰影（不重畫底下的網頁），所以很輕，每一次點都跑得動
 const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
-const FS = `precision mediump float;varying vec2 v;uniform sampler2D ht;uniform vec2 px;uniform float k;
+const FS = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 v;uniform sampler2D ht;uniform vec2 px;uniform float k;
 void main(){
   vec2 uv=vec2(v.x,1.-v.y);
   float l=texture2D(ht,uv-vec2(px.x*2.,0.)).r,r=texture2D(ht,uv+vec2(px.x*2.,0.)).r;
@@ -14,14 +19,15 @@ void main(){
   float lit=dot(g,normalize(vec2(-.6,1.)));
   float spec=pow(max(0.,lit*6.),2.)*.5;   /* 迎光那面：淡淡的亮 */
   float shade=max(0.,-lit*6.)*.35;        /* 背光那面：淡淡的暗 */
-  gl_FragColor=vec4(vec3(spec>shade?1.:0.),min(.45,(spec+shade)*k));
+  float a=min(.25,(spec+shade)*k);
+  gl_FragColor=vec4(vec3(spec>shade?1.:0.)*a,a); /* 顏色先乘上透明度（iPhone Safari 只認這種寫法，不然會變成白色色塊） */
 }`;
 let water: { cv: HTMLCanvasElement; gl: WebGLRenderingContext; prog: WebGLProgram } | null = null;
 function prepWater() {
   if (water) return water;
   const cv = document.createElement('canvas');
   cv.className = 'page-water'; cv.setAttribute('aria-hidden', 'true');
-  const gl = cv.getContext('webgl', { premultipliedAlpha: false, antialias: false });
+  const gl = cv.getContext('webgl', { premultipliedAlpha: true, antialias: false });
   if (!gl) return null;
   const sh = (t: number, src: string) => { const x = gl.createShader(t)!; gl.shaderSource(x, src); gl.compileShader(x); return x; };
   const prog = gl.createProgram()!;
@@ -31,6 +37,7 @@ function prepWater() {
   const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
+  addEventListener('pagehide', () => cv.remove()); // 換頁或按上一頁回來時不留下水面
   return (water = { cv, gl, prog });
 }
 function pageWater(x: number, y: number) {
