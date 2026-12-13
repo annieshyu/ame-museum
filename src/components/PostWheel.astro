@@ -148,11 +148,32 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
       start(list.length);
     }
 
+    // Mac 觸控板：先看這一下手勢是上下還是左右，確定是左右滑才交給輪播（Ann：不要一碰就要滑不滑、畫面抖）
+    // 輪播只聽一個看不到的 pad；真正的捲動事件在這裡過濾後才轉給它。上下捲動完全不碰輪播。
+    const pad = document.createElement('div');
+    const zone = (el.closest('.section') as HTMLElement) || el;
+    let lock = '', last = 0, ax = 0, ay = 0, swiped = false;
+    zone.addEventListener('wheel', (e) => {
+      if (e.ctrlKey) return; // 雙指縮放不管
+      const now = performance.now();
+      if (now - last > 220) { lock = ''; ax = 0; ay = 0; } // 停超過 0.22 秒＝新的一下手勢（慣性滑動中間不會停這麼久）
+      last = now;
+      if (!lock) {
+        ax += Math.abs(e.deltaX); ay += Math.abs(e.deltaY);
+        if (ay >= 4 && ay >= ax) lock = 'y'; // 上下為主：這整下都當捲頁
+        else if (ax >= 20 && ax > ay * 2) { lock = 'x'; swiped = true; } // 明確往左右滑一段，才算換篇
+      }
+      if (lock === 'y') return;
+      if (ax > ay) e.preventDefault(); // 偏左右時不讓瀏覽器「上一頁」手勢或換區搶走
+      // bubbles 一定要 true：輪播工具會用這個事件的設定做出「按下」，不往上傳 Embla 就收不到
+      if (lock === 'x') pad.dispatchEvent(new WheelEvent('wheel', { deltaX: e.deltaX, deltaY: 0, deltaMode: e.deltaMode, clientX: e.clientX, clientY: e.clientY, screenX: e.screenX, screenY: e.screenY, bubbles: true, cancelable: true }));
+    }, { passive: false });
+
     function start(n: number) {
       embla?.destroy();
       embla = null;
       if (n <= 1) return;
-      const plugins: any[] = [WheelGesturesPlugin({ target: (el.closest('.section') as HTMLElement) || el })];
+      const plugins: any[] = [WheelGesturesPlugin({ target: pad })];
       auto = el.dataset.auto != null
         ? Autoplay({ delay: Math.max(1, num(el.dataset.speed, 4)) * 1000, stopOnInteraction: false, stopOnMouseEnter: false, // 游標停在上面也照常換（Ann 要一直自動輪播）
           playOnInit: seen })
@@ -172,7 +193,8 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
       embla.on('pointerUp', (e) => setTimeout(() => {
         auto?.reset(); // 自己滑過之後，重新數秒再自動換（不會馬上又跳一篇）
         const d = e.internalEngine().location.get() - from;
-        if (e.selectedScrollSnap() === at && Math.abs(d) > 30 && Math.abs(d) < cw * 2) d < 0 ? e.scrollNext() : e.scrollPrev();
+        const min = swiped ? 2 : 30; swiped = false; // 觸控板確定是左右滑：一定換一篇，不會滑一點又彈回（不抖）
+        if (e.selectedScrollSnap() === at && Math.abs(d) > min && Math.abs(d) < cw * 2) d < 0 ? e.scrollNext() : e.scrollPrev();
       }));
       paint();
       select();
