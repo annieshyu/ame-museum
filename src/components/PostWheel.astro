@@ -176,6 +176,10 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
       }));
       paint();
       select();
+      // 看得到這一區就開始自動換。Embla 遇到照片載入、尺寸改變會自己重新初始化（reInit），自動換會被重設成停止 → 再叫它開始
+      const resume = () => { if (auto && seen && !document.documentElement.classList.contains('peek-open')) auto.play(); };
+      embla.on('reInit', resume);
+      resume();
     }
 
     // 換到哪一篇：通知畫廊上面的照片（data-i）
