@@ -7,12 +7,17 @@ import { getUpload } from '../media';
 import Editor from '../components/Editor.astro';
 import { themeCss as themeCssOf, menuScale, navGap, photoFilter } from '../theme-css';
 import { socialSvg } from '../social';
+import defaultHero from '../assets/hero.jpg';
 
-interface Props { title?: string; description?: string; }
-const { title, description = SITE.intro } = Astro.props;
+interface Props { title?: string; description?: string; image?: ImageMetadata; }
+const { title, description = SITE.intro, image } = Astro.props;
 // 後台（預覽網站，網址有 /preview）：載入編輯程式、不讓搜尋引擎收錄
 const isPreview = IS_PREVIEW;
 const pageTitle = title ? `${title}｜${SITE.title}` : SITE.title;
+// 分享連結的封面：文章用自己的封面，其他頁用首頁封面照片（LINE、Messenger、iMessage 都看得到）
+const shareSrc = image ?? getUpload(settings.home.hero?.image) ?? defaultHero;
+const shareImg = new URL((await getImage({ src: shareSrc, width: 1200, format: 'jpg', quality: 80, layout: 'none' })).src, Astro.site).href;
+const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
 const tree = await getNavTree(); // 導覽列、選單：分類 + 分頁（可以有一層子分頁）
 const foot = footGroups(footNav(await getNavTree(true))); // 頁尾連結：同一份，拿掉「頁尾」關掉的；文章分類收進 All articles
 
@@ -74,6 +79,11 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     {isPreview && <meta name="robots" content="noindex" />}
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
+    <meta property="og:type" content={image ? 'article' : 'website'} />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:image" content={shareImg} />
+    <meta property="og:site_name" content={SITE.title} />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content={COLORS.bg} />
     <style is:inline id={isPreview ? 'ed-theme' : undefined} set:html={themeCss}></style>
     {fontLink && <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />}
