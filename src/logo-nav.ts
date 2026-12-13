@@ -60,9 +60,12 @@ export function initLogoNav() {
     brand!.style.translate = ''; brand!.style.scale = ''; brand!.style.animation = '';
     for (const { a } of pairs) { a.style.translate = ''; a.style.scale = ''; a.style.animation = ''; }
     if (search) { search.style.animation = ''; search.style.opacity = ''; }
+    // 標題正在淡入（.reveal 會先往下 16px 再升上來）：量的時候不算這段位移，不然升完後要重量，名稱就會跳
+    const ht = h1!.style.transform, htr = h1!.style.transition; h1!.style.transition = 'none'; h1!.style.transform = 'none';
     const r = h1!.getBoundingClientRect(), b = brand!.getBoundingClientRect();
     const txt = document.createRange(); txt.selectNodeContents(h1!);
     const tr = txt.getBoundingClientRect();
+    h1!.style.transform = ht; void h1!.offsetWidth; h1!.style.transition = htr; // 放回去（不觸發動畫）
     big = (parseFloat(getComputedStyle(h1!).fontSize) || 1) / (parseFloat(getComputedStyle(brand!).fontSize) || 1);
     // 量名字佔的框（扣掉內距）；行高跟左上角原本一樣（--blh），縮完才不會偏高
     const bs = getComputedStyle(brand!), pl = parseFloat(bs.paddingLeft) || 0, pr = parseFloat(bs.paddingRight) || 0, pt = parseFloat(bs.paddingTop) || 0, pb = parseFloat(bs.paddingBottom) || 0;
@@ -133,6 +136,7 @@ export function initLogoNav() {
     if (!h1 || !hero) return;
     one = !reduce && h1.textContent!.trim() === brand!.textContent!.trim();
     document.documentElement.classList.toggle('brand-one', one);
+    document.documentElement.classList.remove('brand-wait'); // 量好了：名稱和分類可以出現了
     if (one) { measureOne(); return; }
     for (const { a } of pairs) { a.style.translate = ''; a.style.scale = ''; a.style.animation = ''; }
     pairs = [];
