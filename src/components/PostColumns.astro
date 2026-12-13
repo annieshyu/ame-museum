@@ -18,7 +18,7 @@ const cols = (n: number) => Array.from({ length: n }, (_, c) => cards.filter((x)
     {cols(n).map((col, c) => (
       <div class:list={['col', { mid: c === 1 }]}>
         {col.map(({ p, img, tint, shape }) => (
-          <a class:list={['ccard', { 'ed-off': p.data.draft }]} data-tag={p.data.draft ? '先不公開' : undefined} href={url(`posts/${p.id}/`)} data-path={livePath(`posts/${p.id}/`)} data-i={p.id} data-arrow draggable="false">
+          <a class:list={['ccard', { 'ed-off': p.data.draft }]} data-tag={p.data.draft ? '先不公開' : undefined} href={url(`posts/${p.id}/`)} data-path={livePath(`posts/${p.id}/`)} data-i={p.id} draggable="false">
             <div class="cthumb" style={`--tint:${tint};aspect-ratio:${shape}`}>{img && <Image src={img} alt="" widths={[400, 700, 1000]} sizes="(max-width: 833px) 46vw, 30vw" />}</div>
             {p.data.date && <p class="cdate">{formatDate(p.data.date)}</p>}
             <h3 {...ed(p.filePath, 'title')}>{p.data.title}</h3>

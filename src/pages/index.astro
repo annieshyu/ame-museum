@@ -107,9 +107,14 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
       );
       return (
         <section class:list={['section latest', { 'ed-off': !o.show, flat: !o.bigFirst, 'no-meta': !o.showMeta, 'no-sum': !o.showSummary, 'is-wheel': !['grid', 'columns', 'gallery'].includes(o.layout) }]} {...secAttrs(b)}>
-          <div class="wrap section-head">
+          {/* 標題列（照 Kinfolk）：名稱靠左、圓形箭頭固定在右邊，下面一條跟照片同寬的細線；點名稱或圓圈都進到那一頁 */}
+          <div class="wrap section-head" data-href={list.length > 1 ? url(o.hall ? `hall/${o.hall}/` : 'posts/') : undefined}>
             <h2 class="headline reveal" {...titleAttrs}>{o.title}</h2>
-            {list.length > 1 && <a class="more reveal" href={url(o.hall ? `hall/${o.hall}/` : 'posts/')}><span {...ed(FILES.home, f('moreText'), 'See all')}>{o.moreText}</span> ›</a>}
+            {list.length > 1 && (
+              <a class="go reveal" href={url(o.hall ? `hall/${o.hall}/` : 'posts/')} aria-label={`${o.title} — all`}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </a>
+            )}
           </div>
           {!featured ? <p class="wrap ed-hint">這一頁還沒有文章</p>
             : o.layout === 'columns' ? <PostColumns posts={o.sort === 'views' ? list : shown} sort={o.sort} count={count} />
@@ -306,8 +311,20 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   :global(html.snap) .is-gallery :global(.wheel) { flex: none; align-items: flex-start; }
   .section .headline { margin-bottom: 32px; }
   .is-wheel .headline { margin-bottom: 8px; }
-  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
-  .more { font-size: 17px; white-space: nowrap; }
+  /* 標題列：名稱和圓形箭頭同一列，下面一條細線（線色＝文字色 30%，跟 What's new! 卡片的細框一樣） */
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding-bottom: 16px; margin-bottom: 32px; border-bottom: 1px solid color-mix(in srgb, var(--text) 30%, transparent); }
+  .section-head .headline { margin: 0; }
+  .is-wheel .section-head { margin-bottom: 12px; }
+  .section-head[data-href] .headline { cursor: pointer; }
+  .go { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--text); color: var(--bg); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .go svg { width: 22px; height: 22px; }
+  .go:hover { text-decoration: none; transform: scale(1.08); }
+  @media (max-width: 833px) {
+    .section-head { padding-bottom: 12px; margin-bottom: 20px; }
+    .go { width: 36px; height: 36px; }
+    .go svg { width: 16px; height: 16px; }
+  }
 
   /* ===== 分類卡：電腦是格子 ===== */
   .shelf { width: min(100% - 44px, var(--max)); margin-inline: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(230px * var(--card-scale, 1)), 1fr)); gap: 20px; }
