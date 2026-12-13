@@ -19,8 +19,8 @@ const useColor = cover.style === 'color';
 const heroImg = getUpload(cover.image) ?? defaultHero; // 沒上傳就用預設大圖
 const heroTitle = cover.title || SITE.title;
 const heroHeight = heroH(cover.height); // 螢幕高度的 %（舊的 full/tall/medium 也看得懂）
-// 名稱樣式：plain 原本／back 退到後方（大、淡、失焦）／water 沉在水裡（大、淡、一直輕輕晃，about 浮在上面）
-const nameStyle = ['plain', 'back', 'water'].includes(cover.nameStyle) ? cover.nameStyle : 'back';
+// 名稱樣式：plain 原本／water 沉在水裡（名稱畫進封面的水面，跟水波一起折射；about 浮在上面）
+const nameStyle = cover.nameStyle === 'plain' ? 'plain' : 'water';
 const heroStyle = `--hero-bg:${cover.color};--hero-text:${cover.textColor};--hero-h:${heroHeight};--hero-dim:${Number(cover.dim) / 100};--hero-fs:${Number(cover.titleSize) / 100};--name-o:${nameStyle === 'plain' ? 1 : Number(cover.nameFade ?? 30) / 100}`;
 const heroShow = cover.show !== false;
 // 封面上漂在水面的 about 按鈕：連到 aboutLink 那個資料夾（預設 about AME）
@@ -66,22 +66,11 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   {/* 一區一個畫面（設計 → 版型 → 整頁）：先標在 html 上，畫面一出來就生效 */}
   {settings.theme.snap !== false && <script is:inline>document.documentElement.classList.add('snap')</script>}
   {(heroShow || IS_PREVIEW) && (
-  <section class:list={['hero', { solid: useColor, 'ed-off': !heroShow, 'name-back': nameStyle !== 'plain', 'name-water': nameStyle === 'water' }]} style={heroStyle} data-tag={heroShow ? undefined : '已隱藏'} data-pos={cover.textPos} data-align={cover.textAlign}
+  <section class:list={['hero', { solid: useColor, 'ed-off': !heroShow, 'name-water': nameStyle === 'water' }]} style={heroStyle} data-tag={heroShow ? undefined : '已隱藏'} data-pos={cover.textPos} data-align={cover.textAlign}
     data-water={!useColor && cover.water ? '' : undefined} data-idle={cover.idle} data-ripple={cover.ripple} data-calm={cover.calm}
     {...blk('hero', FILES.home)} {...(useColor ? {} : edImg(FILES.home, 'hero.image'))}>
     {!useColor && <Image class="hero-img" src={heroImg} alt="" widths={[800, 1400, 2000, 2880]} sizes="100vw" loading="eager" fetchpriority="high" />}
     <canvas class="hero-water" aria-hidden="true"></canvas>
-    {/* 沉在水裡：讓名稱一直輕輕晃的水紋（-b 給縮到左上角的網站名稱用，晃動量由 logo-nav.ts 依放大倍數調） */}
-    <svg class="sink-defs" aria-hidden="true" width="0" height="0">
-      <filter id="ame-sink" x="-5%" y="-20%" width="110%" height="140%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.0025 0.009" numOctaves="1" seed="3"><animate attributeName="baseFrequency" dur="12s" values="0.0025 0.009;0.0032 0.007;0.0025 0.009" repeatCount="indefinite" /></feTurbulence>
-        <feDisplacementMap in="SourceGraphic" scale="16" />
-      </filter>
-      <filter id="ame-sink-b" x="-5%" y="-20%" width="110%" height="140%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.0025 0.009" numOctaves="1" seed="3"><animate attributeName="baseFrequency" dur="12s" values="0.0025 0.009;0.0032 0.007;0.0025 0.009" repeatCount="indefinite" /></feTurbulence>
-        <feDisplacementMap in="SourceGraphic" scale="16" />
-      </filter>
-    </svg>
     <div class="hero-text">
       <h1 class="display reveal" {...ed(FILES.home, 'hero.title', SITE.title)}>{heroTitle}</h1>
       {(cover.subtitle || IS_PREVIEW) && <p class:list={['lead hero-sub reveal', { 'ed-empty': !cover.subtitle }]} {...ed(FILES.home, 'hero.subtitle')}>{cover.subtitle}</p>}
@@ -214,23 +203,6 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   // 封面水波：點一下＝一圈水波；按住拖曳（滑鼠直接移）＝手指劃過水面
   import { initWater } from '../water';
   document.querySelectorAll<HTMLElement>('.hero').forEach(initWater);
-  // 沉在水裡：手指／滑鼠劃過封面時，水底的名稱晃得大一點，再慢慢平靜下來
-  const hero = document.querySelector<HTMLElement>('.hero');
-  if (hero && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const maps = [...document.querySelectorAll<SVGElement>('.sink-defs feDisplacementMap')];
-    let k = 1, raf = 0, last = 0;
-    const tick = () => {
-      k = 1 + (k - 1) * 0.94; // 慢慢平靜
-      maps.forEach((m) => { const base = Number(m.dataset.base || m.getAttribute('scale')); m.dataset.base = String(base); m.setAttribute('scale', String(base * k)); });
-      raf = k > 1.01 ? requestAnimationFrame(tick) : 0;
-      if (!raf) maps.forEach((m) => { m.setAttribute('scale', m.dataset.base!); delete m.dataset.base; });
-    };
-    hero.addEventListener('pointermove', (e) => {
-      if (!hero.classList.contains('name-water') || e.timeStamp - last < 60) return;
-      last = e.timeStamp; k = Math.min(1.8, k + 0.2);
-      if (!raf) raf = requestAnimationFrame(tick);
-    }, { passive: true });
-  }
 </script>
 
 <style>
@@ -247,12 +219,13 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   }
   /* 只有一個名字時（logo-nav.ts 的 one）：左上角的名字從封面標題的位置、原本的大小，跟著捲動縮回左上角。
      交給瀏覽器的「捲動動畫」跑（跟手指同步、不會慢半拍）；數值由 logo-nav.ts 量好放在 --ox --oy --big --hc */
-  /* 名稱退到後方時（--bo 淡、--bb 失焦）：一開始淡淡地在後面，往上捲到一半就變清楚 */
+  /* 沉在水裡（--bo）：名稱一開始在水底（水面畫的），往上捲時左上角的名稱慢慢浮現 */
   @keyframes brand-one {
-    0% { translate: var(--ox, 0px) var(--oy, 0px); scale: var(--big, 1); color: var(--hc, inherit); font-weight: var(--hw, 600); opacity: var(--bo, 1); filter: var(--bf, none); }
-    60% { opacity: 1; filter: blur(0px); }
+    0% { translate: var(--ox, 0px) var(--oy, 0px); scale: var(--big, 1); color: var(--hc, inherit); font-weight: var(--hw, 600); opacity: var(--bo, 1); }
+    25% { opacity: var(--bo, 1); } /* 水底的名稱先淡掉，左上角的名稱才浮現（不會同時看到兩個） */
+    60% { opacity: 1; }
     85% { color: var(--hc, inherit); font-weight: var(--hw, 600); }
-    100% { translate: 0px 0px; scale: 1; color: var(--text); font-weight: 600; opacity: 1; filter: none; }
+    100% { translate: 0px 0px; scale: 1; color: var(--text); font-weight: 600; opacity: 1; }
   }
   /* 封面上的 about：一開始捲就淡掉 */
   @keyframes about-out { to { opacity: 0; visibility: hidden; } }
@@ -269,15 +242,14 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .hero-text { position: relative; z-index: 1; padding: 0 24px; display: grid; gap: 18px; justify-items: center; }
   :global(html.brand-one) .hero h1 { visibility: hidden; } /* 封面標題由左上角的網站名稱放大來演（logo-nav.ts），這裡只佔位置 */
   .hero h1 { font-size: calc(clamp(44px, 9vw, 96px) * var(--hero-fs, 1)); } /* 標題大小（後台滑桿 %） */
-  /* 名稱退到後方（後台：封面 → 名稱退到後方）：名稱放大到快滿版、變淡、失焦，about AME 清楚地浮在它前面、壓住它的下緣 */
-  .hero.name-back h1 { --nfs: calc(clamp(44px, 13cqw, 200px) * var(--hero-fs, 1)); font-size: var(--nfs); line-height: 1; white-space: nowrap; opacity: var(--name-o, .3); filter: blur(calc(var(--nfs) * .022)); }
-  .hero.name-back { container-type: inline-size; } /* 名稱大小跟著封面寬度（後台開著面板時也不會超出去） */
-  .hero.name-back .hero-text { gap: 0; }
-  .hero.name-back .drop-btn { z-index: 1; margin-top: calc(clamp(44px, 13cqw, 200px) * var(--hero-fs, 1) * 0.04); }
-  /* 沉在水裡：about 浮在水面（上面），名稱沉在下面、一直輕輕晃 */
-  .hero.name-water h1 { order: 2; filter: url(#ame-sink) blur(calc(var(--nfs) * .012)); }
-  .hero.name-water .drop-btn { order: 1; margin: 0 0 calc(clamp(44px, 13cqw, 200px) * var(--hero-fs, 1) * 0.12); }
-  .sink-defs { position: absolute; width: 0; height: 0; }
+  /* 沉在水裡（後台：封面 → 名稱樣式）：about 浮在水面（上面），名稱放大、沉在下面的水底。
+     名稱本身由 water.ts 畫進水面（跟水波一起折射）；這裡的字只佔位置、給左上角名稱量大小，看不到 */
+  .hero.name-water { container-type: inline-size; } /* 名稱大小跟著封面寬度（後台開著面板時也不會超出去） */
+  .hero.name-water h1 { --nfs: calc(clamp(44px, 13cqw, 200px) * var(--hero-fs, 1)); font-size: var(--nfs); line-height: 1; white-space: nowrap; order: 2; opacity: var(--name-o, .3); }
+  .hero.name-water.gl-name h1 { opacity: 0; }
+  .hero.name-water .hero-text { gap: 0; }
+  .hero.name-water .drop-btn { z-index: 1; order: 1; margin: 0 0 calc(clamp(44px, 13cqw, 200px) * var(--hero-fs, 1) * 0.12); }
+  .hero.name-water.gl-name .hero-water { opacity: 1; } /* 水面一直看得到（名稱在裡面） */
   /* 文字位置：上／中／下、靠左／置中／靠右 */
   .hero[data-pos='top'] { align-items: start; padding-top: calc(110px + env(safe-area-inset-top)); }
   .hero[data-pos='bottom'] { align-items: end; padding-bottom: 96px; }
