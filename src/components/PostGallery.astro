@@ -74,17 +74,8 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
       const c = (e.target as HTMLElement).closest<HTMLElement>('.wcard');
       if (c && e.pointerType === 'mouse') show(Number(c.dataset.i));
     });
-    // 卡片輪換（滑動或自動換）：照片換成正中間那一篇
-    let raf = 0;
-    row.addEventListener('scroll', () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        // 最左邊、最大的那一張
-        const cs = [...row.querySelectorAll<HTMLElement>(':scope > .wcard:not([hidden])')];
-        const c = cs[Math.round(row.scrollLeft / (cs[0]?.offsetWidth || 1))];
-        if (c) show(Number(c.dataset.i));
-      });
-    }, { passive: true });
+    // 卡片輪換（滑動或自動換）：照片換成現在那一篇（PostWheel 送出 wheel-select）
+    row.addEventListener('wheel-select', (e) => show((e as CustomEvent<number>).detail));
   });
 </script>
 
