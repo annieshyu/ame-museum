@@ -82,10 +82,10 @@ a:hover { text-decoration: underline; }
 .sbox { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 12px; color: var(--muted); }
 .sbox input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: 600 clamp(22px, 4vw, 28px) / 1.2 inherit; outline: none; -webkit-appearance: none; appearance: none; }
 .sbox input::-webkit-search-cancel-button { display: none; }
-.sclose { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--bg-alt); color: var(--text); cursor: pointer; flex: none; }
+.sclose { width: 34px; height: 34px; border-radius: 50%; border: 0; background: none; color: var(--text); cursor: pointer; flex: none; }
 .search h4 { margin: 24px 0 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
 .res { display: flex; gap: 14px; align-items: center; padding: 10px 8px; margin: 0 -8px; color: var(--text); border-radius: 12px; }
-.res:hover { background: var(--bg-alt); text-decoration: none; }
+.res:hover { text-decoration: none; opacity: 0.75; } /* 不用灰底，滑過淡一點 */
 .res img, .res-ph { width: 64px; height: 48px; border-radius: 8px; object-fit: cover; flex: none; background: var(--bg-alt); }
 .res.link { padding-block: 6px; font-weight: 600; }
 .res b { display: block; font-weight: 600; }

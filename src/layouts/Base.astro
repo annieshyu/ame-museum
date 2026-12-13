@@ -66,7 +66,7 @@ const { search, searchPos, smooth, preview } = settings.theme;
 const searchAt = search === false ? 'off' : searchPos === 'menu' ? 'menu' : 'nav';
 const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0-9-]/g, ''); // 只在正式網站算瀏覽數
 const L = settings.labels;
-const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg>';
+const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg>';
 ---
 <!doctype html>
 <!-- 前台是英文，標成英文：Chrome 不會跳「翻譯中文網頁」；文章裡的中文照樣用 Noto Sans TC 顯示 -->
@@ -196,7 +196,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
       <div class="peek-sheet" role="dialog" aria-modal="true">
         <div class="peek-bar">
           <span class="peek-grab"></span>
-          <a class="peek-full" aria-label="Open" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+          <a class="peek-full" aria-label="Open" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
           <button class="peek-x" aria-label="Close">✕</button>
         </div>
         <img class="peek-ph" alt="" />
