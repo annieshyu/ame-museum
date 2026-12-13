@@ -2,7 +2,7 @@
   "titleFont": "noto-sans",
   "bodyFont": "noto-sans",
   "radius": 30,
-  "mode": "auto",
+  "mode": "dark",
   "dark": {
     "bg": "#0b1320"
   },
