@@ -145,7 +145,8 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
       if (n <= 1) return;
       const plugins: any[] = [WheelGesturesPlugin({ target: (el.closest('.section') as HTMLElement) || el })];
       auto = el.dataset.auto != null
-        ? Autoplay({ delay: Math.max(1, num(el.dataset.speed, 4)) * 1000, stopOnInteraction: false, stopOnMouseEnter: true, playOnInit: seen })
+        ? Autoplay({ delay: Math.max(1, num(el.dataset.speed, 4)) * 1000, stopOnInteraction: false, stopOnMouseEnter: false, // 游標停在上面也照常換（Ann 要一直自動輪播）
+          playOnInit: seen })
         : null;
       if (auto) plugins.push(auto);
       embla = EmblaCarousel(el, {
@@ -160,6 +161,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
       let from = 0, at = 0;
       embla.on('pointerDown', (e) => { from = e.internalEngine().location.get(); at = e.selectedScrollSnap(); });
       embla.on('pointerUp', (e) => setTimeout(() => {
+        auto?.reset(); // 自己滑過之後，重新數秒再自動換（不會馬上又跳一篇）
         const d = e.internalEngine().location.get() - from;
         if (e.selectedScrollSnap() === at && Math.abs(d) > 30 && Math.abs(d) < cw * 2) d < 0 ? e.scrollNext() : e.scrollPrev();
       }));
