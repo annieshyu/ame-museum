@@ -22,7 +22,7 @@ void main(){
     vec2 flow=vec2(sin(uv.y*16.+t*.9)*.002+sin(uv.y*7.-t*.5)*.0015,sin(uv.x*9.+t*.7)*.003);
     float a=texture2D(nm,uv+g*.3+flow+sw*1.6).a;
     /* 水底的顏色：帶著周圍的水色、偏暖，上面有慢慢游動的水光 */
-    vec3 nc=mix(c,vec3(1.,.86,.76),.55);
+    vec3 nc=mix(c,vec3(.96,.74,.62),.7); // 照樣式三：暖杏色、斜體
     float caus=.9+.1*sin(uv.x*14.+sin(uv.y*11.+t*.8)*1.5+t*.6);
     c=mix(c,nc*caus,a*na);
   }
@@ -59,7 +59,7 @@ export function initWater(hero: HTMLElement) {
     const rg = document.createRange(); rg.selectNodeContents(title!);
     const r = rg.getBoundingClientRect();
     if (!r.width) return;
-    x.font = `800 ${parseFloat(cs.fontSize) * d}px Montserrat, ${cs.fontFamily}`; // 水底的名稱用粗的幾何字（照樣式三）
+    x.font = `italic 800 ${parseFloat(cs.fontSize) * d}px Montserrat, ${cs.fontFamily}`; // 水底的名稱用粗的幾何字（照樣式三）
     x.textBaseline = 'alphabetic';
     const m = x.measureText(title!.textContent!.trim());
     // 越往下越深（像沉在水裡，下半部被水蓋得比較多）
@@ -138,15 +138,15 @@ export function initWater(hero: HTMLElement) {
   new MutationObserver(() => { ready = false; gl = null; stop(); kick(); }).observe(img, { attributes: true, attributeFilter: ['src'] });
   // 後台改了設定（開關、微波大小）：馬上照新的設定動
   let wasNamed = named();
-  new MutationObserver(() => { if (named() !== wasNamed) { wasNamed = named(); syncName(); } kick(); }).observe(hero, { attributes: true, attributeFilter: ['data-water', 'data-idle', 'class', 'style'] });
+  new MutationObserver(() => { if (named() !== wasNamed || named()) { wasNamed = named(); if (ready) syncName(); } kick(); }).observe(hero, { attributes: true, attributeFilter: ['data-water', 'data-idle', 'class', 'style'] });
   // 字型載完、標題淡入動畫跑完：位置可能變了，重畫一次名稱
   document.fonts?.ready.then(() => ready && syncName());
   // 水底名稱的字型（Google Fonts 的 Montserrat 粗體）：載好後重畫
-  if (named() && !document.getElementById('ame-name-font')) {
+  if ((named() || hero.classList.contains('name-back')) && !document.getElementById('ame-name-font')) {
     const l = document.createElement('link'); l.id = 'ame-name-font'; l.rel = 'stylesheet';
-    l.href = 'https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap';
+    l.href = 'https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;0,700;0,800;1,800&display=swap';
     document.head.append(l);
-    l.onload = () => document.fonts.load('800 100px Montserrat').then(() => ready && syncName());
+    l.onload = () => Promise.all([document.fonts.load("800 100px Montserrat"), document.fonts.load("italic 800 100px Montserrat")]).then(() => { if (ready) syncName(); dispatchEvent(new Event('resize')); });
   }
   addEventListener('load', () => setTimeout(() => ready && syncName(), 1200));
   // 捲到看不到封面、或切到別的分頁：先停
@@ -177,7 +177,7 @@ export function initWater(hero: HTMLElement) {
   // about AME 的字片浮在水面上：水波經過時被推開、傾斜，之後像被磁鐵吸住一樣慢慢回到原位
   const letters = [...hero.querySelectorAll<HTMLElement>('.drop-btn .float img')].map((el) => ({ el, x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0 }));
   function bobLetters() {
-    if (!letters.length) return;
+    if (!letters.length || hero.classList.contains('name-back')) return; // 退到後方：字不漂動
     const C = cv!.getBoundingClientRect();
     for (const L of letters) {
       const r = L.el.getBoundingClientRect();
@@ -238,7 +238,11 @@ export function initWater(hero: HTMLElement) {
     // 平常：隔幾秒在看得到的地方落下一滴水（微波越大，越常、越大滴）
     if (idle() > 0 && now > nextRain) {
       const vis = Math.min(1, innerHeight / Math.max(1, cv!.getBoundingClientRect().height));
-      drop(Math.random(), Math.random() * vis, brush() * (0.8 + idle() * 0.5), 0.12 + idle() * 0.2);
+      const ab = named() ? hero.querySelector('.drop-btn')?.getBoundingClientRect() : null, H = cv!.getBoundingClientRect();
+      if (ab && ab.width) {
+        // 沉在水裡（照樣式三）：水波從 about AME 一圈一圈往外散開
+        drop((ab.left + ab.width * (0.3 + Math.random() * 0.4) - H.left) / H.width, (ab.top + ab.height * 0.8 - H.top) / H.height, brush() * 1.1, 0.35 + idle() * 0.25);
+      } else drop(Math.random(), Math.random() * vis, brush() * (0.8 + idle() * 0.5), 0.12 + idle() * 0.2);
       nextRain = now + (6000 - idle() * 2500) * (0.7 + Math.random() * 0.6); // 少少幾滴，安靜一點
     }
     requestAnimationFrame(frame);

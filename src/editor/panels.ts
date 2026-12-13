@@ -236,7 +236,7 @@ function hero(blk: HTMLElement, d: Doc): Node[] {
     C.toggle('about', v('about', true) !== false, (on) => { put('about', on); blk.querySelector('.drop-btn')?.classList.toggle('ed-off', !on); }, '標題下面一行半透明的字，浮在水面上，點了進 about AME'),
     textField('about 文字', d, 'hero.aboutText', 'about AME', false, '空白＝about AME'),
     C.swatches('文字顏色', v('textColor', ''), (c) => put('textColor', c), '用照片時建議白色', '#ffffff'),
-    C.slider('標題大小', v('titleSize', 100), { min: 50, max: 150, def: 100 }, (n) => put('titleSize', n, false), (n) => put('titleSize', n)),
+    C.slider('標題大小', v('titleSize', 100), { min: 50, max: 150, def: 100 }, (n) => { put('titleSize', n, false); dispatchEvent(new Event('resize')); }, (n) => { put('titleSize', n); dispatchEvent(new Event('resize')); }),
     C.seg('名稱樣式', [['plain', '原本'], ['back', '退到後方'], ['water', '沉在水裡']], ['plain', 'back'].includes(v('nameStyle', 'water')) ? v('nameStyle', 'water') : 'water', (st) => { put('nameStyle', st); dispatchEvent(new Event('resize')); rebuild(blk); }),
     v('nameStyle', 'water') !== 'plain' ? C.slider('名稱濃淡', v('nameFade', 60), { min: 5, max: 100, def: 60 }, (n) => { put('nameFade', n, false); dispatchEvent(new Event('resize')); }, (n) => { put('nameFade', n); dispatchEvent(new Event('resize')); }, '0% 看不到，100% 實心') : null,
     C.seg('上下位置', [['top', '上'], ['center', '中'], ['bottom', '下']], v('textPos', 'center'), (s) => put('textPos', s)),
