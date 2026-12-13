@@ -279,8 +279,6 @@ function postsSec(blk: HTMLElement, d: Doc): Node[] {
     topic
       ? C.row('標題', h('span.ed-file', {}, hallName || '（還沒有名字）'), '＝資料夾的名字；要改請到那個資料夾的設定')
       : C.textInput('標題', String(get('title', '')), BLOCK_NAMES.posts, (v) => { set('title', v); applyText(`${d.path}#${blockBase(blk.dataset.sec!)}.title`, v); }),
-    // 畫廊沒有 See all 連結，這一格只給其他排法（沒作用的設定不出現）
-    layout === 'gallery' ? null : C.textInput('「See all」連結的字', String(get('moreText', '')), 'See all', (v) => { set('moreText', v); applyText(`${d.path}#${blockBase(blk.dataset.sec!)}.moreText`, v); }),
     topic ? null : C.chips('放哪些文章', [['', '全部'], ...CFG.allHalls.map((x) => [x.key, x.name || '（沒有名稱）'] as [string, string])], hall, (v) => set('hall', v), '選一個資料夾＝只放它的文章（約 1 分鐘後更新）'),
     C.stepper('最多幾篇', Number(get('count', 7)) || 7, 1, 50, '篇', (n) => set('count', n), '約 1 分鐘後更新'),
     // 資料夾的這一區：要不要出現在首頁，在資料夾自己的設定「顯示 → 首頁」（一個開關只放一個地方）
@@ -352,7 +350,7 @@ function pagePanel(blk: HTMLElement, d: Doc): Node[] {
     textField('名稱', d, 'name', '例如 dear diary', false, '頁首選單、大標題、首頁那一區的標題都用這個'),
     textField('小字', d, 'en', '', false, '名稱上面的一行小字；空白＝不顯示'),
     textField('介紹', d, 'intro', '', true, '名稱下面的一段文字；空白＝不顯示'),
-    C.toggle('小書', getField(d, 'book') === true, (on) => { set('book', on); rebuild(blk); }, '打開＝這一頁做成手撕紙小書，右邊是便利貼書籤，點了翻頁（存好約 1 分鐘後網站更新）'),
+    // 手撕紙小書是 about AME 專屬的（不給其他資料夾開關）；about AME 只能改書籤
     getField(d, 'book') === true ? C.list('書籤', ((getField(d, 'tabs') as string[]) || []).filter(Boolean), '新增書籤，例如 notes，按 done',
       (v) => set('tabs', v), (v) => v, '一個書籤＝一頁，頁數越多書越厚｜按住拖曳排順序；按垃圾桶刪除') : null,
     C.toggle('文章', hasPosts, (on) => { set('posts', on); rebuild(blk); }, '關掉＝只有名稱和介紹，像「關於我」'),

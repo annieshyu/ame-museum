@@ -66,7 +66,7 @@
 | 封面上的 about：實心文字〔 about AME 〕；點了水面泛起水波再進 about AME（開關、文字） | 側欄「首頁 → 封面」→ 文字 | [`src/data/home.json`](src/data/home.json) `hero.about`、`hero.aboutText`、`hero.aboutLink`（樣子在 `src/pages/index.astro` 的 `.drop-btn`，點下去的水波在 `src/water.ts`） |
 | 封面：顯示封面、水波互動、平常的水滴 %、波紋大小 %、平靜下來的速度 %（水波程式 `src/water.ts`） | 側欄「首頁 → 封面」→ 版面、水波 | [`src/data/home.json`](src/data/home.json) `hero.show`、`hero.water`、`hero.idle`、`hero.ripple`、`hero.calm` |
 | 封面下面有哪些區、上下順序、隱藏 | 側欄「資料夾」：拖曳、眼睛；資料夾設定 → 顯示 → 首頁 | [`src/data/home.json`](src/data/home.json) `blocks`（`latest`＝What's new!；`hall` 有填的 posts 區＝那個資料夾的一區，標題＝資料夾的名字） |
-| What's new! 標題、「See all」字樣 | 側欄「資料夾 → What's new!」 | [`src/data/home.json`](src/data/home.json) `latest.title`、`latest.moreText` |
+| What's new! 標題 | 側欄「資料夾 → What's new!」 | [`src/data/home.json`](src/data/home.json) `latest.title` |
 | 樣子：畫廊（超大標題、後面照片跟著捲動或滑鼠切換；照片換的時候淡入、不閃；下面一排卡片像輪盤一樣輪換，第一張最大、後面越來越小，輪換時由遠變近，「後面越來越小」可調；`src/components/PostGallery.astro`，那一排用 `PostWheel.astro` 的 `look="gallery"`）；「標題後面的照片」可關掉，只留大標題（`titlePhoto`）；大標題永遠一行，太寬自動縮小；手機上那一排Mac 和 iPhone 都是每張一樣大、第一張佔 78%、第二張露不到 1/3、照片比例固定（電腦 4:3 橫、手機 3:4 直），放不下就整張縮小；上、中、下空白平均分配，字型載入後重算不會壓到標題、照片直的（4:5）；手機上整區高度＝看得到的畫面（dvh）、三欄錯落（中間欄捲動速度不同、手機兩欄，`src/components/PostColumns.astro`）、輪盤、格子。目前 what's new! 是畫廊，dear diary、reviews 是三欄錯落 | 側欄「資料夾」點那一個 → 樣子 | [`src/data/home.json`](src/data/home.json) 每一區的 `layout` |
 | （手機、一區一個畫面時，輪盤卡片幾乎滿版、拉長到畫面底，`src/pages/index.astro`）What's new! 和每個主題分區：放哪些文章、最多幾篇、輪盤或格子、一次看到幾篇、滑動時兩旁縮小 %、自動換下一篇和秒數、影片自動播放、封面照片、分類和日期、簡介、排序（發布時間／瀏覽數／自訂） | 側欄「首頁」點那一區 | [`src/data/home.json`](src/data/home.json) `latest`（輪盤程式在 `src/components/PostWheel.astro`） |
 
@@ -79,7 +79,7 @@
 | 名稱、上方小字、介紹 | 頁面設定 → 文字 | `name`、`en`、`intro` |
 | 放不放文章、這一頁的文章清單、＋ 新增文章 | 頁面設定 → 文章 | `posts`（文章歸哪一頁在文章的 `hall`） |
 | 點進資料夾看到的文章排法：三欄錯落（跟首頁那一區同一個樣子，手機兩欄，`src/components/PostColumns.astro`；頁面本身在 `src/pages/hall/[hall].astro`） | — | — |
-| 做成一本小書（手撕紙、暗紅縫線，右邊便利貼書籤點了翻頁；書籤幾個就幾頁，越多書越厚；內頁目前空白） | 資料夾設定 → 內容 → 小書、書籤 | `book`、`tabs`（書的圖 `public/img/book.webp`，書籤手寫字 `public/fonts/caveat.woff2`，樣子在 `src/pages/hall/[hall].astro`） |
+| 做成一本小書（手撕紙、暗紅縫線，右邊便利貼書籤點了翻頁；書籤幾個就幾頁，越多書越厚；內頁目前空白） | about AME 專屬（其他資料夾沒有這個選項）；about AME 設定 → 內容 → 書籤 | `book`、`tabs`（書的圖 `public/img/book.webp`，書籤手寫字 `public/fonts/caveat.woff2`，樣子在 `src/pages/hall/[hall].astro`） |
 | 頁首（隱藏／顯示；關掉頁首選單不影響頁尾） | 資料夾設定 → 顯示 → 頁首選單 | `nav` |
 | 首頁分區（放這一頁的文章） | 頁面設定 → 出現在哪裡 | [`src/data/home.json`](src/data/home.json) `blocks` 裡 `hall` 是這一頁的那一區 |
 | 頁尾（要不要出現在頁尾連結） | 資料夾設定 → 顯示 → 頁尾 | `footer` |
@@ -144,7 +144,7 @@
 | `src/components/` | 小零件：文章卡片、文章輪盤（`PostWheel.astro`）、影片、音樂播放器 |
 | `src/water.ts` | 首頁封面的水波（一區一畫面時只鋪第一個畫面，整張照片都看得到；像 jQuery Ripples：平常隔幾秒落下一滴水、滑鼠滑過隔一段距離留一圈水波、點一下一圈水波） |
 | `src/search.ts`、`src/pages/search.json.ts` | 搜尋（放大鏡）和它用的資料 |
-| `src/arrow.ts` | 電腦上滑鼠移到文章上變成圓形箭頭；換頁動畫照 Möbius 錄影：舊頁微微縮小淡出、新頁從稍大淡入，點文章和按上一頁都一樣（`src/styles/global.css` 的 `@view-transition`）；三欄的中間欄捲動時走得比兩邊快（`src/components/PostColumns.astro`） |
+| `src/pages/index.astro` 標題列 | 首頁 dear diary／reviews 的名稱列：右邊固定圓形箭頭、下面一條細線，點名稱或圓圈進到那個類別（點名稱的程式在 `src/layouts/Base.astro`）；換頁動畫照 Möbius 錄影：舊頁微微縮小淡出、新頁從稍大淡入，點文章和按上一頁都一樣（`src/styles/global.css` 的 `@view-transition`）；三欄的中間欄捲動時走得比兩邊快（`src/components/PostColumns.astro`） |
 | `src/peek.ts` | 點文章時展開的大張預覽（設定→瀏覽方式打開才用；現在關著，改用換頁動畫）（✕、點旁邊、往右滑、在最上面往下拉、上一頁 都能關） |
 | `src/logo-nav.ts` | 首頁往下捲時封面標題縮成左上的網站名稱；封面跟著手指一起往上走，名稱同時縮到左上角（瀏覽器的捲動動畫；名字平常的樣子＝封面上的大名字，捲過封面才換成小名字） |
 | `src/smooth.ts` | 電腦上的平滑捲動 |
