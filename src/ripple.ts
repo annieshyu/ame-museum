@@ -1,3 +1,4 @@
+import { go } from './dreamy';
 // 點封面、頁首、頁尾的分類：點的地方像水面滴一滴水，再換到下一頁（夢幻換頁在 global.css 的「換頁動畫」）
 // 封面上：用封面原本的水面（照片透過水面折射，src/water.ts）
 // 其他地方：把畫面本身當水面，用同樣的水波算法讓底下的內容跟著水波折射（SVG 位移濾鏡）
@@ -85,6 +86,6 @@ export function initRipple() {
     const hero = a.closest<HTMLElement>('.hero') ?? null;
     const w = (hero as any)?._water;
     if (!(w && w.splash(x, y))) pageWater(x, y); // 不在封面上：整個畫面當水面
-    setTimeout(() => { location.href = a.href; }, 900); // 先讓水波散開一下再換頁
+    setTimeout(() => go(a.href), 350); // 水波散開一下，再夢幻換頁
   });
 }

@@ -83,6 +83,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     <link rel="apple-touch-icon" href={icon} />
     <!-- 有 JavaScript 才啟用淡入效果 -->
     <script is:inline>document.documentElement.classList.add('js')</script>
+    <script is:inline>try { if (sessionStorage.getItem('ame-dreamy') && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('arriving'); } catch (e) {}</script>
     {brandWait && <script is:inline>document.documentElement.classList.add('brand-wait'); setTimeout(function () { document.documentElement.classList.remove('brand-wait'); }, 3000);</script>}
     <!-- 文章在「預覽」裡打開時（網址有 ?peek），不顯示導覽列和頁尾 -->
     <script is:inline>if (window.self !== window.top && /[?&]peek\b/.test(location.search)) document.documentElement.classList.add('in-peek')</script>
@@ -208,6 +209,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
       import { initLogoNav } from '../logo-nav';
       import { initUnderline } from '../underline';
       import { initRipple } from '../ripple';
+      import { initDreamy } from '../dreamy';
       initSearch();
       initPeek();
       initSmooth();
@@ -215,6 +217,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
       initLogoNav();
       initUnderline();
       initRipple();
+      initDreamy();
 
       // 按上一頁（iPhone 從左邊往右滑）回來時，回到離開前停的位置（iPhone 會把一區一畫面的首頁吸回封面）
       const backKey = 'ame-back:' + location.pathname;
