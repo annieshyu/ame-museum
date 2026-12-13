@@ -35,6 +35,13 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
       if (!t) return;
       t.style.fontSize = '';
       const room = t.parentElement!.clientWidth - 40; // 左右各留 20px
+      if (innerWidth >= 834) {
+        // 電腦：標題的字剛好和頁首一樣寬（「AME museum」左邊到搜尋圖示右邊），下面的照片也切齊這兩條線
+        const r = document.createRange(); r.selectNodeContents(t);
+        const w = Math.min(gal.clientWidth - 44, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--max')) || 1080);
+        t.style.fontSize = `${(parseFloat(getComputedStyle(t).fontSize) * w) / r.getBoundingClientRect().width}px`;
+        return;
+      }
       if (t.scrollWidth > room) t.style.fontSize = `${(parseFloat(getComputedStyle(t).fontSize) * room) / t.scrollWidth}px`;
     };
     fit();

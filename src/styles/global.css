@@ -127,3 +127,6 @@ main img:not(.hero-img), main video { filter: var(--photo, none); } /* 封面保
 
 /* iPhone 的頁首是兩排（名稱＋分類）：高一點 */
 @media (max-width: 833px) { :root:has(.nav[data-layout='split']) { --nav-h: 75px; } }
+
+/* 照片和照片的距離：電腦版全站統一 40px（Ann 2026-12-13 選的）；手機不設，各區維持原本 */
+@media (min-width: 834px) { :root { --photo-gap: 40px; } }
