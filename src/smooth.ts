@@ -12,7 +12,7 @@ export function initSmooth() {
     anchors: true,
     lerp: 0.09,
     // 這些地方用它自己的捲動：選單、搜尋、文章預覽、後台設定
-    prevent: (node) => !!node.closest?.('.menu, .search, .peek, .ed-panel, .ed-drawer, .ed-side'),
+    prevent: (node) => !!node.closest?.('.menu, .search, .peek, .ed-panel, .ed-drawer, .ed-side, .bookpage'), // .bookpage＝about AME 小書自己處理上下滑的阻力
   });
   // 左右滑的輪盤和分類卡：先看手勢方向——左右＝滑卡片（原生），上下＝整頁照樣平滑捲動
   // （以前整塊交給原生捲動，滑鼠停在輪盤上往下捲時，整頁會跟平滑捲動搶位置而亂跳）
