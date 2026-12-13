@@ -152,9 +152,9 @@
 | `src/search.ts`、`src/pages/search.json.ts` | 搜尋（放大鏡）和它用的資料 |
 | `src/arrow.ts` | 電腦上滑鼠移到文章上變成圓形箭頭；點文章時照片放大成文章頁的封面（瀏覽器的換頁動畫，`src/styles/global.css` 的 `@view-transition`） |
 | `src/peek.ts` | 點文章時展開的大張預覽（設定→瀏覽方式打開才用；現在關著，改用照片放大成文章頁）（✕、點旁邊、往右滑、在最上面往下拉、上一頁 都能關） |
-| `src/logo-nav.ts` | 首頁往下捲時封面標題縮成左上的網站名稱；一區一畫面時封面多一段（`index.astro` 的 `--run`），跟著手指慢慢縮 |
+| `src/logo-nav.ts` | 首頁往下捲時封面標題縮成左上的網站名稱；封面跟著手指一起往上走，名稱同時縮到左上角 |
 | `src/smooth.ts` | 電腦上的平滑捲動 |
-| `src/snap.ts` | 首頁一區一個畫面（電腦滾輪換區；手機用 `index.astro` 裡的吸附樣式） |
+| `src/snap.ts` | 首頁一區一個畫面（電腦滾輪換區；手機用 `index.astro` 裡的吸附樣式：每區剛好一個畫面高、頁面不會被拉過頭彈回） |
 | `src/site.ts` | 讀設定、補預設值、原本的顏色 |
 | `src/theme-css.ts` | 把顏色設定變成網頁的 CSS；滑桿 % 的範圍和換算（網站和後台共用） |
 | `src/social.ts` | 頁尾小圖示（照網址認出 Instagram、YouTube…） |

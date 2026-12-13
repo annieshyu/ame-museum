@@ -293,7 +293,8 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .no-hero { height: 24px; }
   .section { padding-top: clamp(80px, 11vw, 130px); }
   /* ===== 一區一個畫面：每一區至少一個螢幕高、內容置中，滑一下吸到下一區 ===== */
-  :global(html.snap) { scroll-snap-type: y mandatory; }
+  /* 不讓整頁在最上面／最下面被拉出去再彈回（iPhone 拉過頭時，左上角的名稱會閃一下、畫面會被吸回封面） */
+  :global(html.snap) { scroll-snap-type: y mandatory; overscroll-behavior-y: none; }
   :global(html.snap) .hero, :global(html.snap) .section { scroll-snap-align: start; scroll-snap-stop: always; }
   /* 封面跟著手指整個往上走（照片、標題一起），標題同時縮到左上角變成網站名稱 */
   :global(html.snap) .section { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-top: 70px; padding-bottom: 40px; }
@@ -309,6 +310,13 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     :global(html.snap) .is-wheel :global(.wcard a) { display: flex; flex-direction: column; }
     :global(html.snap) .is-wheel :global(.thumb) { flex: 1; min-height: 0; aspect-ratio: auto; }
     :global(html.snap) .is-wheel :global(.nocover .meta) { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+    /* What's new!（畫廊）：整區剛好一個畫面高（比畫面高時 iPhone 會一直把你吸回上一區）；照片滿版、拉長填滿剩下的高度 */
+    :global(html.snap) .section.is-gallery { height: 100svh; min-height: 0; justify-content: flex-start; padding-bottom: 20px; }
+    :global(html.snap.ed-side-on) .section.is-gallery { padding-bottom: 76px; }
+    :global(html.snap) .is-gallery :global(.gal) { flex: 1; min-height: 0; }
+    :global(html.snap) .is-gallery :global(.wheel) { flex: 1; min-height: 0; align-items: stretch; }
+    :global(html.snap) .is-gallery :global(.wcard a) { display: flex; flex-direction: column; }
+    :global(html.snap) .is-gallery :global(.thumb) { flex: 1; min-height: 0; aspect-ratio: auto; }
   }
   .section .headline { margin-bottom: 32px; }
   .is-wheel .headline { margin-bottom: 8px; }
