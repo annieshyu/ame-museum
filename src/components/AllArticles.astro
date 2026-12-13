@@ -6,8 +6,8 @@ import { url, formatDate, getHall, ed } from '../site';
 import { getImage, type Post } from '../media';
 
 interface Strip { name: string; nameAttrs: Record<string, string>; hall: string; posts: Post[]; attrs: Record<string, any>; off: boolean; }
-interface Props { title: string; titleAttrs: Record<string, string>; strips: Strip[]; }
-const { title, titleAttrs, strips } = Astro.props;
+interface Props { title: string; titleAttrs: Record<string, string>; strips: Strip[]; speed: number; }
+const { title, titleAttrs, strips, speed } = Astro.props;
 const SHAPES = ['4 / 5', '1 / 1', '3 / 4', '4 / 3']; // 照片高矮不一
 ---
 <div class="wrap aa-head">
@@ -23,7 +23,7 @@ const SHAPES = ['4 / 5', '1 / 1', '3 / 4', '4 / 3']; // 照片高矮不一
       <a class="sname" href={url(`hall/${s.hall}/`)}><span {...s.nameAttrs}>{s.name}</span></a>
       <div class="win aa-win">
         {/* 同一組文章放兩次，往上捲到一半時剛好接回開頭（看起來無限循環）；第二組只是畫面，讀螢幕和 Tab 都跳過 */}
-        <div class="rail" data-start={si * 0.37}>
+        <div class="rail" data-speed={speed}>
           {[0, 1].map((copy) => (
             <div class="set" aria-hidden={copy ? 'true' : undefined}>
               {s.posts.map((p, i) => {
@@ -48,31 +48,36 @@ const SHAPES = ['4 / 5', '1 / 1', '3 / 4', '4 / 3']; // 照片高矮不一
 <script>
   // 底色跟著捲動一起變：這一區從畫面底部往上進來時，整個畫面的藍慢慢混成米色（--p 0→1），停好時就是米色；往回捲就慢慢變回藍
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // 直欄：自己慢慢往上捲（每秒 SPEED 像素），手指或觸控板也可以上下滑；同一組文章放兩次，捲過一半就接回開頭，看起來永遠捲不完
-  const SPEED = 26;
-  document.querySelectorAll<HTMLElement>('.aa-win').forEach((win) => {
+  // 直欄：跟 What's new! 同一個節奏，每隔幾秒（同一個「多久換一篇」設定）往上換一篇；手指或觸控板也可以上下滑，滑的時候先不自動換
+  // 同一組文章放兩次：停下來時如果捲過第一組，就悄悄跳回同樣的位置（內容一模一樣，看不出來），所以永遠捲不完
+  document.querySelectorAll<HTMLElement>('.aa-win').forEach((win, si) => {
     const rail = win.querySelector<HTMLElement>('.rail')!;
-    const half = () => rail.scrollHeight / 2;
-    let pos = half() * (1 + Number(rail.dataset.start || 0)); // 兩欄錯開起點
-    let hold = 0; // 手在滑的時候先停自動捲，放開一下子再繼續
-    let mine = false; // 自己設的 scrollTop（不算手在滑）
-    const wrap = () => { const h = half(); if (h < 10) return; while (pos < h * 0.5) pos += h; while (pos >= h * 1.5) pos -= h; };
-    const put = () => { wrap(); mine = true; win.scrollTop = pos; };
-    win.addEventListener('scroll', () => {
-      if (mine) { mine = false; return; }
-      pos = win.scrollTop; hold = performance.now() + 1200;
-      const before = pos; wrap(); if (pos !== before) put();
-    }, { passive: true });
-    ['wheel', 'touchstart', 'pointerdown'].forEach((ev) => win.addEventListener(ev, () => { hold = performance.now() + 1200; }, { passive: true }));
-    let t0 = performance.now();
-    const tick = (t: number) => {
-      const dt = Math.min(0.1, (t - t0) / 1000); t0 = t;
-      if (!reduce && t > hold && win.getBoundingClientRect().bottom > 0 && win.getBoundingClientRect().top < innerHeight) { pos += SPEED * dt; put(); }
-      requestAnimationFrame(tick);
+    const sets = rail.querySelectorAll<HTMLElement>('.set');
+    const every = Math.max(1, Number(rail.dataset.speed) || 4) * 1000;
+    const half = () => sets[1].offsetTop - sets[0].offsetTop;
+    const cards = () => [...rail.querySelectorAll<HTMLElement>('.ccard')];
+    let held = 0; // 手在滑：到這個時間之前不自動換
+    const hold = () => { held = performance.now() + every; };
+    // 停下來之後才把位置挪回同一段（滑動中不動它，才不會閃）
+    const settle = () => {
+      const h = half(); if (h < 10) return;
+      if (win.scrollTop >= h * 1.5) win.scrollTop -= h;
+      else if (win.scrollTop < h * 0.5) win.scrollTop += h;
     };
-    addEventListener('load', put);
-    put();
-    requestAnimationFrame(tick);
+    let st = 0;
+    win.addEventListener('scroll', () => { clearTimeout(st); st = window.setTimeout(settle, 160); }, { passive: true });
+    ['wheel', 'touchstart', 'touchmove', 'pointerdown'].forEach((ev) => win.addEventListener(ev, hold, { passive: true }));
+    // 起點：第二組的開頭（上下都滑得動）；兩欄錯開半篇
+    const start = () => { const c = cards(); const k = Math.floor(c.length / 2); win.scrollTop = (c[k]?.offsetTop ?? half()) + (si % 2 ? Math.round((c[1]?.offsetTop ?? 0) / 2) : 0); };
+    start(); addEventListener('load', start);
+    const step = () => {
+      if (reduce || performance.now() < held) return;
+      const r = win.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+      const next = cards().find((c) => c.offsetTop > win.scrollTop + 4); // 下一篇的上緣對齊窗的上緣
+      if (next) win.scrollTo({ top: next.offsetTop, behavior: 'smooth' });
+    };
+    // 兩欄錯開一點時間換，不會同時動
+    setTimeout(() => setInterval(step, every), si * (every / 2));
   });
 
   document.querySelectorAll<HTMLElement>('.allart').forEach((sec) => {
@@ -118,7 +123,7 @@ const SHAPES = ['4 / 5', '1 / 1', '3 / 4', '4 / 3']; // 照片高矮不一
   .sname:hover { text-decoration: none; color: var(--text); }
   /* 看得到的窗：上下邊緣淡出 */
   /* 看得到的窗：邊緣切齊（不淡出）；可以上下滑，捲軸藏起來 */
-  .win { height: clamp(420px, 62vh, 640px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .win { position: relative; height: clamp(420px, 62vh, 640px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
   .win::-webkit-scrollbar { display: none; }
   .set { display: flex; flex-direction: column; gap: clamp(24px, 3vw, 40px); padding-bottom: clamp(24px, 3vw, 40px); }
 
