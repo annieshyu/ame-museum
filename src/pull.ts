@@ -3,7 +3,11 @@
 //   拉一半放開會彈回去；圓圈接成完整的圓就直接換篇（不做滑動、不做換頁動畫）
 //   也處理右下角的 Top 鈕（深色區上變米白）
 const NEED = 900; // 拉多少（手指或觸控板的移動量）才算滿
-const MAXD = 170; // 整頁最多被拉開幾像素
+const MAXD = 170;
+// Mac 觸控板：一次滑動大約只有 300，以前每次停下 0.22 秒就彈回、永遠拉不滿（Ann：電腦版不好滑）
+//   → 觸控板的量放大 1.6 倍，停 0.6 秒內再滑一次會接著拉；大約兩下就換篇
+const WHEEL_GAIN = 1.6;
+const WHEEL_REST = 600;
 const C = 170; // 圓圈周長（SVG 用）
 const SKIP = 'ame-pull'; // 換篇時跳過換頁動畫的記號
 
@@ -88,14 +92,14 @@ export function initPull() {
       pb = Math.max(0, Math.min(pb + dy, NEED));
       draw();
       if (pb >= NEED) go(nextUrl);
-      else if (!touch) { clearTimeout(idle); idle = window.setTimeout(release, 220); }
+      else if (!touch) { clearTimeout(idle); idle = window.setTimeout(release, WHEEL_REST); }
       return true;
     }
     if ((dy < 0 && atTop() && prevUrl) || pt > 0) {
       pt = Math.max(0, Math.min(pt - dy, NEED));
       draw();
       if (pt >= NEED) go(prevUrl);
-      else if (!touch) { clearTimeout(idle); idle = window.setTimeout(release, 220); }
+      else if (!touch) { clearTimeout(idle); idle = window.setTimeout(release, WHEEL_REST); }
       return true;
     }
     return false;
@@ -112,7 +116,7 @@ export function initPull() {
     const edge = (e.deltaY > 0 && atBottom()) || (e.deltaY < 0 && atTop());
     if (!armed && edge && gap > 150) armed = true;
     if (!armed && !pb && !pt) return;
-    if (feed(e.deltaY, false)) { e.preventDefault(); e.stopImmediatePropagation(); }
+    if (feed(e.deltaY * WHEEL_GAIN, false)) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, { passive: false, capture: true });
 
   // iPhone：手指拖
