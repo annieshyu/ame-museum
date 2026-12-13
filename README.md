@@ -67,13 +67,10 @@
 | 封面名稱：名稱用 Montserrat、文字顏色、淡淡的在後面（不模糊）；〔 about AME 〕實心清楚在前面、同樣用文字顏色。往下捲時名稱縮成左上角的網站名稱 | 側欄「首頁 → 封面」→ 文字 → 文字顏色、標題大小、about | [`src/data/home.json`](src/data/home.json) `hero.textColor`（版面在 `src/pages/index.astro` 的 `.name-back`；捲動在 `src/logo-nav.ts`） |
 | 封面上的 about：文字是「about AME」時換成一片一片半透明、像泡過水的字片，浮在水面上輕輕晃（字片圖在 `public/img/float/`），其他文字就顯示一般字；點了水面泛起水波再進 about AME（開關、文字） | 側欄「首頁 → 封面」→ 文字 | [`src/data/home.json`](src/data/home.json) `hero.about`、`hero.aboutText`、`hero.aboutLink`（樣子在 `src/pages/index.astro` 的 `.drop-btn`，點下去的水波在 `src/water.ts`） |
 | 封面：顯示封面、水波互動、平常的水滴 %、波紋大小 %、平靜下來的速度 %（水波程式 `src/water.ts`） | 側欄「首頁 → 封面」→ 版面、水波 | [`src/data/home.json`](src/data/home.json) `hero.show`、`hero.water`、`hero.idle`、`hero.ripple`、`hero.calm` |
-| 封面下面有哪些區、上下順序、隱藏 | 側欄「資料夾」：拖曳、眼睛；資料夾設定 → 顯示 → 首頁 | [`src/data/home.json`](src/data/home.json) `blocks`（`latest`＝What's new!、`halls`＝頁面卡片；`hall` 有填的 posts 區＝某一頁的文章，標題＝那一頁的名字；自己加的區設定寫在區塊裡） |
-| 頁面卡片區標題、「articles」字樣 | 側欄「首頁」點那一區 | [`src/data/home.json`](src/data/home.json) `halls.title`、`halls.countText` |
-| 頁面卡片區：顯示、隱藏沒文章的頁面、顯示文章數量、卡片大小 % | 側欄「首頁」點那一區 | [`src/data/home.json`](src/data/home.json) `halls` |
+| 封面下面有哪些區、上下順序、隱藏 | 側欄「資料夾」：拖曳、眼睛；資料夾設定 → 顯示 → 首頁 | [`src/data/home.json`](src/data/home.json) `blocks`（`latest`＝What's new!；`hall` 有填的 posts 區＝那個資料夾的一區，標題＝資料夾的名字） |
 | What's new! 標題、「See all」字樣 | 側欄「資料夾 → What's new!」 | [`src/data/home.json`](src/data/home.json) `latest.title`、`latest.moreText` |
 | 樣子：畫廊（超大標題、後面照片跟著捲動或滑鼠切換；照片換的時候淡入、不閃；下面一排卡片像輪盤一樣輪換，第一張最大、後面越來越小，輪換時由遠變近，「後面越來越小」可調；`src/components/PostGallery.astro`，那一排用 `PostWheel.astro` 的 `look="gallery"`）；「標題後面的照片」可關掉，只留大標題（`titlePhoto`）；大標題永遠一行，太寬自動縮小；手機上那一排Mac 和 iPhone 都是每張一樣大、第一張佔 78%、第二張露不到 1/3、照片比例固定（電腦 4:3 橫、手機 3:4 直），放不下就整張縮小；上、中、下空白平均分配，字型載入後重算不會壓到標題、照片直的（4:5）；手機上整區高度＝看得到的畫面（dvh）、三欄錯落（中間欄捲動速度不同、手機兩欄，`src/components/PostColumns.astro`）、輪盤、格子。目前 what's new! 是畫廊，dear diary、reviews 是三欄錯落 | 側欄「資料夾」點那一個 → 樣子 | [`src/data/home.json`](src/data/home.json) 每一區的 `layout` |
 | （手機、一區一個畫面時，輪盤卡片幾乎滿版、拉長到畫面底，`src/pages/index.astro`）What's new! 和每個主題分區：放哪些文章、最多幾篇、輪盤或格子、一次看到幾篇、滑動時兩旁縮小 %、自動換下一篇和秒數、影片自動播放、封面照片、分類和日期、簡介、排序（發布時間／瀏覽數／自訂） | 側欄「首頁」點那一區 | [`src/data/home.json`](src/data/home.json) `latest`（輪盤程式在 `src/components/PostWheel.astro`） |
-| 文字區、照片區、影片區 | 側欄「首頁」點那一區：文字、照片、上傳影片或貼 YouTube、說明文字 | [`src/data/home.json`](src/data/home.json) `blocks` 裡那一區 |
 
 ### 頁面
 
@@ -87,7 +84,6 @@
 | 做成一本小書（手撕紙、暗紅縫線，右邊便利貼書籤點了翻頁；書籤幾個就幾頁，越多書越厚；內頁目前空白） | 資料夾設定 → 內容 → 小書、書籤 | `book`、`tabs`（書的圖 `public/img/book.webp`，書籤手寫字 `public/fonts/caveat.woff2`，樣子在 `src/pages/hall/[hall].astro`） |
 | 頁首（隱藏／顯示；關掉頁首選單不影響頁尾） | 資料夾設定 → 顯示 → 頁首選單 | `nav` |
 | 首頁分區（放這一頁的文章） | 頁面設定 → 出現在哪裡 | [`src/data/home.json`](src/data/home.json) `blocks` 裡 `hall` 是這一頁的那一區 |
-| 首頁卡片、卡片圖片、沒圖片時的底色 | 頁面設定 | `home`、`cover`、`tint` |
 | 頁尾（要不要出現在頁尾連結） | 資料夾設定 → 顯示 → 頁尾 | `footer` |
 | 順序、子頁面 | 側欄「資料夾」拖曳 | [`src/data/nav.json`](src/data/nav.json)（全站共用一個順序） |
 | 改名、複製、刪除 | 側欄「資料夾」點兩下名字／右鍵 | 整個檔案 |
