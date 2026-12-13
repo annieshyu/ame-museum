@@ -24,7 +24,8 @@
     "moreText": "See all",
     "showMeta": false,
     "layout": "gallery",
-    "titlePhoto": false
+    "titlePhoto": false,
+    "auto": true
   },
   "blocks": [
     {
