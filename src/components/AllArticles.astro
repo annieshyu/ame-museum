@@ -8,7 +8,6 @@ import { getImage, type Post } from '../media';
 interface Strip { name: string; nameAttrs: Record<string, string>; hall: string; posts: Post[]; attrs: Record<string, any>; off: boolean; }
 interface Props { title: string; titleAttrs: Record<string, string>; strips: Strip[]; speed: number; }
 const { title, titleAttrs, strips, speed } = Astro.props;
-const SHAPES = ['4 / 5', '1 / 1', '3 / 4', '4 / 3']; // 照片高矮不一
 ---
 <div class="wrap aa-head">
   <h2 class="headline reveal" {...titleAttrs}>{title}</h2>
@@ -30,10 +29,12 @@ const SHAPES = ['4 / 5', '1 / 1', '3 / 4', '4 / 3']; // 照片高矮不一
                 const img = getImage(p, p.data.cover);
                 return (
                   <a class:list={['ccard', { 'ed-off': p.data.draft }]} href={url(`posts/${p.id}/`)} tabindex={copy ? -1 : undefined} data-i={copy ? undefined : p.id} draggable="false">
-                    <div class="cthumb" style={`--tint:${getHall(p.data.hall).tint};aspect-ratio:${SHAPES[i % SHAPES.length]}`}>{img && <Image src={img} alt="" widths={[400, 700, 1000]} sizes="(max-width: 833px) 46vw, 40vw" />}</div>
-                    {p.data.date && <p class="cdate">{formatDate(p.data.date)}</p>}
-                    <h3 {...(copy ? {} : ed(p.filePath, 'title'))}>{p.data.title}</h3>
-                    {p.data.summary && <p class="csum" {...(copy ? {} : ed(p.filePath, 'summary'))}>{p.data.summary}</p>}
+                    <div class="cthumb" style={`--tint:${getHall(p.data.hall).tint}`}>{img && <Image src={img} alt="" widths={[400, 700, 1000]} sizes="(max-width: 833px) 46vw, 40vw" />}</div>
+                    <div class="cap">
+                      <p class="cdate">{p.data.date ? formatDate(p.data.date) : ''}</p>
+                      <h3 {...(copy ? {} : ed(p.filePath, 'title'))}>{p.data.title}</h3>
+                      <p class="csum" {...(copy ? {} : ed(p.filePath, 'summary'))}>{p.data.summary}</p>
+                    </div>
                   </a>
                 );
               })}
@@ -67,9 +68,29 @@ const SHAPES = ['4 / 5', '1 / 1', '3 / 4', '4 / 3']; // 照片高矮不一
     let st = 0;
     win.addEventListener('scroll', () => { clearTimeout(st); st = window.setTimeout(settle, 160); }, { passive: true });
     ['wheel', 'touchstart', 'touchmove', 'pointerdown'].forEach((ev) => win.addEventListener(ev, hold, { passive: true }));
+    // 卡片大小：直欄的高度剛好放下整數張卡片（不切到文字），照片高度跟著調，選最接近好看比例的張數
+    // （電腦照片約 4:3 橫、手機約 4:5 直）；照片不管原本橫的直的，都裁中間填滿
+    const fit = () => {
+      win.style.height = ''; win.style.flex = ''; win.style.removeProperty('--ph');
+      const c = cards()[0]; if (!c) return;
+      const gap = parseFloat(getComputedStyle(sets[0]).rowGap) || 0;
+      const capH = c.querySelector<HTMLElement>('.cap')!.offsetHeight;
+      const avail = win.clientHeight, w = win.clientWidth;
+      const target = matchMedia('(max-width: 833px)').matches ? 4 / 5 : 4 / 3;
+      let best = { k: 1, ph: avail - capH, score: Infinity };
+      for (let k = 1; k <= 4; k++) {
+        const ph = (avail - (k - 1) * gap) / k - capH;
+        if (ph < 80) break;
+        const score = Math.abs(Math.log(w / ph / target));
+        if (score < best.score) best = { k, ph, score };
+      }
+      win.style.setProperty('--ph', `${Math.floor(best.ph)}px`);
+      win.style.height = `${best.k * (Math.floor(best.ph) + capH) + (best.k - 1) * gap}px`; win.style.flex = 'none';
+    };
+    fit(); addEventListener('resize', () => { fit(); settle(); });
     // 起點：第二組的開頭（上下都滑得動）；兩欄錯開半篇
-    const start = () => { const c = cards(); const k = Math.floor(c.length / 2); win.scrollTop = (c[k]?.offsetTop ?? half()) + (si % 2 ? Math.round((c[1]?.offsetTop ?? 0) / 2) : 0); };
-    start(); addEventListener('load', start);
+    const start = () => { const c = cards(); const k = Math.floor(c.length / 2); win.scrollTop = c[k]?.offsetTop ?? half(); };
+    start(); addEventListener('load', () => { fit(); start(); });
     const step = () => {
       if (reduce || performance.now() < held) return;
       const r = win.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
@@ -130,10 +151,15 @@ const SHAPES = ['4 / 5', '1 / 1', '3 / 4', '4 / 3']; // 照片高矮不一
   /* 卡片：照片、日期、標題、一行簡介（跟三欄錯落同一種） */
   .ccard { display: block; color: var(--text); text-decoration: none; }
   .ccard:hover { text-decoration: none; }
-  .cthumb { overflow: hidden; background: linear-gradient(135deg, var(--tint), #000); }
-  .cthumb :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  /* 每張一樣大：照片固定比例（橫的直的都裁中間），下面的文字區固定高度（日期一行、標題兩行、簡介兩行） */
+  .cthumb { overflow: hidden; aspect-ratio: 4 / 3; background: linear-gradient(135deg, var(--tint), #000); }
+  @media (max-width: 833px) { .cthumb { aspect-ratio: 4 / 5; } }
+  .win[style*='--ph'] .cthumb { aspect-ratio: auto; height: var(--ph); } /* 照片高度由上面的 fit() 算 */
+  .ccard { --h3fs: clamp(16px, 1.6vw, 20px); }
+  .cap { overflow: hidden; height: calc(12px + 18px + 4px + 2.5 * var(--h3fs) + 6px + 39px); }
+  .cthumb :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .ccard:hover .cthumb :global(img) { transform: scale(1.035); }
-  .cdate { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
-  .ccard h3 { margin: 4px 0 0; font-size: clamp(16px, 1.6vw, 20px); font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
-  .csum { margin: 6px 0 0; font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .cdate { margin: 0; padding-top: 12px; font-size: 12px; line-height: 1.5; min-height: 18px; color: var(--muted); }
+  .ccard h3 { margin: 4px 0 0; font-size: var(--h3fs); font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .csum { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 </style>
