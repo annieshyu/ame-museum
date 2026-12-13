@@ -64,7 +64,7 @@
 | 封面大標題、副標題（副標題空白＝不顯示） | 側欄「首頁 → 封面」→ 文字 | [`src/data/home.json`](src/data/home.json) `hero.title`、`hero.subtitle` |
 | 封面照片 | 側欄「首頁 → 封面」→ 封面圖片 | [`src/data/home.json`](src/data/home.json) `hero.image`，沒設定時用 `src/assets/hero.jpg` |
 | 封面：背景（照片／純色、底色、圖片變暗 %）、文字（顏色、標題大小 %、上下位置、左右對齊）、版面（高度 %、往下箭頭） | 側欄「首頁 → 封面」 | [`src/data/home.json`](src/data/home.json) `hero` |
-| 封面名稱樣式：原本／退到後方（放大、變淡、失焦，about 浮在前面）／沉在水裡（about 浮在上面，名稱在水底一直輕輕晃，手指劃過晃得更大）；名稱濃淡 %。往下捲時名稱會變清楚、縮成左上角的網站名稱 | 側欄「首頁 → 封面」→ 文字 → 名稱樣式、名稱濃淡 | [`src/data/home.json`](src/data/home.json) `hero.nameStyle`、`hero.nameFade`（樣子在 `src/pages/index.astro` 的 `.name-back`、`.name-water`、水紋 `#ame-sink`；捲動在 `src/logo-nav.ts`） |
+| 封面名稱樣式：原本／沉在水裡（預設；about AME 浮在上面，名稱畫進封面的水面裡，水滴、手指劃過時跟著水波折射，平常隨水流輕晃；about 的字片也跟著水波起伏）；名稱濃淡 %。往下捲時水底的名稱淡掉，左上角的網站名稱浮現 | 側欄「首頁 → 封面」→ 文字 → 名稱樣式、名稱濃淡 | [`src/data/home.json`](src/data/home.json) `hero.nameStyle`、`hero.nameFade`（水裡的名稱、字片起伏在 `src/water.ts`；版面在 `src/pages/index.astro` 的 `.name-water`；捲動在 `src/logo-nav.ts`） |
 | 封面上的 about：文字是「about AME」時換成一片一片半透明、像泡過水的字片，浮在水面上輕輕晃（字片圖在 `public/img/float/`），其他文字就顯示一般字；點了水面泛起水波再進 about AME（開關、文字） | 側欄「首頁 → 封面」→ 文字 | [`src/data/home.json`](src/data/home.json) `hero.about`、`hero.aboutText`、`hero.aboutLink`（樣子在 `src/pages/index.astro` 的 `.drop-btn`，點下去的水波在 `src/water.ts`） |
 | 封面：顯示封面、水波互動、平常的水滴 %、波紋大小 %、平靜下來的速度 %（水波程式 `src/water.ts`） | 側欄「首頁 → 封面」→ 版面、水波 | [`src/data/home.json`](src/data/home.json) `hero.show`、`hero.water`、`hero.idle`、`hero.ripple`、`hero.calm` |
 | 封面下面有哪些區、上下順序、隱藏 | 側欄「資料夾」：拖曳、眼睛；資料夾設定 → 顯示 → 首頁 | [`src/data/home.json`](src/data/home.json) `blocks`（`latest`＝What's new!、`halls`＝頁面卡片；`hall` 有填的 posts 區＝某一頁的文章，標題＝那一頁的名字；自己加的區設定寫在區塊裡） |
