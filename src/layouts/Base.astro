@@ -65,7 +65,8 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
 <html lang="zh-Hant" style={`--photo:${photoFilter(settings.theme.photoColor)}`}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- 手機不能放大縮小（Ann 2026-12-13）：maximum-scale=1 讓 iPhone 點輸入框不會自動放大；user-scalable=no 給 Android；iPhone 的雙指縮放由 global.css 的 touch-action 擋 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     {isPreview && <meta name="robots" content="noindex" />}
@@ -193,6 +194,10 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     {isPreview && <Editor />}
 
     <script is:inline define:vars={{ smoothOn: smooth !== false }}>window.__smooth = smoothOn;</script>
+    <script>
+      // 舊版 iPhone Safari 的雙指縮放（新版由 touch-action 擋）
+      document.addEventListener('gesturestart', (e) => e.preventDefault());
+    </script>
     <script>
       import { initSearch } from '../search';
       import { initPeek } from '../peek';
