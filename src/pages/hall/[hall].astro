@@ -124,7 +124,9 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
 </script>
 
 <style>
-  .head { padding: clamp(80px, 12vw, 140px) 0 48px; text-align: center; display: grid; gap: 10px; }
+  /* 大標題上下的空白一樣大（量字母上緣到基線：Mac 約 73px、iPhone 約 44px，每個類別名稱都一樣；Ann 12/13 要上面縮短、上下一樣） */
+  .head { padding: 59px 0 64px; text-align: center; display: grid; gap: 10px; }
+  @media (max-width: 833px) { .head { padding: 39px 0 39px; } }
   .list { padding-bottom: clamp(60px, 10vw, 140px); }
   .empty { text-align: center; }
   .intro { max-width: 680px; margin: 12px auto 0; white-space: pre-line; color: var(--muted); }
