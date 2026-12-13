@@ -319,6 +319,8 @@ function allArticles(d: Doc) {
     C.section('All articles（直欄輪播共用）'),
     C.textInput('標題', get('title', 'All articles'), 'All articles', (v) => { saveField(d.path, 'all.title', v, 'All articles'); applyText(`${d.path}#all.title`, v || 'All articles'); }),
     C.swatches('停在這一區時的底色', get('bg', ''), (c) => { saveField(d.path, 'all.bg', c, 'All articles'); sec()?.style.setProperty('--aa-bg', c || '#DDCFB5'); }, '往下滑進這一區時，底色跟著捲動從深藍漸變成這個顏色；頁首維持深藍', '#DDCFB5'),
+    // 自己的秒數（不跟 What's new!／精選的 2.5 秒連動）
+    C.slider('多久換一篇', Number(get('speed', '3')) || 3, { min: 2, max: 12, def: 3, step: 0.5, unit: '秒' }, () => {}, (n) => saveField(d.path, 'all.speed', n, 'All articles'), '直欄往上換一篇的間隔'),
   ];
 }
 // 自訂順序：按住一列上下拖

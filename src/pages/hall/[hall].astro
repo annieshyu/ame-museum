@@ -28,11 +28,20 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
       <a class="credit" href="https://dearflip.com" target="_blank" rel="noopener">Flipbook by DearFlip</a>
     </section>
   ) : <>
-  <section class="wrap head">
-    {(hall.en || IS_PREVIEW) && <p class:list={['eyebrow reveal', { 'ed-empty': !hall.en }]} {...ph('小字')} {...ed(file, 'en')}>{hall.en}</p>}
-    <h1 class="display reveal"><span {...ed(file, 'name')}>{hall.name}</span></h1>
-    {(hall.intro || IS_PREVIEW) && <p class:list={['lead intro reveal', { 'ed-empty': !hall.intro }]} {...ph('這一頁的文字', true)} {...ed(file, 'intro')}>{hall.intro}</p>}
+  <section class="wrap head" data-head>
+    {(hall.en || IS_PREVIEW) && <p class:list={['eyebrow', { 'ed-empty': !hall.en }]} {...ph('小字')} {...ed(file, 'en')}>{hall.en}</p>}
+    <h1 class="display"><span {...ed(file, 'name')}>{hall.name}</span></h1>
+    {(hall.intro || IS_PREVIEW) && <p class:list={['lead intro', { 'ed-empty': !hall.intro }]} {...ph('這一頁的文字', true)} {...ed(file, 'intro')}>{hall.intro}</p>}
   </section>
+  {/* 大標題不淡入、不往上滑（Ann 12/13：要俐落）。字型還沒載好時先藏著，載好（最多等 0.8 秒）就直接出現在定位，不會換字型時跳一下 */}
+  <script is:inline>(function () {
+    var h = document.querySelector('[data-head]'); if (!h || !document.fonts) return;
+    var f = getComputedStyle(h.querySelector('h1')).font;
+    if (document.fonts.check(f)) return;
+    h.style.visibility = 'hidden';
+    Promise.race([document.fonts.load(f).then(function () { return document.fonts.ready; }), new Promise(function (r) { setTimeout(r, 800); })])
+      .then(function () { h.style.visibility = ''; });
+  })();</script>
   {hall.posts && <section class="list">
     {posts.length > 0 && <HallPosts posts={posts} />}
     {!posts.length && (
