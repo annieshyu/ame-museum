@@ -109,15 +109,20 @@ const { title, titleAttrs, strips, speed } = Astro.props;
     sec.style.setProperty('--b0', root.getPropertyValue('--bg'));
     document.documentElement.style.setProperty('--aa-from', root.getPropertyValue('--bg'));
     document.documentElement.style.setProperty('--aa-to', getComputedStyle(sec).getPropertyValue('--aa-bg'));
-    let raf = 0;
+    let raf = 0, lastP = '';
     const paint = () => {
       const r = sec.getBoundingClientRect();
       let p = r.top > 0 ? 1 - r.top / innerHeight : r.bottom > innerHeight * 0.2 ? 1 : 0;
       p = Math.min(1, Math.max(0, p));
       if (reduce) p = p > 0.5 ? 1 : 0;
       p = p * p * (3 - 2 * p); // 頭尾放慢，中間順順過去
-      sec.style.setProperty('--p', p.toFixed(3));
-      document.documentElement.style.setProperty('--aa-p', p.toFixed(3)); // 整個畫面的底色一起變（上一區也跟著），沒有一條藍米交界線
+      const ps = p.toFixed(3);
+      if (ps === lastP) return; // 沒變就不寫（停在藍色或米色時，捲動完全不重算樣式）
+      lastP = ps;
+      sec.style.setProperty('--p', ps);
+      // 整個畫面的底色一起變（上一區也跟著），沒有一條藍米交界線
+      // 寫在 body 上（不是 html）：寫在 html 上每一格都要重算整頁每個元素的樣式，捲動會卡
+      document.body.style.setProperty('--aa-p', ps);
       document.documentElement.classList.toggle('aa-lit', p > 0.01); // 頁首維持實心海軍藍
     };
     addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); }, { passive: true });
