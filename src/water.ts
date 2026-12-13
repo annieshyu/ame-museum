@@ -236,7 +236,7 @@ export function initWater(hero: HTMLElement) {
     // 水完全平靜、也沒有微波：拿掉水面，回到原本的照片
     if (!active && idle() === 0 && !nameReady) { stop(); return; }
     // 平常：隔幾秒在看得到的地方落下一滴水（微波越大，越常、越大滴）
-    if (idle() > 0 && now > nextRain) {
+    if (idle() > 0 && !hero.classList.contains('name-back') && now > nextRain) { // 退到後方照樣式一：水面平靜，只有手碰才起波
       const vis = Math.min(1, innerHeight / Math.max(1, cv!.getBoundingClientRect().height));
       const ab = named() ? hero.querySelector('.drop-btn')?.getBoundingClientRect() : null, H = cv!.getBoundingClientRect();
       if (ab && ab.width) {

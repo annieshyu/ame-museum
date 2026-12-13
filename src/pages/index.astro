@@ -251,10 +251,10 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .hero.name-water .drop-btn { z-index: 1; order: 1; margin: 0 0 calc(clamp(40px, 11cqw, 170px) * var(--hero-fs, 1) * 0.45); } /* 跟名稱拉開，不疊在一起 */
   /* 退到後方（照樣式一）：名稱用寬的幾何粗體、深梅色、大到快滿版、在遠處失焦；about AME 清楚地站在下面的地平線上，底下有倒影；字不漂動 */
   .hero.name-back { container-type: inline-size; }
-  .hero.name-back h1 { --nfs: calc(clamp(40px, 11cqw, 170px) * var(--hero-fs, 1)); font-size: var(--nfs); line-height: 1; white-space: nowrap; font-family: Montserrat, sans-serif; font-weight: 700; letter-spacing: -0.01em; color: rgb(92, 30, 74); opacity: min(1, calc(var(--name-o, .6) * 1.5)); filter: blur(calc(var(--nfs) * .03)); }
+  .hero.name-back h1 { --nfs: min(calc(9.5cqw * var(--hero-fs, 1)), 11cqw, 190px); text-align: center; /* 名稱最寬到畫面 9 成，手機也不超出 */ font-size: var(--nfs); line-height: 1; white-space: nowrap; font-family: Montserrat, sans-serif; font-weight: 700; letter-spacing: -0.01em; color: rgb(92, 30, 74); opacity: min(1, calc(var(--name-o, .6) * 1.5)); filter: blur(calc(var(--nfs) * .03)); }
   .hero.name-back .hero-text { gap: 0; }
-  .hero.name-back .drop-btn { z-index: 1; margin-top: calc(clamp(40px, 11cqw, 170px) * var(--hero-fs, 1) * 1.1); }
-  .hero.name-back .drop-btn .float { -webkit-box-reflect: below 1px linear-gradient(transparent 45%, rgba(255,255,255,.32)); }
+  .hero.name-back .drop-btn { z-index: 1; margin-top: calc(min(calc(9.5cqw * var(--hero-fs, 1)), 11cqw, 190px) * 0.9); }
+  .hero.name-back .drop-btn .float { -webkit-box-reflect: below 1px linear-gradient(transparent 55%, rgba(255,255,255,.18)); }
   .hero.name-back .drop-btn .float img { animation: none; }
   .hero.name-water.gl-name .hero-water { opacity: 1; } /* 水面一直看得到（名稱在裡面） */
   /* 文字位置：上／中／下、靠左／置中／靠右 */
