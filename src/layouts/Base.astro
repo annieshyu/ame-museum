@@ -21,6 +21,8 @@ const themeCss = themeCssOf(COLORS, RADIUS);
 // 後台「設計 → 版型」：導覽列、選單各自的設定
 const { navLayout, navAlign, menuStyle, menuSize, menuCollapse } = settings.theme;
 const navBg = settings.theme.navBg === 'solid' ? 'solid' : 'blur';
+// 首頁封面標題＝網站名稱時：名稱和分類要等量好位置才出現（不然一打開會先在左上角閃一下、再跳到封面上）
+const brandWait = Astro.url.pathname.replace(/\/?$/, '/') === url().replace(/\/?$/, '/') && settings.home.hero?.show !== false && (settings.home.hero?.title || SITE.title).trim() === SITE.title.trim();
 const navClear = settings.theme.navClear === true || settings.theme.navBg === 'clear'; // 舊設定 clear＝在封面上透明
 // 一個連結（改名、排順序、隱藏都在後台的「選單」側欄，這裡只顯示最後的樣子）
 const linkAttrs = (l: (typeof tree)[number]) => ({ href: l.href });
@@ -81,6 +83,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     <link rel="apple-touch-icon" href={icon} />
     <!-- 有 JavaScript 才啟用淡入效果 -->
     <script is:inline>document.documentElement.classList.add('js')</script>
+    {brandWait && <script is:inline>document.documentElement.classList.add('brand-wait'); setTimeout(function () { document.documentElement.classList.remove('brand-wait'); }, 3000);</script>}
     <!-- 文章在「預覽」裡打開時（網址有 ?peek），不顯示導覽列和頁尾 -->
     <script is:inline>if (window.self !== window.top && /[?&]peek\b/.test(location.search)) document.documentElement.classList.add('in-peek')</script>
     {!isPreview && gc && (
