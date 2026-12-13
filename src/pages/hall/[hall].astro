@@ -14,8 +14,8 @@ const key = Astro.params.hall!;
 const hall = getHall(key);
 const file = (await getEntry('halls', key))?.filePath; // 這個分類的檔案（後台編輯用）
 const posts = (await getPosts()).filter((p) => p.data.hall === key);
-const SHEETS = 29; // 小書：封面＋29 張內頁＝30 張紙（Ann 定的）
-const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 1}`, `b${i + 1}`]).flat()].map((n) => url(`img/book/${n}.webp`) + '?v=1');
+const SHEETS = 14; // 小書：封面＋14 張內頁＝15 張紙、30 面（Ann 定的）
+const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 1}`, `b${i + 1}`]).flat()].map((n) => url(`img/book/${n}.webp`) + '?v=2');
 ---
 <Base title={hall.name}>
   {hall.book ? (
@@ -62,7 +62,7 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
     src.forEach(function (u) { var i = new Image(); i.src = u; }); // 先把紙的圖載進來
     function load(u, cb) { var s = document.createElement('script'); s.src = u; s.onload = cb; document.body.appendChild(s); }
     load(base + 'js/libs/jquery.min.js', function () {
-      load(base + 'js/dflip.min.js?v=1', function () {
+      load(base + 'js/dflip.min.js?v=2', function () {
         DFLIP.defaults.mockupjsSrc = base + 'js/libs/mockup.min.js?v=1';
         DFLIP.defaults.threejsSrc = base + 'js/libs/three.min.js';
         var sec = el.closest('.bookpage'), lock = 0, sx = null, acc = 0, used = false, wt = 0;
