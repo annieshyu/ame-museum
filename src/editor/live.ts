@@ -74,7 +74,7 @@ export function applyHero(el: HTMLElement, j: any = {}) {
   // 名稱樣式（原本／沉在水裡）＋濃淡 %
   const ns = j.nameStyle === 'plain' ? 'plain' : 'water';
   el.classList.toggle('name-water', ns === 'water');
-  set('--name-o', ns === 'plain' ? '1' : String(num(j.nameFade, 30) / 100));
+  set('--name-o', ns === 'plain' ? '1' : String(num(j.nameFade, 60) / 100));
   el.dataset.pos = j.textPos || 'center';
   el.dataset.align = j.textAlign || 'center';
   el.classList.toggle('solid', j.style === 'color');
