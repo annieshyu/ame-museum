@@ -25,18 +25,7 @@ const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stro
 
   <div class="wrap hbar">
     <p class="hlab" {...ed(FILES.labels, 'allStories', 'All stories')}>{settings.labels.allStories}</p>
-    <!-- 電腦：排序鈕＋格子／清單 -->
-    <div class="tools">
-      <button type="button" class="sortb" data-sort aria-label="Sort">
-        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 1.5v9M2.5 7 6 10.5 9.5 7" /></svg><span>Newest</span>
-      </button>
-      <div class="seg" role="group" aria-label="View">
-        <span class="pill"></span>
-        <button type="button" data-v="grid" class="on"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1" /><rect x="9" y="1" width="6" height="6" rx="1" /><rect x="1" y="9" width="6" height="6" rx="1" /><rect x="9" y="9" width="6" height="6" rx="1" /></svg>Grid</button>
-        <button type="button" data-v="list"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="2" width="4" height="4" rx="1" /><rect x="7" y="3" width="8" height="2" rx="1" /><rect x="1" y="10" width="4" height="4" rx="1" /><rect x="7" y="11" width="8" height="2" rx="1" /></svg>List</button>
-      </div>
-    </div>
-    <!-- 手機：一個圖示＋滑出來的一行字 -->
+    <!-- Mac、iPhone 同一款：一個圖示＋點開滑出來的一行字（Ann 12/13） -->
     <div class="inl">
       <div class="row">
         <span class="w on" data-k="sort" data-o="new">Newest</span><span class="w" data-k="sort" data-o="old">Oldest</span><i class="sep"></i>
@@ -67,19 +56,12 @@ const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stro
   // 排序（新→舊／舊→新）和排法（格子／清單）：只在這個瀏覽器裡換，不存檔
   document.querySelectorAll<HTMLElement>('[data-hp]').forEach((hp) => {
     const list = hp.querySelector<HTMLElement>('[data-list]')!;
-    const sortb = hp.querySelector<HTMLElement>('[data-sort]')!;
-    const seg = hp.querySelector<HTMLElement>('.seg')!, pill = seg.querySelector<HTMLElement>('.pill')!;
     const ws = [...hp.querySelectorAll<HTMLElement>('.inl .w')];
     const state: Record<string, string> = { sort: 'new', view: 'grid' };
 
     // 換的時候文章淡出、換好再淡入
     const swap = (fn: () => void) => { list.classList.add('out'); setTimeout(() => { fn(); list.classList.remove('out'); }, 300); };
     const paint = () => {
-      sortb.classList.toggle('up', state.sort === 'old');
-      sortb.querySelector('span')!.textContent = state.sort === 'old' ? 'Oldest' : 'Newest';
-      seg.querySelectorAll<HTMLElement>('button').forEach((b) => b.classList.toggle('on', b.dataset.v === state.view));
-      const on = seg.querySelector<HTMLElement>('button.on');
-      if (on) { pill.style.left = on.offsetLeft + 'px'; pill.style.width = on.offsetWidth + 'px'; }
       ws.forEach((w) => w.classList.toggle('on', state[w.dataset.k!] === w.dataset.o));
     };
     const set = (k: string, o: string) => {
@@ -92,13 +74,9 @@ const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stro
       });
       paint();
     };
-    sortb.addEventListener('click', () => set('sort', state.sort === 'new' ? 'old' : 'new'));
-    seg.querySelectorAll<HTMLElement>('button').forEach((b) => b.addEventListener('click', () => set('view', b.dataset.v!)));
     paint();
-    document.fonts?.ready.then(paint);
-    addEventListener('resize', paint);
 
-    // 手機：圖示＋一行字
+    // 圖示＋一行字：手機用手指點或按住拖，Mac 用滑鼠點
     const ic = hp.querySelector<HTMLElement>('.inl .ic')!;
     let hot: HTMLElement | null = null, moved = false, wasOpen = false;
     const open = (v: boolean) => hp.classList.toggle('ilopen', v);
@@ -113,7 +91,8 @@ const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stro
       if (w && moved) pick(w); // 拖到字上放開＝選這個
       else if (!moved && wasOpen) open(false); // 已經打開時再點一下圖示＝收起來
     });
-    ic.addEventListener('click', () => { if (!matchMedia('(hover: none)').matches) open(!hp.classList.contains('ilopen')); }); // 沒有觸控（窄視窗的電腦）
+    ic.addEventListener('click', () => { if (!matchMedia('(hover: none)').matches) open(!hp.classList.contains('ilopen')); }); // Mac：點圖示打開／收起
+    document.addEventListener('click', (e) => { if (!hp.querySelector('.inl')!.contains(e.target as Node)) open(false); }); // 點別的地方就收起來
     ic.addEventListener('contextmenu', (e) => e.preventDefault());
     ws.forEach((w) => w.addEventListener('click', () => pick(w)));
   });
@@ -127,17 +106,23 @@ const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stro
 
   /* All stories 小標列：下面一條細線，右邊是按鈕 */
   .hbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid color-mix(in srgb, var(--text) 18%, transparent); padding-bottom: 14px; margin-bottom: 40px; }
-  .tools { display: flex; align-items: center; gap: 10px; margin-left: auto; }
-  .sortb { all: unset; cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; font-size: 13px; color: var(--text); border: 1px solid color-mix(in srgb, var(--text) 25%, transparent); transition: background 0.3s; }
-  .sortb:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
-  .sortb svg { width: 12px; height: 12px; transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .sortb.up svg { transform: rotate(180deg); }
-  .seg { display: flex; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--text) 10%, transparent); position: relative; }
-  .seg button { all: unset; cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; font-size: 13px; color: var(--muted); position: relative; z-index: 1; transition: color 0.3s; }
-  .seg button.on { color: var(--bg); }
-  .seg .pill { position: absolute; top: 3px; bottom: 3px; border-radius: 999px; background: var(--text); transition: left 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .seg svg { width: 14px; height: 14px; }
-  .inl { display: none; }
+
+  /* 圖示（Mac、iPhone 同一款）；打開時旁邊滑出一行字、All stories 淡掉、圖示轉 90 度 */
+  .inl { display: flex; align-items: center; margin-left: auto; position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .hbar .hlab { transition: opacity 0.3s; }
+  .ilopen .hbar .hlab { opacity: 0; }
+  .row { position: absolute; right: 30px; top: 50%; translate: 0 -50%; display: flex; align-items: center; gap: 14px; padding-right: 12px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; clip-path: inset(0 0 0 100%); pointer-events: none; transition: clip-path 0.55s cubic-bezier(0.6, 0, 0.2, 1); }
+  .ilopen .row { clip-path: inset(0 0 0 0); pointer-events: auto; }
+  .w { position: relative; padding: 6px 0; color: color-mix(in srgb, var(--text) 38%, transparent); transition: color 0.2s; }
+  .w.on, .w.hot { color: var(--text); }
+  .w::after { content: ''; position: absolute; left: 0; right: 0; bottom: 2px; height: 1px; background: var(--text); transform: scaleX(0); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .w.hot::after { transform: scaleX(1); }
+  .sep { width: 1px; height: 12px; background: color-mix(in srgb, var(--text) 25%, transparent); }
+  .ic { all: unset; cursor: pointer; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; color: var(--text); touch-action: none; transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .ic :global(svg) { width: 16px; height: 16px; }
+  .ilopen .ic { transform: rotate(90deg); }
+  .w { cursor: pointer; }
+  @media (hover: hover) { .w:hover { color: var(--text); } .w:hover::after { transform: scaleX(1); } } /* Mac：滑鼠移上去字變亮、出現細線（跟手機拖曳時一樣） */
 
   /* 文章：換排序／排法時淡出淡入 */
   .hlist { transition: opacity 0.3s, transform 0.3s; }
@@ -166,21 +151,6 @@ const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stro
   @media (max-width: 833px) {
     .hbar { margin-bottom: 24px; }
     .hlab { font-size: 12px; }
-    .tools { display: none; }
-    /* 手機：圖示；打開時旁邊滑出一行字、All stories 淡掉、圖示轉 90 度 */
-    .inl { display: flex; align-items: center; margin-left: auto; position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-    .hbar .hlab { transition: opacity 0.3s; }
-    .ilopen .hbar .hlab { opacity: 0; }
-    .row { position: absolute; right: 30px; top: 50%; translate: 0 -50%; display: flex; align-items: center; gap: 14px; padding-right: 12px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; clip-path: inset(0 0 0 100%); pointer-events: none; transition: clip-path 0.55s cubic-bezier(0.6, 0, 0.2, 1); }
-    .ilopen .row { clip-path: inset(0 0 0 0); pointer-events: auto; }
-    .w { position: relative; padding: 6px 0; color: color-mix(in srgb, var(--text) 38%, transparent); transition: color 0.2s; }
-    .w.on, .w.hot { color: var(--text); }
-    .w::after { content: ''; position: absolute; left: 0; right: 0; bottom: 2px; height: 1px; background: var(--text); transform: scaleX(0); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
-    .w.hot::after { transform: scaleX(1); }
-    .sep { width: 1px; height: 12px; background: color-mix(in srgb, var(--text) 25%, transparent); }
-    .ic { all: unset; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; color: var(--text); touch-action: none; transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
-    .ic :global(svg) { width: 16px; height: 16px; }
-    .ilopen .ic { transform: rotate(90deg); }
 
     .grid { grid-template-columns: 1fr; gap: 44px; } /* 手機格子：一排一篇（Ann 12/13） */
     .grid .ph { aspect-ratio: 4 / 3; }
