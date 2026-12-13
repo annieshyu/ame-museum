@@ -9,7 +9,8 @@
     "idle": 35,
     "textPos": "center",
     "dim": 20,
-    "nameStyle": "plain"
+    "nameStyle": "plain",
+    "titleSize": 135
   },
   "halls": {
     "show": true,
