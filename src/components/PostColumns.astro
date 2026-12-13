@@ -1,6 +1,6 @@
 ---
 // 資料夾的「三欄錯落」樣子（照 Ann 給的錄影）：照片在上、日期、標題、一行簡介
-// 電腦三欄、手機兩欄；中間那欄往下錯開，捲動時跟兩邊速度不一樣
+// 電腦三欄、手機兩欄；中間那欄（手機是右欄）一開始比較低，捲動時走得比兩邊快，慢慢追上（錄影裡的錯開感）
 import { Image } from 'astro:assets';
 import { url, formatDate, getHall, ed } from '../site';
 import { getImage, type Post } from '../media';
@@ -29,15 +29,16 @@ const cols = (n: number) => Array.from({ length: n }, (_, c) => cards.filter((x)
 ))}
 
 <script>
-  // 中間那欄：捲動時多走一點（跟兩邊錯開）
+  // 中間那欄：捲動時比兩邊走得快。這一區從畫面底部進來到離開上緣，中間欄多往上走 --k 那麼遠
   const mids = () => [...document.querySelectorAll<HTMLElement>('[data-cols] .mid')].filter((m) => m.offsetParent);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let raf = 0;
   const paint = () => mids().forEach((m) => {
-    const r = m.parentElement!.getBoundingClientRect();
-    const p = (innerHeight - r.top) / (innerHeight + r.height); // 0＝剛進畫面，1＝剛離開
-    if (p < -0.1 || p > 1.1) return;
-    m.style.transform = `translate3d(0, ${(0.5 - p) * 120}px, 0)`;
+    const box = m.parentElement!;
+    const r = box.getBoundingClientRect();
+    const k = parseFloat(getComputedStyle(m).marginTop) || 0; // 追的距離＝一開始低下去的距離
+    const p = Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight + r.height))); // 0＝剛進畫面，1＝剛離開
+    m.style.transform = `translate3d(0, ${-p * k}px, 0)`;
   });
   if (!reduce) {
     addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); }, { passive: true });
@@ -47,12 +48,12 @@ const cols = (n: number) => Array.from({ length: n }, (_, c) => cards.filter((x)
 </script>
 
 <style>
-  .cols { width: min(100% - 44px, var(--max)); margin-inline: auto; display: grid; gap: clamp(14px, 2.2vw, 28px); align-items: start; }
+  .cols { --k: min(34vh, 300px); width: min(100% - 44px, var(--max)); margin-inline: auto; display: grid; gap: clamp(14px, 2.2vw, 28px); align-items: start; }
   .n3 { grid-template-columns: repeat(3, 1fr); }
   .n2 { grid-template-columns: repeat(2, 1fr); display: none; }
   @media (max-width: 833px) { .n3 { display: none; } .n2 { display: grid; } }
   .col { display: flex; flex-direction: column; gap: clamp(28px, 4vw, 48px); will-change: transform; }
-  .col.mid { margin-top: clamp(40px, 8vw, 110px); }
+  .col.mid { margin-top: var(--k); } /* 一開始比較低，捲動時往上追（追的距離＝--k） */
   .ccard { display: block; color: var(--text); text-decoration: none; }
   .ccard:hover { text-decoration: none; }
   .cthumb { overflow: hidden; background: linear-gradient(135deg, var(--tint), #000); }

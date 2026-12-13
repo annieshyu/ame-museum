@@ -1,20 +1,7 @@
 // ===== 文章卡片的游標：黑色圓形箭頭（照 Ann 給的錄影） =====
 // 只在有滑鼠的電腦上；滑到有 data-arrow 的東西上，游標變成一顆黑色圓形 →，跟著滑鼠走
-// ===== 點文章：照片放大成文章頁 =====
-// 用瀏覽器內建的換頁動畫（View Transitions）：點的那張照片和文章頁最上面的大照片取同一個名字，
-// 瀏覽器就會把照片從原本的位置順順地放大到文章頁的位置；不支援的瀏覽器照常換頁
+// 換頁動畫（整頁縮小淡出、新頁放大淡入）在 global.css 的 view-transition
 export function initArrow() {
-  // 點文章：把點到的那張照片標成「post-photo」
-  document.addEventListener('click', (e) => {
-    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href*="/posts/"]');
-    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
-    document.querySelectorAll<HTMLElement>('[style*="post-photo"]').forEach((x) => (x.style.viewTransitionName = ''));
-    const img = a.querySelector<HTMLElement>('img');
-    if (img) img.style.viewTransitionName = 'post-photo';
-  });
-  // 按上一頁回來（頁面從快取拿出來）：拿掉標記
-  addEventListener('pageshow', () => document.querySelectorAll<HTMLElement>('[style*="post-photo"]').forEach((x) => (x.style.viewTransitionName = '')));
-
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   const dot = document.createElement('div');
   dot.className = 'arrow-cursor';
