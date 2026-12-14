@@ -215,21 +215,23 @@ function hero(blk: HTMLElement, d: Doc): Node[] {
   const img = blk.querySelector('.hero-img') as HTMLImageElement | null;
   return [
     C.section('背景'),
-    C.seg('樣式', [['image', '圖片'], ['color', '純色']], style, (s) => { put('style', s); rebuild(blk); }),
+    C.seg('樣式', [['image', '圖片'], ['color', '純色'], ['mist', '霧光']], style, (s) => { put('style', s); rebuild(blk); }),
     style === 'image'
       ? C.photo('封面圖片', imgSrc(img), photoPicker(d, 'hero.image', '首頁封面圖片', (u) => img && showImage(img, u)),
         v('image', '') ? () => set('hero.image', '') : null,
         '橫式 16:9，寬至少 2880 像素；主角放中間')
-      : C.swatches('底色', v('color', ''), (c) => put('color', c), '', '#1d1d1f'),
+      : style === 'color' ? C.swatches('底色', v('color', ''), (c) => put('color', c), '', '#1d1d1f') : null, // 霧光：顏色固定（原本照片的混色）
     style === 'image' ? C.slider('圖片變暗', v('dim', 25), { min: 0, max: 80, def: 25 }, (n) => put('dim', n, false), (n) => put('dim', n), '讓白字看得清楚；0% ＝原本的照片') : null,
     C.section('文字'),
     textField('大標題', d, 'hero.title', CFG.siteTitle, false, '空白＝用網站名稱；往下捲時會縮成左上角的網站名稱'),
     textField('副標題', d, 'hero.subtitle', '', false, '空白＝不顯示'),
     C.toggle('封面分類', v('about', true) !== false, (on) => { put('about', on); blk.querySelector('.cover-nav')?.classList.toggle('ed-off', !on); dispatchEvent(new Event('resize')); }, '名稱下面直排的分類；跟頁首同一份、同順序（在「資料夾」排），往下捲時飛回頁首'),
     C.swatches('文字顏色', v('textColor', ''), (c) => put('textColor', c), '用照片時建議白色', '#ffffff'),
-    C.slider('標題大小', v('titleSize', 100), { min: 50, max: 150, def: 100 }, (n) => { put('titleSize', n, false); dispatchEvent(new Event('resize')); }, (n) => { put('titleSize', n); dispatchEvent(new Event('resize')); }),
-    C.seg('上下位置', [['top', '上'], ['center', '中'], ['bottom', '下']], v('textPos', 'center'), (s) => put('textPos', s)),
-    C.seg('左右對齊', [['start', '靠左'], ['center', '置中'], ['end', '靠右']], v('textAlign', 'center'), (s) => put('textAlign', s)),
+    C.seg('版面', [['c', '靠左大字'], ['center', '置中']], v('layout', 'center'), (s) => { put('layout', s); rebuild(blk); dispatchEvent(new Event('resize')); }),
+    C.toggle('開場動畫', v('intro', true) !== false, (on) => put('intro', on), '打開首頁時：光點 → 星芒 → 星光聚成名字；同一次瀏覽只播一次'),
+    v('layout', 'center') === 'c' ? null : C.slider('標題大小', v('titleSize', 100), { min: 50, max: 150, def: 100 }, (n) => { put('titleSize', n, false); dispatchEvent(new Event('resize')); }, (n) => { put('titleSize', n); dispatchEvent(new Event('resize')); }),
+    v('layout', 'center') === 'c' ? null : C.seg('上下位置', [['top', '上'], ['center', '中'], ['bottom', '下']], v('textPos', 'center'), (s) => put('textPos', s)), // 靠左大字：位置固定在畫面下方
+    v('layout', 'center') === 'c' ? null : C.seg('左右對齊', [['start', '靠左'], ['center', '置中'], ['end', '靠右']], v('textAlign', 'center'), (s) => put('textAlign', s)),
     C.section('版面'),
     C.toggle('顯示封面', v('show', true) !== false, (on) => put('show', on), '關掉＝首頁從下面的區塊開始'),
     C.slider('高度', v('height', 100), 'heroHeight', (n) => put('height', n, false), (n) => put('height', n), '螢幕高度的百分比'),

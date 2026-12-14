@@ -71,9 +71,13 @@ export function applyHero(el: HTMLElement, j: any = {}) {
   set('--hero-fs', String(num(j.titleSize, 100) / 100));
   el.dataset.pos = j.textPos || 'center';
   el.dataset.align = j.textAlign || 'center';
-  el.classList.toggle('solid', j.style === 'color');
+  el.classList.toggle('solid', j.style === 'color' || j.style === 'mist');
+  el.classList.toggle('mist', j.style === 'mist');
+  el.dataset.layout = j.layout === 'c' ? 'c' : 'center';
+  el.style.setProperty('--name-o', j.layout === 'c' ? '1' : '.4');
+  el.toggleAttribute('data-intro', j.intro !== false);
   // 水波：開關、平常的微波 %、波紋大小 %、平靜下來的速度 %
-  el.toggleAttribute('data-water', j.water !== false && j.style !== 'color');
+  el.toggleAttribute('data-water', j.water !== false && (j.style || 'image') === 'image');
   el.dataset.idle = String(num(j.idle, 30));
   el.dataset.ripple = String(num(j.ripple, 100));
   el.dataset.calm = String(num(j.calm, 30));
@@ -81,7 +85,7 @@ export function applyHero(el: HTMLElement, j: any = {}) {
   el.classList.toggle('ed-off', j.show === false);
   j.show === false ? (el.dataset.tag = '已隱藏') : delete el.dataset.tag;
   const img = el.querySelector<HTMLElement>('.hero-img');
-  if (img) img.hidden = j.style === 'color';
+  if (img) { img.hidden = !!j.style && j.style !== 'image'; if (!img.hidden) img.setAttribute('loading', 'eager'); }
   const a = el.querySelector<HTMLElement>('.scroll');
   if (a) a.hidden = j.arrow === false;
 }

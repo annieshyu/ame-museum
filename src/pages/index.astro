@@ -17,11 +17,14 @@ const cover = settings.home.hero;
 
 // 封面：圖片或純色，高度可選；可以整個關掉
 const useColor = cover.style === 'color';
+const useMist = cover.style === 'mist'; // 霧光：深藍底＋原本照片的混色，慢慢漂（不用照片）
+const useImg = !useColor && !useMist;
+const layoutC = cover.layout === 'c'; // 版面：c＝名稱靠左超大、細線、三項一排（Ann 12/13 選定）；center＝原本置中直排
 const heroImg = getUpload(cover.image) ?? defaultHero; // 沒上傳就用預設大圖
 const heroTitle = cover.title || SITE.title;
 const heroHeight = heroH(cover.height); // 螢幕高度的 %（舊的 full/tall/medium 也看得懂）
 // 封面名稱固定一種（Ann 選定）：名稱淡淡在後，下面直排頁首的分類
-const heroStyle = `--hero-bg:${cover.color};--hero-text:${cover.textColor};--hero-h:${heroHeight};--hero-dim:${Number(cover.dim) / 100};--hero-fs:${Number(cover.titleSize) / 100};--name-o:.4`;
+const heroStyle = `--hero-bg:${cover.color};--hero-text:${cover.textColor};--hero-h:${heroHeight};--hero-dim:${Number(cover.dim) / 100};--hero-fs:${Number(cover.titleSize) / 100};--name-o:${layoutC ? 1 : .4}`;
 const heroShow = cover.show !== false;
 // 封面上的分類：跟頁首同一份、同順序（後台「資料夾」排的順序）；往下捲時一個個飛回頁首（logo-nav.ts）
 const coverNav = await getNavTree();
@@ -59,14 +62,21 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   {settings.theme.snap !== false && <script is:inline>document.documentElement.classList.add('snap')</script>}
   {/* 頁首實際高度 → --nav-h（上下留白置中用）；只有高度變了才寫，不每格重算 */}
   <script is:inline>(function(){var n=document.querySelector('.nav'),h=0;function f(){var v=n?n.offsetHeight:49;if(v!==h){h=v;document.documentElement.style.setProperty('--nav-h',v+'px')}}f();addEventListener('resize',f);addEventListener('scroll',f,{passive:true});document.fonts&&document.fonts.ready.then(f)})()</script>
+  {/* 開場動畫要播嗎（同一次瀏覽只播一次、不在最上面不播、系統設定「減少動態」不播）：畫面出來前就決定，名字才不會先閃一下 */}
+  {heroShow && cover.intro !== false && <script is:inline>try{if(!sessionStorage.getItem('ame-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!location.hash)document.documentElement.classList.add('intro')}catch(e){}</script>}
   {(heroShow || IS_PREVIEW) && (
-  <section class:list={['hero name-back', { solid: useColor, 'ed-off': !heroShow }]} style={heroStyle} data-tag={heroShow ? undefined : '已隱藏'} data-pos={cover.textPos} data-align={cover.textAlign}
-    data-water={!useColor && cover.water ? '' : undefined} data-idle={cover.idle} data-ripple={cover.ripple} data-calm={cover.calm}
-    {...blk('hero', FILES.home)} {...(useColor ? {} : edImg(FILES.home, 'hero.image'))}>
-    {!useColor && <Image class="hero-img" src={heroImg} alt="" widths={[800, 1400, 2000, 2880]} sizes="100vw" loading="eager" fetchpriority="high" />}
+  <section class:list={['hero name-back', { solid: !useImg, mist: useMist, 'ed-off': !heroShow }]} style={heroStyle} data-tag={heroShow ? undefined : '已隱藏'} data-pos={cover.textPos} data-align={cover.textAlign}
+    data-layout={layoutC ? 'c' : 'center'} data-intro={cover.intro !== false ? '' : undefined}
+    data-water={useImg && cover.water ? '' : undefined} data-idle={cover.idle} data-ripple={cover.ripple} data-calm={cover.calm}
+    {...blk('hero', FILES.home)} {...(useImg ? edImg(FILES.home, 'hero.image') : {})}>
+    {/* 照片：只有「圖片」樣式才載入（其他樣式先藏著，後台切回圖片時才看得到） */}
+    <Image class="hero-img" src={heroImg} alt="" widths={[800, 1400, 2000, 2880]} sizes="100vw" loading={useImg ? 'eager' : 'lazy'} fetchpriority={useImg ? 'high' : 'auto'} hidden={!useImg} />
+    {/* 霧光：四團柔和的光（原本照片的梅紅、藍綠、琥珀、紫）慢慢漂，加一層細顆粒；只用放射漸層，不用模糊濾鏡 */}
+    <div class="hero-mist" aria-hidden="true"><i></i><i></i><i></i><i></i><div class="grain"></div></div>
     <canvas class="hero-water" aria-hidden="true"></canvas>
     <div class="hero-text">
       <h1 class="display reveal" {...ed(FILES.home, 'hero.title', SITE.title)}>{heroTitle}</h1>
+      <div class="cover-rule" aria-hidden="true"></div>{/* 版面 c：名稱和三項之間的細線 */}
       {(cover.subtitle || IS_PREVIEW) && <p class:list={['lead hero-sub reveal', { 'ed-empty': !cover.subtitle }]} {...ed(FILES.home, 'hero.subtitle')}>{cover.subtitle}</p>}
       {coverNav.length > 0 && (cover.about !== false || IS_PREVIEW) && (
         <nav class:list={['cover-nav', { 'ed-off': cover.about === false }]} aria-label="Folders">
@@ -222,10 +232,22 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   const fitName = () => document.querySelectorAll<HTMLElement>('.hero.name-back h1').forEach((h) => {
     h.style.fontSize = '';
     const r = document.createRange(); r.selectNodeContents(h);
-    const max = h.closest<HTMLElement>('.hero')!.clientWidth * 0.9, w = r.getBoundingClientRect().width; // 字本身的寬度
+    const hero = h.closest<HTMLElement>('.hero')!, w = r.getBoundingClientRect().width; // 字本身的寬度
+    if (hero.dataset.layout === 'c') { h.style.fontSize = (parseFloat(getComputedStyle(h).fontSize) * h.parentElement!.clientWidth / w).toFixed(1) + 'px'; return; } // 版面 c：剛好跟內容一樣寬
+    const max = hero.clientWidth * 0.9;
     if (w > max) h.style.fontSize = (parseFloat(getComputedStyle(h).fontSize) * max / w).toFixed(1) + 'px';
   });
   fitName(); addEventListener('resize', fitName); document.fonts?.ready.then(fitName);
+  // 霧光的細顆粒：程式畫一張隨機雜點小圖鋪滿
+  document.querySelectorAll<HTMLElement>('.hero-mist .grain').forEach((g) => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const x = c.getContext('2d')!, d = x.createImageData(256, 256);
+    for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+    x.putImageData(d, 0, 0); g.style.backgroundImage = `url(${c.toDataURL()})`;
+  });
+  // 開場動畫：光點 → 星芒 → 星雲 → 聚成名字（src/intro.ts）
+  import { initIntro } from '../intro';
+  initIntro();
 </script>
 
 <style>
@@ -311,6 +333,37 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .hero[data-align='start'] .hero-text { justify-items: start; padding-left: max(24px, 6vw); }
   .hero[data-align='end'] .hero-text { justify-items: end; padding-right: max(24px, 6vw); }
   .hero-sub { color: inherit; opacity: 0.85; max-width: 640px; text-wrap: balance; }
+  /* ===== 版面 c（Ann 12/13 選定）：名稱靠左、跟內容一樣寬，下面一條細線，三項排成一排；整組放在畫面下方 ===== */
+  .cover-rule { display: none; }
+  .hero[data-layout='c'] { display: block; text-align: left; }
+  .hero[data-layout='c'] .hero-text { position: absolute; left: 0; right: 0; bottom: 16svh; width: min(100% - 44px, var(--max)); margin-inline: auto; padding: 0; translate: none; display: block; justify-items: stretch; z-index: 2; } /* stretch：新的瀏覽器在一般區塊也會照 justify-items 置中，這裡要撐滿 */
+  .hero.name-back[data-layout='c'] h1 { text-align: left; } /* 字的大小由下面的 fitName 量到剛好跟內容一樣寬 */
+  .hero[data-layout='c'] .hero-sub { margin-top: 16px; }
+  .hero[data-layout='c'] .cover-rule { display: block; height: 1px; background: var(--line); margin: 30px 0 22px; transform-origin: 0 50%; }
+  .hero[data-layout='c'] .cover-nav { display: flex; gap: 40px; justify-items: start; margin-top: 0; }
+  .hero[data-layout='c'] .cover-nav a { font-size: 20px; }
+  @media (max-width: 833px) {
+    .hero[data-layout='c'] .cover-nav { justify-content: space-between; gap: 0; }
+    .hero[data-layout='c'] .cover-nav a { font-size: 17px; }
+  }
+  /* ===== 霧光底色 ===== */
+  .hero-img[hidden] { display: none; }
+  .hero-mist { display: none; }
+  .hero.mist .hero-mist { display: block; position: absolute; inset: 0; overflow: hidden; background: var(--bg); }
+  .hero-mist i { position: absolute; will-change: transform; }
+  .hero-mist i:nth-child(1) { width: 110vmax; height: 90vmax; left: -45vmax; top: -50vmax; background: radial-gradient(closest-side, rgba(47,111,134,.6), transparent); animation: mist1 26s ease-in-out infinite alternate; }
+  .hero-mist i:nth-child(2) { width: 90vmax; height: 80vmax; left: -40vmax; bottom: -45vmax; background: radial-gradient(closest-side, rgba(129,56,107,.55), transparent); animation: mist2 31s ease-in-out infinite alternate; }
+  .hero-mist i:nth-child(3) { width: 90vmax; height: 80vmax; right: -40vmax; bottom: -40vmax; background: radial-gradient(closest-side, rgba(184,112,75,.5), transparent); animation: mist3 29s ease-in-out infinite alternate; }
+  .hero-mist i:nth-child(4) { width: 70vmax; height: 60vmax; right: -25vmax; top: -35vmax; background: radial-gradient(closest-side, rgba(68,46,108,.65), transparent); animation: mist1 35s ease-in-out infinite alternate-reverse; }
+  @keyframes mist1 { to { transform: translate(8vmax, 5vmax) scale(1.1); } }
+  @keyframes mist2 { to { transform: translate(10vmax, -6vmax) scale(.92); } }
+  @keyframes mist3 { to { transform: translate(-9vmax, -4vmax) scale(1.08); } }
+  .hero-mist .grain { position: absolute; inset: 0; opacity: .06; mix-blend-mode: overlay; pointer-events: none; background-size: 128px; } /* 細顆粒：讓漸層不會有色階（雜點圖由下面的程式畫） */
+  @media (prefers-reduced-motion: reduce) { .hero-mist i { animation: none; } }
+  /* 開場動畫播放時（src/intro.ts）：頁首的名字、三項、搜尋先藏起來，細線先收起，畫面不能捲 */
+  :global(html.intro) { overflow: hidden; }
+  :global(html.intro .nav .brand), :global(html.intro .nav .links), :global(html.intro .nav .search-btn) { visibility: hidden; }
+  :global(html.intro) .cover-rule { transform: scaleX(0); }
   .scroll { position: absolute; bottom: calc(28px + env(safe-area-inset-bottom)); z-index: 1; color: inherit; opacity: .8; animation: bob 3.2s ease-in-out infinite; }
   @keyframes bob { 50% { transform: translateY(4px); } }
   @media (prefers-reduced-motion: reduce) { .scroll { animation: none; } }
