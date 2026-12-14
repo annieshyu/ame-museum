@@ -36,6 +36,8 @@ export function initPull() {
   const ringB = document.querySelector<HTMLElement>('.endband .next .ring');
   const ringT = document.querySelector<HTMLElement>('.pv .ring');
   const els = [document.querySelector<HTMLElement>('main')].filter(Boolean) as HTMLElement[]; // 只拉文章，頁首頁尾不動
+  // 文章一直放在自己的一層：以前拉的時候才臨時分層、放開又拆掉，iPhone 每次都要重畫整篇，照片會空白一下、畫面跳一下（Ann 2026-12-14「會閃」）
+  for (const e of els) e.style.willChange = 'transform';
   const lastEl = document.querySelector<HTMLElement>('.endband .ring') || document.querySelector<HTMLElement>('.endband .pn'); // 看到圓圈就可以開始拉
   // 拉開後露出來的地方：上面米白、下面頁尾的顏色
   const cs = getComputedStyle(page);

@@ -65,13 +65,30 @@ const postBg = settings.theme.postBg || '#F7F3EC';
         document.addEventListener('DOMContentLoaded', function () {
           var h = document.querySelector('.post-page h1');
           if (h) scrollTo({ top: Math.max(1, h.getBoundingClientRect().top + scrollY - Number(v)), behavior: 'instant' });
-          // 看完滑到底（看到尾頁 NEXT 的照片底邊、或整頁最下面）：頁首慢慢回來，之後就一直在
+          // 看完快到底時，頁首跟著捲動一點一點滑下來、淡進來（最後大半個畫面的距離），到底就一直留著；往回捲會跟著退回去
+          //   （只改頁首自己的樣式，不改整頁）
+          var nav = document.querySelector('.nav');
           var last = document.querySelector('.endband .next-img') || document.querySelector('.endband');
+          var y0 = -1;
           var check = function () {
-            var end = (last && last.getBoundingClientRect().bottom <= innerHeight + 1) || scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
-            if (end) { html.classList.remove('nav-away'); removeEventListener('scroll', check); }
+            if (!nav) return;
+            if (y0 < 0) y0 = scrollY; // 剛打開的位置：短文章也從這裡開始算，不會一打開頁首就露一半
+            var max = document.documentElement.scrollHeight - innerHeight;
+            var endY = last ? Math.min(max, last.getBoundingClientRect().bottom + scrollY - innerHeight) : max; // 看到 NEXT 照片底邊＝到底
+            var span = Math.max(80, Math.min(innerHeight * 0.8, endY - y0));
+            var q = Math.max(0, Math.min(1, 1 - (endY - scrollY) / span));
+            q = q * q * (3 - 2 * q); // 頭尾都放慢
+            if (q >= 0.999) {
+              nav.style.transform = nav.style.opacity = '';
+              html.classList.remove('nav-away');
+              removeEventListener('scroll', check);
+              return;
+            }
+            nav.style.transform = 'translateY(' + ((q - 1) * 100).toFixed(2) + '%)';
+            nav.style.opacity = q.toFixed(3);
           };
           addEventListener('scroll', check, { passive: true });
+          check();
         });
       })();
     </script>
