@@ -1,6 +1,6 @@
 {
   "hero": {
-    "style": "image",
+    "style": "mist",
     "color": "#1d1d1f",
     "textColor": "#fff5f9",
     "height": 100,
@@ -10,7 +10,9 @@
     "textPos": "center",
     "dim": 20,
     "titleSize": 115,
-    "about": true
+    "about": true,
+    "layout": "c",
+    "intro": true
   },
   "halls": {
     "show": true,
