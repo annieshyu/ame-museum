@@ -109,7 +109,7 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
   /* 標題和照片疊在一起 */
   .stage { position: relative; display: grid; place-items: center; min-height: clamp(240px, 38vh, 420px); padding: 0 20px; }
   .pics { position: absolute; left: 50%; top: 50%; width: clamp(170px, 30vw, 420px); aspect-ratio: 4 / 3; transform: translate(-78%, -38%); }
-  .gpic { position: absolute; inset: 0; display: block; overflow: hidden; opacity: 0; pointer-events: none; background: linear-gradient(135deg, var(--tint), #000); }
+  .gpic { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: var(--radius); opacity: 0; pointer-events: none; background: linear-gradient(135deg, var(--tint), #000); }
   .gpic.on { opacity: 1; pointer-events: auto; z-index: 1; }
   .gpic :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; }
   /* 換照片：輕輕淡入（不閃） */

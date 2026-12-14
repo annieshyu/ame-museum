@@ -87,7 +87,7 @@ a { color: var(--accent); text-decoration: none; }
 .search h4 { margin: 24px 0 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
 .res { display: flex; gap: 14px; align-items: center; padding: 10px 8px; margin: 0 -8px; color: var(--text); border-radius: 12px; }
 .res:hover { text-decoration: none; opacity: 0.75; } /* 不用灰底，滑過淡一點 */
-.res img, .res-ph { width: 64px; height: 48px; border-radius: 8px; object-fit: cover; flex: none; background: var(--bg-alt); }
+.res img, .res-ph { width: 64px; height: 48px; border-radius: var(--radius); object-fit: cover; flex: none; background: var(--bg-alt); }
 .res.link { padding-block: 6px; font-weight: 600; }
 .res b { display: block; font-weight: 600; }
 .res small { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }

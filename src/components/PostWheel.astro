@@ -295,8 +295,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
   .nocover .meta { padding: 0; }
   .nocover .meta h3 { font-size: 24px; }
   /* 畫廊那一排：沒有卡片底色和陰影 */
-  .look-g .wcard a { background: none; box-shadow: none; border-radius: 0; }
-  .look-g .thumb { border-radius: 0; } /* 畫廊照片維持原本的直角 */
+  .look-g .wcard a { background: none; box-shadow: none; border-radius: 0; } /* 照片圓角在 .thumb：全站照片一律照後台「圓角」（Ann 12/14） */
   /* 照片比例：電腦橫的 16:9、手機直的 3:4（和輪盤 size() 裡的 R 一樣） */
   .look-g .thumb { aspect-ratio: 16 / 9; }
   @media (max-width: 833px) { .look-g .thumb { aspect-ratio: 3 / 4; } }

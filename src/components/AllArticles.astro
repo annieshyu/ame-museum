@@ -164,7 +164,7 @@ const { title, titleAttrs, strips, speed } = Astro.props;
   .ccard { display: block; color: var(--text); text-decoration: none; }
   .ccard:hover { text-decoration: none; }
   /* 每張一樣大：照片固定比例（橫的直的都裁中間），下面的文字區固定高度（日期一行、標題兩行、簡介兩行） */
-  .cthumb { overflow: hidden; aspect-ratio: 4 / 3; background: linear-gradient(135deg, var(--tint), #000); }
+  .cthumb { overflow: hidden; border-radius: var(--radius); aspect-ratio: 4 / 3; background: linear-gradient(135deg, var(--tint), #000); }
   @media (max-width: 833px) { .cthumb { aspect-ratio: 4 / 5; } }
   .win[style*='--ph'] .cthumb { aspect-ratio: auto; height: var(--ph); } /* 照片高度由上面的 fit() 算 */
   .ccard { --h3fs: clamp(16px, 1.6vw, 20px); }
