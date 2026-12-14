@@ -210,6 +210,8 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
       // 看得到這一區就開始自動換。Embla 遇到照片載入、尺寸改變會自己重新初始化（reInit），自動換會被重設成停止 → 再叫它開始
       const resume = () => { if (auto && seen && !document.documentElement.classList.contains('peek-open')) auto.play(); };
       embla.on('reInit', resume);
+      // 點卡片時輪播工具自己會在放手後重新開始自動換（在預覽打開之後）→ 預覽開著就馬上再停
+      embla.on('autoplay:play' as any, () => queueMicrotask(() => { if (document.documentElement.classList.contains('peek-open')) auto?.stop(); }));
       resume();
     }
 
@@ -254,6 +256,9 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
       if (!auto) return;
       if (seen && !document.documentElement.classList.contains('peek-open')) auto.play(); else auto.stop();
     }, { threshold: 0.3 }).observe(el);
+    // 文章預覽打開的那一刻就停（以前只是不重新開始，計時還在跑：看完回來輪播已經換到別篇）；關掉後重新數秒
+    addEventListener('ame:lock', () => auto?.stop());
+    addEventListener('ame:unlock', () => { if (auto && seen) auto.play(); });
 
     // 寬度改變（視窗、側邊欄）、畫廊標題字型載入後：重新量大小
     let rw = el.clientWidth;
