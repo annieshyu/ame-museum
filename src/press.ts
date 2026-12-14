@@ -74,20 +74,35 @@ export function initPress() {
   ('requestIdleCallback' in window ? requestIdleCallback : setTimeout)(() => prepSound());
   addEventListener('pageshow', () => { if (ac && ac.state === 'closed') { ac = null; buf = null; prepSound(); } }); // 按上一頁回來
 
+  // 手機：手指放下先等 0.08 秒再按下去；這段時間手指一動（其實是要捲動）就不按
+  //   以前手指一碰到就變暗變小，滑文章時手指剛好放在「下一篇」之類的連結上，整塊就閃一下（Ann 2026-12-14「滑文章會閃」）
+  let wait = 0, x0 = 0, y0 = 0;
+  const press = () => {
+    wait = 0;
+    if (!cur) return;
+    t0 = performance.now();
+    down?.cancel();
+    down = still ? null : cur.animate([UP, DOWN], { duration: 40, easing: 'ease-out', fill: 'forwards', composite: 'add' });
+  };
+  const drop = () => { if (wait) { clearTimeout(wait); wait = 0; cur = null; } };
   document.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     const el = target(e); if (!el) return;
-    cur = el; t0 = performance.now();
-    down?.cancel();
-    down = still ? null : el.animate([UP, DOWN], { duration: 40, easing: 'ease-out', fill: 'forwards', composite: 'add' });
-    if (e.pointerType === 'mouse') sound(); // 滑鼠：按下去就響
+    drop();
+    cur = el;
+    if (e.pointerType === 'mouse') { press(); sound(); return; } // 滑鼠：按下去就沉、就響
+    x0 = e.clientX; y0 = e.clientY;
+    wait = window.setTimeout(press, 80);
   }, { passive: true, capture: true });
+  document.addEventListener('pointermove', (e) => { if (wait && Math.hypot(e.clientX - x0, e.clientY - y0) > 6) drop(); }, { passive: true, capture: true });
+  addEventListener('scroll', drop, { passive: true, capture: true });
 
   // 手機：iPhone 只在 touchend／click 這一刻才准發聲、震動（pointerup 有時不算），所以放開時先記著，touchend 再響
   let pending = false;
   const fire = () => { if (!pending) return; pending = false; sound(); buzz(); };
   document.addEventListener('pointerup', (e) => {
     if (cur && e.pointerType !== 'mouse') pending = true;
+    if (wait) { clearTimeout(wait); press(); } // 很快點一下（還沒到 0.08 秒）：照樣按下去再回來
     release();
   }, { capture: true });
   document.addEventListener('touchend', fire, { capture: true });
@@ -108,7 +123,7 @@ export function initPress() {
     e.preventDefault();
     setTimeout(() => { location.href = a.href; }, 100);
   });
-  for (const t of ['pointercancel', 'dragstart'] as const) document.addEventListener(t, release, { capture: true });
+  for (const t of ['pointercancel', 'dragstart'] as const) document.addEventListener(t, () => { drop(); release(); }, { capture: true });
 
   // 鍵盤（Enter／空白鍵）按按鈕也響一聲
   document.addEventListener('keydown', (e) => {
