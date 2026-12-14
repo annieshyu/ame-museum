@@ -245,6 +245,9 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
     x.putImageData(d, 0, 0); g.style.backgroundImage = `url(${c.toDataURL()})`;
   });
+  // 霧光改用一張畫布畫（src/mist.ts）：一樣的樣子，電腦輕很多
+  import { initMist } from '../mist';
+  document.querySelectorAll<HTMLElement>('.hero').forEach(initMist);
   // 開場動畫：光點 → 星芒 → 星雲 → 聚成名字（src/intro.ts）
   import { initIntro } from '../intro';
   initIntro();
@@ -358,6 +361,9 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   @keyframes mist1 { to { transform: translate(8vmax, 5vmax) scale(1.1); } }
   @keyframes mist2 { to { transform: translate(10vmax, -6vmax) scale(.92); } }
   @keyframes mist3 { to { transform: translate(-9vmax, -4vmax) scale(1.08); } }
+  /* 顯示卡畫的霧光（src/mist.ts）：原本的光暈和顆粒照樣在動（給它讀位置），只是不畫出來 */
+  .hero-mist.gl i, .hero-mist.gl .grain { visibility: hidden; will-change: auto; }
+  .hero-mist :global(.mist-gl) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .hero-mist .grain { position: absolute; inset: 0; opacity: .06; mix-blend-mode: overlay; pointer-events: none; background-size: 128px; } /* 細顆粒：讓漸層不會有色階（雜點圖由下面的程式畫） */
   @media (prefers-reduced-motion: reduce) { .hero-mist i { animation: none; } }
   /* 開場動畫播放時（src/intro.ts）：頁首的名字、三項、搜尋先藏起來，細線先收起，畫面不能捲 */
