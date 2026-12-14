@@ -108,7 +108,7 @@ html.search-open { overflow: hidden; }
 .peek-slot.cur .peek-hit { display: none; }
 .peek-slot:not(.cur) .peek-frame { pointer-events: none; }
 .peek-tools { position: absolute; z-index: 3; display: flex; gap: 8px; }
-.peek-full, .peek-x, .peek-arrow { width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--bg-alt) 85%, transparent); color: var(--text); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); cursor: pointer; }
+.peek-full, .peek-x, .peek-arrow { width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; background: rgba(255, 255, 255, 0.5); color: #1b2a4a; backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); box-shadow: 0 2px 10px rgba(11, 19, 32, 0.15); cursor: pointer; } /* 按鈕統一：白色 50% 透、海軍藍圖示（Ann 2026-12-14） */
 .peek-full:hover { text-decoration: none; }
 .peek-arrow { position: absolute; z-index: 3; top: 50%; width: 48px; height: 48px; margin-top: -24px; }
 .peek-arrow.l { left: 28px; }

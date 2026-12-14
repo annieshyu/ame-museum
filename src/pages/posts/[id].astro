@@ -198,10 +198,10 @@ const postBg = settings.theme.postBg || '#F7F3EC';
   :global(body:has(.post-page) .footer) { position: relative; z-index: 2; } /* 頁尾固定不動，文章被拉時從它後面經過 */
 
   /* ---- Top 鈕：深色小圓、白色細箭頭；捲過一個畫面才出現，到尾頁收起來 ---- */
-  .totop { position: fixed; right: 28px; bottom: calc(28px + env(safe-area-inset-bottom)); z-index: 60; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(11, 19, 32, .82); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #f5f5f7; cursor: pointer; display: grid; place-items: center; opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .3s, transform .3s, background .3s, color .3s; }
+  .totop { position: fixed; right: 28px; bottom: calc(28px + env(safe-area-inset-bottom)); z-index: 60; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .5); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); box-shadow: 0 2px 10px rgba(11, 19, 32, .15); color: #1b2a4a; cursor: pointer; display: grid; place-items: center; opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .3s, transform .3s, background .3s, color .3s; }
   .totop .tl { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 500; letter-spacing: .14em; text-indent: .14em; text-transform: uppercase; color: #1c2430; } /* 圓上方的 TOP */
   .totop.lit .tl { color: #f5f5f7; }
-  .totop.lit { background: var(--post-bg, #F7F3EC); color: #1c2430; } /* 深色區上：米白圓、深色箭頭 */
+  /* 按鈕統一白色 50% 透（Ann 2026-12-14）：深色區上只把上面的 TOP 字改淺色 */
   .totop.on { opacity: 1; transform: none; pointer-events: auto; }
   .totop svg { width: 16px; height: 16px; }
 
