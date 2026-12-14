@@ -26,8 +26,7 @@ export function initWater(hero: HTMLElement) {
   const cv = hero.querySelector<HTMLCanvasElement>('.hero-water');
   const img = hero.querySelector<HTMLImageElement>('.hero-img');
   if (!cv || !img) return;
-  let splashing = false; // 水面效果關著時，點封面分類也會暫時打開水面，滴一滴水（平靜後自己關掉）
-  const on = () => (hero.hasAttribute('data-water') || splashing) && !hero.classList.contains('solid');
+  const on = () => hero.hasAttribute('data-water') && !hero.classList.contains('solid');
   const pct = (k: string, d: number) => { const n = Number(hero.dataset[k]); return Number.isFinite(n) && hero.dataset[k] !== '' ? n : d; };
 
   let gl: WebGLRenderingContext | null = null;
@@ -117,7 +116,7 @@ export function initWater(hero: HTMLElement) {
     hero.classList.add('wet');
     requestAnimationFrame(frame);
   }
-  function stop() { running = false; splashing = false; hero.classList.remove('wet'); }
+  function stop() { running = false; hero.classList.remove('wet'); }
   // 水波往外傳、慢慢變小
   function step() {
     const damp = 0.975 - (pct('calm', 30) / 100) * 0.035; // 很快就平靜
@@ -216,7 +215,6 @@ export function initWater(hero: HTMLElement) {
     setTimeout(() => { location.href = a.href; }, on() ? 600 : 220);
   }));
   // 點封面上的分類：在點的地方滴一滴水（跟原本 about AME 一樣的水面）
-  const splash = (x: number, y: number) => { splashing = true; if (!setup()) { splashing = false; return false; } const H = cv!.getBoundingClientRect(); drop((x - H.left) / H.width, (y - H.top) / H.height, brush() * 1.4, 0.6); return true; };
-  (hero as any)._water = { busy: () => active, splash, prep: () => setup() }; // 測試用：現在有沒有水波
+  (hero as any)._water = { busy: () => active }; // 測試用：現在有沒有水波
   kick(); // 一打開頁面就有平常的微波
 }

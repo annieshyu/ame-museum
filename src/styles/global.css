@@ -154,8 +154,8 @@ main img:not(.hero-img), main video { filter: var(--photo, none); } /* 封面保
 html.brand-wait .nav .brand, html.brand-wait .nav .links, html.brand-wait .nav .search-btn, html.brand-wait .hero h1, html.brand-wait .cover-nav { visibility: hidden; }
 /* 封面名稱不做往上浮的淡入：打開就停在定點，不會動 */
 .js .hero h1.reveal { transform: none; }
-/* 整個畫面的水波那一層（src/ripple.ts） */
-.page-water { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 9999; pointer-events: none; }
+/* 點按鈕時不要 iPhone 的灰色閃一下（點擊效果在 src/press.ts） */
+a, button, summary, [role="button"] { -webkit-tap-highlight-color: transparent; }
 
 /* 大小寫規則（Ann 12/14 定案）：日期、區塊大標題一律小寫；文章標題和 Ann 取的名字照原樣；
    全大寫只給功能小標（Next、Previous、Featured…） */
