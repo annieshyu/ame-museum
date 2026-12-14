@@ -127,7 +127,7 @@ const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stro
   .hlist.out { opacity: 0; transform: translateY(12px); }
   .hc { display: block; color: var(--text); text-decoration: none; }
   .hc:hover { text-decoration: none; }
-  .ph { overflow: hidden; background: linear-gradient(135deg, var(--tint), #000); }
+  .ph { overflow: hidden; border-radius: var(--radius); background: linear-gradient(135deg, var(--tint), #000); }
   .ph :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .hc:hover .ph :global(img) { transform: scale(1.035); }
   .d { margin: 14px 0 0; font-size: 12px; letter-spacing: 0.04em; color: var(--muted); }
@@ -141,7 +141,7 @@ const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stro
   /* 清單：左邊小圖、右邊日期標題，細線分開 */
   .rows .hc { display: grid; grid-template-columns: 280px 1fr; gap: 40px; align-items: center; padding: 30px 0; border-bottom: 1px solid var(--line); }
   .rows .hc:first-child { padding-top: 0; }
-  .rows .ph { aspect-ratio: 16 / 10; border-radius: 12px; }
+  .rows .ph { aspect-ratio: 16 / 10; }
   .rows .d { margin: 0; }
   .rows h3 { font-size: 26px; }
   .rows .s { font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } /* 簡介最多 2 行 */
@@ -155,7 +155,7 @@ const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stro
     .grid h3 { font-size: 19px; }
     .grid .s { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .rows .hc { grid-template-columns: 112px 1fr; gap: 16px; padding: 20px 0; }
-    .rows .ph { aspect-ratio: 1 / 1; border-radius: 10px; }
+    .rows .ph { aspect-ratio: 1 / 1; }
     .rows h3 { font-size: 17px; }
     .rows .s { font-size: 13px; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } /* 清單也有一小段簡介，像首頁 */
   }
