@@ -257,7 +257,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   /* 搜尋：在封面上藏起來，快回到頁首時才淡入 */
   @keyframes search-in {
     0%, 60% { opacity: 0; }
-    100% { opacity: .8; }
+    100% { opacity: var(--nav-dim, .8); }
   }
   /* 名字平常（沒有動畫時）的樣子＝封面上的大名字；捲過封面（brand-past）才是左上角的小名字。iPhone Safari 漏掉動畫時也不會閃 */
   /* 不糊的關鍵：名字本身用封面的大字排（--bfs），再「縮小」到左上角；以前是小字放大，iPhone 會把放大的字畫糊。
@@ -271,6 +271,13 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   :global(html.brand-one:not(.brand-past):not(.brand-measure) .nav .links > li > a) { translate: var(--lx, 0px) var(--ly, 0px); scale: 1; }
   :global(html.brand-one:not(.brand-past):not(.brand-measure) .nav .search-btn) { opacity: 0; }
   :global(html.brand-one:not(.brand-measure) .nav .links) { overflow: visible; }
+  /* 滑過換色（Ann 12/14 選 A）：Mac 上首頁的分類（封面上和頁首）平常 55%，滑到的那個慢慢亮到全亮；搜尋也一樣 */
+  @media (hover: hover) {
+    :global(html.brand-one) { --nav-dim: .55; }
+    :global(html.brand-one:not(.brand-measure) .nav .links > li > a), :global(html.brand-one.brand-past:not(.brand-measure) .nav .links > li > a) { opacity: .55; transition: opacity .3s ease; }
+    :global(html.brand-one:not(.brand-measure) .nav .links > li > a:hover) { opacity: 1; }
+    :global(html.brand-one.brand-past .nav .search-btn:hover) { opacity: 1 !important; } /* 搜尋的透明度由捲動動畫控制，滑過要蓋過它 */
+  }
   :global(html.brand-one:not(.brand-past):not(.brand-measure) .brand) { translate: var(--ox, 0px) var(--oy, 0px); scale: 1; color: var(--hc, inherit); font-weight: var(--hw, 600); font-family: var(--hff, inherit); opacity: var(--bo, 1); filter: var(--bf, none); }
   /* ===== 封面 ===== */
   .hero { position: relative; height: var(--hero-h); min-height: 260px; margin-top: calc(-1 * var(--nav-h, 49px)); display: grid; place-items: center; overflow: hidden; color: var(--hero-text); background: var(--hero-bg); text-align: center; }
@@ -293,6 +300,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .cover-nav { position: relative; z-index: 1; display: grid; justify-items: center; gap: clamp(10px, 1.6svh, 16px); margin-top: calc(min(calc(9.5cqw * var(--hero-fs, 1)), 11cqw, 190px) * 0.6); }
   .cover-nav a { color: var(--hero-text, #fff); font-size: clamp(16px, 1.5cqw, 22px); line-height: 1.2; white-space: nowrap; text-decoration: none; opacity: .95; }
   .cover-nav a:hover { opacity: 1; text-decoration: none; }
+  @media (hover: hover) { .cover-nav a { opacity: 0.55; transition: opacity 0.3s ease; } .cover-nav a:hover { opacity: 1; } } /* 滑過換色（Ann 12/14 選 A），跟頁首一樣 */
   /* 名稱縮回頁首時：頁首的分類從這裡的位置飛回去（logo-nav.ts），這裡只佔位置 */
   :global(html.brand-one) .cover-nav { visibility: hidden; }
   /* 文字位置：上／中／下、靠左／置中／靠右 */
