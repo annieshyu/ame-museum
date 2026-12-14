@@ -18,7 +18,8 @@ export SITE_URL="https://$SUB"
 echo "網址：$SITE_URL"
 
 # 正式版（live 分支）放根目錄、預覽版（main）放 /preview
-(cd live && SITE_BASE=/ npx astro build --outDir ../cf)
+# 正式版沒變時 deploy.yml 會跳過建置（用上次的），這時 live 還沒裝套件，先裝
+(cd live && { [ -d node_modules ] || npm ci; } && SITE_BASE=/ npx astro build --outDir ../cf)
 (cd preview && SITE_BASE=/preview npx astro build --outDir ../cfp)
 cp -r cfp cf/preview
 
