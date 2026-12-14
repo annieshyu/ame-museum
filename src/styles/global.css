@@ -118,9 +118,9 @@ html.search-open { overflow: hidden; }
 .peek-grab::before { content: ''; position: absolute; inset: -14px -30px; } /* 手指比較好抓 */
 @media (max-width: 833px) { .peek-arrow { display: none; } }
 @media (min-width: 834px) { .peek-grab { display: none; } }
-/* 從預覽打開成完整頁面：頁首從上面滑下來 */
-html.peek-arrive .nav { animation: peek-nav 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-@keyframes peek-nav { from { transform: translateY(-100%); } }
+/* 從預覽打開成完整頁面：頁首先藏著（畫面不跳），看完滑到文章底才慢慢回來（Ann 2026-12-14） */
+html.peek-arrive .nav { transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+html.peek-arrive.nav-away .nav { transform: translateY(-100%); }
 html.peek-open { overflow: hidden; }
 /* 預覽裡面的文章：不顯示導覽列和頁尾 */
 html.in-peek .nav, html.in-peek .footer { display: none; }

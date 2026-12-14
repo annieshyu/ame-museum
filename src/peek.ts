@@ -201,7 +201,7 @@ export function initPeek() {
       p = 0; layout(); busy = false;
     });
   }
-  // 打開：放大到滿版，再換成真的文章頁（標題停在同一個位置、頁首滑下來、不做換頁動畫）
+  // 打開：放大到滿版，再換成真的文章頁（標題停在同一個位置、頁首先藏著到文章底才回來、不做換頁動畫）
   function finish() {
     if (state !== 'preview') return;
     state = 'opening'; busy = true;
