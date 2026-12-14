@@ -103,7 +103,7 @@ const pool = (picked.length ? picked : posts).slice(0, 6); // 最多 6 篇候選
   .line { --fs: 64px; margin: 0 0 clamp(20px, 3vw, 32px); white-space: nowrap; line-height: 0.98; visibility: hidden; }
   .line span { display: table; font-family: var(--title-font); font-size: var(--fs); font-weight: 700; letter-spacing: -0.03em; } /* table＝寬度剛好包住字，才量得準 */
   .line.ok { visibility: visible; }
-  /* 推薦的文章：照首頁 What's new!（沒有框、沒有圓角；照片電腦 16:9、手機 4:3（同類別頁）） */
+  /* 推薦的文章：照首頁 What's new!（沒有框、圓角照後台；照片電腦 16:9、手機 4:3（同類別頁）） */
   .pick { display: block; color: var(--text); }
   .pick:hover { text-decoration: none; }
   .ph { aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius); background: linear-gradient(135deg, var(--tint), #000); }
