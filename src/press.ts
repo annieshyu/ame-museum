@@ -18,7 +18,8 @@ function target(e: Event) {
   return el;
 }
 
-// 聲音：第一次碰畫面才下載、準備好（之後每次按都不用等）
+// 聲音：頁面一打開就先下載、解碼好（1.6 KB），第一次按也有聲音
+// 瀏覽器規定：要等使用者真的按了才准發聲（AudioContext 先是暫停的，按的時候 resume）
 let ac: AudioContext | null = null, buf: AudioBuffer | null = null;
 function prepSound() {
   if (ac) return;
@@ -29,8 +30,9 @@ function prepSound() {
   } catch { ac = null; }
 }
 function sound() {
+  prepSound();
   if (!ac || !buf) return;
-  ac.resume();
+  if (ac.state !== 'running') ac.resume().catch(() => {});
   const s = ac.createBufferSource(), g = ac.createGain();
   g.gain.value = 0.8; s.buffer = buf; s.connect(g).connect(ac.destination); s.start();
 }
@@ -68,8 +70,11 @@ export function initPress() {
     }, wait);
   };
 
+  // 頁面閒下來就先把聲音準備好
+  ('requestIdleCallback' in window ? requestIdleCallback : setTimeout)(() => prepSound());
+  addEventListener('pageshow', () => { if (ac && ac.state === 'closed') { ac = null; buf = null; prepSound(); } }); // 按上一頁回來
+
   document.addEventListener('pointerdown', (e) => {
-    prepSound();
     if (e.button !== 0) return;
     const el = target(e); if (!el) return;
     cur = el; t0 = performance.now();
@@ -78,14 +83,35 @@ export function initPress() {
     if (e.pointerType === 'mouse') sound(); // 滑鼠：按下去就響
   }, { passive: true, capture: true });
 
+  // 手機：iPhone 只在 touchend／click 這一刻才准發聲、震動（pointerup 有時不算），所以放開時先記著，touchend 再響
+  let pending = false;
+  const fire = () => { if (!pending) return; pending = false; sound(); buzz(); };
   document.addEventListener('pointerup', (e) => {
-    if (cur && e.pointerType !== 'mouse') { sound(); buzz(); } // 手機：放開那一下瀏覽器才准發聲、震動
+    if (cur && e.pointerType !== 'mouse') pending = true;
     release();
   }, { capture: true });
+  document.addEventListener('touchend', fire, { capture: true });
+  document.addEventListener('click', fire, { capture: true }); // 保險：沒有 touchend 的時候
+  document.addEventListener('pointercancel', () => { pending = false; }, { capture: true }); // 手指其實是在捲動，不響
+
+  // 點連結換頁：手機上聲音才剛開始就換頁，常常聽不到。等 0.1 秒再換頁，聲音和按下去的樣子都看得到、聽得到
+  // （放在最後才處理：別的程式已經接手的點擊，例如首頁預覽，不動）
+  let lastTouch = 0;
+  document.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') lastTouch = performance.now(); }, { capture: true, passive: true });
+  addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (performance.now() - lastTouch > 1500) return; // 只有手機
+    const a = target(e); if (!(a instanceof HTMLAnchorElement)) return;
+    if (a.target && a.target !== '_self' || a.hasAttribute('download')) return;
+    const u = new URL(a.href, location.href);
+    if (u.origin !== location.origin || (u.pathname === location.pathname && u.hash)) return;
+    e.preventDefault();
+    setTimeout(() => { location.href = a.href; }, 100);
+  });
   for (const t of ['pointercancel', 'dragstart'] as const) document.addEventListener(t, release, { capture: true });
 
   // 鍵盤（Enter／空白鍵）按按鈕也響一聲
   document.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && !e.repeat && target(e)) { prepSound(); sound(); }
+    if ((e.key === 'Enter' || e.key === ' ') && !e.repeat && target(e)) sound();
   });
 }
