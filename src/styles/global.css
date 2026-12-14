@@ -113,7 +113,7 @@ html.search-open { overflow: hidden; }
 .peek-arrow { position: absolute; z-index: 3; top: 50%; width: 48px; height: 48px; margin-top: -24px; }
 .peek-arrow.l { left: 28px; }
 .peek-arrow.r { right: 28px; }
-.peek-grab { position: absolute; z-index: 3; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: color-mix(in srgb, var(--text) 50%, transparent); touch-action: none; }
+.peek-grab { position: absolute; z-index: 3; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: rgba(0, 0, 0, 0.22); touch-action: none; } /* 在米白的文章上看得到 */
 .peek-grab::before { content: ''; position: absolute; inset: -14px -30px; } /* 手指比較好抓 */
 @media (max-width: 833px) { .peek-arrow { display: none; } }
 @media (min-width: 834px) { .peek-grab { display: none; } }
