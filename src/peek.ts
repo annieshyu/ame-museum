@@ -313,7 +313,11 @@ export function initPeek() {
     peek.classList.remove('full'); document.title = homeTitle;
   };
   addEventListener('pagehide', () => { if (state === 'opening') reset(); });
-  addEventListener('pageshow', (e) => { if (e.persisted && state === 'opening') reset(); });
+  addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    if (state === 'opening') reset();
+    if (state === 'full') (win(at(0)) as any)?.__pullReset?.(); // 滿版文章裡拉到下一篇、再按上一頁回來：文章不要卡在拉滿的位置
+  });
   addEventListener('resize', () => { if (!peek.hidden) { measure(); layout(); } });
 
   // Mac 觸控板在暗的地方、旁邊那篇上：左右滑換篇，上下滑捲中間那篇

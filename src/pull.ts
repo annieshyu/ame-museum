@@ -89,6 +89,11 @@ export function initPull() {
     ring(ringT, pt / NEED);
   };
   const release = () => { if (busy) return; pb = pt = 0; draw(true); };
+  // 拉到下一篇換頁後，按上一頁（iPhone 往右滑）回來：瀏覽器把離開前的畫面原樣還回來，文章還停在「拉滿」的位置、卡住不動
+  //   → 回來時把拉的狀態歸零（Ann 2026-12-14 截圖）
+  const unstick = () => { busy = false; pb = pt = 0; draw(); };
+  addEventListener('pageshow', (e) => { if (e.persisted) unstick(); });
+  (window as any).__pullReset = unstick;
   const go = (href?: string) => {
     if (!href) return release();
     busy = true;
