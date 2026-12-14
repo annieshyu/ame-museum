@@ -54,16 +54,24 @@ const postBg = settings.theme.postBg || '#F7F3EC';
         addEventListener('wheel', stop, { passive: false, capture: true });
       }
     </script>
-    {/* 從首頁預覽打開成完整頁面：標題停在跟預覽裡同一個位置、頁首從上面滑下來（src/peek.ts） */}
+    {/* 從預覽打開成完整頁面：標題停在跟預覽裡同一個位置；頁首先藏著，滑到文章底才慢慢回來（src/peek.ts） */}
     <script is:inline>
       (function () {
         var v = sessionStorage.getItem('ame-peek-at');
         if (v === null) return;
         sessionStorage.removeItem('ame-peek-at');
-        document.documentElement.classList.add('peek-arrive');
+        var html = document.documentElement;
+        html.classList.add('peek-arrive', 'nav-away'); // 頁首先藏著
         document.addEventListener('DOMContentLoaded', function () {
           var h = document.querySelector('.post-page h1');
           if (h) scrollTo({ top: Math.max(1, h.getBoundingClientRect().top + scrollY - Number(v)), behavior: 'instant' });
+          // 看完滑到底（看到尾頁 NEXT 的照片底邊、或整頁最下面）：頁首慢慢回來，之後就一直在
+          var last = document.querySelector('.endband .next-img') || document.querySelector('.endband');
+          var check = function () {
+            var end = (last && last.getBoundingClientRect().bottom <= innerHeight + 1) || scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+            if (end) { html.classList.remove('nav-away'); removeEventListener('scroll', check); }
+          };
+          addEventListener('scroll', check, { passive: true });
         });
       })();
     </script>
