@@ -227,14 +227,12 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
       import { initSmooth } from '../smooth';
       import { initSnap } from '../snap';
       import { initLogoNav } from '../logo-nav';
-      import { initUnderline } from '../underline';
       import { initPress } from '../press';
       initSearch();
       initPeek();
       initSmooth();
       initSnap();
       initLogoNav();
-      initUnderline();
       initPress();
 
       // 按上一頁（iPhone 從左邊往右滑）回來時，回到離開前停的位置（iPhone 會把一區一畫面的首頁吸回封面）
@@ -461,20 +459,11 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
   /* 大項橫排（about AME、All articles），小項排在 All articles 下面（Ann 定案） */
   .footer-links { flex-direction: row; flex-wrap: nowrap; gap: 0 64px; align-items: flex-start; }
   .footer-links > li { display: flex; flex-direction: column; align-items: center; }
-  /* 伸縮底線（src/underline.ts）：頁首、頁尾選到的字下面 */
-  .links, .footer-links { position: relative; }
-  :global(.uline) { position: absolute; height: 2px; border-radius: 2px; background: currentColor; opacity: 0; pointer-events: none; }
-  .footer-links :global(.uline) { color: var(--footer-link, inherit); }
-  /* 首頁封面上、分類還在飛的時候不顯示 */
-  :global(html.brand-one:not(.brand-past) .nav .uline) { visibility: hidden; }
-  /* iPhone（沒有滑鼠）不顯示底線 */
-  @media (hover: none) { :global(.uline) { display: none; } }
   .footer[data-layout='center'] .footer-links { justify-content: center; }
   /* 最下面的 © 網站名稱：跟網站名稱同一種字（標題字型） */
   .copyright { font-family: var(--title-font, inherit); font-weight: 700; letter-spacing: -0.01em; }
   .fsub { list-style: none; display: grid; gap: 8px; margin-top: 8px; justify-items: center; } /* 子頁面：排在母頁下面，小一點、淡一點 */
   .fsub a { font-size: calc(12px * var(--footer-size, 1)); opacity: .7; }
-  .footer-links a:hover { text-decoration: none; } /* 只用伸縮底線，不要文字本身的底線 */
   .footer-extra :global(.ico) { display: none; width: calc(22px * var(--footer-size, 1)); height: auto; }
   .footer[data-icons] .footer-extra :global(.ico) { display: block; }
   .footer[data-icons] .footer-extra .lbl { display: none; }
