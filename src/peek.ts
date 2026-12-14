@@ -52,9 +52,10 @@ export function initPeek() {
     T = H / 4; // 往下滑「畫面高度的 1/4」就打開
   };
 
-  let cur = 0, p = 0, dx = 0, state: 'off' | 'preview' | 'opening' = 'off', busy = false, touching = false;
+  let cur = 0, p = 0, dx = 0, state: 'off' | 'preview' | 'opening' | 'full' = 'off', busy = false, touching = false;
   let from: HTMLElement | null = null, fromUrl = ''; // 從哪張卡片打開的（縮回去用）
   let pushed = false, backUrl = ''; // backUrl＝打開預覽前的那一頁
+  const homeTitle = document.title;
 
   // 排好三格的位置：p＝打開了多少（0 預覽～1 完整頁面），dx＝左右拖了多少
   function layout() {
@@ -167,6 +168,7 @@ export function initPeek() {
       { duration: 400, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' },
     ).finished.catch(() => {});
     peek.hidden = true;
+    peek.classList.remove('full'); document.title = homeTitle;
     for (const s of slots) { s.el.getAnimations().forEach((x) => x.cancel()); load(s, 'about:blank'); s.url = ''; s.ph.hidden = true; }
     dim.getAnimations().forEach((x) => x.cancel());
     if (from) from.style.visibility = '';
@@ -201,28 +203,41 @@ export function initPeek() {
       p = 0; layout(); busy = false;
     });
   }
-  // 打開：放大到滿版，再換成真的文章頁（標題停在同一個位置、頁首先藏著到文章底才回來、不做換頁動畫）
+  // 打開：放大到滿版，預覽那一頁直接就是完整的文章頁（Ann 2026-12-14 第三次「會閃」後改做法）
+  //   以前放大後再重新載入真的文章頁：載入那段時間畫面停住、新頁面接手時整篇跳一下、照片空白、頁首冒出來
+  //   現在不換頁：放大到滿版後，網址換成文章網址，文章照樣跟著手指捲（慣性也不斷）；
+  //   頁首、頁尾在預覽那一頁裡打開，上一頁＝收起來回到原本那頁（輪播停在原本那篇）
   function finish() {
     if (state !== 'preview') return;
     state = 'opening'; busy = true;
     const c = at(0);
-    // 先停住預覽裡的捲動（含 iPhone 手放開後的慣性）：不然放大、換頁那段時間文章還在往上跑，
-    //   新頁面接手時位置對不上 → 整篇跳一下（Ann 錄影 3.3 秒處）
-    const w = win(c);
-    (w as any)?.__lenis?.stop();
-    const fd = c.frame.contentDocument?.documentElement;
-    if (fd && w) { const y = w.scrollY; fd.style.overflow = 'hidden'; w.scrollTo(0, y); }
     tween(p, 1, Math.max(220, 420 * (1 - p) + 120), (v) => { p = v; layout(); }).then(() => {
-      const h1 = c.frame.contentDocument?.querySelector('.post-page h1');
-      if (h1) sessionStorage.setItem(OPEN_AT, String(Math.round(h1.getBoundingClientRect().top)));
-      sessionStorage.setItem('ame-pull', '1'); // 新頁面跳過換頁動畫（跟文章頁拉換篇同一個記號）
-      addEventListener('pageswap', (e: any) => e.viewTransition?.skipTransition(), { once: true });
-      // 網址先改回原本那頁再換：網址一樣時，瀏覽器會把「上一頁」也算成這篇文章（按上一頁只換網址、畫面還是文章）
-      if (pushed && backUrl) history.replaceState(null, '', backUrl);
-      pushed = false;
-      location.replace(c.url); // 換掉預覽那一筆紀錄：按上一頁回到首頁
+      state = 'full'; busy = false;
+      const w = win(c) as any, d = c.frame.contentDocument;
+      history.replaceState({ peek: 'full' }, '', c.url);
+      if (d?.title) document.title = d.title;
+      w?.__peekFull?.(); // 文章那一頁：打開頁首（先藏著，快到底才跟著捲動滑下來）、頁尾、到底拉換篇
+      peek.classList.add('full');
     });
   }
+  // 後台：文章的編輯工具要在真的文章頁才有 → 打開滿版後一碰後台的東西，才換成真的文章頁（停在同一個位置）
+  function toRealPage() {
+    const c = at(0);
+    const h1 = c.frame.contentDocument?.querySelector('.post-page h1');
+    if (h1) sessionStorage.setItem(OPEN_AT, String(Math.round(h1.getBoundingClientRect().top)));
+    sessionStorage.setItem('ame-pull', '1');
+    addEventListener('pageswap', (e: any) => e.viewTransition?.skipTransition(), { once: true });
+    // 網址先改回原本那頁再換：網址一樣時，瀏覽器會把「上一頁」也算成這篇文章
+    if (pushed && backUrl) history.replaceState(null, '', backUrl);
+    pushed = false;
+    location.replace(c.url);
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (state !== 'full') return;
+    for (let el = e.target as Element | null; el && el !== document.body; el = el.parentElement) {
+      if ([...el.classList].some((k) => k.startsWith('ed-'))) { toRealPage(); return; }
+    }
+  }, true);
 
   // ===== 左右換篇（一直循環） =====
   function go(dir: number) {
@@ -282,7 +297,7 @@ export function initPeek() {
     if (k === 'ArrowLeft') go(-1);
   };
   addEventListener('keydown', (e) => key(e.key));
-  addEventListener('popstate', () => { if (!peek.hidden) close(true); });
+  addEventListener('popstate', () => { if (state === 'full') reset(); else if (!peek.hidden) close(true); }); // 滿版時按上一頁：直接收掉（iPhone 往右滑已經把原本那頁滑進來了，再做縮回動畫會閃）
   // 打開成完整頁面後按上一頁（iPhone 從左邊往右滑）：瀏覽器會把離開前的畫面原樣還回來，
   //   那時預覽還停在放大到滿版的樣子 → 回到資料夾頁一下又變回文章（閃）。離開時就直接收掉預覽，不做動畫
   const reset = () => {
@@ -295,6 +310,7 @@ export function initPeek() {
     document.documentElement.classList.remove('peek-open');
     dispatchEvent(new Event('ame:unlock'));
     state = 'off'; busy = false; pushed = false; p = 0; dx = 0;
+    peek.classList.remove('full'); document.title = homeTitle;
   };
   addEventListener('pagehide', () => { if (state === 'opening') reset(); });
   addEventListener('pageshow', (e) => { if (e.persisted && state === 'opening') reset(); });
@@ -363,6 +379,14 @@ if (document.documentElement.classList.contains('in-peek')) {
   addEventListener('pagereveal', skip);
   const say = (m: object) => window.parent.postMessage(m, location.origin);
   const base = () => (window as any).__pvTop || 0;
+  const html = document.documentElement;
+  const full = () => html.classList.contains('peek-full');
+  // 外面放大到滿版了：這一頁就當完整的文章頁用（頁首先藏著、快到底跟著捲動滑下來；頁尾；到底拉換篇）
+  (window as any).__peekFull = () => {
+    html.classList.add('peek-full', 'peek-arrive', 'nav-away');
+    (window as any).__navReveal?.();
+    dispatchEvent(new Event('ame:peek-full'));
+  };
 
   // 點到不是文章的連結：整個網站換過去；點到文章：在預覽裡換這篇
   let dragged = false;
@@ -370,7 +394,7 @@ if (document.documentElement.classList.contains('in-peek')) {
     if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; return; }
     const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
     if (!a || a.target || e.defaultPrevented) return;
-    if (a.origin === location.origin && POST.test(a.pathname)) { e.preventDefault(); location.replace(a.pathname + '?peek'); return; }
+    if (a.origin === location.origin && POST.test(a.pathname) && !full()) { e.preventDefault(); location.replace(a.pathname + '?peek'); return; }
     if (a.getAttribute('href')!.startsWith('#')) return;
     e.preventDefault();
     window.top!.location.href = a.href;
@@ -378,7 +402,7 @@ if (document.documentElement.classList.contains('in-peek')) {
 
   // 手指（iPhone）、滑鼠拖（Mac）：左右＝換篇；在最上面往下拉＝關掉；上下＝照常捲
   let x0 = 0, y0 = 0, t0 = 0, axis = '', top = false, mouse = false;
-  const down = (x: number, y: number) => { x0 = x; y0 = y; t0 = performance.now(); axis = ''; top = scrollY <= base() + 1; say({ peek: 'down' }); };
+  const down = (x: number, y: number) => { if (full()) { axis = 'no'; return; } x0 = x; y0 = y; t0 = performance.now(); axis = ''; top = scrollY <= base() + 1; say({ peek: 'down' }); }; // 滿版後就是一般文章頁：不再左右換篇、下拉關掉
   const move = (x: number, y: number, e: Event) => {
     const dx = x - x0, dy = y - y0;
     if (!axis) {
@@ -389,6 +413,7 @@ if (document.documentElement.classList.contains('in-peek')) {
     if (axis === 'pull') { e.cancelable && e.preventDefault(); say({ peek: 'drag', y: Math.max(0, dy) * 0.6 }); }
   };
   const up = (x: number, y: number) => {
+    if (axis === 'no') { axis = ''; return; }
     say({ peek: 'up', axis, d: y - y0, v: (x - x0) / Math.max(1, performance.now() - t0) });
     if (axis === 'x') dragged = mouse; // 滑鼠拖完放開，不算點到連結
     axis = '';
@@ -406,6 +431,7 @@ if (document.documentElement.classList.contains('in-peek')) {
   // Mac 觸控板左右滑：交給外面換篇（文章不跟著左右動）
   let wx = false, wt = 0;
   addEventListener('wheel', (e) => {
+    if (full()) return;
     if (!wx && Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.2) wx = true;
     if (!wx) return;
     clearTimeout(wt);
