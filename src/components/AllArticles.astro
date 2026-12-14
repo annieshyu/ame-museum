@@ -69,7 +69,7 @@ const { title, titleAttrs, strips, speed } = Astro.props;
     win.addEventListener('scroll', () => { clearTimeout(st); st = window.setTimeout(settle, 160); }, { passive: true });
     ['wheel', 'touchstart', 'touchmove', 'pointerdown'].forEach((ev) => win.addEventListener(ev, hold, { passive: true }));
     // 卡片大小：直欄的高度剛好放下整數張卡片（不切到文字），照片高度跟著調，選最接近好看比例的張數
-    // （電腦照片約 4:3 橫、手機約 4:5 直）；照片不管原本橫的直的，都裁中間填滿
+    // （電腦照片約 4:3 橫）；照片不管原本橫的直的，都裁中間填滿
     const fit = () => {
       const sec = win.closest('.allart'); sec?.classList.remove('fitted'); // 先撐滿量可用高度，量完再整組置中
       win.style.height = ''; win.style.flex = ''; win.style.removeProperty('--ph');
@@ -82,7 +82,16 @@ const { title, titleAttrs, strips, speed } = Astro.props;
       const gap = parseFloat(getComputedStyle(sets[0]).rowGap) || 0;
       const capH = c.querySelector<HTMLElement>('.cap')!.offsetHeight;
       const avail = win.clientHeight, w = win.clientWidth;
-      const target = matchMedia('(max-width: 833px)').matches ? 4 / 5 : 4 / 3;
+      // iPhone（Ann 12/13 定案）：照片固定 3:4 直的，一欄一張，下一篇露出半張照片；每台 iPhone 都一樣
+      if (matchMedia('(max-width: 833px)').matches) {
+        const ph = Math.round(w * 4 / 3);
+        const h = Math.min(avail, ph + capH + gap + Math.round(ph / 2));
+        win.style.setProperty('--ph', `${ph}px`);
+        win.style.height = `${h}px`; win.style.flex = 'none';
+        sec?.classList.add('fitted');
+        return;
+      }
+      const target = 4 / 3;
       let best = { k: 1, ph: avail - capH, score: Infinity };
       for (let k = 1; k <= 4; k++) {
         const ph = (avail - (k - 1) * gap) / k - capH;
@@ -165,7 +174,7 @@ const { title, titleAttrs, strips, speed } = Astro.props;
   .ccard:hover { text-decoration: none; }
   /* 每張一樣大：照片固定比例（橫的直的都裁中間），下面的文字區固定高度（日期一行、標題兩行、簡介兩行） */
   .cthumb { overflow: hidden; border-radius: var(--radius); aspect-ratio: 4 / 3; background: linear-gradient(135deg, var(--tint), #000); }
-  @media (max-width: 833px) { .cthumb { aspect-ratio: 4 / 5; } }
+  @media (max-width: 833px) { .cthumb { aspect-ratio: 3 / 4; } }
   .win[style*='--ph'] .cthumb { aspect-ratio: auto; height: var(--ph); } /* 照片高度由上面的 fit() 算 */
   .ccard { --h3fs: clamp(16px, 1.6vw, 20px); }
   .cap { overflow: hidden; height: calc(12px + 18px + 4px + 2.5 * var(--h3fs) + 6px + 39px); }
