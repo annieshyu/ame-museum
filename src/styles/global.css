@@ -95,17 +95,31 @@ a:hover { text-decoration: underline; }
 html.search-open { overflow: hidden; }
 
 /* ===== 點文章的預覽：從卡片長出來的大張頁面 ===== */
-.peek { position: fixed; inset: 0; z-index: 95; }
+/* 首頁點文章的預覽：完整文章頁整頁縮小，兩旁露出上一篇、下一篇（src/peek.ts 排位置） */
+.peek { position: fixed; inset: 0; z-index: 95; overflow: hidden; }
 .peek[hidden] { display: none; }
-.peek-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45); }
-.peek-sheet { position: absolute; left: 0; right: 0; bottom: 0; top: calc(28px + env(safe-area-inset-top)); background: var(--bg); border-radius: 18px 18px 0 0; overflow: hidden; transform-origin: 0 0; box-shadow: 0 -12px 48px rgba(0, 0, 0, 0.3); will-change: transform; }
-@media (min-width: 834px) { .peek-sheet { left: 24px; right: 24px; top: 32px; } }
-.peek-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 2; height: 52px; display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 0 10px; touch-action: none; }
-.peek-grab { position: absolute; left: 50%; top: 7px; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--muted); opacity: 0.4; }
-.peek-full, .peek-x { width: 36px; height: 36px; border-radius: 50%; border: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--bg-alt) 85%, transparent); color: var(--text); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); cursor: pointer; font-size: 15px; }
-.peek-full:hover { text-decoration: none; }
+.peek-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.55); }
+.peek-track { position: absolute; inset: 0; pointer-events: none; } /* 點到暗的地方才關得掉 */
+.peek-slot { pointer-events: auto; }
+.peek-slot { position: absolute; inset: 0; background: var(--peek-bg); overflow: hidden; transform-origin: 50% 50%; will-change: transform; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35); }
 .peek-ph { position: absolute; inset: 0 0 auto; width: 100%; height: 62%; object-fit: cover; }
-.peek-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--bg); }
+.peek-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--peek-bg); }
+.peek-hit { position: absolute; inset: 0; cursor: pointer; }
+.peek-slot.cur .peek-hit { display: none; }
+.peek-slot:not(.cur) .peek-frame { pointer-events: none; }
+.peek-tools { position: absolute; z-index: 3; display: flex; gap: 8px; }
+.peek-full, .peek-x, .peek-arrow { width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--bg-alt) 85%, transparent); color: var(--text); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); cursor: pointer; }
+.peek-full:hover { text-decoration: none; }
+.peek-arrow { position: absolute; z-index: 3; top: 50%; width: 48px; height: 48px; margin-top: -24px; }
+.peek-arrow.l { left: 28px; }
+.peek-arrow.r { right: 28px; }
+.peek-grab { position: absolute; z-index: 3; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: color-mix(in srgb, var(--text) 50%, transparent); touch-action: none; }
+.peek-grab::before { content: ''; position: absolute; inset: -14px -30px; } /* 手指比較好抓 */
+@media (max-width: 833px) { .peek-arrow { display: none; } }
+@media (min-width: 834px) { .peek-grab { display: none; } }
+/* 從預覽打開成完整頁面：頁首從上面滑下來 */
+html.peek-arrive .nav { animation: peek-nav 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes peek-nav { from { transform: translateY(-100%); } }
 html.peek-open { overflow: hidden; }
 /* 預覽裡面的文章：不顯示導覽列和頁尾 */
 html.in-peek .nav, html.in-peek .footer { display: none; }

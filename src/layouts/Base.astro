@@ -3,7 +3,7 @@
 import '../styles/global.css';
 import { getImage } from 'astro:assets';
 import { SITE, COLORS, RADIUS, settings, font, url, getNavTree, footNav, footGroups, IS_PREVIEW, FILES, ed, ph, blk } from '../site';
-import { getUpload } from '../media';
+import { getUpload, getReadingOrder } from '../media';
 import Editor from '../components/Editor.astro';
 import { themeCss as themeCssOf, menuScale, navGap, photoFilter } from '../theme-css';
 import { socialSvg } from '../social';
@@ -63,6 +63,9 @@ const extras = footer.extraLinks.filter((x) => x?.url);
 
 // ===== 搜尋、點文章預覽、平滑捲動、瀏覽數（後台「設計 → 版型」）=====
 const { search, searchPos, smooth, preview } = settings.theme;
+// 預覽左右換篇的順序＝首頁 What's new! 輪播的順序（跟文章頁的 PREVIOUS／NEXT 一樣）
+const peekOrder = JSON.stringify((await getReadingOrder()).map((p) => url(`posts/${p.id}/`)));
+const peekBg = settings.theme.postBg || '#F7F3EC';
 const searchAt = search === false ? 'off' : searchPos === 'menu' ? 'menu' : 'nav';
 const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0-9-]/g, ''); // 只在正式網站算瀏覽數
 const L = settings.labels;
@@ -191,17 +194,24 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     </div>
 
     <!-- 點文章：卡片放大成預覽，點旁邊縮回原位 -->
-    <div class="peek" data-peek data-on={preview !== false ? '' : undefined} hidden>
+    <div class="peek" data-peek data-on={preview !== false ? '' : undefined} data-order={peekOrder} style={`--peek-bg:${peekBg}`} hidden>
       <div class="peek-dim"></div>
-      <div class="peek-sheet" role="dialog" aria-modal="true">
-        <div class="peek-bar">
-          <span class="peek-grab"></span>
-          <a class="peek-full" aria-label="Open" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
-          <button class="peek-x" aria-label="Close">✕</button>
-        </div>
-        <img class="peek-ph" alt="" />
-        <iframe class="peek-frame" title="Article"></iframe>
+      <div class="peek-track" role="dialog" aria-modal="true">
+        {[0, 1, 2].map(() => (
+          <div class="peek-slot">
+            <img class="peek-ph" alt="" hidden />
+            <iframe class="peek-frame" title="Article"></iframe>
+            <div class="peek-hit"></div>
+          </div>
+        ))}
       </div>
+      <span class="peek-grab"></span>
+      <div class="peek-tools">
+        <a class="peek-full" aria-label="Open" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+        <button class="peek-x" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <button class="peek-arrow l" aria-label="Previous"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button class="peek-arrow r" aria-label="Next"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
     </div>
 
     {isPreview && <Editor />}
