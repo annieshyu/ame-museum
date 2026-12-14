@@ -30,7 +30,12 @@ export function initPull() {
   const page = document.querySelector<HTMLElement>('.post-page');
   const top = document.querySelector<HTMLButtonElement>('.totop');
   initTop(top, band);
-  if (!page || window.self !== window.top) return; // 文章預覽（小視窗）裡不拉
+  if (!page) return;
+  // 文章預覽（小視窗）裡不拉；預覽放大成滿版後（peek-full）就跟一般文章頁一樣可以拉
+  const html = document.documentElement;
+  const inPeek = window.self !== window.top;
+  if (inPeek && !html.classList.contains('in-peek')) return;
+  const off = () => inPeek && !html.classList.contains('peek-full');
   const nextUrl = band?.dataset.next;
   const prevUrl = band?.dataset.prev;
   const ringB = document.querySelector<HTMLElement>('.endband .next .ring');
@@ -88,11 +93,11 @@ export function initPull() {
     if (!href) return release();
     busy = true;
     sessionStorage.setItem(SKIP, '1');
-    addEventListener('pageswap', (e: any) => e.viewTransition?.skipTransition(), { once: true });
-    setTimeout(() => { location.href = href; }, 200); // 圓圈滿了停一下再換
+    (window.top || window).addEventListener('pageswap', (e: any) => e.viewTransition?.skipTransition(), { once: true });
+    setTimeout(() => { (window.top || window).location.href = href; }, 200); // 圓圈滿了停一下再換（滿版預覽裡：整個網站換過去）
   };
   // 正在編輯、搜尋、選單打開時不拉
-  const blocked = () => !!document.querySelector('[contenteditable="true"],[contenteditable="plaintext-only"]') || /search-open|peek-open|menu-open/.test(document.documentElement.className);
+  const blocked = () => off() || !!document.querySelector('[contenteditable="true"],[contenteditable="plaintext-only"]') || /search-open|peek-open|menu-open/.test(document.documentElement.className);
   // 看到下一篇照片的底邊就算到底，可以開始拉（Ann：滑到這邊就可以開始拉）
   const atBottom = () => (lastEl ? lastEl.getBoundingClientRect().bottom <= innerHeight + 1 : false) || scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
   const atTop = () => scrollY <= 0;

@@ -171,7 +171,13 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
       if (lock === 'x') pad.dispatchEvent(new WheelEvent('wheel', { deltaX: e.deltaX, deltaY: 0, deltaMode: e.deltaMode, clientX: e.clientX, clientY: e.clientY, screenX: e.screenX, screenY: e.screenY, bubbles: true, cancelable: true }));
     }, { passive: false });
 
+    // 停在看到的那一篇：按上一頁回來、或輪播重新排版時，不跳回第一篇（Ann 2026-12-14）
+    const key = 'ame-wheel:' + location.pathname + ':' + [...document.querySelectorAll('[data-wheel]')].indexOf(el);
+    const back = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward';
+    let keep = back, curN = 1;
     function start(n: number) {
+      const startIndex = keep ? Math.max(0, Math.min(n - 1, Number(sessionStorage.getItem(key)) || 0)) : 0;
+      keep = true; curN = Math.max(1, n);
       embla?.destroy();
       embla = null;
       if (n <= 1) return;
@@ -187,6 +193,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
         slides: track.querySelectorAll<HTMLElement>(':scope > .wcard:not([hidden])'),
         container: track,
         duration: 30,
+        startIndex,
       }, plugins);
       embla.on('scroll', paint).on('select', select).on('reInit', paint);
       // 觸控板輕輕滑一下、拖一小段也算換一篇（Embla 預設要滑過半張才換，不然彈回原位，會像滑不動）
@@ -209,6 +216,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
     // 換到哪一篇：通知畫廊上面的照片（data-i）
     function select() {
       if (!embla) return;
+      sessionStorage.setItem(key, String(embla.selectedScrollSnap() % curN)); // 複製出來的卡片也算回同一篇
       const c = embla.slideNodes()[embla.selectedScrollSnap()];
       if (c) el.dispatchEvent(new CustomEvent('wheel-select', { detail: Number(c.dataset.i), bubbles: true }));
     }
