@@ -124,8 +124,8 @@ html.peek-open { overflow: hidden; }
 /* 預覽裡面的文章：不顯示導覽列和頁尾 */
 html.in-peek .nav, html.in-peek .footer { display: none; }
 /* 預覽放大成滿版後：那一頁就是完整的文章頁，頁首浮在最上面（不佔位置，文章不會被推下去）、頁尾出現在最下面 */
-html.in-peek.peek-full .nav { display: block; position: fixed; left: 0; right: 0; top: 0; }
-html.in-peek.peek-full .footer { display: block; }
+html.in-peek.peek-max .nav { display: block; position: fixed; left: 0; right: 0; top: 0; }
+html.in-peek.peek-max .footer { display: block; }
 html.in-peek main { padding-top: 12px; }
 
 /* ===== 換頁動畫 ===== */
