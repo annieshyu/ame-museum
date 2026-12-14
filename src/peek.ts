@@ -54,7 +54,7 @@ export function initPeek() {
 
   let cur = 0, p = 0, dx = 0, state: 'off' | 'preview' | 'opening' = 'off', busy = false, touching = false;
   let from: HTMLElement | null = null, fromUrl = ''; // 從哪張卡片打開的（縮回去用）
-  let pushed = false;
+  let pushed = false, backUrl = ''; // backUrl＝打開預覽前的那一頁
 
   // 排好三格的位置：p＝打開了多少（0 預覽～1 完整頁面），dx＝左右拖了多少
   function layout() {
@@ -137,7 +137,7 @@ export function initPeek() {
     openLink.href = now;
     document.documentElement.classList.add('peek-open');
     dispatchEvent(new Event('ame:lock'));
-    if (!pushed) { history.pushState({ peek: 1 }, '', now); pushed = true; }
+    if (!pushed) { backUrl = location.href; history.pushState({ peek: 1 }, '', now); pushed = true; }
     layout();
     from.style.visibility = 'hidden';
     const start = cardTo(from) || `translateY(${H}px) scale(${S})`;
@@ -211,6 +211,8 @@ export function initPeek() {
       if (h1) sessionStorage.setItem(OPEN_AT, String(Math.round(h1.getBoundingClientRect().top)));
       sessionStorage.setItem('ame-pull', '1'); // 新頁面跳過換頁動畫（跟文章頁拉換篇同一個記號）
       addEventListener('pageswap', (e: any) => e.viewTransition?.skipTransition(), { once: true });
+      // 網址先改回原本那頁再換：網址一樣時，瀏覽器會把「上一頁」也算成這篇文章（按上一頁只換網址、畫面還是文章）
+      if (pushed && backUrl) history.replaceState(null, '', backUrl);
       pushed = false;
       location.replace(c.url); // 換掉預覽那一筆紀錄：按上一頁回到首頁
     });
