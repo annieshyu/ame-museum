@@ -62,9 +62,16 @@ const postBg = settings.theme.postBg || '#F7F3EC';
         sessionStorage.removeItem('ame-peek-at');
         var html = document.documentElement;
         html.classList.add('peek-arrive', 'nav-away'); // 頁首先藏著
-        document.addEventListener('DOMContentLoaded', function () {
+        // 捲到跟預覽裡同一個位置：文章一讀完（頁尾之前）就先捲，不等整頁讀完（iPhone 可能先畫出一格沒捲好的畫面 → 跳一下）
+        var placed = false;
+        window.__peekPos = function () {
           var h = document.querySelector('.post-page h1');
-          if (h) scrollTo({ top: Math.max(1, h.getBoundingClientRect().top + scrollY - Number(v)), behavior: 'instant' });
+          if (placed || !h) return;
+          placed = true;
+          scrollTo({ top: Math.max(1, h.getBoundingClientRect().top + scrollY - Number(v)), behavior: 'instant' });
+        };
+        document.addEventListener('DOMContentLoaded', function () {
+          window.__peekPos();
           // 看完快到底時，頁首跟著捲動一點一點滑下來、淡進來（最後大半個畫面的距離），到底就一直留著；往回捲會跟著退回去
           //   （只改頁首自己的樣式，不改整頁）
           var nav = document.querySelector('.nav');
@@ -110,7 +117,8 @@ const postBg = settings.theme.postBg || '#F7F3EC';
 
       {img ? (
         <figure class="cover" {...edImg(file, 'cover')}>
-          <Image src={img} alt={title} widths={[800, 1400, 2000]} sizes="(min-width: 1124px) 1080px, calc(100vw - 44px)" loading="eager" fetchpriority="high" />
+          {/* decoding sync：照片解好才畫出來，換頁時不會先空白一下（Ann 錄影 3.3 秒處） */}
+          <Image src={img} alt={title} widths={[800, 1400, 2000]} sizes="(min-width: 1124px) 1080px, calc(100vw - 44px)" loading="eager" fetchpriority="high" decoding="sync" />
         </figure>
       ) : IS_PREVIEW && (
         <figure class="cover ed-addimg" {...edImg(file, 'cover')} {...ph('封面照片在設定裡加')}></figure>
@@ -147,6 +155,7 @@ const postBg = settings.theme.postBg || '#F7F3EC';
   </div>
 
   <!-- 回到最上面（Ann 選 C：深色小圓） -->
+  <script is:inline>window.__peekPos && window.__peekPos();</script>
   <button class="totop" type="button" aria-label="Back to top"><span class="tl">Top</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 18V6M7 11l5-5 5 5" /></svg></button>
 </Base>
 

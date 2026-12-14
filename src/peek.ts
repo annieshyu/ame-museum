@@ -206,6 +206,12 @@ export function initPeek() {
     if (state !== 'preview') return;
     state = 'opening'; busy = true;
     const c = at(0);
+    // 先停住預覽裡的捲動（含 iPhone 手放開後的慣性）：不然放大、換頁那段時間文章還在往上跑，
+    //   新頁面接手時位置對不上 → 整篇跳一下（Ann 錄影 3.3 秒處）
+    const w = win(c);
+    (w as any)?.__lenis?.stop();
+    const fd = c.frame.contentDocument?.documentElement;
+    if (fd && w) { const y = w.scrollY; fd.style.overflow = 'hidden'; w.scrollTo(0, y); }
     tween(p, 1, Math.max(220, 420 * (1 - p) + 120), (v) => { p = v; layout(); }).then(() => {
       const h1 = c.frame.contentDocument?.querySelector('.post-page h1');
       if (h1) sessionStorage.setItem(OPEN_AT, String(Math.round(h1.getBoundingClientRect().top)));
