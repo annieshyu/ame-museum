@@ -33,9 +33,10 @@ export function initPeek() {
   const N = order.length;
   const mod = (n: number) => ((n % N) + N) % N;
 
-  // 三格：每格一個文章頁（iframe）；pos＝-1 左邊、0 中間、1 右邊。iframe 不搬動（搬了會重新讀取），只換位置
+  // 五格：每格一個文章頁（iframe）；pos＝-2…2，0 是中間。左右各多讀一篇放在畫面外：換篇時下一篇早就讀好，不會空白閃一下
+  //   iframe 不搬動（搬了會重新讀取），只換位置
   const slots = [...peek.querySelectorAll<HTMLElement>('.peek-slot')].map((el, j) => ({
-    el, frame: el.querySelector<HTMLIFrameElement>('.peek-frame')!, ph: el.querySelector<HTMLImageElement>('.peek-ph')!, pos: j - 1, url: '', base: 0,
+    el, frame: el.querySelector<HTMLIFrameElement>('.peek-frame')!, ph: el.querySelector<HTMLImageElement>('.peek-ph')!, pos: j - 2, url: '', base: 0, ready: false,
   }));
   type Slot = (typeof slots)[number];
   const at = (pos: number) => slots.find((s) => s.pos === pos)!;
@@ -72,7 +73,8 @@ export function initPeek() {
     tools.style.right = `${side + 12}px`;
     grab.style.top = `${top + 7}px`; // 小橫條在預覽最上面（iPhone）
     const fade = String(Math.max(0, 1 - p * 3));
-    tools.style.opacity = grab.style.opacity = fade;
+    // 左右換篇的時候 ↗ ✕ 先淡掉，停好再出現（不會留在別篇上）
+    tools.style.opacity = grab.style.opacity = String(Math.max(0, 1 - p * 3) * Math.max(0, 1 - Math.abs(dx) / 60));
     for (const a of arrows) a.style.opacity = N > 1 ? fade : '0';
     dim.style.opacity = '';
   }
@@ -80,20 +82,23 @@ export function initPeek() {
   // 每格讀文章：同一個網址加 ?peek（不顯示頁首、頁尾）；不留瀏覽紀錄
   function load(s: Slot, url: string) {
     if (s.url === url) return;
-    s.url = url; s.base = 0;
+    s.url = url; s.base = 0; s.ready = false;
     s.frame.style.opacity = '0';
     const src = url === 'about:blank' ? url : url + (url.includes('?') ? '&' : '?') + 'peek';
     try { s.frame.contentWindow!.location.replace(src); } catch { s.frame.src = src; }
   }
-  const neighbors = () => { if (N > 1) { load(at(-1), order[mod(cur - 1)]); load(at(1), order[mod(cur + 1)]); } };
+  // 旁邊先讀近的、再讀遠的
+  const neighbors = () => { if (N > 1) for (const k of [1, -1, 2, -2]) load(at(k), order[mod(cur + k)]); };
 
   for (const s of slots) {
     s.frame.addEventListener('load', () => {
       const w = win(s);
-      if (peek.hidden || !w || w.location.href === 'about:blank') return;
+      if (!w || w.location.href === 'about:blank') return;
       s.base = w.__pvTop || 0; // 打開時藏在上面的「上一篇」高度：這裡當作最上面
-      s.frame.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'forwards' }).finished.then(() => (s.frame.style.opacity = '1'));
+      s.ready = true;
       w.addEventListener('scroll', () => s.pos === 0 && onScroll(), { passive: true });
+      if (peek.hidden) { s.frame.style.opacity = '1'; return; } // 手指一按下就先讀，打開時已經好了
+      s.frame.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'forwards' }).finished.then(() => { s.frame.style.opacity = '1'; s.ph.hidden = true; });
       // 預覽裡點到別篇文章：這篇變成中間那篇，兩旁也跟著換
       const now = path(w.location.href);
       if (s.pos === 0) {
@@ -122,12 +127,13 @@ export function initPeek() {
     fromUrl = now;
     cur = Math.max(0, order.indexOf(now));
     p = 0; dx = 0; state = 'preview';
-    slots.forEach((s, j) => { s.pos = j - 1; });
+    slots.forEach((s, j) => { s.pos = j - 2; });
     const c = at(0);
     const img = from.querySelector('img');
-    c.ph.src = img?.currentSrc || img?.src || '';
-    c.ph.hidden = !c.ph.src;
     load(c, now);
+    // 還沒讀好：先放卡片的照片墊著（讀好就淡出）
+    c.ph.src = c.ready ? '' : img?.currentSrc || img?.src || '';
+    c.ph.hidden = !c.ph.src;
     openLink.href = now;
     document.documentElement.classList.add('peek-open');
     dispatchEvent(new Event('ame:lock'));
@@ -136,7 +142,7 @@ export function initPeek() {
     from.style.visibility = 'hidden';
     const start = cardTo(from) || `translateY(${H}px) scale(${S})`;
     const r = c.el.animate([{ transform: start, opacity: 0, borderRadius: `${R / S}px` }, { opacity: 1, offset: 0.3 }, { transform: c.el.style.transform, opacity: 1 }], { duration: 560, easing: EASE });
-    for (const s of [at(-1), at(1)]) s.el.animate([{ opacity: 0, transform: s.el.style.transform + ' translateY(40px)' }, { opacity: 0, offset: 0.4 }, { opacity: N > 1 ? 1 : 0, transform: s.el.style.transform }], { duration: 640, easing: 'ease-out' });
+    for (const s of slots.filter((x) => x.pos)) s.el.animate([{ opacity: 0, transform: s.el.style.transform + ' translateY(40px)' }, { opacity: 0, offset: 0.4 }, { opacity: N > 1 ? 1 : 0, transform: s.el.style.transform }], { duration: 640, easing: 'ease-out' });
     dim.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: 'ease' });
     r.finished.catch(() => {}).then(() => {
       if (from) from.style.visibility = '';
@@ -155,7 +161,7 @@ export function initPeek() {
     const lift = track.style.translate; // 手指拖到哪，就從哪裡接著縮回去
     track.style.translate = '';
     dim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, easing: 'ease', fill: 'forwards' });
-    for (const s of [at(-1), at(1)]) s.el.animate([{ opacity: s.el.style.opacity }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
+    for (const s of slots.filter((x) => x.pos)) s.el.animate([{ opacity: s.el.style.opacity }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
     await c.el.animate(
       [{ transform: (lift ? `translate(${lift.split(' ').join(',')}) ` : '') + c.el.style.transform, opacity: 1 }, { opacity: 1, offset: 0.4 }, { transform: end, opacity: 0, borderRadius: `${R / S}px` }],
       { duration: 400, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' },
@@ -216,9 +222,9 @@ export function initPeek() {
     busy = true;
     const step = W * S + GAP;
     tween(dx, -dir * step, 420, (v) => { dx = v; layout(); }).then(() => {
-      const leaving = at(0), far = at(-dir);
+      const leaving = at(0), far = at(-2 * dir);
       cur = mod(cur + dir);
-      for (const s of slots) s.pos = s === far ? dir : s.pos - dir;
+      for (const s of slots) s.pos = s === far ? 2 * dir : s.pos - dir; // 最遠那格繞到另一頭，讀新的那篇
       dx = 0;
       const w = win(leaving); // 離開中間的那篇回到最上面
       if (w) w.scrollTo(0, leaving.base);
@@ -238,14 +244,19 @@ export function initPeek() {
     tween(dx, 0, 300, (x) => { dx = x; layout(); }).then(() => (busy = false));
   }
 
-  // 只有在首頁點文章才先跳出預覽（Ann 2026-12-13）；其他頁（文章頁、分類頁、搜尋）直接進文章頁
-  const brand = document.querySelector<HTMLAnchorElement>('.nav .brand');
-  const onHome = () => !!brand && location.pathname.replace(/\/?$/, '/') === new URL(brand.href).pathname.replace(/\/?$/, '/');
-  document.addEventListener('click', (e) => {
-    if (!peek.hasAttribute('data-on') || !onHome() || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  // 點文章＝打開預覽：首頁、各資料夾頁（dear diary、reviews…）、搜尋都一樣；已經在文章頁裡就直接換頁（Ann 2026-12-14）
+  const postLink = (e: MouseEvent | PointerEvent) => {
+    if (!peek.hasAttribute('data-on') || !peek.hidden || POST.test(location.pathname) || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return null;
     const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href]');
-    if (!a || a.target || a.closest('[data-peek], .ed-panel, [contenteditable="true"]') || a.origin !== location.origin || !POST.test(a.pathname)) return;
-    if (document.documentElement.classList.contains('ed-dragmode') || document.querySelector('[contenteditable="true"]')) return;
+    if (!a || a.target || a.closest('[data-peek], .ed-panel, [contenteditable="true"]') || a.origin !== location.origin || !POST.test(a.pathname)) return null;
+    if (document.documentElement.classList.contains('ed-dragmode') || document.querySelector('[contenteditable="true"]')) return null;
+    return a;
+  };
+  // 手指一按下就先讀那篇（點下去時多半已經讀好，打開不會先空白）
+  document.addEventListener('pointerdown', (e) => { const a = postLink(e); if (a && !busy) load(slots[2], path(a.href)); }, true);
+  document.addEventListener('click', (e) => {
+    const a = postLink(e);
+    if (!a) return;
     e.preventDefault();
     open(a);
   });
@@ -255,7 +266,7 @@ export function initPeek() {
   openLink.addEventListener('click', (e) => { if (state === 'preview' && !busy) { e.preventDefault(); finish(); } });
   arrows.forEach((b) => b.addEventListener('click', () => go(b.classList.contains('r') ? 1 : -1)));
   // 點旁邊那篇＝換過去
-  peek.querySelectorAll('.peek-hit').forEach((h) => h.addEventListener('click', () => { const s = slots.find((x) => x.el === h.parentElement)!; if (s.pos) go(s.pos); }));
+  peek.querySelectorAll('.peek-hit').forEach((h) => h.addEventListener('click', () => { const s = slots.find((x) => x.el === h.parentElement)!; if (s.pos) go(Math.sign(s.pos)); }));
   const key = (k: string) => {
     if (peek.hidden || state !== 'preview') return;
     if (k === 'Escape') close();
@@ -359,13 +370,14 @@ if (document.documentElement.classList.contains('in-peek')) {
     if (axis === 'x') dragged = mouse; // 滑鼠拖完放開，不算點到連結
     axis = '';
   };
-  addEventListener('touchstart', (e) => { if (e.touches.length === 1) down(e.touches[0].clientX, e.touches[0].clientY); else axis = 'no'; }, { passive: true });
-  addEventListener('touchmove', (e) => { if (axis !== 'no') move(e.touches[0].clientX, e.touches[0].clientY, e); }, { passive: false });
-  addEventListener('touchend', (e) => up(e.changedTouches[0].clientX, e.changedTouches[0].clientY));
-  addEventListener('touchcancel', (e) => up(e.changedTouches[0].clientX, e.changedTouches[0].clientY));
-  addEventListener('mousedown', (e) => { if (e.button === 0) { mouse = true; down(e.clientX, e.clientY); } });
-  addEventListener('mousemove', (e) => { if (mouse && e.buttons === 1) { move(e.clientX, e.clientY, e); if (axis === 'x') e.preventDefault(); } });
-  addEventListener('mouseup', (e) => { if (mouse) { mouse = false; if (axis === 'y' || axis === 'pull') axis = ''; up(e.clientX, e.clientY); } });
+  // 用螢幕上的座標：預覽框會跟著手指移動、而且是縮小的，用框裡的座標算，距離會一直被抵掉、畫面抖動閃爍
+  addEventListener('touchstart', (e) => { if (e.touches.length === 1) down(e.touches[0].screenX, e.touches[0].screenY); else axis = 'no'; }, { passive: true });
+  addEventListener('touchmove', (e) => { if (axis !== 'no') move(e.touches[0].screenX, e.touches[0].screenY, e); }, { passive: false });
+  addEventListener('touchend', (e) => up(e.changedTouches[0].screenX, e.changedTouches[0].screenY));
+  addEventListener('touchcancel', (e) => up(e.changedTouches[0].screenX, e.changedTouches[0].screenY));
+  addEventListener('mousedown', (e) => { if (e.button === 0) { mouse = true; down(e.screenX, e.screenY); } });
+  addEventListener('mousemove', (e) => { if (mouse && e.buttons === 1) { move(e.screenX, e.screenY, e); if (axis === 'x') e.preventDefault(); } });
+  addEventListener('mouseup', (e) => { if (mouse) { mouse = false; if (axis === 'y' || axis === 'pull') axis = ''; up(e.screenX, e.screenY); } });
   addEventListener('dragstart', (e) => { if (axis === 'x') e.preventDefault(); });
 
   // Mac 觸控板左右滑：交給外面換篇（文章不跟著左右動）
