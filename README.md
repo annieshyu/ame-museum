@@ -66,6 +66,7 @@
 | 封面分類：名稱下面直排，跟頁首同一份清單、同順序；往下捲時一個一個飛回頁首自己的位置（大字排好再縮小，不糊、不跳） | 側欄「首頁 → 封面」→ 封面分類（開關）；順序在側欄「資料夾」 | [`src/data/home.json`](src/data/home.json) `hero.about`（樣子在 `src/pages/index.astro` 的 `.cover-nav`，飛回頁首在 `src/logo-nav.ts`） |
 | 頁尾連結：about AME 這類小書自己一項，放文章的分類（dear diary、reviews）收進 All articles 下面當小項，大項橫排置中；© 那行上下不留多的空白 | 側欄「頁尾」；分類要不要出現＝資料夾設定 → 顯示 → 頁尾；All articles 字樣長按就能改 | `src/site.ts` 的 `footGroups`，樣子在 `src/layouts/Base.astro` 的 `.footer-links`、`.fsub` |
 | 全站按鈕的點擊效果（按下去瞬間往下沉一點、變暗一點，放開平順回來不彈；「啵」一聲＋iPhone 輕震）。文章卡片、照片、內文連結、後台不套用；名稱和分類在 iPhone 點或長按不反白、不跳複製選單 | 沒有設定 | `src/press.ts`，聲音 `public/sounds/press.mp3`（Mixkit 免費音效 Liquid bubble 剪 0.075 秒） |
+| 滑過換色（只有 Mac）：頁首、封面、頁尾的分類和搜尋平常 55%，滑到的那個 0.3 秒亮到全亮；iPhone 維持原本 | 沒有設定 | `src/layouts/Base.astro` 最後的「滑過換色」、首頁在 `src/pages/index.astro`（`--nav-dim`） |
 | 封面：顯示封面、水波互動、平常的水滴 %、波紋大小 %、平靜下來的速度 %（水波程式 `src/water.ts`） | 側欄「首頁 → 封面」→ 版面、水波 | [`src/data/home.json`](src/data/home.json) `hero.show`、`hero.water`、`hero.idle`、`hero.ripple`、`hero.calm` |
 | 文章頁：標題靠左、照片和頁首同寬、兩張照片放同一段＝並排（iPhone 上下排）、照片後面只有斜體的一段＝圖說；米白底，頁首頁尾不變 | 側欄「外觀 → 配色」→ 文章頁底色；文章內容在後台點一下就能打字（下方工具列：標題 粗體 斜體 引言 清單 照片 並排 連結；點照片：換照片 圖說 上下移 刪除） | `src/pages/posts/[id].astro`（底色 [`src/data/theme.json`](src/data/theme.json) `postBg`）；編輯在 `src/editor/body.ts`、`src/editor/text.ts` |
 | 文章最後：頁尾顏色的一整塊，Previous 上一篇＋大大的 Next 下一篇（標題、兩行內文、封面）；到底再往下拉＝下一篇、到頂再往下拉＝上一篇（整頁被拉動，圓圈畫滿就換篇，放開彈回）；右下角 Top 鈕 | Previous、Next 字樣在後台長按就能改 | `src/pages/posts/[id].astro` 的 `.endband`；拉和 Top 鈕在 `src/pull.ts` |

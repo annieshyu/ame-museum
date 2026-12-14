@@ -479,4 +479,10 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     .footer[data-layout='split'] .footer-links, .footer[data-layout='split'] .footer-extra { justify-content: flex-end; }
     .footer[data-layout='split'] .copyright { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 16px; margin-top: 8px; }
   }
+  /* 滑過換色（Ann 12/14 選 A）：Mac 有滑鼠時，平常淡一點（55%），滑到的那個 0.3 秒慢慢亮到全亮，看得出選到哪一個；iPhone 維持原本 */
+  @media (hover: hover) {
+    .nav .links a, .nav .search-btn, .footer .footer-links > li > a { opacity: 0.55; transition: opacity 0.3s ease; }
+    .footer .fsub a { opacity: 0.4; transition: opacity 0.3s ease; } /* 頁尾小項本來就比較淡，一樣淡一點 */
+    .nav .links a:hover, .nav .search-btn:hover, .footer .footer-links > li > a:hover, .footer .fsub a:hover { opacity: 1; }
+  }
 </style>
