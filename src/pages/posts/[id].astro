@@ -35,8 +35,8 @@ const audioSrc = audioLink || (audio && (/^https?:/.test(audio) ? audio : getFil
 // 打開文章時直接捲到標題（上一篇藏在上面）；有 #、或按上一頁回來時不捲
 const pvJump = `(function(){var t=performance.getEntriesByType('navigation')[0];if(location.hash||(t&&t.type==='back_forward'))return;var a=document.currentScript.previousElementSibling;document.addEventListener('DOMContentLoaded',function(){if(scrollY>0)return;var nav=document.querySelector('.nav');var y=a.getBoundingClientRect().bottom+scrollY-(nav?nav.getBoundingClientRect().bottom:0);if(y>0){scrollTo({top:y,behavior:'instant'});window.__pvTop=y;}});})();`;
 const nextImg = nextPost ? getImage(nextPost, nextPost.data.cover) : undefined;
-// 尾頁區用頁尾本來的底色（頁尾、頁首的顏色一律不動）
-const endBg = settings.footer.color || 'var(--bg-alt)';
+// 尾頁區（NEXT 那區）＝網站深藍底，只有頁尾是深灰（Ann 2026-12-14）
+const endBg = 'var(--bg)';
 const postBg = settings.theme.postBg || '#F7F3EC';
 ---
 <Base title={title} description={summary} image={img}>
@@ -106,11 +106,12 @@ const postBg = settings.theme.postBg || '#F7F3EC';
         <nav class="pn" aria-label="More stories">
           {nextPost && (
             <a class="next" href={url(`posts/${nextPost.id}/`)}>
-              <span class="ring" aria-hidden="true"><svg class="arc" viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" /></svg><svg class="solid" viewBox="0 0 24 24"><path d="M10 3h4v10h5l-7 8-7-8h5z" /></svg></span>
               <span class="lab" {...ed(FILES.labels, 'next', 'Next')}>{settings.labels.next}</span>
               <b class="next-title">{nextPost.data.title}</b>
               {nextPost.data.summary && <p class="next-ex">{nextPost.data.summary}</p>}
               {nextImg && <Image class="next-img" src={nextImg} alt="" widths={[800, 1400, 2000]} sizes="(min-width: 1124px) 1080px, calc(100vw - 44px)" />}
+              {/* 拉的圓圈在下一篇照片下面（Ann 2026-12-14：NEXT 在上、箭頭在下） */}
+              <span class="ring" aria-hidden="true"><svg class="arc" viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" /></svg><svg class="solid" viewBox="0 0 24 24"><path d="M10 3h4v10h5l-7 8-7-8h5z" /></svg></span>
             </a>
           )}
         </nav>
@@ -194,6 +195,8 @@ const postBg = settings.theme.postBg || '#F7F3EC';
   .ring circle { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 170; stroke-dashoffset: 170; }
   .ring.full circle { stroke-linecap: butt; }
   .ring .solid { position: absolute; inset: 15px; fill: currentColor; }
+  .next .ring { margin: 6px auto -66px; } /* 尾頁：放在照片和頁尾之間的空白正中間 */
+  .next:not(:has(.next-img)) .ring { margin-top: 24px; }
   :global(body:has(.post-page) main) { position: relative; z-index: 1; }
   :global(body:has(.post-page) .footer) { position: relative; z-index: 2; } /* 頁尾固定不動，文章被拉時從它後面經過 */
 
@@ -212,7 +215,7 @@ const postBg = settings.theme.postBg || '#F7F3EC';
     .lead { font-size: 16px; }
     .post-body { font-size: 16px; line-height: 1.9; }
     .post-body > :global(p:has(> img + img)), .post-body > :global(p:has(> img + img + img)) { grid-template-columns: 1fr; gap: 16px; }
-    .endband { padding: 44px 0 44px; }
+    .endband { padding: 44px 0 72px; } /* 下面留位置給拉的圓圈 */
     .pv { padding-top: 44px; padding-bottom: 44px; }
     .pn { width: calc(100% - 44px); } /* 左右 22px */
     .next-title { font-size: 30px; }
