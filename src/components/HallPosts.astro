@@ -28,8 +28,8 @@ const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stro
     <!-- Mac、iPhone 同一款：一個圖示＋點開滑出來的一行字（Ann 12/13） -->
     <div class="inl">
       <div class="row">
-        <span class="w on" data-k="sort" data-o="new">Newest</span><span class="w" data-k="sort" data-o="old">Oldest</span><i class="sep"></i>
-        <span class="w on" data-k="view" data-o="grid">Grid</span><span class="w" data-k="view" data-o="list">List</span>
+        <span class="w on" role="button" data-k="sort" data-o="new">Newest</span><span class="w" role="button" data-k="sort" data-o="old">Oldest</span><i class="sep"></i>
+        <span class="w on" role="button" data-k="view" data-o="grid">Grid</span><span class="w" role="button" data-k="view" data-o="list">List</span>
       </div>
       <button type="button" class="ic" aria-label="Sort and view" set:html={ICON_SL} />
     </div>
@@ -115,14 +115,12 @@ const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stro
   .ilopen .row { clip-path: inset(0 0 0 0); pointer-events: auto; }
   .w { position: relative; padding: 6px 0; color: color-mix(in srgb, var(--text) 38%, transparent); transition: color 0.2s; }
   .w.on, .w.hot { color: var(--text); }
-  .w::after { content: ''; position: absolute; left: 0; right: 0; bottom: 2px; height: 1px; background: var(--text); transform: scaleX(0); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .w.hot::after { transform: scaleX(1); }
   .sep { width: 1px; height: 12px; background: color-mix(in srgb, var(--text) 25%, transparent); }
   .ic { all: unset; cursor: pointer; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; color: var(--text); touch-action: none; transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .ic :global(svg) { width: 16px; height: 16px; }
   .ilopen .ic { transform: rotate(90deg); }
   .w { cursor: pointer; }
-  @media (hover: hover) { .w:hover { color: var(--text); } .w:hover::after { transform: scaleX(1); } } /* Mac：滑鼠移上去字變亮、出現細線（跟手機拖曳時一樣） */
+  @media (hover: hover) { .w:hover { color: var(--text); } } /* Mac：滑鼠移上去字變亮（沒有底線，Ann 12/14） */
 
   /* 文章：換排序／排法時淡出淡入 */
   .hlist { transition: opacity 0.3s, transform 0.3s; }
