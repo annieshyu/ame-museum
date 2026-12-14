@@ -65,8 +65,8 @@ export function initIntro() {
     const m = mc.measureText(word), asc = m.fontBoundingBoxAscent, capH = m.actualBoundingBoxAscent;
     const R0 = wordRect(), L0 = letters();
     const aw = R0.width, hc = capH / 2, fs = parseFloat(bs.fontSize), k = fs / 1000, z = capH / 136; // z：以電腦版大小為準的比例
-    // 動畫時名字在畫面正中間（字高的中線在畫面 48% 高）
-    const cxp = W / 2, cyp = H * 0.48;
+    // 動畫時名字在封面正中間（字高的中線在畫面 48% 高；後台側欄打開時也是封面的中間）
+    const hr = hero!.getBoundingClientRect(), cxp = hr.left + hr.width / 2, cyp = H * 0.48;
     const ox = cxp - (R0.left + aw / 2), base = cyp + capH / 2; // 中間那份的基線
     const L = L0.map((l) => ({ ch: l.ch, x: l.x + ox }));
     const drawWord = (c: CanvasRenderingContext2D, dx: number, by: number) => { c.font = font; c.fillStyle = color; c.textBaseline = 'alphabetic'; for (const l of L) c.fillText(l.ch, l.x + dx, by); };
