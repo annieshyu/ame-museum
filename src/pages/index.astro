@@ -9,7 +9,7 @@ import PostColumns from '../components/PostColumns.astro';
 import AllArticles from '../components/AllArticles.astro';
 import VideoBlock from '../components/VideoBlock.astro';
 import { SITE, HALL_LIST, settings, url, IS_PREVIEW, FILES, ed, ph, blk, edImg, homeBlocks, getNavTree } from '../site';
-import { getPosts, getImage, getUpload, getFile, embedUrl } from '../media';
+import { getPosts, getImage, getUpload, getFile, embedUrl, sortPosts } from '../media';
 import { heroH } from '../theme-css';
 import defaultHero from '../assets/hero.jpg'; // 預設首頁大圖
 
@@ -30,14 +30,7 @@ const posts = await getPosts();
 const blocks = homeBlocks().filter((b) => b.opt.show || IS_PREVIEW);
 
 // What's new!：選分類、排序（發布時間／自訂；瀏覽數在瀏覽器裡再排）
-function postsFor(opt: any) {
-  let list = opt.hall ? posts.filter((p) => p.data.hall === opt.hall) : posts;
-  if (opt.sort === 'custom') {
-    const at = (id: string) => { const i = [opt.custom ?? []].flat().indexOf(id); return i < 0 ? 9999 : i; };
-    list = [...list].sort((a, b) => at(a.id) - at(b.id));
-  }
-  return list;
-}
+const postsFor = (opt: any) => sortPosts(posts, opt);
 
 // 分類卡的入口圖：分類有設定圖片就用它，沒有就用該分類最新一篇的封面
 // 後台：首頁不顯示的分類也列出來（半透明＋標籤），才能點 ⋮ 改回來

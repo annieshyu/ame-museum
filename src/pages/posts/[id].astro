@@ -8,20 +8,20 @@ import Base from '../../layouts/Base.astro';
 import VideoBlock from '../../components/VideoBlock.astro';
 import AudioPlayer from '../../components/AudioPlayer.astro';
 import { getHall, settings, url, formatDate, IS_PREVIEW, FILES, ed, ph, blk, edImg } from '../../site';
-import { getPosts, getImage, getFile, embedUrl, type Post } from '../../media';
+import { getReadingOrder, getImage, getFile, embedUrl, type Post } from '../../media';
 
 export async function getStaticPaths() {
-  const posts = await getPosts();
+  const posts = await getReadingOrder();
   const n = posts.length;
-  // 上一篇＝比較舊的、下一篇＝比較新的；到頭了就接回另一端，永遠拉得到下一篇
+  // 順序＝首頁 What's new! 輪播的順序：NEXT＝輪播往右的下一張、PREVIOUS＝往左那張；到頭了就接回另一端（Ann 2026-12-14）
   return posts.map((post, i) => ({
     params: { id: post.id },
-    props: { post, newer: n > 1 ? posts[(i - 1 + n) % n] : undefined, older: n > 1 ? posts[(i + 1) % n] : undefined },
+    props: { post, nextPost: n > 1 ? posts[(i + 1) % n] : undefined, prevPost: n > 1 ? posts[(i - 1 + n) % n] : undefined },
   }));
 }
 
-interface Props { post: Post; newer?: Post; older?: Post; }
-const { post, newer, older } = Astro.props;
+interface Props { post: Post; nextPost?: Post; prevPost?: Post; }
+const { post, nextPost, prevPost } = Astro.props;
 const { title, summary, date, hall, cover, video, audio, audioLink, draft } = post.data;
 const file = post.filePath; // 這篇文章的檔案（後台編輯用）
 const { Content } = await render(post);
@@ -34,7 +34,7 @@ const audioSrc = audioLink || (audio && (/^https?:/.test(audio) ? audio : getFil
 // 下一篇的預告：標題、一段吸引人的簡介、封面（不放日期和分類）
 // 打開文章時直接捲到標題（上一篇藏在上面）；有 #、或按上一頁回來時不捲
 const pvJump = `(function(){var t=performance.getEntriesByType('navigation')[0];if(location.hash||(t&&t.type==='back_forward'))return;var a=document.currentScript.previousElementSibling;document.addEventListener('DOMContentLoaded',function(){if(scrollY>0)return;var nav=document.querySelector('.nav');var y=a.getBoundingClientRect().bottom+scrollY-(nav?nav.getBoundingClientRect().bottom:0);if(y>0){scrollTo({top:y,behavior:'instant'});window.__pvTop=y;}});})();`;
-const nextImg = newer ? getImage(newer, newer.data.cover) : undefined;
+const nextImg = nextPost ? getImage(nextPost, nextPost.data.cover) : undefined;
 // 尾頁區用頁尾本來的底色（頁尾、頁首的顏色一律不動）
 const endBg = settings.footer.color || 'var(--bg-alt)';
 const postBg = settings.theme.postBg || '#F7F3EC';
@@ -54,16 +54,29 @@ const postBg = settings.theme.postBg || '#F7F3EC';
         addEventListener('wheel', stop, { passive: false, capture: true });
       }
     </script>
+    {/* 從首頁預覽打開成完整頁面：標題停在跟預覽裡同一個位置、頁首從上面滑下來（src/peek.ts） */}
+    <script is:inline>
+      (function () {
+        var v = sessionStorage.getItem('ame-peek-at');
+        if (v === null) return;
+        sessionStorage.removeItem('ame-peek-at');
+        document.documentElement.classList.add('peek-arrive');
+        document.addEventListener('DOMContentLoaded', function () {
+          var h = document.querySelector('.post-page h1');
+          if (h) scrollTo({ top: Math.max(1, h.getBoundingClientRect().top + scrollY - Number(v)), behavior: 'instant' });
+        });
+      })();
+    </script>
     <article class="pw">
       <!-- 上一篇：打開文章時藏在上面，往回捲才看到；再往下拉，圓圈出現在 PREVIOUS 正上方（Ann 2026-12-14） -->
-      {older && (
-        <a class="pv" href={url(`posts/${older.id}/`)}>
+      {prevPost && (
+        <a class="pv" href={url(`posts/${prevPost.id}/`)}>
           <span class="ring" aria-hidden="true"><svg class="arc" viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" /></svg><svg class="solid" viewBox="0 0 24 24"><path d="M10 21h4V11h5l-7-8-7 8h5z" /></svg></span>
           <span class="lab" {...ed(FILES.labels, 'prev', 'Previous')}>{settings.labels.prev}</span>
-          <b>{older.data.title}</b>
+          <b>{prevPost.data.title}</b>
         </a>
       )}
-      {older && <script is:inline set:html={pvJump} />}
+      {prevPost && <script is:inline set:html={pvJump} />}
       <header class:list={['head', { 'ed-off': draft }]} data-tag={draft ? '先不公開' : undefined} {...blk('post', file)}>
         <p class="eyebrow reveal">{hallName && <a href={url(`hall/${hall}/`)}>{hallName}</a>}{hallName && date && ' · '}{date && formatDate(date)}</p>
         <h1 class:list={['title reveal', { 'ed-empty': !title }]} {...ph('標題')} {...ed(file, 'title')} data-tap>{title}</h1>
@@ -88,15 +101,15 @@ const postBg = settings.theme.postBg || '#F7F3EC';
       <div class="post-body" {...ph('開始寫…（照片、並排在下面的工具列）', true)} {...ed(file, 'body')} data-tap><Content /></div>
     </article>
 
-    {(older || newer) && (
-      <section class="endband" data-prev={older ? url(`posts/${older.id}/`) : undefined} data-next={newer ? url(`posts/${newer.id}/`) : undefined}>
+    {(prevPost || nextPost) && (
+      <section class="endband" data-prev={prevPost ? url(`posts/${prevPost.id}/`) : undefined} data-next={nextPost ? url(`posts/${nextPost.id}/`) : undefined}>
         <nav class="pn" aria-label="More stories">
-          {newer && (
-            <a class="next" href={url(`posts/${newer.id}/`)}>
+          {nextPost && (
+            <a class="next" href={url(`posts/${nextPost.id}/`)}>
               <span class="ring" aria-hidden="true"><svg class="arc" viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" /></svg><svg class="solid" viewBox="0 0 24 24"><path d="M10 3h4v10h5l-7 8-7-8h5z" /></svg></span>
               <span class="lab" {...ed(FILES.labels, 'next', 'Next')}>{settings.labels.next}</span>
-              <b class="next-title">{newer.data.title}</b>
-              {newer.data.summary && <p class="next-ex">{newer.data.summary}</p>}
+              <b class="next-title">{nextPost.data.title}</b>
+              {nextPost.data.summary && <p class="next-ex">{nextPost.data.summary}</p>}
               {nextImg && <Image class="next-img" src={nextImg} alt="" widths={[800, 1400, 2000]} sizes="(min-width: 1124px) 1080px, calc(100vw - 44px)" />}
             </a>
           )}
