@@ -31,11 +31,11 @@ export function initPull() {
   const top = document.querySelector<HTMLButtonElement>('.totop');
   initTop(top, band);
   if (!page) return;
-  // 文章預覽（小視窗）裡不拉；預覽放大成滿版後（peek-full）就跟一般文章頁一樣可以拉
+  // 文章預覽（小視窗）裡不拉；預覽放大成滿版後（peek-max）就跟一般文章頁一樣可以拉
   const html = document.documentElement;
   const inPeek = window.self !== window.top;
   if (inPeek && !html.classList.contains('in-peek')) return;
-  const off = () => inPeek && !html.classList.contains('peek-full');
+  const off = () => inPeek && !html.classList.contains('peek-max');
   const nextUrl = band?.dataset.next;
   const prevUrl = band?.dataset.prev;
   const ringB = document.querySelector<HTMLElement>('.endband .next .ring');

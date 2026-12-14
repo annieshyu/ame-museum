@@ -380,10 +380,10 @@ if (document.documentElement.classList.contains('in-peek')) {
   const say = (m: object) => window.parent.postMessage(m, location.origin);
   const base = () => (window as any).__pvTop || 0;
   const html = document.documentElement;
-  const full = () => html.classList.contains('peek-full');
+  const full = () => html.classList.contains('peek-max');
   // 外面放大到滿版了：這一頁就當完整的文章頁用（頁首先藏著、快到底跟著捲動滑下來；頁尾；到底拉換篇）
   (window as any).__peekFull = () => {
-    html.classList.add('peek-full', 'peek-arrive', 'nav-away');
+    html.classList.add('peek-max', 'peek-arrive', 'nav-away');
     (window as any).__navReveal?.();
     dispatchEvent(new Event('ame:peek-full'));
   };
