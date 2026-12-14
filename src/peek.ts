@@ -275,6 +275,21 @@ export function initPeek() {
   };
   addEventListener('keydown', (e) => key(e.key));
   addEventListener('popstate', () => { if (!peek.hidden) close(true); });
+  // 打開成完整頁面後按上一頁（iPhone 從左邊往右滑）：瀏覽器會把離開前的畫面原樣還回來，
+  //   那時預覽還停在放大到滿版的樣子 → 回到資料夾頁一下又變回文章（閃）。離開時就直接收掉預覽，不做動畫
+  const reset = () => {
+    if (peek.hidden) return;
+    peek.hidden = true;
+    for (const s of slots) { s.el.getAnimations().forEach((x) => x.cancel()); load(s, 'about:blank'); s.url = ''; s.ph.hidden = true; }
+    dim.getAnimations().forEach((x) => x.cancel());
+    track.style.translate = '';
+    if (from) from.style.visibility = '';
+    document.documentElement.classList.remove('peek-open');
+    dispatchEvent(new Event('ame:unlock'));
+    state = 'off'; busy = false; pushed = false; p = 0; dx = 0;
+  };
+  addEventListener('pagehide', () => { if (state === 'opening') reset(); });
+  addEventListener('pageshow', (e) => { if (e.persisted && state === 'opening') reset(); });
   addEventListener('resize', () => { if (!peek.hidden) { measure(); layout(); } });
 
   // Mac 觸控板在暗的地方、旁邊那篇上：左右滑換篇，上下滑捲中間那篇
