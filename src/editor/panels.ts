@@ -293,7 +293,7 @@ function postsSec(blk: HTMLElement, d: Doc): Node[] {
       layout === 'gallery' ? null : C.slider('一次看到幾篇', get('visible', 3), { min: 1, max: 7, def: 3, step: 1, unit: '篇' }, (n) => wset('visible', n, false), (n) => wset('visible', n), '電腦上；手機自動少一點，其他的左右滑'),
       layout === 'gallery' ? null : C.slider('滑動時兩旁縮小', get('zoom', 25), { min: 0, max: 60, def: 25 }, (n) => wset('zoom', n, false), (n) => wset('zoom', n)),
       C.toggle('自動換下一篇', get('auto', false) === true, (on) => wset('auto', on), '手指或滑鼠放在上面時會停'),
-      C.slider('多久換一篇', get('speed', 3), { min: 2, max: 12, def: 3, step: 0.5, unit: '秒' }, (n) => wset('speed', n, false), (n) => wset('speed', n)),
+      C.slider('多久換一篇', get('speed', 2.5), { min: 2, max: 12, def: 2.5, step: 0.5, unit: '秒' }, (n) => wset('speed', n, false), (n) => wset('speed', n)),
       C.toggle('影片自動播放', get('video', true) !== false, (on) => wset('video', on), '文章裡上傳的影片：靜音、iPhone 也會播'),
     ] : [
       C.toggle('第一篇用大卡片', get('bigFirst', true) !== false, (on) => { set('bigFirst', on); blk.classList.toggle('flat', !on); }),
@@ -319,6 +319,8 @@ function allArticles(d: Doc) {
     C.section('All articles（直欄輪播共用）'),
     C.textInput('標題', get('title', 'All articles'), 'All articles', (v) => { saveField(d.path, 'all.title', v, 'All articles'); applyText(`${d.path}#all.title`, v || 'All articles'); }),
     C.swatches('停在這一區時的底色', get('bg', ''), (c) => { saveField(d.path, 'all.bg', c, 'All articles'); sec()?.style.setProperty('--aa-bg', c || '#DDCFB5'); }, '往下滑進這一區時，底色跟著捲動從深藍漸變成這個顏色；頁首維持深藍', '#DDCFB5'),
+    // 自己的秒數（不跟 What's new!／精選的 2.5 秒連動）
+    C.slider('多久換一篇', Number(get('speed', '3')) || 3, { min: 2, max: 12, def: 3, step: 0.5, unit: '秒' }, () => {}, (n) => saveField(d.path, 'all.speed', n, 'All articles'), '直欄往上換一篇的間隔'),
   ];
 }
 // 自訂順序：按住一列上下拖

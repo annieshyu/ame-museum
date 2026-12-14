@@ -39,7 +39,7 @@ export const BLOCK_DEFAULTS = {
     custom: [] as string[], // 自訂順序：文章資料夾名
     titlePhoto: true, // 畫廊：大標題後面疊一張文章照片（關掉＝只有標題）
     visible: 3, zoom: 25, // 一次看到幾篇、滑動時兩旁縮小 %
-    auto: false, speed: 3, // 自動換下一篇（預設關：Ann 不喜歡自己動來動去）、幾秒換一篇（Ann 12/13：所有輪播 3 秒）
+    auto: false, speed: 2.5, // 自動換下一篇（預設關：Ann 不喜歡自己動來動去）、幾秒換一篇（Ann 12/13：精選、What's new! 2.5 秒）
     cover: true, video: true, // 顯示封面照片、影片自動播放
     bigFirst: true, showMeta: true, showSummary: true, // 格子：第一篇大卡片；分類和日期；簡介
   },
@@ -90,7 +90,7 @@ export const settings = {
       // What's new!
       latest: { ...BLOCK_DEFAULTS.posts },
       // All articles（資料夾樣子選「直欄輪播」的併成這一區）：標題、停在這區時的底色／字色／淡字色
-      all: { title: 'All articles', bg: '#DDCFB5', text: '#1c2430', muted: '#5d5444' },
+      all: { title: 'All articles', bg: '#DDCFB5', text: '#1c2430', muted: '#5d5444', speed: 3 }, // speed：All articles 自己的秒數，比精選慢（Ann 12/13：文章量是兩倍，要慢一點）
     },
     homeRaw,
   ),

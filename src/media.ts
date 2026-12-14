@@ -1,6 +1,7 @@
 // 幫文章找到同資料夾裡的照片、影片、音樂檔
 import { getCollection, type CollectionEntry } from 'astro:content';
 import type { ImageMetadata } from 'astro';
+import { homeBlocks } from './site';
 
 export type Post = CollectionEntry<'posts'>;
 // 文章或分頁都可以（只需要知道檔案在哪個資料夾）
@@ -49,6 +50,25 @@ export async function getPosts() {
   const preview = import.meta.env.BASE_URL.replace(/\/$/, '').endsWith('/preview');
   const all = await getCollection('posts', (p) => preview || !p.data.draft);
   return all.sort((a, b) => (b.data.date?.getTime() ?? 0) - (a.data.date?.getTime() ?? 0));
+}
+
+// 首頁文章區的排序：選分類、依照發布時間（已經是新到舊）或自訂順序（後台排的）
+export function sortPosts(posts: Post[], opt: any) {
+  let list = opt.hall ? posts.filter((p) => p.data.hall === opt.hall) : posts;
+  if (opt.sort === 'custom') {
+    const at = (id: string) => { const i = [opt.custom ?? []].flat().indexOf(id); return i < 0 ? 9999 : i; };
+    list = [...list].sort((a, b) => at(a.id) - at(b.id));
+  }
+  return list;
+}
+
+// 閱讀順序＝首頁 What's new! 輪播的順序（Ann 2026-12-14：順序由她在後台排）
+//   文章頁的 PREVIOUS／NEXT、首頁預覽的左右都照這個：NEXT＝輪播往右的下一張，到最後接回第一張
+//   輪播只選某個分類時，其他文章照發布時間接在後面；「瀏覽數」只在瀏覽器裡排，這裡照發布時間
+export async function getReadingOrder() {
+  const posts = await getPosts();
+  const list = sortPosts(posts, homeBlocks().find((b) => b.id === 'latest')?.opt ?? {});
+  return [...list, ...posts.filter((p) => !list.includes(p))];
 }
 
 // 把 YouTube / Vimeo 網址轉成可以嵌入的播放器網址

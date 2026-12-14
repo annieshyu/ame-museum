@@ -3,7 +3,7 @@
 import '../styles/global.css';
 import { getImage } from 'astro:assets';
 import { SITE, COLORS, RADIUS, settings, font, url, getNavTree, footNav, footGroups, IS_PREVIEW, FILES, ed, ph, blk } from '../site';
-import { getUpload } from '../media';
+import { getUpload, getReadingOrder } from '../media';
 import Editor from '../components/Editor.astro';
 import { themeCss as themeCssOf, menuScale, navGap, photoFilter } from '../theme-css';
 import { socialSvg } from '../social';
@@ -63,10 +63,13 @@ const extras = footer.extraLinks.filter((x) => x?.url);
 
 // ===== 搜尋、點文章預覽、平滑捲動、瀏覽數（後台「設計 → 版型」）=====
 const { search, searchPos, smooth, preview } = settings.theme;
+// 預覽左右換篇的順序＝首頁 What's new! 輪播的順序（跟文章頁的 PREVIOUS／NEXT 一樣）
+const peekOrder = JSON.stringify((await getReadingOrder()).map((p) => url(`posts/${p.id}/`)));
+const peekBg = settings.theme.postBg || '#F7F3EC';
 const searchAt = search === false ? 'off' : searchPos === 'menu' ? 'menu' : 'nav';
 const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0-9-]/g, ''); // 只在正式網站算瀏覽數
 const L = settings.labels;
-const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg>';
+const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg>';
 ---
 <!doctype html>
 <!-- 前台是英文，標成英文：Chrome 不會跳「翻譯中文網頁」；文章裡的中文照樣用 Noto Sans TC 顯示 -->
@@ -191,17 +194,24 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     </div>
 
     <!-- 點文章：卡片放大成預覽，點旁邊縮回原位 -->
-    <div class="peek" data-peek data-on={preview !== false ? '' : undefined} hidden>
+    <div class="peek" data-peek data-on={preview !== false ? '' : undefined} data-order={peekOrder} style={`--peek-bg:${peekBg}`} hidden>
       <div class="peek-dim"></div>
-      <div class="peek-sheet" role="dialog" aria-modal="true">
-        <div class="peek-bar">
-          <span class="peek-grab"></span>
-          <a class="peek-full" aria-label="Open" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
-          <button class="peek-x" aria-label="Close">✕</button>
-        </div>
-        <img class="peek-ph" alt="" />
-        <iframe class="peek-frame" title="Article"></iframe>
+      <div class="peek-track" role="dialog" aria-modal="true">
+        {[0, 1, 2].map(() => (
+          <div class="peek-slot">
+            <img class="peek-ph" alt="" hidden />
+            <iframe class="peek-frame" title="Article"></iframe>
+            <div class="peek-hit"></div>
+          </div>
+        ))}
       </div>
+      <span class="peek-grab"></span>
+      <div class="peek-tools">
+        <a class="peek-full" aria-label="Open" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+        <button class="peek-x" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <button class="peek-arrow l" aria-label="Previous"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button class="peek-arrow r" aria-label="Next"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
     </div>
 
     {isPreview && <Editor />}
@@ -217,15 +227,13 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
       import { initSmooth } from '../smooth';
       import { initSnap } from '../snap';
       import { initLogoNav } from '../logo-nav';
-      import { initUnderline } from '../underline';
-      import { initRipple } from '../ripple';
+      import { initPress } from '../press';
       initSearch();
       initPeek();
       initSmooth();
       initSnap();
       initLogoNav();
-      initUnderline();
-      initRipple();
+      initPress();
 
       // 按上一頁（iPhone 從左邊往右滑）回來時，回到離開前停的位置（iPhone 會把一區一畫面的首頁吸回封面）
       const backKey = 'ame-back:' + location.pathname;
@@ -451,20 +459,11 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
   /* 大項橫排（about AME、All articles），小項排在 All articles 下面（Ann 定案） */
   .footer-links { flex-direction: row; flex-wrap: nowrap; gap: 0 64px; align-items: flex-start; }
   .footer-links > li { display: flex; flex-direction: column; align-items: center; }
-  /* 伸縮底線（src/underline.ts）：頁首、頁尾選到的字下面 */
-  .links, .footer-links { position: relative; }
-  :global(.uline) { position: absolute; height: 2px; border-radius: 2px; background: currentColor; opacity: 0; pointer-events: none; }
-  .footer-links :global(.uline) { color: var(--footer-link, inherit); }
-  /* 首頁封面上、分類還在飛的時候不顯示 */
-  :global(html.brand-one:not(.brand-past) .nav .uline) { visibility: hidden; }
-  /* iPhone（沒有滑鼠）不顯示底線 */
-  @media (hover: none) { :global(.uline) { display: none; } }
   .footer[data-layout='center'] .footer-links { justify-content: center; }
   /* 最下面的 © 網站名稱：跟網站名稱同一種字（標題字型） */
   .copyright { font-family: var(--title-font, inherit); font-weight: 700; letter-spacing: -0.01em; }
   .fsub { list-style: none; display: grid; gap: 8px; margin-top: 8px; justify-items: center; } /* 子頁面：排在母頁下面，小一點、淡一點 */
   .fsub a { font-size: calc(12px * var(--footer-size, 1)); opacity: .7; }
-  .footer-links a:hover { text-decoration: none; } /* 只用伸縮底線，不要文字本身的底線 */
   .footer-extra :global(.ico) { display: none; width: calc(22px * var(--footer-size, 1)); height: auto; }
   .footer[data-icons] .footer-extra :global(.ico) { display: block; }
   .footer[data-icons] .footer-extra .lbl { display: none; }

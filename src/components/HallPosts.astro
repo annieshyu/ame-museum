@@ -14,8 +14,8 @@ interface Props { posts: Post[]; }
 const { posts } = Astro.props;
 const picked = posts.filter((p) => p.data.featured);
 const featured = picked.length ? picked : posts.slice(0, 5); // 沒有勾精選：放最新 5 篇
-const wheelOpt = { auto: true, speed: Number(settings.home.latest?.speed) || 3, video: true, cover: true, visible: 1 }; // 秒數跟 What's new! 同一個（後台：What's new! →「多久換一篇」）
-const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 5h12M2 11h12"/><circle cx="6" cy="5" r="1.8" fill="var(--bg)"/><circle cx="10" cy="11" r="1.8" fill="var(--bg)"/></svg>';
+const wheelOpt = { auto: true, speed: Number(settings.home.latest?.speed) || 2.5, video: true, cover: true, visible: 1 }; // 秒數跟 What's new! 同一個（後台：What's new! →「多久換一篇」）
+const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 5h12M2 11h12"/><circle cx="6" cy="5" r="1.8" fill="var(--bg)"/><circle cx="10" cy="11" r="1.8" fill="var(--bg)"/></svg>';
 ---
 <div class="hp" data-hp>
   {featured.length > 0 && <>
@@ -28,8 +28,8 @@ const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stro
     <!-- Mac、iPhone 同一款：一個圖示＋點開滑出來的一行字（Ann 12/13） -->
     <div class="inl">
       <div class="row">
-        <span class="w on" data-k="sort" data-o="new">Newest</span><span class="w" data-k="sort" data-o="old">Oldest</span><i class="sep"></i>
-        <span class="w on" data-k="view" data-o="grid">Grid</span><span class="w" data-k="view" data-o="list">List</span>
+        <span class="w on" role="button" data-k="sort" data-o="new">Newest</span><span class="w" role="button" data-k="sort" data-o="old">Oldest</span><i class="sep"></i>
+        <span class="w on" role="button" data-k="view" data-o="grid">Grid</span><span class="w" role="button" data-k="view" data-o="list">List</span>
       </div>
       <button type="button" class="ic" aria-label="Sort and view" set:html={ICON_SL} />
     </div>
@@ -100,53 +100,51 @@ const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stro
 
 <style>
   .hp { padding-bottom: 20px; }
-  .hlab { margin-block: 0; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 500; color: var(--muted); }
-  .hp > .hlab { margin-bottom: 18px; } /* 左右照 .wrap 置中，跟照片切齊 */
+  .hlab { margin-block: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 500; color: var(--muted); }
+  .hp > .hlab { margin-bottom: 24px; } /* 小標到照片一律 24px */ /* 左右照 .wrap 置中，跟照片切齊 */
   .hfx { margin-bottom: clamp(48px, 7vw, 80px); }
 
   /* All stories 小標列：下面一條細線，右邊是按鈕 */
-  .hbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid color-mix(in srgb, var(--text) 18%, transparent); padding-bottom: 14px; margin-bottom: 40px; }
+  .hbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 24px; } /* 細線到文章一律 24px */
 
   /* 圖示（Mac、iPhone 同一款）；打開時旁邊滑出一行字、All stories 淡掉、圖示轉 90 度 */
   .inl { display: flex; align-items: center; margin-left: auto; position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .hbar .hlab { transition: opacity 0.3s; }
   .ilopen .hbar .hlab { opacity: 0; }
-  .row { position: absolute; right: 30px; top: 50%; translate: 0 -50%; display: flex; align-items: center; gap: 14px; padding-right: 12px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; clip-path: inset(0 0 0 100%); pointer-events: none; transition: clip-path 0.55s cubic-bezier(0.6, 0, 0.2, 1); }
+  .row { position: absolute; right: 30px; top: 50%; translate: 0 -50%; display: flex; align-items: center; gap: 14px; padding-right: 12px; font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; clip-path: inset(0 0 0 100%); pointer-events: none; transition: clip-path 0.55s cubic-bezier(0.6, 0, 0.2, 1); }
   .ilopen .row { clip-path: inset(0 0 0 0); pointer-events: auto; }
   .w { position: relative; padding: 6px 0; color: color-mix(in srgb, var(--text) 38%, transparent); transition: color 0.2s; }
   .w.on, .w.hot { color: var(--text); }
-  .w::after { content: ''; position: absolute; left: 0; right: 0; bottom: 2px; height: 1px; background: var(--text); transform: scaleX(0); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .w.hot::after { transform: scaleX(1); }
   .sep { width: 1px; height: 12px; background: color-mix(in srgb, var(--text) 25%, transparent); }
   .ic { all: unset; cursor: pointer; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; color: var(--text); touch-action: none; transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .ic :global(svg) { width: 16px; height: 16px; }
   .ilopen .ic { transform: rotate(90deg); }
   .w { cursor: pointer; }
-  @media (hover: hover) { .w:hover { color: var(--text); } .w:hover::after { transform: scaleX(1); } } /* Mac：滑鼠移上去字變亮、出現細線（跟手機拖曳時一樣） */
+  @media (hover: hover) { .w:hover { color: var(--text); } } /* Mac：滑鼠移上去字變亮（沒有底線，Ann 12/14） */
 
   /* 文章：換排序／排法時淡出淡入 */
   .hlist { transition: opacity 0.3s, transform 0.3s; }
   .hlist.out { opacity: 0; transform: translateY(12px); }
   .hc { display: block; color: var(--text); text-decoration: none; }
   .hc:hover { text-decoration: none; }
-  .ph { overflow: hidden; background: linear-gradient(135deg, var(--tint), #000); }
+  .ph { overflow: hidden; border-radius: var(--radius); background: linear-gradient(135deg, var(--tint), #000); }
   .ph :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .hc:hover .ph :global(img) { transform: scale(1.035); }
-  .d { margin: 14px 0 0; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .d { margin: 14px 0 0; font-size: 12px; letter-spacing: 0.04em; color: var(--muted); }
   .hc h3 { margin: 6px 0 0; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
   .s { margin: 6px 0 0; color: var(--muted); line-height: 1.5; }
   /* 格子：一排兩篇 */
   .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 80px 40px; }
   .grid .ph { aspect-ratio: 4 / 3; }
   .grid h3 { font-size: 24px; }
-  .grid .s { font-size: 15px; }
+  .grid .s { font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } /* 簡介最多 2 行 */
   /* 清單：左邊小圖、右邊日期標題，細線分開 */
-  .rows .hc { display: grid; grid-template-columns: 280px 1fr; gap: 40px; align-items: center; padding: 30px 0; border-bottom: 1px solid color-mix(in srgb, var(--text) 18%, transparent); }
+  .rows .hc { display: grid; grid-template-columns: 280px 1fr; gap: 40px; align-items: center; padding: 30px 0; border-bottom: 1px solid var(--line); }
   .rows .hc:first-child { padding-top: 0; }
-  .rows .ph { aspect-ratio: 16 / 10; border-radius: 12px; }
+  .rows .ph { aspect-ratio: 16 / 10; }
   .rows .d { margin: 0; }
   .rows h3 { font-size: 26px; }
-  .rows .s { font-size: 14px; }
+  .rows .s { font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } /* 簡介最多 2 行 */
 
   @media (max-width: 833px) {
     .hbar { margin-bottom: 24px; }
@@ -157,7 +155,7 @@ const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stro
     .grid h3 { font-size: 19px; }
     .grid .s { font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .rows .hc { grid-template-columns: 112px 1fr; gap: 16px; padding: 20px 0; }
-    .rows .ph { aspect-ratio: 1 / 1; border-radius: 10px; }
+    .rows .ph { aspect-ratio: 1 / 1; }
     .rows h3 { font-size: 17px; }
     .rows .s { font-size: 13px; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } /* 清單也有一小段簡介，像首頁 */
   }

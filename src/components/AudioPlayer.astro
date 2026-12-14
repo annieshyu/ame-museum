@@ -49,9 +49,8 @@ const scUrl = `https://w.soundcloud.com/player/?url=${encodeURIComponent(src)}&c
 
 <style>
   .sc { width: 100%; height: 360px; border: 0; border-radius: var(--radius); }
-  .player { display: flex; align-items: center; gap: 20px; padding: 22px 26px; border-radius: var(--radius); background: var(--bg-alt); border: 1px solid var(--line); }
+  .player { display: flex; align-items: center; gap: 20px; padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); } /* 沒有灰底框，上下各一條細線 */
   .play { flex: none; width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--text); color: var(--bg); cursor: pointer; display: grid; place-items: center; transition: transform 0.2s; }
-  .play:active { transform: scale(0.94); }
   .play svg { width: 26px; height: 26px; }
   .i-pause, .playing .i-play { display: none; }
   .playing .i-pause { display: block; }

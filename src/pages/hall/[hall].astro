@@ -28,11 +28,20 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
       <a class="credit" href="https://dearflip.com" target="_blank" rel="noopener">Flipbook by DearFlip</a>
     </section>
   ) : <>
-  <section class="wrap head">
-    {(hall.en || IS_PREVIEW) && <p class:list={['eyebrow reveal', { 'ed-empty': !hall.en }]} {...ph('小字')} {...ed(file, 'en')}>{hall.en}</p>}
-    <h1 class="display reveal"><span {...ed(file, 'name')}>{hall.name}</span></h1>
-    {(hall.intro || IS_PREVIEW) && <p class:list={['lead intro reveal', { 'ed-empty': !hall.intro }]} {...ph('這一頁的文字', true)} {...ed(file, 'intro')}>{hall.intro}</p>}
+  <section class="wrap head" data-head>
+    {(hall.en || IS_PREVIEW) && <p class:list={['eyebrow', { 'ed-empty': !hall.en }]} {...ph('小字')} {...ed(file, 'en')}>{hall.en}</p>}
+    <h1 class="display"><span {...ed(file, 'name')}>{hall.name}</span></h1>
+    {(hall.intro || IS_PREVIEW) && <p class:list={['lead intro', { 'ed-empty': !hall.intro }]} {...ph('這一頁的文字', true)} {...ed(file, 'intro')}>{hall.intro}</p>}
   </section>
+  {/* 大標題不淡入、不往上滑（Ann 12/13：要俐落）。字型還沒載好時先藏著，載好（最多等 0.8 秒）就直接出現在定位，不會換字型時跳一下 */}
+  <script is:inline>(function () {
+    var h = document.querySelector('[data-head]'); if (!h || !document.fonts) return;
+    var f = getComputedStyle(h.querySelector('h1')).font;
+    if (document.fonts.check(f)) return;
+    h.style.visibility = 'hidden';
+    Promise.race([document.fonts.load(f).then(function () { return document.fonts.ready; }), new Promise(function (r) { setTimeout(r, 800); })])
+      .then(function () { h.style.visibility = ''; });
+  })();</script>
   {hall.posts && <section class="list">
     {posts.length > 0 && <HallPosts posts={posts} />}
     {!posts.length && (
@@ -65,58 +74,105 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
       load(base + 'js/dflip.min.js?v=2', function () {
         DFLIP.defaults.mockupjsSrc = base + 'js/libs/mockup.min.js?v=2';
         DFLIP.defaults.threejsSrc = base + 'js/libs/three.min.js';
-        var sec = el.closest('.bookpage'), lock = 0, sx = null, acc = 0, used = false, wt = 0;
+        // ===== 小書的手勢（全部自己處理，瀏覽器不插手）=====
+        // 翻頁：左右滑（手機手指、Mac 觸控板／滑鼠拖）。放大：兩指（手機捏合、Mac 觸控板捏合）或點兩下。
+        // 上下滑：有阻力，書跟著動一點點、放手彈回正中間；很用力才到頁尾（Ann 要的）
+        var sec = el.closest('.bookpage'), lock = 0;
         function go(d) { var b = window.aboutbook; if (!b || Date.now() < lock) return; lock = Date.now() + 120; d > 0 ? b.next() : b.prev(); } // 120ms：可以連續翻
-        // 手指／滑鼠：往左滑＝下一張，往右滑＝上一張（DearFlip 自己的拖曳關掉，免得翻兩次）
-        // 手機：手指左右滑翻頁（被動監聽，不會卡住上下捲動）；只算橫向為主的滑動，上下滑照常捲頁面
-        var sy = 0;
-        sec.addEventListener('touchstart', function (e) { if (e.touches.length > 1) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-        sec.addEventListener('touchend', function (e) { if (sx === null) return; var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null; if (window.visualViewport && visualViewport.scale > 1.05) return; /* 放大時左右滑是移動畫面，不翻頁 */ if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1); }, { passive: true });
-        sec.addEventListener('touchcancel', function () { sx = null; }, { passive: true });
-        // 書可以兩指放大看細節（Ann 要的）：全站擋放大的 gesturestart 在書這裡不往上傳
-        sec.addEventListener('gesturestart', function (e) { e.stopPropagation(); });
-        // 頁面高度＝螢幕扣掉頁首；從頁尾往上捲會吸回書
+        // 頁面高度＝螢幕扣掉頁首；手機從頁尾往上捲會吸回書
         var nav = document.querySelector('.nav');
         function fit() { document.documentElement.style.setProperty('--nav-h', (nav ? nav.offsetHeight : 49) + 'px'); }
         fit(); addEventListener('resize', fit);
         document.documentElement.classList.add('booksnap');
-        // 上下滑的阻力（Ann 要的）：書盡量留在正中間。書跟著手指只動一點點，放手彈回；往上拉很多才捲到頁尾
-        var pull = 0, dir = '', py = 0, px = 0, wy = 0, wtm = 0;
         function atBook() { return sec.getBoundingClientRect().top > -2; } // 書整個在畫面裡（還沒捲到頁尾）
-        function damp(d) { return d * 0.4 / (1 + Math.abs(d) / 300); } // 拉越多越難拉
-        function move(d) { el.style.transition = 'none'; el.style.transform = 'translateY(' + damp(d) + 'px)'; }
-        function back() { el.style.transition = 'transform .5s cubic-bezier(.2,.9,.3,1.15)'; el.style.transform = ''; }
-        function toFooter() { back(); var H = document.documentElement.scrollHeight; if (window.__lenis) __lenis.scrollTo(H); else scrollTo({ top: H, behavior: 'smooth' }); } // Mac 有平滑捲動時交給它
-        sec.addEventListener('touchstart', function (e) { dir = ''; pull = 0; if (e.touches.length === 1) { px = e.touches[0].clientX; py = e.touches[0].clientY; } }, { passive: true });
+
+        // 書的位置：放大倍數 s、移動 tx/ty、上下拉的阻力 pull（畫面上只動一點點）
+        var s = 1, tx = 0, ty = 0, pull = 0;
+        function box() { var r = sec.getBoundingClientRect(); return { x: r.left + el.offsetLeft, y: r.top + el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }; }
+        function damp(d) { return d * 0.35 / (1 + Math.abs(d) / 250); } // 拉越多越難拉
+        function clampT() { if (s <= 1.01) { s = 1; tx = ty = 0; return; } var b = box(); tx = Math.min(0, Math.max(b.w * (1 - s), tx)); ty = Math.min(0, Math.max(b.h * (1 - s), ty)); }
+        function draw(anim) {
+          el.style.transformOrigin = '0 0';
+          el.style.transition = anim ? 'transform .45s cubic-bezier(.2,.9,.3,1.1)' : 'none';
+          el.style.transform = 'translate(' + tx + 'px,' + (ty + damp(pull)) + 'px) scale(' + s + ')';
+        }
+        function zoomAt(ns, cx, cy, anim) { // 以手指／游標的位置為中心放大縮小
+          var b = box(); ns = Math.min(4, Math.max(1, ns));
+          tx = cx - b.x - (cx - b.x - tx) * ns / s; ty = cy - b.y - (cy - b.y - ty) * ns / s; s = ns; clampT(); draw(anim);
+        }
+        function toFooter() { pull = 0; draw(true); var H = document.documentElement.scrollHeight; if (window.__lenis) __lenis.scrollTo(H); else scrollTo({ top: H, behavior: 'smooth' }); }
+        var FOOT = 360; // 手機往上拉超過這麼多（px）才到頁尾
+
+        // ---- 手機 ----
+        var t0 = null, pinch = null, lastTap = 0, lastTouch = 0; // lastTouch：手指點完瀏覽器還會補送滑鼠事件，要忽略
+        sec.addEventListener('touchstart', function () { lastTouch = Date.now(); }, { passive: true, capture: true });
+        function dist(a, b) { return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); }
+        sec.addEventListener('touchstart', function (e) {
+          if (!atBook()) { var q = e.touches[0]; t0 = { foot: true, y: q.clientY }; pinch = null; return; } // 在頁尾、手指放在書上：往下拉就回到書
+          if (e.touches.length >= 2) {
+            var a = e.touches[0], c = e.touches[1];
+            pinch = { d: dist(a, c), s: s, mx: (a.clientX + c.clientX) / 2, my: (a.clientY + c.clientY) / 2, tx: tx, ty: ty }; t0 = null; pull = 0;
+          } else { var p = e.touches[0]; t0 = { x: p.clientX, y: p.clientY, tx: tx, ty: ty, dir: '', t: Date.now() }; }
+        }, { passive: true });
         sec.addEventListener('touchmove', function (e) {
-          if (e.touches.length > 1 || (window.visualViewport && visualViewport.scale > 1.05) || !atBook()) return; // 兩指放大、放大中、在頁尾：照常
-          var dx = e.touches[0].clientX - px, dy = e.touches[0].clientY - py;
-          if (!dir && Math.abs(dx) + Math.abs(dy) > 8) dir = Math.abs(dy) > Math.abs(dx) ? 'v' : 'h';
-          if (dir !== 'v') return;
-          e.preventDefault(); pull = dy; move(dy);
+          if (!pinch && !t0) return;
+          e.preventDefault(); // 從第一下就接手，iPhone 才不會先開始捲頁面
+          if (t0 && t0.foot) { if (e.touches[0].clientY - t0.y > 30) { t0 = null; scrollTo({ top: 0, behavior: 'smooth' }); } return; }
+          if (pinch && e.touches.length >= 2) {
+            var a = e.touches[0], c = e.touches[1], mx = (a.clientX + c.clientX) / 2, my = (a.clientY + c.clientY) / 2;
+            var b = box(), ns = Math.min(4, Math.max(1, pinch.s * dist(a, c) / pinch.d));
+            // 兩指中間那一點跟著手指走
+            var px = (pinch.mx - b.x - pinch.tx) / pinch.s, py = (pinch.my - b.y - pinch.ty) / pinch.s;
+            s = ns; tx = mx - b.x - px * s; ty = my - b.y - py * s; clampT(); draw(false); return;
+          }
+          if (!t0) return;
+          var p = e.touches[0], dx = p.clientX - t0.x, dy = p.clientY - t0.y;
+          if (s > 1.01) { tx = t0.tx + dx; ty = t0.ty + dy; clampT(); draw(false); return; } // 放大時：一指移動畫面
+          if (!t0.dir && Math.abs(dx) + Math.abs(dy) > 8) t0.dir = Math.abs(dy) > Math.abs(dx) ? 'v' : 'h';
+          if (t0.dir === 'v') { pull = dy; draw(false); }
         }, { passive: false });
-        sec.addEventListener('touchend', function () { if (dir !== 'v') return; dir = ''; if (pull < -260) toFooter(); else back(); pull = 0; }, { passive: true });
-        sec.addEventListener('touchcancel', function () { if (dir === 'v') back(); dir = ''; pull = 0; }, { passive: true });
-        // Mac 滑鼠滾輪／觸控板上下滑：一樣的阻力，滑很多才到頁尾
+        sec.addEventListener('touchend', function (e) {
+          if (pinch) { if (e.touches.length === 0) { pinch = null; if (s < 1.05) { s = 1; clampT(); } draw(true); } return; }
+          if (!t0 || t0.foot) { t0 = null; return; }
+          var p = e.changedTouches[0], dx = p.clientX - t0.x, dy = p.clientY - t0.y, st = t0; t0 = null;
+          if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && Date.now() - st.t < 300) { // 點一下：連點兩下＝放大／還原
+            if (Date.now() - lastTap < 320) { lastTap = 0; if (s > 1.01) { s = 1; clampT(); draw(true); } else zoomAt(2.5, p.clientX, p.clientY, true); }
+            else lastTap = Date.now();
+            return;
+          }
+          if (s > 1.01) return;
+          if (st.dir === 'h' && Math.abs(dx) > 30) go(dx < 0 ? 1 : -1);
+          if (st.dir === 'v') { if (pull < -FOOT) toFooter(); else { pull = 0; draw(true); } }
+        }, { passive: true });
+        sec.addEventListener('touchcancel', function () { t0 = null; pinch = null; pull = 0; if (s < 1.05) { s = 1; clampT(); } draw(true); }, { passive: true });
+
+        // ---- Mac ----
+        // 觸控板捏合：Safari 送 gesture 事件，Chrome 送按著 ctrl 的 wheel
+        var g0 = 1;
+        sec.addEventListener('gesturestart', function (e) { e.preventDefault(); g0 = s; });
+        sec.addEventListener('gesturechange', function (e) { e.preventDefault(); zoomAt(g0 * e.scale, e.clientX, e.clientY, false); });
+        sec.addEventListener('gestureend', function (e) { e.preventDefault(); if (s < 1.05) { s = 1; clampT(); draw(true); } });
+        // 兩指滑（wheel）：放大時＝移動畫面；左右＝翻頁（一次滑動一張）；上下＝阻力，連續兩次用力往下滑才到頁尾
+        var wt = 0, wdir = '', wacc = 0, wused = false, wy = 0, armed = 0;
+        function wheelEnd() { wdir = ''; wacc = 0; wused = false; if (wy < -450) armed = Date.now(); wy = 0; pull = 0; draw(true); }
         sec.addEventListener('wheel', function (e) {
-          if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || !atBook()) return;
-          e.preventDefault(); wy -= e.deltaY; move(wy);
-          clearTimeout(wtm); wtm = setTimeout(function () { wy = 0; back(); }, 160);
-          if (wy < -700) { clearTimeout(wtm); wy = 0; toFooter(); }
-        }, { passive: false });
-        // Mac：滑鼠按住左右拖
-        var mx = null;
-        sec.addEventListener('mousedown', function (e) { mx = e.clientX; });
-        addEventListener('mouseup', function (e) { if (mx === null) return; var dx = e.clientX - mx; mx = null; if (Math.abs(dx) > 30) go(dx < 0 ? 1 : -1); });
-        // Mac 觸控板兩指左右滑（橫向的 wheel）
-        sec.addEventListener('wheel', function (e) {
-          if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+          if (e.ctrlKey) { e.preventDefault(); zoomAt(s * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY, false); clearTimeout(wt); wt = setTimeout(function () { if (s < 1.05) { s = 1; clampT(); draw(true); } }, 200); return; }
+          if (!atBook()) return; // 在頁尾：照常捲動
           e.preventDefault();
-          clearTimeout(wt); wt = setTimeout(function () { used = false; acc = 0; }, 250); // 手指離開觸控板＝這一下結束
-          if (used) return; // 一次滑動只翻一張，滑快一點就連續翻
-          acc += e.deltaX;
-          if (Math.abs(acc) > 40) { go(acc > 0 ? 1 : -1); used = true; acc = 0; }
+          if (s > 1.01) { tx -= e.deltaX; ty -= e.deltaY; clampT(); draw(false); return; }
+          clearTimeout(wt); wt = setTimeout(wheelEnd, 220); // 手指離開觸控板（含慣性）＝這一下結束
+          if (!wdir) wdir = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? 'h' : 'v';
+          if (wdir === 'h') { if (wused) return; wacc += e.deltaX; if (Math.abs(wacc) > 40) { go(wacc > 0 ? 1 : -1); wused = true; } return; }
+          wy -= e.deltaY; pull = wy; draw(false);
+          if (wy < -300 && armed && Date.now() - armed < 1500) { armed = 0; clearTimeout(wt); wdir = ''; wy = 0; toFooter(); }
         }, { passive: false });
+        // 滑鼠：按住左右拖＝翻頁；放大時拖＝移動畫面；點兩下＝放大／還原
+        var m0 = null;
+        function touchy() { return Date.now() - lastTouch < 1000; }
+        sec.addEventListener('mousedown', function (e) { if (touchy()) return; m0 = { x: e.clientX, y: e.clientY, tx: tx, ty: ty }; });
+        addEventListener('mousemove', function (e) { if (!m0 || s <= 1.01) return; tx = m0.tx + e.clientX - m0.x; ty = m0.ty + e.clientY - m0.y; clampT(); draw(false); });
+        addEventListener('mouseup', function (e) { if (!m0) return; var dx = e.clientX - m0.x; m0 = null; if (s <= 1.01 && Math.abs(dx) > 30) go(dx < 0 ? 1 : -1); });
+        sec.addEventListener('dblclick', function (e) { if (touchy()) return; if (s > 1.01) { s = 1; clampT(); draw(true); } else zoomAt(2.5, e.clientX, e.clientY, true); });
         addEventListener('keydown', function (e) { if (!window.aboutbook) return; if (e.key === 'ArrowLeft') window.aboutbook.prev(); if (e.key === 'ArrowRight') window.aboutbook.next(); });
       });
     });
@@ -125,8 +181,8 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
 
 <style>
   /* 大標題上下的空白一樣大（量字母上緣到基線：Mac 約 73px、iPhone 約 44px，每個類別名稱都一樣；Ann 12/13 要上面縮短、上下一樣） */
-  .head { padding: 59px 0 64px; text-align: center; display: grid; gap: 10px; }
-  @media (max-width: 833px) { .head { padding: 39px 0 39px; } }
+  .head { padding: 59px 0 79px; text-align: center; display: grid; gap: 10px; }
+  @media (max-width: 833px) { .head { padding: 39px 0 43px; } } /* 頁首→大標題 ＝ 大標題→下面的內容（全站頁面開頭都一樣：電腦約 72、手機約 44） */
   .list { padding-bottom: clamp(60px, 10vw, 140px); }
   .empty { text-align: center; }
   .intro { max-width: 680px; margin: 12px auto 0; white-space: pre-line; color: var(--muted); }
@@ -141,9 +197,8 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
   .bookpage :global(.df-book-page), .bookpage :global(.df-page-front), .bookpage :global(.df-page-back), .bookpage :global(.df-page-wrapper) { background-color: transparent !important; }
   .bookpage :global(.df-book-shadow), .bookpage :global(.df-page-fold-outer-shadow), .bookpage :global(.df-page-fold-inner-shadow), .bookpage :global(.df-ui-btn), .bookpage :global(.df-ui-controls) { display: none !important; }
   /* 書：不能選字、不要手機的拖曳捲動（左右滑都給翻頁用） */
-  .bookpage { user-select: none; -webkit-user-select: none; touch-action: auto; scroll-snap-align: end; scroll-snap-stop: always; }
+  .bookpage { user-select: none; -webkit-user-select: none; touch-action: none; /* 書上的手勢全部交給上面的程式（不讓瀏覽器自己捲動或放大） */ scroll-snap-align: end; scroll-snap-stop: always; }
   /* 書和頁尾是兩個吸附點：從頁尾往上捲會吸回書（書區的阻力在上面的程式） */
-  :global(html.booksnap) { touch-action: auto; }
   @media (pointer: coarse) { :global(html.booksnap) { scroll-snap-type: y mandatory; } } /* 手機才吸附；Mac 有自己的平滑捲動 */
   :global(html.booksnap .nav), :global(html.booksnap .footer) { touch-action: pan-x pan-y; }
   :global(html.booksnap .footer) { scroll-snap-align: end; }

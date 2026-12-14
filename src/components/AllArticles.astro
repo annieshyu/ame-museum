@@ -13,7 +13,7 @@ const { title, titleAttrs, strips, speed } = Astro.props;
   <h2 class="headline reveal" {...titleAttrs}>{title}</h2>
   <a class="longgo reveal" href={url('posts/')} aria-label={`${title} — all`}>
     <span class="ln"></span>
-    <svg viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l16 10-16 10" /></svg>
+    <svg viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l16 10-16 10" /></svg>
   </a>
 </div>
 <div class="wrap strips" style={`--n:${strips.length}`}>
@@ -49,7 +49,7 @@ const { title, titleAttrs, strips, speed } = Astro.props;
 <script>
   // 底色跟著捲動一起變：這一區從畫面底部往上進來時，整個畫面的藍慢慢混成米色（--p 0→1），停好時就是米色；往回捲就慢慢變回藍
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // 直欄：跟 What's new! 同一個節奏，每隔幾秒（同一個「多久換一篇」設定）往上換一篇；手指或觸控板也可以上下滑，滑的時候先不自動換
+  // 直欄：每隔幾秒（All articles 自己的「多久換一篇」，預設 3 秒）往上換一篇；手指或觸控板也可以上下滑，滑的時候先不自動換
   // 同一組文章放兩次：停下來時如果捲過第一組，就悄悄跳回同樣的位置（內容一模一樣，看不出來），所以永遠捲不完
   document.querySelectorAll<HTMLElement>('.aa-win').forEach((win, si) => {
     const rail = win.querySelector<HTMLElement>('.rail')!;
@@ -71,7 +71,13 @@ const { title, titleAttrs, strips, speed } = Astro.props;
     // 卡片大小：直欄的高度剛好放下整數張卡片（不切到文字），照片高度跟著調，選最接近好看比例的張數
     // （電腦照片約 4:3 橫、手機約 4:5 直）；照片不管原本橫的直的，都裁中間填滿
     const fit = () => {
+      const sec = win.closest('.allart'); sec?.classList.remove('fitted'); // 先撐滿量可用高度，量完再整組置中
       win.style.height = ''; win.style.flex = ''; win.style.removeProperty('--ph');
+      // 說明區的高度＝最長那篇的字剛好放得下（不預留空行）→ 停著時最後一行字下面不會多一截空白
+      const caps = [...(sec || win).querySelectorAll<HTMLElement>('.cap')]; // 整區一起量，兩欄卡片一樣大
+      caps.forEach((cap) => { cap.style.height = 'auto'; });
+      const capMax = Math.max(0, ...caps.map((cap) => cap.offsetHeight));
+      if (capMax) caps.forEach((cap) => { cap.style.height = `${capMax}px`; });
       const c = cards()[0]; if (!c) return;
       const gap = parseFloat(getComputedStyle(sets[0]).rowGap) || 0;
       const capH = c.querySelector<HTMLElement>('.cap')!.offsetHeight;
@@ -86,6 +92,7 @@ const { title, titleAttrs, strips, speed } = Astro.props;
       }
       win.style.setProperty('--ph', `${Math.floor(best.ph)}px`);
       win.style.height = `${best.k * (Math.floor(best.ph) + capH) + (best.k - 1) * gap}px`; win.style.flex = 'none';
+      sec?.classList.add('fitted');
     };
     fit(); addEventListener('resize', () => { fit(); settle(); });
     // 起點：第二組的開頭（上下都滑得動）；兩欄錯開半篇
@@ -145,7 +152,7 @@ const { title, titleAttrs, strips, speed } = Astro.props;
   .strips { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: clamp(16px, 3.4vw, 48px); }
   @media (max-width: 833px) { .strips { grid-template-columns: repeat(min(var(--n), 2), minmax(0, 1fr)); } }
   .strip { display: flex; flex-direction: column; min-height: 0; }
-  .sname { display: block; margin: 0 0 clamp(12px, 1.4vw, 18px); font-size: clamp(11px, 1vw, 13px); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .sname { display: block; margin: 0 0 24px; font-size: 13px; font-weight: 500; letter-spacing: 0.04em; text-transform: none; color: var(--muted); } /* 類別名照原樣大小寫（Ann 12/14） */
   .sname:hover { text-decoration: none; color: var(--text); }
   /* 看得到的窗：上下邊緣淡出 */
   /* 看得到的窗：邊緣切齊（不淡出）；可以上下滑，捲軸藏起來 */
@@ -157,7 +164,7 @@ const { title, titleAttrs, strips, speed } = Astro.props;
   .ccard { display: block; color: var(--text); text-decoration: none; }
   .ccard:hover { text-decoration: none; }
   /* 每張一樣大：照片固定比例（橫的直的都裁中間），下面的文字區固定高度（日期一行、標題兩行、簡介兩行） */
-  .cthumb { overflow: hidden; aspect-ratio: 4 / 3; background: linear-gradient(135deg, var(--tint), #000); }
+  .cthumb { overflow: hidden; border-radius: var(--radius); aspect-ratio: 4 / 3; background: linear-gradient(135deg, var(--tint), #000); }
   @media (max-width: 833px) { .cthumb { aspect-ratio: 4 / 5; } }
   .win[style*='--ph'] .cthumb { aspect-ratio: auto; height: var(--ph); } /* 照片高度由上面的 fit() 算 */
   .ccard { --h3fs: clamp(16px, 1.6vw, 20px); }
