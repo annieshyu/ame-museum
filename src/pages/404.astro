@@ -106,7 +106,7 @@ const pool = (picked.length ? picked : posts).slice(0, 6); // 最多 6 篇候選
   /* 推薦的文章：照首頁 What's new!（沒有框、沒有圓角；照片電腦 16:9、手機 4:3（同類別頁）） */
   .pick { display: block; color: var(--text); }
   .pick:hover { text-decoration: none; }
-  .ph { aspect-ratio: 16 / 9; overflow: hidden; background: linear-gradient(135deg, var(--tint), #000); }
+  .ph { aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius); background: linear-gradient(135deg, var(--tint), #000); }
   .ph :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; }
   @media (max-width: 833px) {
     .ph { aspect-ratio: 4 / 3; } /* 跟類別頁 iPhone 格子卡片同比例 */
