@@ -13,6 +13,8 @@ export function applyText(key: string, value: string) {
     el.textContent = value || def;
     el.classList.toggle('ed-empty', !value && !def);
   });
+  // 字變了，排版跟字寬有關的地方（例：What's new! 大標題排成一行剛好的大小）重新算一次
+  requestAnimationFrame(() => dispatchEvent(new Event('resize')));
 }
 
 // 照片：先用手機裡的照片顯示

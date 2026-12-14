@@ -245,6 +245,9 @@ export function initNav() {
     const [file, field] = key.split('#');
     const f = find(file);
     if (f && f.item.field === field && f.item.label !== value) { f.item.label = value; sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree })); render(); }
+    // What's new! 的標題（首頁那一區的 latest.title）改了：側欄清單裡的名字也一起換
+    const l = tree.find((x) => x.file === LATEST);
+    if (l && file === 'src/data/home.json' && field === 'latest.title' && l.label !== (value || "What's new!")) { l.label = value || "What's new!"; sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree })); render(); }
   });
   // 頁面設定裡開關「導覽列」：清單跟著變淡或恢復
   addEventListener('ame:hide', (e) => {
