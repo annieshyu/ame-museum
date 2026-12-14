@@ -36,7 +36,7 @@ export function initPull() {
   const ringB = document.querySelector<HTMLElement>('.endband .next .ring');
   const ringT = document.querySelector<HTMLElement>('.pv .ring');
   const els = [document.querySelector<HTMLElement>('main')].filter(Boolean) as HTMLElement[]; // 只拉文章，頁首頁尾不動
-  const lastEl = document.querySelector<HTMLElement>('.endband .next-img') || document.querySelector<HTMLElement>('.endband .pn');
+  const lastEl = document.querySelector<HTMLElement>('.endband .ring') || document.querySelector<HTMLElement>('.endband .pn'); // 看到圓圈就可以開始拉
   // 拉開後露出來的地方：上面米白、下面頁尾的顏色
   const cs = getComputedStyle(page);
   document.documentElement.style.setProperty('--post-bg', cs.getPropertyValue('--post-bg')); // Top 鈕在深色區用
