@@ -74,10 +74,21 @@ export async function listDir(dir: string, ref: string): Promise<string[]> {
   }
 }
 
+// 列出資料夾裡的檔案和它們的 sha（複製整篇文章時用：照片不用重新上傳）
+export async function listBlobs(dir: string, ref: string): Promise<{ path: string; sha: string }[]> {
+  try {
+    const r = await api(`${repo()}/git/trees/${ref}:${encodePath(dir)}?recursive=1`);
+    return r.tree.filter((t: any) => t.type === 'blob').map((t: any) => ({ path: `${dir}/${t.path}`, sha: t.sha }));
+  } catch (e: any) {
+    if (e.status === 404) return [];
+    throw e;
+  }
+}
+
 const encodePath = (p: string) => p.split('/').map(encodeURIComponent).join('/');
 
 // 一次 commit 的內容：text＝文字檔、base64＝照片等檔案、null＝刪除
-export type Change = { path: string; text?: string; base64?: string; remove?: boolean };
+export type Change = { path: string; text?: string; base64?: string; remove?: boolean; sha?: string }; // sha＝直接用已經在 GitHub 上的檔案（複製）
 
 // 存檔：把好幾個檔案的修改做成一次 commit，推到 main（預覽網站會自動重建）
 // build(ref) 依照最新版本算出要改的檔案；有人同時存檔時，會拿新的版本重算一次再存
@@ -90,6 +101,7 @@ export async function commit(build: (ref: string) => Promise<Change[]>, message:
     const tree = [];
     for (const c of changes) {
       if (c.remove) { tree.push({ path: c.path, mode: '100644', type: 'blob', sha: null }); continue; }
+      if (c.sha) { tree.push({ path: c.path, mode: '100644', type: 'blob', sha: c.sha }); continue; }
       const blob = await api(`${repo()}/git/blobs`, {
         method: 'POST',
         body: JSON.stringify(c.base64 != null ? { content: c.base64, encoding: 'base64' } : { content: c.text ?? '', encoding: 'utf-8' }),

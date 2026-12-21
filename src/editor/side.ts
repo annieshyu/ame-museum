@@ -29,7 +29,7 @@ const btn = (cls: string, label: string, kid: Node | string, act: (b: HTMLElemen
   b.addEventListener('click', (e) => { e.stopPropagation(); act(b); });
   return b;
 };
-const group = (title: string, ...kids: (Node | null)[]) => h('section.sgroup', {}, h('h5', {}, title), ...kids.filter(Boolean) as Node[]);
+const group = (title: string, ...kids: (Node | null)[]) => h('section.sgroup', {}, title ? h('h5', {}, title) : null, ...kids.filter(Boolean) as Node[]);
 
 // 打開某一項：在首頁就直接打開；不在首頁就先回首頁再打開
 function openHome(what: string, el: () => HTMLElement | null) {
@@ -62,7 +62,7 @@ function popMenu(items: ([string, () => void, string?] | null)[], at: { x: numbe
 
 // ---- 首頁：封面；另外加在首頁的文字／照片／影片／卡片區（不屬於任何資料夾）也列在這裡 ----
 const blockName = (b: (typeof CFG.blocks)[number]) => b.name || BLOCK_NAMES[b.type] || '區塊';
-const isFree = (b: (typeof CFG.blocks)[number]) => b.id !== 'latest' && !(b.type === 'posts' && b.hall); // What's new! 和資料夾的文章區在「資料夾」清單
+const isFree = (b: (typeof CFG.blocks)[number]) => b.id !== 'latest' && !(b.type === 'posts' && b.hall); // What's new! 和資料夾的文章區另外列
 function homeGroup() {
   const list = h('div.sblocks');
   const free = () => CFG.blocks.filter(isFree);
@@ -113,15 +113,12 @@ function homeGroup() {
     paint();
   });
   paint();
-  const hero = srow('', '封面', 'hero', () => openHome('hero', () => document.querySelector<HTMLElement>('.hero[data-blk]')));
-  return group('首頁', hero, siteRow('layout', '捲動方式', '首頁'), list);
-}
-
-// ---- 文章（正在看某一篇文章時）：這一篇的設定 ----
-function postGroup(): HTMLElement | null {
-  const post = document.querySelector<HTMLElement>('[data-blk="post"]');
-  if (!post) return null;
-  return group('文章', srow('doc', post.querySelector('h1')?.textContent?.trim() || '（沒有標題）', `post:${post.dataset.file}`, () => { sheet(false); openPanel(post); }));
+  const hero = srow('', 'Cover', 'hero', () => openHome('hero', () => document.querySelector<HTMLElement>('.hero[data-blk]')));
+  // Inside：What's new!、All articles（加在首頁的其他區塊也放在這裡）
+  const latest = srow('', "What's new!", 'sec:latest', () => openHome('sec:latest', () => secEl('latest')));
+  const allArt = srow('', 'All articles', 'allart', () => { sheet(false); openPanel(h('div', { 'data-blk': 'allart', 'data-name': 'All articles', hidden: true })); });
+  const inside = h('div.sinside', {}, h('div.srow.plain.shead2', {}, h('span.nm', {}, 'Inside')), h('div.sindent', {}, latest, allArt, list));
+  return group('Home', hero, inside, siteRow('layout', 'Scrolling', '首頁'));
 }
 
 // ---- 外觀、設定：每一列打開自己的那一份設定（全站共用）----
@@ -131,23 +128,29 @@ function siteRow(tab: string, name: string, part = '') {
   sitePanels.set(tab + part, v);
   return srow('', name, `site:${tab}:${part}`, () => { sheet(false); openPanel(v); });
 }
-// 頁首的「選單」：只有「只有選單鈕」排法才有選單鈕；其他排法這一列沒有東西可調，就不出現（改了排法馬上跟著出現／消失）
-function menuRow() {
-  const r = siteRow('head', '選單', '選單');
-  const nav = document.querySelector<HTMLElement>('.nav');
-  const sync = () => { r.hidden = (nav?.dataset.layout || 'split') !== 'menu'; };
-  if (nav) new MutationObserver(sync).observe(nav, { attributes: true, attributeFilter: ['data-layout'] });
-  sync();
-  return r;
+// ---- Header、Footer、Folders、General：照網站由上到下 ----
+// Header：一個面板（Content／Layout），頁首的設定都在這裡
+function headerRow() {
+  const v = h('div', { 'data-blk': 'site', 'data-tab': 'head', 'data-name': 'Header', 'data-part': 'Site name,搜尋,版面', hidden: true });
+  sitePanels.set('header', v);
+  return group('', srow('', 'Header', 'site:head:Site name,搜尋,版面', () => { sheet(false); openPanel(v); }));
 }
-// 頁尾的一列（part＝頁尾設定裡的哪幾區）
-const footRow = (name: string, part: string) =>
-  srow('', name, `footer:${part}`, () => { sheet(false); openPart(document.querySelector<HTMLElement>('[data-blk="footer"]')!, part, name); });
+const footerRow = () => group('', srow('', 'Footer', 'footer:', () => { sheet(false); openPart(document.querySelector<HTMLElement>('[data-blk="footer"]')!, '', 'Footer'); }));
+// Folders：標題列右邊「＋」＝新資料夾（放在最上面）
+function foldersGroup() {
+  const add = btn('addin', 'New folder', icon('plus'), () => dispatchEvent(new Event('ame:new-folder')));
+  return h('section.sgroup', {}, h('h5.shd', {}, h('span', {}, 'Folders'), add), pageTree());
+}
+// General：網站資料、瀏覽方式、全站統一的設定（原本的「設定」「外觀」）
+function generalRow() {
+  const v = h('div', { 'data-blk': 'site', 'data-tabs': 'data,color,font,layout', 'data-name': 'General', hidden: true });
+  return group('', srow('', 'General', 'site:general:', () => { sheet(false); openPanel(v); }));
+}
 
 // 現在打開設定的那一項：側欄那一列標藍
 function mark() {
   const b = panelBlk();
-  const key = !b ? '' : b.dataset.sec ? `sec:${b.dataset.sec}` : b.dataset.blk === 'hero' ? 'hero' : b.dataset.blk === 'site' ? `site:${b.dataset.tab}:${b.dataset.part || ''}` : b.dataset.blk === 'footer' ? `footer:${b.dataset.part || ''}` : `${b.dataset.blk}:${b.dataset.file}`;
+  const key = !b ? '' : b.dataset.sec ? `sec:${b.dataset.sec}` : b.dataset.blk === 'hero' ? 'hero' : b.dataset.blk === 'site' ? (b.dataset.tabs ? 'site:general:' : `site:${b.dataset.tab}:${b.dataset.part || ''}`) : b.dataset.blk === 'allart' ? 'allart' : b.dataset.blk === 'footer' ? `footer:${b.dataset.part || ''}` : `${b.dataset.blk}:${b.dataset.file}`;
   document.querySelectorAll<HTMLElement>('.ed-side .srow').forEach((r) => r.classList.toggle('sel', !!key && r.dataset.key === key));
 }
 
@@ -159,29 +162,26 @@ function sheet(on: boolean) {
 
 export function initSide() {
   const bar = initBar();
-  const collapse = btn('ed-scollapse', '收起後台', '«', () => setCollapsed(true));
+  const collapse = btn('ed-scollapse', '收起 Studio', '«', () => setCollapsed(true));
   const closeSheet = btn('ed-sclose', '關閉', '✕', () => sheet(false));
+  // 由上到下照規則文件 3.1：Publish bar → Header → Home → Footer → Folders → General
   const body = h('div.ed-sbody', {},
-    postGroup(),
-    // 網站的四個部位，照網站由上到下：頁首 → 首頁 → 資料夾 → 頁尾；每一組裡面是那個部位自己的東西
-    group('頁首', siteRow('head', '頁首樣式', '版面'), menuRow(), siteRow('head', '搜尋', '搜尋')),
+    headerRow(),
     homeGroup(),
-    group('資料夾', pageTree()),
-    group('頁尾', footRow('頁尾內容', '內容'), footRow('頁尾樣式', '版面,外觀')),
-    // 全站共用
-    group('外觀', siteRow('color', '配色'), siteRow('font', '字型'), siteRow('layout', '圓角', '卡片')),
-    group('設定', siteRow('data', '網站資料'), siteRow('layout', '瀏覽方式', '瀏覽')),
+    footerRow(),
+    foldersGroup(),
+    generalRow(),
   );
   const side = h('aside.ed-side', { 'aria-label': '後台' },
-    h('div.ed-shead', {}, h('span.ed-badge', {}, '後台'), h('b', {}, CFG.siteTitle), collapse, closeSheet),
+    h('div.ed-shead', {}, h('b', {}, 'Studio'), collapse, closeSheet),
     bar,
     body,
   );
   // Mac：收起後，左上角一顆「後台」打開
-  const reopen = h('button.ed-sopen', { type: 'button', 'aria-label': '打開後台' }, '後台 »');
+  const reopen = h('button.ed-sopen', { type: 'button', 'aria-label': '打開 Studio' }, 'Studio »');
   reopen.addEventListener('click', () => setCollapsed(false));
   // iPhone：最下面一條「後台」
-  const mbar = h('button.ed-mbar', { type: 'button', 'aria-label': '打開後台' }, statusDot().cloneNode(), h('b', {}, '後台'), h('span', {}, '︿'));
+  const mbar = h('button.ed-mbar', { type: 'button', 'aria-label': '打開後台' }, statusDot().cloneNode(), h('b', {}, 'Studio'), h('span', {}, '︿'));
   mbar.addEventListener('click', () => { close(); sheet(true); });
   const dim = h('div.ed-sdim');
   dim.addEventListener('click', () => sheet(false));
@@ -204,6 +204,8 @@ export function initSide() {
 
   // 從別頁點了首頁的某一項：到首頁後自動打開
   const later = sessionStorage.getItem(OPEN_LATER);
+  // 從 Sidebar 文章「⋯ → Edit」過來：打開這一篇的設定
+  if (later === 'post') { sessionStorage.removeItem(OPEN_LATER); const post = document.querySelector<HTMLElement>('[data-blk="post"]'); if (post) setTimeout(() => openPanel(post), 300); }
   if (later && onHome()) {
     sessionStorage.removeItem(OPEN_LATER);
     const el = later === 'hero' ? document.querySelector<HTMLElement>('.hero[data-blk]') : secEl(later.slice(4));
