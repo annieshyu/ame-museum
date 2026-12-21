@@ -12,7 +12,7 @@
     "titleSize": 115,
     "about": true,
     "layout": "c",
-    "intro": true
+    "intro": false
   },
   "halls": {
     "show": true,
