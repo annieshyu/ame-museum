@@ -483,12 +483,10 @@ async function headPanel(): Promise<Node[]> {
     C.textInput('Text', String(getField(siteDoc, 'title') || ''), 'AME museum', (v) => { saveField(siteDoc.path, 'title', v, 'Site name'); applyText(`${siteDoc.path}#title`, v); }, '左上角、Cover 大字和瀏覽器分頁上顯示'),
     C.toggle('Logo', t.logo !== false, (on) => {
       setT('logo', on);
-      // 字樣只有 AME：開著時名稱（和 Cover 大字）只排 AME，關掉排回完整名稱
-      const name = String(getField(siteDoc, 'title') || 'AME museum').trim(), art = on && name === 'AME museum';
+            const name = String(getField(siteDoc, 'title') || 'AME museum').trim(), art = on && name === 'AME museum';
       document.documentElement.classList.toggle('logo-art', art);
-      document.querySelectorAll<HTMLElement>('.nav .brand, .hero h1').forEach((el) => { if (el.matches('.hero h1') && !['AME', name].includes(el.textContent!.trim())) return; el.textContent = art ? 'AME' : name; });
       dispatchEvent(new Event('ame:remeasure'));
-    }, 'AME 字樣（A 是星窗）；關掉＝用 Font 打完整名稱'),
+    }, 'AME museum 字樣（A 是星芒）；關掉＝用 Font 打字'),
     ...typeCtl(L, 'name'),
     item('Folders', 'Show：每個資料夾一個眼睛；名稱在 Sidebar 的 Folders 改'),
     ...halls.map((d) => C.toggle(hallName(d), getField(d, 'nav') !== false, (on) => { saveField(d.path, 'nav', on, 'Header'); dispatchEvent(new CustomEvent('ame:hide', { detail: { file: d.path, off: !on } })); })),
