@@ -532,3 +532,10 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
 /* 同一種列長一樣：顏色列的名稱不加粗；分段按鈕換行時靠右 */
 .ed-colorrow label { font-weight: 400; }
 .ed-row > .ed-seg { margin-left: auto; }
+/* 12/22 Ann：看不出誰是主題、誰是下面的內容 → 三層字級拉開
+   主題（Layout／Background…）＝最大、粗、黑；設定＝一般字；條件選項＝小一號、灰、往內縮 */
+.ed-dh { padding: 20px 16px 6px; font: 700 17px var(--ed-font); color: var(--ed-text); letter-spacing: -.01em; }
+.ed-drawer2 .ed-row label, .ed-drawer2 .ed-row > span:first-child, .ed-drawer2 .ed-row-top > :first-child { font-size: 15px; font-weight: 400; }
+.ed-sub:not(.flat) .ed-row label, .ed-sub:not(.flat) .ed-row > span:first-child, .ed-sub:not(.flat) .ed-row-top > :first-child { font-size: 13px; color: color-mix(in srgb, var(--ed-text) 62%, var(--ed-panel)); }
+.ed-sub.flat .ed-sub .ed-row label, .ed-sub.flat .ed-sub .ed-row > span:first-child, .ed-sub.flat .ed-sub .ed-row-top > :first-child { font-size: 13px; color: color-mix(in srgb, var(--ed-text) 62%, var(--ed-panel)); }
+.ed-grp { font-weight: 600; }
