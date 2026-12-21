@@ -8,6 +8,9 @@
     },
     {
       "file": "src/content/halls/text.json"
+    },
+    {
+      "file": "src/content/halls/album.json"
     }
   ]
 }

@@ -107,7 +107,7 @@ export const settings = {
     footerRaw,
   ),
   labels: merge(
-    { allPosts: 'All articles', emptyHall: 'Nothing here yet.', backHome: 'Home', prev: 'Previous', next: 'Next', menu: 'Menu', dateFormat: 'en', search: 'Search', noResults: 'No results', quickLinks: 'Quick links', views: 'views', featured: 'Featured', allStories: 'All stories', notFound: 'page not found,', notFoundText: 'except this one' }, // featured／allStories：分類頁的兩個小標
+    { allPosts: 'All articles', emptyHall: 'Nothing here yet.', backHome: 'Home', prev: 'Previous', next: 'Next', menu: 'Menu', dateFormat: 'en', search: 'Search', noResults: 'No results', quickLinks: 'Quick links', views: 'views', featured: 'Featured', allStories: 'All stories', navArticle: 'article', navPhoto: 'photo', allAlbums: 'All albums', photos: 'photos', notFound: 'page not found,', notFoundText: 'except this one' }, // featured／allStories：分類頁的兩個小標
     labelsRaw,
   ),
   // 選單順序和子分頁：items 依序排，children 是放在它底下的子分頁（最多兩層）；沒列到的照預設順序接在後面
@@ -223,7 +223,7 @@ export const font = (key: string) => FONTS[key] ?? FONTS.system;
 
 // ===== 分類，依 order 排序 =====
 export type HallKey = string;
-export type Hall = { key: string; file: string; name: string; en: string; tint: string; cover?: string; order: number; nav: boolean; footer: boolean; onCover?: boolean; home: boolean; posts: boolean; intro: string; book?: boolean; tabs?: string[]; showEn?: boolean; showIntro?: boolean; showFeatured?: boolean };
+export type Hall = { key: string; file: string; name: string; en: string; tint: string; cover?: string; order: number; nav: boolean; footer: boolean; onCover?: boolean; home: boolean; posts: boolean; intro: string; book?: boolean; album?: boolean; tabs?: string[]; showEn?: boolean; showIntro?: boolean; showFeatured?: boolean };
 // 順序＝後台「頁面」清單的順序（nav.json，一個順序全站共用）；清單裡沒有的照 order 排在後面
 const navOrder = (settings.nav.items || []).flatMap((it: any) => [it?.file, ...(it?.children || [])]).filter(Boolean) as string[];
 const rank = (f: string) => { const i = navOrder.indexOf(f); return i < 0 ? 1e6 : i; };
@@ -263,17 +263,30 @@ export async function getNavTree(withHidden = false): Promise<NavItem[]> {
 // 頁首選單關掉不影響頁尾；只有還沒公開的分頁、沒名字的不出現
 const inFoot = (x: NavItem) => x.foot && !!x.label && !(x.kind === 'page' && x.off);
 export const footNav = (tree: NavItem[]) => tree.filter(inFoot).map((x) => ({ ...x, children: x.children.filter(inFoot) }));
-// 頁尾排法（Ann 定案）：about AME 這類小書／分頁自己一項；放文章的分類（dear diary、reviews）收進「All articles」下面當小項
-const isArticles = (x: NavItem) => x.kind === 'hall' && !HALL_LIST.find((h) => h.file === x.file)?.book;
-export function footGroups(items: NavItem[]): (NavItem & { all?: boolean })[] {
+// 分組（Ann 12/22 定案）：Header、Footer 都是 about AME｜article｜photo
+//   article＝放文章的資料夾（dear diary、reviews）收在一起，點 article 本身進全部文章頁
+//   photo＝相冊集資料夾（album），下面列最新幾本相冊，點 photo 本身進相冊集頁
+//   小書（about AME）這類自己一項
+const isArticles = (x: NavItem) => x.kind === 'hall' && !HALL_LIST.find((h) => h.file === x.file && (h.book || h.album));
+const isPhoto = (x: NavItem) => x.kind === 'hall' && !!HALL_LIST.find((h) => h.file === x.file && h.album);
+export type NavGroup = NavItem & { all?: boolean; group?: 'article' | 'photo' };
+export function navGroups(items: NavItem[], albums: { href: string; label: string }[] = []): NavGroup[] {
+  const out: NavGroup[] = [];
   const kids = items.filter(isArticles).flatMap((x) => [x, ...x.children]);
-  if (!kids.length) return items;
-  const first = items.findIndex(isArticles);
-  const all = { href: url('posts/'), label: settings.labels.allPosts || 'All articles', file: FILES.labels, field: 'allPosts', off: false, foot: true, kind: 'page' as const, children: kids, all: true };
-  const rest = items.filter((x) => !isArticles(x));
-  rest.splice(Math.min(first, rest.length), 0, all);
-  return rest;
+  const photo = items.find(isPhoto);
+  for (const x of items) {
+    if (isArticles(x)) {
+      if (out.some((o) => o.group === 'article')) continue;
+      out.push({ href: url('posts/'), label: settings.labels.navArticle || 'article', file: FILES.labels, field: 'navArticle', off: false, foot: true, kind: 'page', children: kids, all: true, group: 'article' });
+    } else if (isPhoto(x)) {
+      if (x !== photo) continue;
+      const children = albums.map((a) => ({ href: a.href, label: a.label, file: '', field: '', off: false, foot: true, kind: 'page' as const, children: [] }));
+      out.push({ ...x, label: settings.labels.navPhoto || 'photo', field: 'navPhoto', children, group: 'photo' }); // file 留著相冊集資料夾：Studio 的 Show in 關掉時馬上藏起來
+    } else out.push(x);
+  }
+  return out;
 }
+export const footGroups = navGroups; // 頁尾跟頁首同一套分組
 // 「What's new!」在資料夾清單裡排第幾個（nav.json 裡的 @latest；沒有＝最前面）
 export const LATEST = '@latest';
 

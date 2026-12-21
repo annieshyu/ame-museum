@@ -1,0 +1,11 @@
+{
+  "name": "album",
+  "en": "",
+  "tint": "#8a7a66",
+  "order": 4,
+  "nav": true,
+  "footer": true,
+  "home": false,
+  "posts": true,
+  "album": true
+}

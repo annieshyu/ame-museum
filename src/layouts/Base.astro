@@ -2,8 +2,8 @@
 // 每一頁共用的外框：導覽列（手機版是選單按鈕）、頁尾、配色、字型、淡入動畫
 import '../styles/global.css';
 import { getImage } from 'astro:assets';
-import { SITE, COLORS, RADIUS, settings, font, url, getNavTree, footNav, footGroups, IS_PREVIEW, LOGO_ART, LOGO_TEXT, FILES, ed, ph, blk } from '../site';
-import { getUpload, getReadingOrder } from '../media';
+import { SITE, COLORS, RADIUS, settings, font, url, getNavTree, footNav, footGroups, navGroups, IS_PREVIEW, LOGO_ART, LOGO_TEXT, FILES, ed, ph, blk } from '../site';
+import { getUpload, getReadingOrder, getAlbums } from '../media';
 import Editor from '../components/Editor.astro';
 import { themeCss as themeCssOf, menuScale, navGap, photoFilter, lookCss } from '../theme-css';
 import { socialSvg } from '../social';
@@ -18,8 +18,10 @@ const pageTitle = title ? `${title}｜${SITE.title}` : SITE.title;
 const shareSrc = image ?? getUpload(settings.home.hero?.image) ?? defaultHero;
 const shareImg = new URL((await getImage({ src: shareSrc, width: 1200, format: 'jpg', quality: 80, layout: 'none' })).src, Astro.site).href;
 const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
-const tree = await getNavTree(); // 導覽列、選單：分類 + 分頁（可以有一層子分頁）
-const foot = footGroups(footNav(await getNavTree(true))); // 頁尾連結：同一份，拿掉「頁尾」關掉的；文章分類收進 All articles
+// 導覽列、選單、頁尾：分成 about AME｜article｜photo（Ann 12/22）；photo 下面是最新 3 本相冊
+const albumLinks = (await getAlbums()).filter((p) => IS_PREVIEW || !p.data.draft).slice(0, 3).map((p) => ({ href: url(`album/${p.id}/`), label: p.data.title }));
+const tree = navGroups(await getNavTree(), albumLinks);
+const foot = footGroups(footNav(await getNavTree(true)), albumLinks); // 頁尾連結：同一份，拿掉「頁尾」關掉的
 
 // ===== 配色：後台「設計 → 配色」每一格自己選的顏色 =====
 const themeCss = themeCssOf(COLORS, RADIUS);
@@ -146,7 +148,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
         <ul class="links">
           {tree.map((l) => (
             <li class:list={{ 'has-kids': l.children.length }} {...itemAttrs(l)}>
-              <a {...linkAttrs(l)}>{l.label}</a>
+              <a {...linkAttrs(l)} data-group={(l as any).group}>{l.label}</a>
               {l.children.length > 0 && (
                 <ul class="drop">{l.children.map((c) => <li {...itemAttrs(c)}><a {...linkAttrs(c)}>{c.label}</a></li>)}</ul>
               )}
@@ -154,6 +156,8 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
           ))}
         </ul>
         <button class="search-btn" aria-label={L.search} data-search-btn set:html={searchIcon}></button>
+        {/* iPhone（Ann 12/22）：右上角 ≡（原本搜尋的位置），點了側欄從右邊滑出來 */}
+        <button class="pbtn" aria-label={settings.labels.menu} aria-expanded="false" data-pd-btn><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 8h16M3 14h16"/></svg></button>
         {tree.length > 0 && (
           <button class="menu-btn" aria-label={settings.labels.menu} aria-expanded="false" data-menu-btn>
             <span></span><span></span>
@@ -179,6 +183,23 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
       </div>
     </header>
 
+    {/* iPhone 側欄（Ann 12/22）：最上面 Search，下面 about AME、article（dear diary、reviews）、photo（相冊）全部展開 */}
+    <div class="pdraw" data-pdraw hidden>
+      <div class="pd-dim" data-pd-close></div>
+      <aside class="pd-panel" aria-label="Menu">
+        <button class="pd-x" aria-label="Close" data-pd-close><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 5l12 12M17 5L5 17"/></svg></button>
+        {searchAt !== 'off' && <button class="pd-search" data-search-btn data-pd-close><Fragment set:html={searchIcon} /><span>{L.search}</span></button>}
+        <nav class="pd-list">
+          {tree.map((l) => (
+            <div class="pd-g" {...itemAttrs(l)}>
+              <a class="pd-t" href={l.href} data-group={(l as any).group}>{l.label}</a>
+              {l.children.map((c) => <a class="pd-c" href={c.href} {...itemAttrs(c)}>{c.label}</a>)}
+            </div>
+          ))}
+        </nav>
+      </aside>
+    </div>
+
     <main><slot /></main>
 
     {/* 頁尾：後台裡沒填、關掉的東西會變淡顯示（標「已隱藏」），長按就能填 */}
@@ -193,7 +214,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
               {/* 跟導覽列同一份清單、同順序：大項橫排，All articles 下面是文章分類（小項）；隱藏的不出現 */}
               {foot.map((l) => (
                 <li class:list={{ 'has-kids': l.children.length }}>
-                  <a href={l.href}>{l.label}</a>
+                  <a href={l.href} data-group={(l as any).group}>{l.label}</a>
                   {l.children.length > 0 && <ul class="fsub">{l.children.map((c) => <li><a href={c.href}>{c.label}</a></li>)}</ul>}
                 </li>
               ))}
@@ -326,6 +347,19 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
         document.querySelectorAll('.links > .has-kids.tap').forEach((li) => { if (li !== a?.parentElement) li.classList.remove('tap'); });
         if (a && !a.parentElement!.classList.contains('tap')) { e.preventDefault(); a.parentElement!.classList.add('tap'); }
       });
+      // iPhone 側欄：點 ≡ 從右邊滑出來；點 ✕、旁邊、Search 或連結就關
+      const pd = document.querySelector<HTMLElement>('[data-pdraw]');
+      const pbtn = document.querySelector<HTMLButtonElement>('[data-pd-btn]');
+      const pdSet = (open: boolean) => {
+        if (!pd) return;
+        pbtn?.setAttribute('aria-expanded', String(open));
+        document.documentElement.classList.toggle('menu-open', open);
+        dispatchEvent(new Event(open ? 'ame:lock' : 'ame:unlock')); // 後面的頁面不跟著捲
+        if (open) { pd.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => pd.classList.add('on'))); }
+        else { pd.classList.remove('on'); setTimeout(() => { if (!pd.classList.contains('on')) pd.hidden = true; }, 450); }
+      };
+      pbtn?.addEventListener('click', () => pdSet(true));
+      pd?.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-pd-close], a')) pdSet(false); });
       // 側邊抽屜：點旁邊就關
       document.addEventListener('click', (e) => {
         if (!menu || menu.hidden || menu.dataset.style !== 'drawer') return;
@@ -359,21 +393,20 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
   .nav[data-align='start'] .links { margin-right: auto; }
   .nav[data-align='center'] .links { position: absolute; left: 50%; transform: translateX(-50%); }
   .nav[data-align='center'] .nav-inner { position: relative; }
-  /* 子分頁：滑鼠移上去往下展開 */
-  .links .has-kids > a::after { content: ' ▾'; font-size: 0.8em; opacity: 0.6; }
-  /* 像 Stripe 官網：一張浮起來的小卡片，沒有邊框、只有柔和的陰影，置中在那個字下面，上面有個小尖角；打開時輕輕淡入往下 */
+  /* 子分頁：滑鼠移上去，在那個字正下方展開小選單（Ann 12/22：置中、Header 同色深藍霧化、沒有框；字平常 55%，滑到的全亮） */
   .drop {
-    position: absolute; top: 100%; left: 50%; min-width: 180px; list-style: none; padding: 8px; margin-top: 14px;
-    background: color-mix(in srgb, var(--bg) 93%, var(--text)); border-radius: 12px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06), 0 18px 48px rgba(0, 0, 0, 0.18);
-    opacity: 0; visibility: hidden; transform: translate(-50%, -6px) scale(0.98); transform-origin: top center;
-    transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.2s;
+    position: absolute; top: 100%; left: 50%; list-style: none; margin: 14px 0 0; padding: 10px 22px 12px; text-align: center; white-space: nowrap;
+    background: var(--nav); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-radius: var(--radius);
+    opacity: 0; visibility: hidden; transform: translateX(-50%); clip-path: inset(0 0 100% 0 round var(--radius));
+    transition: opacity 0.3s ease, clip-path 0.45s cubic-bezier(0.65, 0, 0.35, 1), visibility 0.45s;
   }
   .drop::before { content: ''; position: absolute; left: 0; right: 0; top: -16px; height: 16px; } /* 滑鼠移下去的路上不會斷掉 */
-  .drop::after { content: ''; position: absolute; top: -5px; left: 50%; width: 12px; height: 12px; background: color-mix(in srgb, var(--bg) 93%, var(--text)); border-radius: 2px; transform: translateX(-50%) rotate(45deg); } /* 小尖角 */
-  .has-kids:hover > .drop, .has-kids:focus-within > .drop, .has-kids.tap > .drop { opacity: 1; visibility: visible; transform: translate(-50%, 0) scale(1); }
-  .drop a { display: block; padding: 8px 12px; border-radius: 8px; opacity: 1 !important; font-size: 14px; transition: background 0.15s; }
-  .drop a:hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+  .has-kids:hover > .drop, .has-kids:focus-within > .drop, .has-kids.tap > .drop { opacity: 1; visibility: visible; clip-path: inset(0 0 0 0 round var(--radius)); }
+  .drop li { opacity: 0; transform: translateY(-6px); transition: opacity 0.3s ease, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .has-kids:hover > .drop li, .has-kids:focus-within > .drop li, .has-kids.tap > .drop li { opacity: 1; transform: none; }
+  .has-kids:hover > .drop li:nth-child(2) { transition-delay: 0.05s; } .has-kids:hover > .drop li:nth-child(3) { transition-delay: 0.1s; } .has-kids:hover > .drop li:nth-child(4) { transition-delay: 0.15s; }
+  .drop a { display: block; padding: 7px 0; font-size: 12px; }
+  .has-kids:hover > a { opacity: 1 !important; } /* 打開的那一項全亮 */
   .links a, .menu a { color: var(--text); white-space: nowrap; }
   .links a { opacity: 0.8; font-size: 13px; }
   .links a:hover { opacity: 1; text-decoration: none; }
@@ -402,6 +435,27 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
   @keyframes menu-in { from { opacity: 0; transform: translateY(-8px); } }
   :global(html.menu-open) { overflow: hidden; } /* 選單打開時，後面的頁面不會跟著捲 */
 
+  /* iPhone ≡ 和側欄（Ann 12/22） */
+  .pbtn { display: none; position: absolute; right: 0; top: 0; width: 44px; height: 44px; margin-right: -11px; place-items: center; border: 0; background: none; color: var(--text); cursor: pointer; }
+  .pbtn svg { width: 22px; height: 22px; }
+  .pdraw { position: fixed; inset: 0; z-index: 90; }
+  .pdraw[hidden] { display: none; }
+  .pd-dim { position: absolute; inset: 0; background: rgba(11, 19, 32, 0.45); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); opacity: 0; transition: opacity 0.45s ease; }
+  .pd-panel { position: absolute; top: 0; right: 0; bottom: 0; width: 78vw; max-width: 380px; box-sizing: border-box; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 6px) 22px calc(env(safe-area-inset-bottom) + 40px) 22px; background: color-mix(in srgb, var(--bg) 96%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); transform: translateX(100%); transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1); }
+  .pdraw.on .pd-dim { opacity: 1; }
+  .pdraw.on .pd-panel { transform: none; }
+  .pd-x { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -11px 8px auto; border: 0; background: none; color: var(--text); cursor: pointer; }
+  .pd-x svg { width: 22px; height: 22px; }
+  .pd-search { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0 0 12px; margin-bottom: 30px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: 17px; cursor: pointer; text-align: left; }
+  .pd-search :global(svg) { width: 18px; height: 18px; color: var(--text); }
+  .pd-g { margin-bottom: 30px; }
+  .pd-t, .pd-c { display: block; color: var(--text); opacity: 0; transform: translateX(12px); transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .pd-t { font-size: 24px; margin-bottom: 8px; }
+  .pd-c { font-size: 17px; padding: 6px 0; }
+  .pdraw.on .pd-t { opacity: 1; transform: none; transition-delay: 0.2s; }
+  .pdraw.on .pd-c { opacity: 0.55; transform: none; transition-delay: 0.26s; }
+  .pd-t:hover, .pd-c:hover { text-decoration: none; }
+
   /* 搜尋放大鏡：導覽列上／選單裡 */
   .search-btn { width: 40px; height: 44px; flex: 0 0 auto; border: 0; background: none; color: var(--text); opacity: 0.8; cursor: pointer; display: grid; place-items: center; margin: 0 -10px; }
   .search-btn:hover { opacity: 1; }
@@ -427,6 +481,9 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     .nav[data-layout='split'] .search-btn { position: absolute; right: 0; top: 0; margin: 0 -10px 0 0; }
     .nav[data-layout='split'] .links { position: relative; flex: 0 0 100%; height: 30px; align-items: flex-start; justify-content: space-around; gap: 0; overflow: visible !important; }
     .nav[data-layout='split'] .links a { font-size: 13px; }
+    /* iPhone（Ann 12/22，取代兩排）：一排，名稱置中、≡ 在右上（原本搜尋的位置）；選單和搜尋都收進側欄 */
+    .nav[data-layout='split'] .links, .nav[data-layout='split'] .search-btn { display: none; }
+    .nav[data-layout='split'] .pbtn { display: grid; }
   }
   .nav[data-layout='menu'][data-search='menu'] .search-btn { display: none; }
 

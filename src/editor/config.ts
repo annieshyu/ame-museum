@@ -20,6 +20,6 @@ export type Cfg = {
   goatcounter: string; // 瀏覽數服務的代碼（空白＝還沒設定）
   posts: { id: string; title: string; hall: string; draft?: boolean; pin?: boolean; href?: string; file?: string }[];
   blocks: { id: string; type: string; name: string; show: boolean; hall: string }[]; // 首頁區塊
-  hallInfo: { file: string; key: string; posts: boolean }[]; // 每一頁放不放文章 // 首頁What's new!「自訂順序」用
+  hallInfo: { file: string; key: string; posts: boolean; album?: boolean }[]; // 每一頁放不放文章 // 首頁What's new!「自訂順序」用
 };
 export const CFG: Cfg = JSON.parse(document.getElementById('ed-config')!.textContent!);

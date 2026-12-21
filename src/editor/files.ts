@@ -21,6 +21,22 @@ export function pick(accept: string): Promise<File | null> {
   });
 }
 
+// 一次選很多張（iPhone 會打開「照片」可以複選；Mac 可以按住 ⌘ 或 Shift 選很多張）
+export function pickMany(accept: string): Promise<File[]> {
+  return new Promise((done) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = accept;
+    input.multiple = true;
+    input.style.display = 'none';
+    input.addEventListener('change', () => { done([...(input.files ?? [])]); input.remove(); });
+    input.addEventListener('cancel', () => { done([]); input.remove(); });
+    document.body.append(input);
+    input.click();
+  });
+}
+export const IMAGE_TYPES = 'image/jpeg,image/png,image/webp,image/gif,image/avif';
+
 const stamp = () => {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, '0');
@@ -62,8 +78,12 @@ async function prepareImage(file: File): Promise<{ blob: Blob; ext: string }> {
 
 // 選一張照片並排進上傳佇列；回傳 { url: 畫面先顯示用, value: 存進欄位的 /uploads/… }
 export async function uploadImage(): Promise<{ url: string; value: string } | null> {
-  const file = await pick('image/jpeg,image/png,image/webp,image/gif,image/avif');
+  const file = await pick(IMAGE_TYPES);
   if (!file) return null;
+  return uploadImageFile(file);
+}
+// 一張已經選好（或拖進來）的照片：縮小、排進上傳佇列
+export async function uploadImageFile(file: File): Promise<{ url: string; value: string } | null> {
   try {
     const { blob, ext } = await prepareImage(file);
     if (blob.size > MAX) { toast('Photo is over 20 MB. Choose a smaller one'); return null; }

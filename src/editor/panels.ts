@@ -4,6 +4,7 @@
 // hall 頁面、post 文章、page 舊式頁面、footer 頁尾
 // 網站本身不放任何後台按鈕：所有入口都在左邊的後台側欄（side.ts）
 import { CFG } from './config';
+import { addPhotos } from './album';
 import { h, requireLogin, toast } from './ui';
 import { socialSvg } from '../social';
 import { load, save, saveField, getField, flush, type Doc } from './store';
@@ -309,6 +310,24 @@ function post(blk: HTMLElement, d: Doc): Node[] {
   const audio = String(getField(d, 'audio') || '');
   const audioName = h('span.ed-file', {}, audio ? '🎵 ' + audio.split('/').pop() : 'No audio');
   const date = getField(d, 'date');
+  // 相冊（相冊集資料夾裡的）：只要名稱、簡介、封面、日期、加照片
+  if (CFG.hallInfo.find((x) => x.key === cur)?.album) return [
+    textField('Title', d, 'title'),
+    textField('Summary', d, 'summary', 'One line about this album'),
+    C.row('Photos', h('div.ed-photo', {}, h('button.ed-btn.sec.small', { onclick: async () => {
+      const urls = await addPhotos(d.path);
+      const wall = document.querySelector<HTMLElement>('[data-album]');
+      urls.forEach((u) => wall?.append(h('button.tile.ed-new', { type: 'button', 'data-full': u }, h('img', { src: u, alt: '' }))));
+    } }, 'Add photos'))),
+    coverRow(d, '相冊封面'),
+    C.toggle('Hidden', getField(d, 'draft') === true, (on) => { set('draft', on); markOff(blk, on, 'Hidden'); }),
+    C.dateInput('Date', date ? String(date).slice(0, 10) : '', (v) => set('date', v)),
+    C.danger('Delete album', async () => {
+      save({ kind: 'removeDir', dir: d.path.replace(/\/index\.md$/, '') }, '刪除相冊');
+      await flush();
+      location.href = `${CFG.base}/hall/${cur}/`;
+    }),
+  ];
   return [
     textField('Title', d, 'title'),
     textField('Summary', d, 'summary', 'One line about this post'),
@@ -497,6 +516,11 @@ async function headPanel(): Promise<Node[]> {
         label('search', 'Placeholder', 'Search'),
         label('quickLinks', 'Quick links title', 'Quick links'),
         label('noResults', 'No results text', 'No results')),
+      // 分組的名字（Header、Footer、iPhone 側欄一起改）：article＝放文章的資料夾，photo＝相冊集
+      ...(['navArticle', 'navPhoto'] as const).map((k) => C.textInput(k === 'navArticle' ? 'Articles group' : 'Photos group', String(getField(labels, k) || ''), k === 'navArticle' ? 'article' : 'photo', (v) => {
+        saveField(labels.path, k, v, 'Header');
+        document.querySelectorAll<HTMLElement>(`[data-group="${k === 'navArticle' ? 'article' : 'photo'}"]`).forEach((a) => (a.textContent = v || (k === 'navArticle' ? 'article' : 'photo')));
+      })),
     ),
     D('Style',
       typeGroup(L, 'name', 'Site name'),
@@ -691,6 +715,7 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
   });
   const name = textField('Name', d, 'name', 'e.g. dear diary');
   if (book) return [D('', showIn), D('Content', name)];
+  const album = !!getField(d, 'album'); // 相冊集：Posts 那段換成相冊（沒有 Featured）
   const eye = (field: string, sel: string, ...kids: Node[]) => toggleWith(field === 'showEn' ? 'Subtitle' : 'Intro', getField(d, field) !== false, (on) => { set(field, on); document.querySelector(sel)?.classList.toggle('ed-off', !on); }, ...kids);
   const label = (k: string, def: string) => C.textInput('Title', String(getField(labels, k) || ''), def, (v) => { saveField(labels.path, k, v, '資料夾'); applyText(`${labels.path}#${k}`, v || def); });
   return [
@@ -700,7 +725,10 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
       ...eye('showEn', '[data-head] .eyebrow', textField('Text', d, 'en')),
       ...eye('showIntro', '[data-head] .intro', textField('Text', d, 'intro', '', true)),
     ),
-    D('Posts',
+    album ? D('Albums',
+      ...toggleWith('Show albums', getField(d, 'posts') !== false, (on) => { set('posts', on); document.querySelector('section.list')?.classList.toggle('ed-off', !on); },
+        label('allAlbums', 'All albums')),
+    ) : D('Posts',
       ...toggleWith('Show posts', getField(d, 'posts') !== false, (on) => { set('posts', on); document.querySelector('section.list')?.classList.toggle('ed-off', !on); },
         ...toggleWith('Featured', getField(d, 'showFeatured') !== false, (on) => { set('showFeatured', on); document.querySelector('[data-featured]')?.classList.toggle('ed-off', !on); },
           label('featured', 'Featured'),

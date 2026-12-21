@@ -2,8 +2,9 @@
 // 頁面：標題、文字；「放文章」打開時列出這一頁的文章
 import Base from '../../layouts/Base.astro';
 import HallPosts from '../../components/HallPosts.astro'; // 精選輪播＋All stories（格子／清單、排序）
+import AlbumWall from '../../components/AlbumWall.astro'; // 相冊集：封面牆
 import { HALL_LIST, getHall, settings, url, IS_PREVIEW, FILES, ed, ph } from '../../site';
-import { getPosts } from '../../media';
+import { getPosts, getAlbums } from '../../media';
 import { getEntry } from 'astro:content';
 
 export function getStaticPaths() {
@@ -13,7 +14,7 @@ export function getStaticPaths() {
 const key = Astro.params.hall!;
 const hall = getHall(key);
 const file = (await getEntry('halls', key))?.filePath; // 這個分類的檔案（後台編輯用）
-const all = (await getPosts()).filter((p) => p.data.hall === key);
+const all = hall.album ? await getAlbums(key) : (await getPosts()).filter((p) => p.data.hall === key);
 const posts = [...all.filter((p) => p.data.pin), ...all.filter((p) => !p.data.pin)]; // 置頂的排最前面（後台 Pin）
 const SHEETS = 14; // 小書：封面＋14 張內頁＝15 張紙、30 面（Ann 定的）
 const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 1}`, `b${i + 1}`]).flat()].map((n) => url(`img/book/${n}.webp`) + '?v=2');
@@ -44,7 +45,7 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
       .then(function () { h.style.visibility = ''; });
   })();</script>
   {(hall.posts || IS_PREVIEW) && <section class:list={["list", { "ed-off": !hall.posts }]}>
-    {posts.length > 0 && <HallPosts posts={posts} featured={hall.showFeatured !== false} />}
+    {posts.length > 0 && (hall.album ? <AlbumWall albums={posts} /> : <HallPosts posts={posts} featured={hall.showFeatured !== false} />)}
     {!posts.length && (
       <p class="wrap lead empty"><span {...ed(FILES.labels, 'emptyHall', 'Nothing here yet.')}>{settings.labels.emptyHall}</span><a href={url()} {...ed(FILES.labels, 'backHome', 'Home')}>{settings.labels.backHome}</a></p>
     )}
