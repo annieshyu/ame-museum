@@ -1,0 +1,154 @@
+---
+// 一本相冊（Ann 12/22 選「封面牆 → 相冊頁」）：
+//   上面 ‹ 相冊集名稱、相冊名大標、日期 · 幾張；下面照片照原本比例交錯排（電腦 3 欄、手機 2 欄）
+//   點照片＝全螢幕看：深藍霧化底、✕ ‹ › 圓鈕（跟 Home 預覽同一種）、下面 3 / 36；手機左右滑換張、沒有箭頭
+//   照片＝這本相冊內文裡的照片（Studio 在相冊裡加照片）；照片下一行的斜體字是圖說
+import { Image, getImage as astroImage } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import { getHall, settings, url, formatDate, ed, blk, IS_PREVIEW } from '../../site';
+import { getAlbums, getImage, albumPhotos, type Post } from '../../media';
+
+export async function getStaticPaths() {
+  return (await getAlbums()).map((post) => ({ params: { id: post.id }, props: { post } }));
+}
+interface Props { post: Post; }
+const { post } = Astro.props;
+const { title, summary, date, hall, cover } = post.data;
+const h = getHall(hall);
+const photos = await Promise.all(albumPhotos(post).map(async (p) => ({ ...p, full: (await astroImage({ src: p.img, width: Math.min(p.img.width, 2400), format: 'webp' })).src })));
+const share = getImage(post, cover) ?? photos[0]?.img;
+const L = settings.labels;
+const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+---
+<Base title={title} description={summary} image={share}>
+  <section class:list={['wrap head', { 'ed-off': post.data.draft }]} data-tag={post.data.draft ? 'Hidden' : undefined} {...blk('post', post.filePath)}>
+    <a class="back" href={url(`hall/${h.key}/`)}>‹ {h.name}</a>
+    <h1 class="display"><span {...ed(post.filePath, 'title')}>{title}</span></h1>
+    <p class="meta lc">{date && <>{formatDate(date)} · </>}{photos.length} {L.photos}</p>
+    {summary && <p class="lead intro" {...ed(post.filePath, 'summary')}>{summary}</p>}
+  </section>
+
+  <section class="wrap wall" data-album data-file={IS_PREVIEW ? post.filePath : undefined}>
+    {photos.map((p, i) => (
+      <button class="tile" type="button" data-i={i} data-full={p.full} data-cap={p.cap} data-md={IS_PREVIEW ? p.src : undefined} aria-label={p.alt || `Photo ${i + 1}`}>
+        <Image src={p.img} alt={p.alt} widths={[400, 700, 1000]} sizes="(max-width: 833px) 50vw, 33vw" />
+      </button>
+    ))}
+  </section>
+
+  {/* 全螢幕看照片 */}
+  <div class="lb" data-lb hidden>
+    <div class="lb-stage"><img class="lb-img" alt="" /><p class="lb-cap"></p></div>
+    <button class="rb x" aria-label="Close" set:html={icon('M6 6l12 12M18 6 6 18')} />
+    <button class="rb l" aria-label="Previous" set:html={icon('m15 5-7 7 7 7')} />
+    <button class="rb r" aria-label="Next" set:html={icon('m9 5 7 7-7 7')} />
+    <p class="lb-n"></p>
+  </div>
+</Base>
+
+<script>
+  // 全螢幕看照片：點照片打開；← → 或 ‹ › 換張（最後一張接回第一張）；手機左右滑；Esc、✕、點旁邊關
+  const wall = document.querySelector<HTMLElement>('[data-album]');
+  const lb = document.querySelector<HTMLElement>('[data-lb]');
+  if (wall && lb) {
+    const tiles = () => [...wall.querySelectorAll<HTMLElement>('.tile:not(.ed-gone):not(.ed-addph)')]; // Studio 剛加、剛刪的照片也算（＋ Add photos 那格不算）
+    const img = lb.querySelector<HTMLImageElement>('.lb-img')!;
+    const cap = lb.querySelector<HTMLElement>('.lb-cap')!;
+    const n = lb.querySelector<HTMLElement>('.lb-n')!;
+    let at = 0;
+    const show = (i: number) => {
+      const ts = tiles();
+      at = (i + ts.length) % ts.length;
+      const t = ts[at];
+      img.src = t.dataset.full!;
+      img.alt = t.getAttribute('aria-label') || '';
+      cap.textContent = t.dataset.cap || '';
+      n.textContent = `${at + 1} / ${ts.length}`;
+      [at + 1, at - 1].forEach((k) => { const x = ts[(k + ts.length) % ts.length]; if (x) new Image().src = x.dataset.full!; }); // 前後一張先載好
+    };
+    const open = (i: number) => {
+      show(i);
+      lb.hidden = false;
+      document.documentElement.classList.add('menu-open');
+      dispatchEvent(new Event('ame:lock'));
+      requestAnimationFrame(() => requestAnimationFrame(() => lb.classList.add('on')));
+    };
+    const close = () => {
+      lb.classList.remove('on');
+      document.documentElement.classList.remove('menu-open');
+      dispatchEvent(new Event('ame:unlock'));
+      setTimeout(() => { if (!lb.classList.contains('on')) lb.hidden = true; }, 350);
+    };
+    // 換張：照片往旁邊淡出、新的從另一邊淡入
+    const step = (d: number) => {
+      img.classList.add(d > 0 ? 'go-l' : 'go-r');
+      setTimeout(() => { show(at + d); img.classList.remove('go-l', 'go-r'); img.classList.add(d > 0 ? 'in-r' : 'in-l'); requestAnimationFrame(() => requestAnimationFrame(() => img.classList.remove('in-r', 'in-l'))); }, 180);
+    };
+    wall.addEventListener('click', (e) => {
+      const t = (e.target as HTMLElement).closest<HTMLElement>('.tile');
+      if (!t || (e.target as HTMLElement).closest('.ed-x') || t.matches('.ed-gone, .ed-addph')) return;
+      open(tiles().indexOf(t));
+    });
+    lb.querySelector('.x')!.addEventListener('click', close);
+    lb.querySelector('.l')!.addEventListener('click', () => step(-1));
+    lb.querySelector('.r')!.addEventListener('click', () => step(1));
+    lb.addEventListener('click', (e) => { if (e.target === lb || (e.target as HTMLElement).classList.contains('lb-stage')) close(); });
+    addEventListener('keydown', (e) => {
+      if (lb.hidden) return;
+      if (e.key === 'Escape') close();
+      if (e.key === 'ArrowLeft') step(-1);
+      if (e.key === 'ArrowRight') step(1);
+    });
+    // 手機：左右滑換張
+    let x0: number | null = null, y0 = 0;
+    lb.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    lb.addEventListener('touchend', (e) => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      x0 = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
+    });
+  }
+</script>
+
+<style>
+  /* 開頭：跟資料夾頁同一種大標題和上下空白 */
+  .head { padding: 59px 0 72px; text-align: center; display: grid; gap: 10px; justify-items: center; }
+  @media (max-width: 833px) { .head { padding: 39px 0 40px; } }
+  .back { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 500; color: var(--muted); }
+  .back:hover { color: var(--text); text-decoration: none; }
+  .head h1 { margin: 0; }
+  .meta { margin: 0; font-size: 12px; letter-spacing: 0.04em; color: var(--muted); }
+  .intro { max-width: 680px; margin: 8px auto 0; white-space: pre-line; color: var(--muted); }
+
+  /* 照片：原本比例交錯排 */
+  .wall { columns: 3; column-gap: 16px; padding-bottom: clamp(60px, 10vw, 140px); }
+  .tile { all: unset; position: relative; display: block; width: 100%; margin-bottom: 16px; break-inside: avoid; border-radius: var(--radius); overflow: hidden; cursor: zoom-in; }
+  .tile :global(img) { width: 100%; height: auto; display: block; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @media (hover: hover) { .tile:hover :global(img) { transform: scale(1.035); } }
+  @media (max-width: 833px) { .wall { columns: 2; column-gap: 8px; } .tile { margin-bottom: 8px; } }
+
+  /* 全螢幕 */
+  .lb { position: fixed; inset: 0; z-index: 95; background: rgba(11, 19, 32, 0.94); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); opacity: 0; transition: opacity 0.35s ease; touch-action: none; }
+  .lb[hidden] { display: none; }
+  .lb.on { opacity: 1; }
+  .lb-stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  .lb-img { max-width: 78vw; max-height: 76vh; border-radius: var(--radius); display: block; transition: opacity 0.18s ease, transform 0.18s ease; -webkit-user-select: none; user-select: none; }
+  .lb-img.go-l { opacity: 0; transform: translateX(-24px); }
+  .lb-img.go-r { opacity: 0; transform: translateX(24px); }
+  .lb-img.in-r { opacity: 0; transform: translateX(24px); transition: none; }
+  .lb-img.in-l { opacity: 0; transform: translateX(-24px); transition: none; }
+  .lb-cap { margin: 0; max-width: 78vw; text-align: center; font-size: 14px; color: var(--muted); }
+  .lb-cap:empty { display: none; }
+  .lb-n { position: absolute; left: 0; right: 0; bottom: calc(28px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.14em; font-weight: 500; color: var(--muted); }
+  /* 圓形按鈕：白色 50% 透、後面霧化、海軍藍圖示（全站定案） */
+  .rb { position: absolute; width: 44px; height: 44px; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #1b2a4a; cursor: pointer; }
+  .rb.x { top: calc(20px + env(safe-area-inset-top)); right: 20px; }
+  .rb.l { left: 24px; top: 50%; translate: 0 -50%; }
+  .rb.r { right: 24px; top: 50%; translate: 0 -50%; }
+  @media (max-width: 833px) {
+    .lb-img { max-width: 100vw; max-height: 70vh; border-radius: 0; }
+    .rb.l, .rb.r { display: none; }
+    .rb.x { width: 38px; height: 38px; right: 16px; top: calc(14px + env(safe-area-inset-top)); }
+  }
+</style>

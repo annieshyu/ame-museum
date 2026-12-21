@@ -1,7 +1,7 @@
 // 幫文章找到同資料夾裡的照片、影片、音樂檔
 import { getCollection, type CollectionEntry } from 'astro:content';
 import type { ImageMetadata } from 'astro';
-import { homeBlocks } from './site';
+import { homeBlocks, HALL_LIST } from './site';
 
 export type Post = CollectionEntry<'posts'>;
 // 文章或分頁都可以（只需要知道檔案在哪個資料夾）
@@ -46,10 +46,33 @@ export function getFile(post: Entry, rel?: string): string | undefined {
 }
 
 // 取得公開的文章，新的排前面（後台連「先不公開」的也列出來，標成半透明）
-export async function getPosts() {
+export async function getPosts(opt: { albums?: boolean } = {}) {
   const preview = import.meta.env.BASE_URL.replace(/\/$/, '').endsWith('/preview');
-  const all = await getCollection('posts', (p) => preview || !p.data.draft);
+  const all = await getCollection('posts', (p) => (preview || !p.data.draft) && (opt.albums || !isAlbum(p)));
   return all.sort((a, b) => (b.data.date?.getTime() ?? 0) - (a.data.date?.getTime() ?? 0));
+}
+
+// ===== 相冊（photo）=====
+// 相冊集資料夾（album: true）裡的每一篇＝一本相冊；不算文章，不出現在 What's new!、All articles、上下篇
+export const ALBUM_HALLS = new Set(HALL_LIST.filter((h) => h.album).map((h) => h.key));
+export const isAlbum = (p: Post) => ALBUM_HALLS.has(p.data.hall);
+export async function getAlbums(hall?: string) {
+  return (await getPosts({ albums: true })).filter((p) => (hall ? p.data.hall === hall : isAlbum(p)));
+}
+// 一本相冊的照片：內文裡的每一張照片，照順序；照片下一行的斜體字＝圖說
+export function albumPhotos(p: Post) {
+  const out: { img: ImageMetadata; alt: string; cap: string; src: string }[] = [];
+  const lines = (p.body ?? '').split('\n');
+  lines.forEach((ln, i) => {
+    for (const m of ln.matchAll(/!\[([^\]]*)\]\(([^)\s]+)[^)]*\)/g)) {
+      const img = getImage(p, m[2]);
+      if (!img) continue;
+      const next = (lines.slice(i + 1).find((x) => x.trim()) ?? '').trim();
+      const cap = /^\*[^*].*\*$/.test(next) ? next.slice(1, -1) : '';
+      out.push({ img, alt: m[1], cap, src: m[2] }); // src：內文裡原本寫的路徑（Studio 刪照片用）
+    }
+  });
+  return out;
 }
 
 // 首頁文章區的排序：選分類、依照發布時間（已經是新到舊）或自訂順序（後台排的）

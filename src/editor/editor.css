@@ -539,3 +539,20 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
 .ed-sub:not(.flat) .ed-row label, .ed-sub:not(.flat) .ed-row > span:first-child, .ed-sub:not(.flat) .ed-row-top > :first-child { font-size: 13px; color: color-mix(in srgb, var(--ed-text) 62%, var(--ed-panel)); }
 .ed-sub.flat .ed-sub .ed-row label, .ed-sub.flat .ed-sub .ed-row > span:first-child, .ed-sub.flat .ed-sub .ed-row-top > :first-child { font-size: 13px; color: color-mix(in srgb, var(--ed-text) 62%, var(--ed-panel)); }
 .ed-grp { font-weight: 600; }
+
+/* ===== 相冊（Studio 才有）：＋ Add photos、✕ 拿掉、拖照片進來 ===== */
+/* Studio 自己加的格子沒有相冊頁的樣式（Astro 只套用在頁面本來的元素上），這裡補上同樣的格子樣子 */
+[data-album] > .tile.ed-addph, [data-album] > .tile.ed-new { all: unset; position: relative; display: block; box-sizing: border-box; width: 100%; margin-bottom: 16px; break-inside: avoid; border-radius: var(--radius); overflow: hidden; cursor: pointer; }
+@media (max-width: 833px) { [data-album] > .tile.ed-addph, [data-album] > .tile.ed-new { margin-bottom: 8px; } }
+[data-album] > .tile.ed-addph { aspect-ratio: 4 / 3; display: grid !important; place-content: center; justify-items: center; gap: 4px; border: 1.5px dashed color-mix(in srgb, var(--text) 35%, transparent); color: var(--text); cursor: pointer; text-align: center; }
+.tile.ed-addph span { font-size: 30px; line-height: 1; }
+.tile.ed-addph b { font-size: 15px; font-weight: 600; }
+.tile.ed-addph small { font-size: 12px; color: var(--muted); }
+.tile.ed-addph:hover { border-color: var(--text); }
+.tile .ed-x { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(11, 19, 32, 0.7); color: #fff; font-size: 13px; cursor: pointer; opacity: 0; transition: opacity 0.2s; }
+.tile:hover .ed-x { opacity: 1; }
+@media (hover: none) { .tile .ed-x { opacity: 1; } }
+.tile.ed-gone { display: none !important; }
+.tile.ed-new img { width: 100%; display: block; opacity: 0.85; }
+html.ed-drop [data-album] { outline: 2px dashed var(--text); outline-offset: 10px; border-radius: 6px; }
+html.ed-drop [data-album]::before { content: 'Drop photos to add'; display: block; column-span: all; text-align: center; padding: 12px 0 20px; font-size: 15px; color: var(--text); }

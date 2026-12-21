@@ -2,7 +2,7 @@
 // 後台編輯程式：只有預覽網站（/preview）會放進頁面，正式網站完全沒有
 // 這裡把編輯時要用的資料（100 色、原本顏色、分類與分頁清單…）寫進頁面，程式在 src/editor/
 import { BUILD_ID, BASE_COLORS, FONTS, HALL_LIST, getNavTree, url, settings, homeBlocks, SITE } from '../site';
-import { getPosts } from '../media';
+import { getPosts, isAlbum } from '../media';
 import { COLOR_LIST } from '../colors';
 
 const navTree = await getNavTree(true);
@@ -27,9 +27,9 @@ const config = {
   goatcounter: String(settings.site.goatcounter || ''),
   // 首頁區塊（後台側欄的「首頁」清單用）：名稱、顯示或隱藏、放哪一頁的文章
   blocks: homeBlocks().map((b) => ({ id: b.id, type: b.type, name: String(b.opt.title || ''), show: b.opt.show !== false, hall: String(b.opt.hall || '') })),
-  hallInfo: HALL_LIST.map((h) => ({ file: h.file, key: h.key, posts: h.posts !== false })),
+  hallInfo: HALL_LIST.map((h) => ({ file: h.file, key: h.key, posts: h.posts !== false, album: !!h.album })),
   // 文章清單：What's new!「自訂順序」、頁面設定裡的文章清單用（hall＝放在哪一頁的檔名）
-  posts: (await getPosts()).map((p) => ({ id: p.id, title: p.data.title, hall: String((p.data.hall as any)?.id ?? p.data.hall ?? '').split('/').pop()!.replace(/\.json$/, ''), draft: !!p.data.draft, pin: !!p.data.pin, href: url(`posts/${p.id}/`), file: p.filePath })),
+  posts: (await getPosts({ albums: true })).map((p) => ({ id: p.id, title: p.data.title, hall: String((p.data.hall as any)?.id ?? p.data.hall ?? '').split('/').pop()!.replace(/\.json$/, ''), draft: !!p.data.draft, pin: !!p.data.pin, href: url(isAlbum(p) ? `album/${p.id}/` : `posts/${p.id}/`), file: p.filePath })), // 相冊的頁面在 /album/
 };
 ---
 <script type="application/json" id="ed-config" set:html={JSON.stringify(config)}></script>

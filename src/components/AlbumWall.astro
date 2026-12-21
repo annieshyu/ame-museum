@@ -1,0 +1,49 @@
+---
+// 相冊集頁（album）：每本相冊一張直的封面＋日期／名稱／幾張（Ann 12/22 選「封面牆 → 相冊頁」）
+//   電腦一排 3 本、手機一排 2 本；點封面進那本相冊（/album/相冊/）
+import { Image } from 'astro:assets';
+import { formatDate, ed, url, livePath, settings, FILES } from '../site';
+import { getImage, albumPhotos, type Post } from '../media';
+
+interface Props { albums: Post[]; }
+const { albums } = Astro.props;
+const L = settings.labels;
+---
+<div class="wrap aw">
+  <div class="bar"><p class="lab" {...ed(FILES.labels, 'allAlbums', 'All albums')}>{L.allAlbums}</p></div>
+  <div class="grid">
+    {albums.map((p) => {
+      const photos = albumPhotos(p);
+      const img = getImage(p, p.data.cover) ?? photos[0]?.img; // 沒選封面＝第一張照片
+      return (
+        <a class:list={['card', { 'ed-off': p.data.draft }]} data-tag={p.data.draft ? 'Hidden' : undefined} href={url(`album/${p.id}/`)} data-path={livePath(`album/${p.id}/`)} draggable="false">
+          <div class="ph">{img && <Image src={img} alt="" widths={[360, 600, 900]} sizes="(max-width: 833px) 50vw, 30vw" />}</div>
+          {p.data.date && <p class="d lc">{formatDate(p.data.date)}</p>}
+          <h3 {...ed(p.filePath, 'title')}>{p.data.title}</h3>
+          <p class="n">{photos.length} {L.photos}</p>
+        </a>
+      );
+    })}
+  </div>
+</div>
+
+<style>
+  .aw { padding-bottom: clamp(60px, 10vw, 140px); }
+  /* 小標＋細線（跟資料夾頁的 All stories 一樣） */
+  .bar { border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 24px; }
+  .lab { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 500; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 72px 40px; }
+  .card { display: block; color: var(--text); text-decoration: none; }
+  .ph { aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--radius); background: color-mix(in srgb, var(--text) 6%, transparent); }
+  .ph :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .card:hover .ph :global(img) { transform: scale(1.035); }
+  .d { margin: 14px 0 0; font-size: 12px; letter-spacing: 0.04em; color: var(--muted); }
+  .card h3 { margin: 6px 0 0; font-size: 24px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
+  .n { margin: 6px 0 0; font-size: 15px; color: var(--muted); }
+  @media (max-width: 833px) {
+    .grid { grid-template-columns: repeat(2, 1fr); gap: 40px 14px; }
+    .d { margin-top: 10px; }
+    .card h3 { font-size: 17px; }
+    .n { font-size: 13px; }
+  }
+</style>

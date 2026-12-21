@@ -324,7 +324,8 @@ function newPost(x: NavItem) {
     const id = stamp();
     const path = `src/content/posts/${id}/index.md`;
     save({ kind: 'put', path, text: serialize({ path, fm: { title, date: new Date().toLocaleDateString('sv-SE'), hall: x.file, draft: true }, body: '\n' }) }, '新增文章');
-    CFG.posts.unshift({ id, title, hall: hallKey(x), draft: true, file: path, href: `${CFG.base}/posts/${id}/` });
+    const album = CFG.hallInfo.find((k) => k.key === hallKey(x))?.album; // 相冊集裡新增的是一本相冊（頁面在 /album/）
+    CFG.posts.unshift({ id, title, hall: hallKey(x), draft: true, file: path, href: `${CFG.base}/${album ? 'album' : 'posts'}/${id}/` });
     renderSide();
     toast('Created (hidden). Ready in about a minute');
   }, () => li.remove());

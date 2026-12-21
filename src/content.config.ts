@@ -41,6 +41,7 @@ const halls = defineCollection({
     showIntro: z.boolean().default(true), // Intro 的眼睛
     showFeatured: z.boolean().default(true), // Featured 輪播的眼睛
     book: z.boolean().default(false), // 做成一本小書（手撕紙、縫線、便利貼書籤）
+    album: z.boolean().default(false), // 相冊集（Header、Footer 的 photo）：裡面每一「篇」是一本相冊，內文的照片就是相冊的照片
     tabs: z.array(z.string()).default([]), // 小書的書籤（每個書籤一頁，數量就是頁數）
   }),
 });
