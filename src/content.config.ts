@@ -18,6 +18,7 @@ const posts = defineCollection({
     audioLink: z.string().optional(), // SoundCloud 網址（後台另一個欄位）
     draft: z.boolean().default(false), // true = 先不公開
     featured: z.boolean().default(false), // true = 放進分類頁最上面的精選輪播
+    pin: z.boolean().default(false), // true = 置頂：在資料夾裡排最前面（後台文章「⋯」→ Pin）
   }),
 });
 

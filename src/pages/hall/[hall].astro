@@ -13,7 +13,8 @@ export function getStaticPaths() {
 const key = Astro.params.hall!;
 const hall = getHall(key);
 const file = (await getEntry('halls', key))?.filePath; // 這個分類的檔案（後台編輯用）
-const posts = (await getPosts()).filter((p) => p.data.hall === key);
+const all = (await getPosts()).filter((p) => p.data.hall === key);
+const posts = [...all.filter((p) => p.data.pin), ...all.filter((p) => !p.data.pin)]; // 置頂的排最前面（後台 Pin）
 const SHEETS = 14; // 小書：封面＋14 張內頁＝15 張紙、30 面（Ann 定的）
 const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 1}`, `b${i + 1}`]).flat()].map((n) => url(`img/book/${n}.webp`) + '?v=2');
 ---

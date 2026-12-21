@@ -1,6 +1,6 @@
 // ===== 存檔排隊：每個修改先放進佇列，停手一下就一起存成一次 commit =====
 import * as yaml from 'js-yaml';
-import { commit, readText, listDir, headSha, AuthError, type Change } from './gh';
+import { commit, readText, listDir, listBlobs, headSha, AuthError, type Change } from './gh';
 
 // 一個檔案讀進來的樣子：設定檔是 JSON；文章、分頁是 Markdown（上面是欄位，下面是內文）
 export type Doc = { path: string; json?: any; fm?: any; body?: string };
@@ -46,7 +46,8 @@ type Op =
   | { kind: 'edit'; path: string; fn: (d: Doc) => void }
   | { kind: 'put'; path: string; base64?: string; text?: string }
   | { kind: 'remove'; path: string }
-  | { kind: 'removeDir'; dir: string };
+  | { kind: 'removeDir'; dir: string }
+  | { kind: 'copyDir'; from: string; to: string; fn: (d: Doc) => void }; // 複製整篇文章：index.md 改一下，其他檔案直接沿用
 
 let queue: { op: Op; label: string }[] = [];
 let sending: { op: Op; label: string }[] = []; // 正在存到 GitHub 的那一批（還沒存好）
@@ -120,6 +121,12 @@ export async function flush(): Promise<void> {
           } else if (op.kind === 'remove') {
             docs.delete(op.path);
             changes.set(op.path, { path: op.path, remove: true });
+          } else if (op.kind === 'copyDir') {
+            for (const b of await listBlobs(op.from, ref)) {
+              const to = op.to + b.path.slice(op.from.length);
+              if (b.path.endsWith('/index.md')) { const d = parse(to, await readLatest(b.path, ref)); op.fn(d); docs.set(to, d); changes.set(to, { path: to, text: serialize(d) }); }
+              else changes.set(to, { path: to, sha: b.sha });
+            }
           } else {
             for (const p of await listDir(op.dir, ref)) { docs.delete(p); changes.set(p, { path: p, remove: true }); }
           }
@@ -128,7 +135,7 @@ export async function flush(): Promise<void> {
         return last;
       }, message);
       // 記住剛存的內容（照片等檔案不用記）
-      for (const c of last) if (!c.base64) recentDocs[c.path] = { text: c.remove ? null : c.text ?? null, at: Date.now() };
+      for (const c of last) if (!c.base64 && !c.sha) recentDocs[c.path] = { text: c.remove ? null : c.text ?? null, at: Date.now() };
       sending = []; // 已經算進剛存好的內容了
       keepRecent();
       myShas.push(sha);

@@ -176,6 +176,7 @@ async function build(blk: HTMLElement): Promise<Node[]> {
     case 'page': return page(await load(file));
     case 'footer': return onlyParts(footer(blk, await load(FILES.footer)), blk.dataset.part);
     case 'site': return site(blk, await Promise.all([load(FILES.theme), load(FILES.site), load(FILES.labels)]));
+    case 'allart': return allArticles(await load(FILES.home)).slice(1); // Home → Inside → All articles
   }
   return [];
 }
@@ -491,12 +492,23 @@ function site(blk: HTMLElement, docs: Doc[]): Node[] {
     ['color', '配色', () => colorTab(docs[0])],
     ['font', '字型', () => fontTab(docs[0])],
     ['layout', '版型', () => layoutTab(docs[0])],
-    ['head', '頁首', () => headTab(docs[0], docs[2])],
+    ['head', '頁首', () => headTab(docs[0], docs[2], docs[1])],
     ['data', '網站資料', () => dataTab(docs[1], docs[2])],
   ];
   // 從側欄點進來：只放那一份（配色、字型、版型、頁首、網站資料各自一份）
   const one = tabs.find((t) => t[0] === blk.dataset.tab);
   if (one) return onlyParts(one[2](), blk.dataset.part);
+  // General：網站資料＋全站統一的設定，上面一排分頁
+  const only = blk.dataset.tabs?.split(',');
+  const NAMES: Record<string, string> = { data: 'Site info', color: 'Colors', font: 'Fonts', layout: 'Site-wide' };
+  if (only) {
+    for (const t of tabs) if (NAMES[t[0]]) t[1] = NAMES[t[0]];
+    const lay = tabs.find((t) => t[0] === 'layout')!;
+    const full = lay[2];
+    lay[2] = () => onlyParts(full(), '卡片,瀏覽'); // 「一區一個畫面」在 Home → Scrolling
+    tabs.splice(0, tabs.length, ...only.map((k) => tabs.find((t) => t[0] === k)!).filter(Boolean));
+    if (!only.includes(tab)) tab = only[0];
+  }
   const content = h('div');
   const bar = h('div.ed-seg.ed-tabs', { role: 'tablist' });
   const show = (k: string) => {
@@ -600,13 +612,16 @@ function layoutTab(theme: Doc): Node[] {
 }
 
 // 頁首：版面（最上面那條）／選單（右上角按鈕打開的）／搜尋，每個設定只在自己那一區
-function headTab(theme: Doc, labels: Doc): Node[] {
+function headTab(theme: Doc, labels: Doc, siteDoc: Doc): Node[] {
   const t = theme.json;
   const setT = themeSetter(theme);
   const live = (k: string, v: any) => { setDeep(t, k, v); applyTheme(t); };
   const layout = t.navLayout || 'split';
   const clear = t.navClear === true || t.navBg === 'clear';
   return [
+    // Content：Site name（網站名稱只在這裡改）、Search；Layout：版面
+    C.section('Site name'),
+    C.textInput('Text', String(getField(siteDoc, 'title') || ''), 'AME museum', (v) => { saveField(siteDoc.path, 'title', v, '網站名稱'); applyText(`${siteDoc.path}#title`, v); }, '左上角、封面大字和瀏覽器分頁上顯示'),
     C.section('版面', '最上面那一條'),
     pics('排法', layout, [['split', '名稱左、連結右', 'split'], ['center', '置中兩行', 'center'], ['menu', '只有選單鈕', 'menu'], ['logo', '只有 Logo', 'logo']], (v) => { setT('navLayout', v); rebuildTab(); },
       layout === 'logo' ? '平常只看到中間的名稱；電腦滑鼠移到上面、或往上捲時，資料夾連結從下面出現；手機點名稱出現' : '每一種排法：首頁往下捲時，封面大標題都會縮成網站名稱'),
@@ -636,7 +651,6 @@ function headTab(theme: Doc, labels: Doc): Node[] {
 // 網站資料：簡介、小圖示、日期、選單說明、登出
 function dataTab(siteDoc: Doc, labels: Doc): Node[] {
   return [
-    C.textInput('網站名稱', String(getField(siteDoc, 'title') || ''), 'AME museum', (v) => { saveField(siteDoc.path, 'title', v, '網站名稱'); applyText(`${siteDoc.path}#title`, v); }, '左上角和瀏覽器分頁上顯示'),
     C.textInput('網站簡介', String(getField(siteDoc, 'intro') || ''), '一句話介紹這個網站', (v) => saveField(siteDoc.path, 'intro', v, '網站簡介'), '分享連結、搜尋結果時顯示，建議 60 字以內'),
     C.photo('網站小圖示', getField(siteDoc, 'favicon') ? (document.querySelector('link[rel=icon]') as HTMLLinkElement)?.href : '', photoPicker(siteDoc, 'favicon', '網站小圖示'),
       getField(siteDoc, 'favicon') ? () => saveField(siteDoc.path, 'favicon', '', '網站小圖示') : null,

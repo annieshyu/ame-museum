@@ -9,7 +9,7 @@
 import { CFG, type NavItem } from './config';
 import { h, canEdit, toast, icon } from './ui';
 import { openPanel, panelBlk, secEl, showBlock, blockBase, topicBlock, refresh } from './panels';
-import { save, saveField, load, recentDocsList } from './store';
+import { save, saveField, load, recentDocsList, serialize } from './store';
 import { stamp } from './files';
 import { nameInput } from './add';
 import { token } from './gh';
@@ -121,30 +121,51 @@ const allOff = (x: NavItem) => x.off && (x.kind !== 'hall' || (x.foot === false 
 const ul = h('ul.ed-ptree');
 let selected = ''; // 現在打開設定的那一頁
 function row(x: NavItem, top: boolean): HTMLElement {
-  const kids = x.children.length > 0;
+  const posts = postsOf(x);
+  const kids = x.children.length > 0 || posts.length > 0;
   const open = kids && opened.has(x.file);
   const btn = (cls: string, label: string, kid: Node | string) => h(`button.${cls}`, { type: 'button', 'aria-label': label, title: label }, kid);
   const dim = allOff(x);
   const r = h(`div.prow${dim ? '.off' : ''}${x.file === selected ? '.sel' : ''}`, {},
+    h('span.hdl', { 'aria-hidden': 'true' }, '≡'),
     kids ? btn('car', open ? '收起' : '展開', '▶') : h('span.car'),
-    h('span.pic', {}, icon('folder')),
     h(`span.nm${x.label ? '' : '.empty'}`, {}, x.label || '未命名'),
     h('span.acts', {},
-      btn('eye', dim ? '顯示（目前隱藏）' : '隱藏', icon(dim ? 'eyeoff' : 'eye')),
-      btn('more', '更多', icon('more'))),
+      btn('eye', dim ? 'Show' : 'Hide', icon(dim ? 'eyeoff' : 'eye')),
+      hasPosts(x) ? btn('addin', 'New post', icon('plus')) : h('span.addsp'),
+      btn('more', 'More', icon('more'))),
   );
+  void top;
   return h(`li${kids ? '.kids' : ''}${open ? '.open' : ''}`, meta(x), r,
-    kids ? h('ul.sub', {}, ...x.children.map((c): HTMLElement => row(c, false))) : null);
+    kids ? h('ul.sub', {}, ...x.children.map((c): HTMLElement => row(c, false)), ...posts.map(postRow)) : null);
+}
+// ---- 資料夾裡的文章（新加的、置頂的在最上面）----
+type P = (typeof CFG.posts)[number] & { pin?: boolean };
+const hasPosts = (x: NavItem) => x.kind === 'hall' && CFG.hallInfo.find((i) => i.file === x.file)?.posts !== false;
+function postsOf(x: NavItem): P[] {
+  if (!hasPosts(x)) return [];
+  const list = (CFG.posts as P[]).filter((p) => p.hall === hallKey(x));
+  return [...list.filter((p) => p.pin), ...list.filter((p) => !p.pin)];
+}
+function postRow(p: P): HTMLElement {
+  const btn = (cls: string, label: string, kid: Node | string) => h(`button.${cls}`, { type: 'button', 'aria-label': label, title: label }, kid);
+  return h('li.qli', { 'data-post': p.id },
+    h(`div.qrow${p.draft ? '.off' : ''}`, {},
+      h('span.car'),
+      h('span.nm', {}, p.title || '（沒有標題）'),
+      p.draft ? h('span.tag', {}, 'Draft') : null,
+      p.pin ? h('span.pin', { title: 'Pinned' }, '📌') : null,
+      h('span.acts', {}, btn('eye', p.draft ? 'Show' : 'Hide', icon(p.draft ? 'eyeoff' : 'eye')), h('span.addsp'), btn('more', 'More', icon('more')))));
 }
 function renderSide() {
-  const add = h('li.padd', {}, h('button.addrow', { type: 'button' }, h('span.car'), h('span.pic', {}, icon('plus')), h('span.nm', {}, '新增資料夾')));
-  add.querySelector('button')!.addEventListener('click', () => { if (canEdit()) addRow(null); });
-  ul.replaceChildren(...tree.map((x) => row(x, true)), add);
-  ul.classList.toggle('nokids', !tree.some((x) => x.children.length));
+  // What's new! 在 Home → Inside；新增資料夾用 Folders 標題列的「＋」
+  const list = tree.filter((x) => x.kind !== 'latest');
+  ul.replaceChildren(...list.map((x) => row(x, true)));
 }
 // 側欄放這個清單（side.ts 拿去用）
 export function pageTree(): HTMLElement {
   renderSide();
+  addEventListener('ame:new-folder', () => { if (canEdit()) addRow(null); });
   initTreeGestures();
   // 設定抽屜開關時，標出現在選到的那一頁
   addEventListener('ame:panel', () => {
@@ -206,21 +227,103 @@ function menu(x: NavItem, at: { x: number; y: number }) {
     b.addEventListener('click', () => { closeMenu(); act(); });
     return b;
   };
-  const real = x.kind !== 'latest'; // What's new! 不是資料夾：只能設定、隱藏、排順序
+  const real = x.kind !== 'latest';
+  // 資料夾的「⋯」（規則 3.3）：Open page、Rename、New folder、Duplicate、Delete；隱藏用眼睛
   ctx = h('div.ed-ctx', { role: 'menu' },
-    item('設定', () => openPage(x.file)),
-    real ? item('打開', () => (location.href = x.href)) : null,
-    real && top ? item('在裡面新增資料夾', () => { if (canEdit()) addRow(x); }) : null,
-    real ? item('重新命名', () => rename(x), '', '點兩下') : null,
-    item(allOff(x) ? '顯示' : '隱藏', () => hide(x)),
-    real ? item('複製', () => copy(x)) : null,
+    real ? item('Open page', () => (location.href = x.href)) : null,
+    real ? item('Rename', () => rename(x)) : null,
+    real && top ? item('New folder', () => { if (canEdit()) addRow(x); }) : null,
+    real ? item('Duplicate', () => copy(x)) : null,
     real ? h('hr') : null,
-    real ? item('刪除', () => remove(x), '.red', '可復原') : null,
+    real ? item('Delete', () => remove(x), '.red') : null,
   );
   document.body.append(ctx);
   const r = ctx.getBoundingClientRect();
   ctx.style.left = Math.max(8, Math.min(at.x, innerWidth - r.width - 8)) + 'px';
   ctx.style.top = Math.max(8, Math.min(at.y, innerHeight - r.height - 8)) + 'px';
+}
+
+
+// 文章的「⋯」（規則 3.3）：Edit、Open page、Hide、Pin、Post、Duplicate、Delete
+function postMenu(p: P, at: { x: number; y: number }) {
+  closeMenu();
+  const item = (label: string, act: () => void, cls = '') => {
+    const b = h(`button${cls}`, { type: 'button' }, h('span', {}, label));
+    b.addEventListener('click', () => { closeMenu(); act(); });
+    return b;
+  };
+  ctx = h('div.ed-ctx', { role: 'menu' },
+    item('Edit', () => editPost(p)),
+    item('Open page', () => (location.href = p.href!)),
+    item(p.draft ? 'Show' : 'Hide', () => setDraft(p, !p.draft)),
+    item(p.pin ? 'Unpin' : 'Pin', () => setPin(p, !p.pin)),
+    p.draft ? item('Post', () => setDraft(p, false)) : null,
+    item('Duplicate', () => copyPost(p)),
+    h('hr'),
+    item('Delete', () => removePost(p), '.red'),
+  );
+  document.body.append(ctx);
+  const r = ctx.getBoundingClientRect();
+  ctx.style.left = Math.max(8, Math.min(at.x, innerWidth - r.width - 8)) + 'px';
+  ctx.style.top = Math.max(8, Math.min(at.y, innerHeight - r.height - 8)) + 'px';
+}
+// Edit：打開文章頁，自動打開它的設定（在同一頁就直接打開）
+function editPost(p: P) {
+  const here = document.querySelector<HTMLElement>(`[data-blk="post"][data-file="${p.file}"]`);
+  if (here) return openPanel(here);
+  sessionStorage.setItem('ame-open', 'post');
+  location.href = p.href!;
+}
+function setDraft(p: P, on: boolean) {
+  if (!canEdit() || !p.file) return;
+  p.draft = on;
+  saveField(p.file, 'draft', on, on ? '隱藏文章' : '公開文章');
+  renderSide();
+  toast(on ? 'Hidden：正式網站看不到（Draft）' : 'Posted：按 Publish 後正式網站就看得到');
+}
+function setPin(p: P, on: boolean) {
+  if (!canEdit() || !p.file) return;
+  p.pin = on;
+  saveField(p.file, 'pin', on, on ? '置頂文章' : '取消置頂');
+  renderSide();
+  toast(on ? 'Pinned：放在資料夾最前面（約 1 分鐘後網站更新）' : '已取消置頂');
+}
+function copyPost(p: P) {
+  if (!canEdit() || !p.file) return;
+  const dir = p.file.replace(/\/index\.md$/, '');
+  const to = `src/content/posts/${stamp()}`;
+  save({ kind: 'copyDir', from: dir, to, fn: (d) => { d.fm.title = `${d.fm.title || ''} copy`.trim(); d.fm.draft = true; d.fm.pin = false; } }, '複製文章');
+  const q: P = { ...p, id: to.split('/').pop()!, title: `${p.title || ''} copy`.trim(), draft: true, pin: false, file: `${to}/index.md`, href: undefined };
+  CFG.posts.unshift(q);
+  renderSide();
+  toast('已複製（Draft）；約 1 分鐘後可以點進去');
+}
+function removePost(p: P) {
+  if (!canEdit() || !p.file) return;
+  const i = CFG.posts.indexOf(p);
+  CFG.posts.splice(i, 1);
+  renderSide();
+  undoToast(`已刪除「${p.title || '未命名'}」`, () => { CFG.posts.splice(i, 0, p); renderSide(); }, () => save({ kind: 'removeDir', dir: p.file!.replace(/\/index\.md$/, '') }, '刪除文章'));
+}
+// 資料夾那一列的「＋」：新文章（Draft）放在清單最上面
+function newPost(x: NavItem) {
+  if (!canEdit()) return;
+  opened.add(x.file);
+  renderSide();
+  const host = rowOf(ul, x.file, ':scope > ul.sub');
+  const li = h('li.qli.pnew', {}, h('div.qrow', {}, h('span.car')));
+  const input = nameInput('文章標題', (title) => {
+    const id = stamp();
+    const path = `src/content/posts/${id}/index.md`;
+    save({ kind: 'put', path, text: serialize({ path, fm: { title, date: new Date().toLocaleDateString('sv-SE'), hall: x.file, draft: true }, body: '\n' }) }, '新增文章');
+    CFG.posts.unshift({ id, title, hall: hallKey(x), draft: true, file: path, href: `${CFG.base}/posts/${id}/` });
+    renderSide();
+    toast('建立好了（Draft）；約 1 分鐘後可以點進去寫');
+  }, () => li.remove());
+  li.firstElementChild!.append(input);
+  if (host) host.prepend(li);
+  else rowOf(ul, x.file, ':scope > .prow')!.after(h('ul.sub', {}, li));
+  input.focus();
 }
 
 export function initNav() {
@@ -331,7 +434,7 @@ function addRow(parent: NavItem | null) {
     const path = `src/content/halls/${stamp()}.json`;
     save({ kind: 'put', path, text: JSON.stringify({ name, en: '', order: 99, nav: true, home: true, posts: true }, null, 2) + '\n' }, '新增資料夾');
     const item: NavItem = { href: `${CFG.base}/hall/${path.split('/').pop()!.replace('.json', '')}/`, label: name, file: path, field: 'name', off: false, foot: true, kind: 'hall', children: [] };
-    (parent ? parent.children : tree).push(item);
+    parent ? parent.children.unshift(item) : tree.unshift(item); // 新加的放最上面
     CFG.allHalls.push({ file: path, key: path.split('/').pop()!.replace('.json', ''), name });
     saveNav('新增資料夾');
     render();
@@ -339,8 +442,8 @@ function addRow(parent: NavItem | null) {
   }, () => li.remove());
   li.firstElementChild!.append(input);
   if (parent && !host) { const sub = h('ul.sub', {}, li); rowOf(ul, parent.file, ':scope > .prow')!.after(sub); }
-  else if (parent) host!.append(li);
-  else ul.querySelector(':scope > .padd')!.before(li);
+  else if (parent) host!.prepend(li);
+  else ul.prepend(li);
   input.focus();
 }
 
@@ -429,31 +532,27 @@ function initTreeGestures() {
   const line = h('div.ed-dropline');
   const tag = h('div.ed-droptag');
   const itemOf = (el: HTMLElement) => find(el.closest<HTMLElement>('li[data-file]')!.dataset.file!)?.item ?? null;
-  let pressT = 0; // iPhone 按住不動＝選單
   // 點：▶ 展開、👁 隱藏、⋯ 選單、＋ 新增、其他地方＝打開設定
   ul.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
+    // 文章那一列：眼睛＝Hide／Show、⋯＝選單、其他地方＝Edit
+    const q = t.closest<HTMLElement>('.qrow');
+    if (q && !t.closest('input')) {
+      const p = (CFG.posts as P[]).find((x) => x.id === q.closest<HTMLElement>('li[data-post]')?.dataset.post);
+      if (!p) return;
+      if (t.closest('.eye')) return setDraft(p, !p.draft);
+      if (t.closest('.more')) { const b = t.closest('.more')!.getBoundingClientRect(); return postMenu(p, { x: b.left, y: b.bottom + 4 }); }
+      return editPost(p);
+    }
     const row = t.closest<HTMLElement>('.prow');
     if (!row || t.closest('input') || !row.closest('li[data-file]')) return;
     const x = itemOf(row);
     if (!x) return;
     if (t.closest('.car')) { opened.has(x.file) ? opened.delete(x.file) : opened.add(x.file); renderSide(); return; }
     if (t.closest('.eye')) return hide(x);
+    if (t.closest('.addin')) return newPost(x);
     if (t.closest('.more')) { const b = t.closest('.more')!.getBoundingClientRect(); return menu(x, { x: b.left, y: b.bottom + 4 }); }
     openPage(x.file);
-  });
-  ul.addEventListener('dblclick', (e) => {
-    const row = (e.target as HTMLElement).closest<HTMLElement>('.prow');
-    if (!row || (e.target as HTMLElement).closest('button,input')) return;
-    const x = itemOf(row);
-    if (x) rename(x);
-  });
-  ul.addEventListener('contextmenu', (e) => {
-    const row = (e.target as HTMLElement).closest<HTMLElement>('.prow');
-    if (!row || !row.closest('li[data-file]')) return;
-    e.preventDefault();
-    const x = itemOf(row);
-    if (x) menu(x, { x: e.clientX, y: e.clientY });
   });
   ul.addEventListener('pointerdown', (e) => {
     const t = e.target as HTMLElement;
@@ -461,30 +560,11 @@ function initTreeGestures() {
     if (!row || t.closest('button,input') || !row.closest('li[data-file]')) return;
     const li = row.closest<HTMLElement>('li[data-file]')!;
     const file = li.dataset.file!;
-    // iPhone：按住不動約半秒＝選單（跟 iPhone 的長按選單一樣）
-    clearTimeout(pressT);
-    if (e.pointerType !== 'mouse') {
-      const sx = e.clientX, sy = e.clientY;
-      const cancel = (ev: PointerEvent) => { if (ev.type !== 'pointermove' || Math.hypot(ev.clientX - sx, ev.clientY - sy) > MOVE) { clearTimeout(pressT); off(); } };
-      const off = () => { removeEventListener('pointermove', cancel); removeEventListener('pointerup', cancel); };
-      addEventListener('pointermove', cancel);
-      addEventListener('pointerup', cancel);
-      pressT = window.setTimeout(() => {
-        off();
-        const x = find(file)?.item;
-        if (!x) return;
-        (navigator as any).vibrate?.(8);
-        menu(x, { x: sx, y: sy + 8 });
-        // 放開手指那一下不要變成「點一下」
-        addEventListener('click', (c) => { c.preventDefault(); c.stopPropagation(); }, { capture: true, once: true });
-      }, 550);
-    }
     let ghost: HTMLElement | null = null;
     let drop: Drop = null;
     let gx = 0, gy = 0;
     holdDrag(e, row, {
       start: () => {
-        clearTimeout(pressT);
         closeMenu();
         const r = row.getBoundingClientRect();
         gx = e.clientX - r.left; gy = e.clientY - r.top;

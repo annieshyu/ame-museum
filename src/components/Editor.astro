@@ -29,7 +29,7 @@ const config = {
   blocks: homeBlocks().map((b) => ({ id: b.id, type: b.type, name: String(b.opt.title || ''), show: b.opt.show !== false, hall: String(b.opt.hall || '') })),
   hallInfo: HALL_LIST.map((h) => ({ file: h.file, key: h.key, posts: h.posts !== false })),
   // 文章清單：What's new!「自訂順序」、頁面設定裡的文章清單用（hall＝放在哪一頁的檔名）
-  posts: (await getPosts()).map((p) => ({ id: p.id, title: p.data.title, hall: String((p.data.hall as any)?.id ?? p.data.hall ?? '').split('/').pop()!.replace(/\.json$/, ''), draft: !!p.data.draft, href: url(`posts/${p.id}/`), file: p.filePath })),
+  posts: (await getPosts()).map((p) => ({ id: p.id, title: p.data.title, hall: String((p.data.hall as any)?.id ?? p.data.hall ?? '').split('/').pop()!.replace(/\.json$/, ''), draft: !!p.data.draft, pin: !!p.data.pin, href: url(`posts/${p.id}/`), file: p.filePath })),
 };
 ---
 <script type="application/json" id="ed-config" set:html={JSON.stringify(config)}></script>

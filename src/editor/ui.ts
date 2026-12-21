@@ -125,8 +125,8 @@ export function initBar(): HTMLElement {
       else if (s === 'error') flush();
     },
   }, dotEl, stEl);
-  pubBtn = h('button.ed-pub', { onclick: onPublish }, '發佈到正式網站') as HTMLButtonElement;
-  const bar = h('div.ed-bar', {}, st, h('div.ed-barbtns', {}, h('a.ed-live', { href: CFG.live, target: '_blank', rel: 'noopener' }, '正式網站 ↗'), pubBtn));
+  pubBtn = h('button.ed-pub', { onclick: onPublish }, 'Publish') as HTMLButtonElement;
+  const bar = h('div.ed-bar', {}, st, h('div.ed-barbtns', {}, pubBtn, h('a.ed-live', { href: CFG.live, target: '_blank', rel: 'noopener' }, 'View site ↗')));
   onStatus(paint);
   resumePublish();
   return bar;
@@ -142,7 +142,7 @@ async function onPublish() {
     pubBtn.textContent = '確定發佈？再按一次';
     pubBtn.classList.add('confirm');
     clearTimeout(confirmTimer);
-    confirmTimer = window.setTimeout(() => { pubState = ''; pubBtn.textContent = '發佈到正式網站'; pubBtn.classList.remove('confirm'); }, 4000);
+    confirmTimer = window.setTimeout(() => { pubState = ''; pubBtn.textContent = 'Publish'; pubBtn.classList.remove('confirm'); }, 4000);
     return;
   }
   clearTimeout(confirmTimer);
@@ -185,7 +185,7 @@ function pubDone(text: string, color: 'ok' | 'bad') {
   sessionStorage.removeItem('ame-pub');
   pubState = '';
   pubBtn.disabled = false;
-  pubBtn.textContent = '發佈到正式網站';
+  pubBtn.textContent = 'Publish';
   setBarText(text, color);
   setTimeout(() => paint(getStatus()), 6000);
 }
