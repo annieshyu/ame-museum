@@ -614,7 +614,7 @@ async function footerPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
   const put = (k: string, val: any, saveIt = true) => { d.json[k] = val; applyFooter(blk, d.json); if (saveIt) set(k, val); };
   return [
     cat('Content'),
-    item('Footer text', '現在沒有；打了字才會出現在連結上面'),
+    item('Footer text'),
     C.toggle('Show', v('showText', true) !== false, (on) => put('showText', on)),
     textField('Text', d, 'text', '', true),
     ...typeCtl(L, 'footText', false),
