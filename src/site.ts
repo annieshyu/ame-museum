@@ -217,6 +217,9 @@ export const FONTS: Record<string, { name: string; css: string }> = {
   archivo: { name: 'Archivo', css: "'Archivo', -apple-system, 'PingFang TC', sans-serif" },
   'plus-jakarta': { name: 'Plus Jakarta Sans', css: "'Plus Jakarta Sans', -apple-system, 'PingFang TC', sans-serif" },
 };
+// Site name 用 AME 字樣（public/img/ame-logo.svg）：Studio Header 的 Logo 開著、而且名稱是 AME museum 時；字樣只有 AME，所以字也只排 AME
+export const LOGO_ART = settings.theme.logo !== false && settings.site.title.trim() === 'AME museum';
+export const LOGO_TEXT = 'AME';
 export const font = (key: string) => FONTS[key] ?? FONTS.system;
 
 // ===== 分類，依 order 排序 =====

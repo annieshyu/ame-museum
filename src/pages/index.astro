@@ -8,7 +8,7 @@ import PostGallery from '../components/PostGallery.astro';
 import PostColumns from '../components/PostColumns.astro';
 import AllArticles from '../components/AllArticles.astro';
 import VideoBlock from '../components/VideoBlock.astro';
-import { SITE, HALL_LIST, settings, url, IS_PREVIEW, FILES, ed, ph, blk, edImg, homeBlocks, getNavTree } from '../site';
+import { SITE, HALL_LIST, settings, url, IS_PREVIEW, LOGO_ART, LOGO_TEXT, FILES, ed, ph, blk, edImg, homeBlocks, getNavTree } from '../site';
 import { getPosts, getImage, getUpload, getFile, embedUrl, sortPosts } from '../media';
 import { heroH } from '../theme-css';
 import defaultHero from '../assets/hero.jpg'; // 預設首頁大圖
@@ -75,7 +75,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     <div class="hero-mist" aria-hidden="true"><i></i><i></i><i></i><i></i><div class="grain"></div></div>
     <canvas class="hero-water" aria-hidden="true"></canvas>
     <div class="hero-text">
-      <h1 class="display reveal" {...ed(FILES.home, 'hero.title', SITE.title)}>{heroTitle}</h1>
+      <h1 class="display reveal" {...ed(FILES.home, 'hero.title', SITE.title)} aria-label={LOGO_ART && heroTitle === SITE.title ? heroTitle : undefined}>{LOGO_ART && heroTitle === SITE.title ? LOGO_TEXT : heroTitle}</h1>
       <div class="cover-rule" aria-hidden="true"></div>{/* 版面 c：名稱和三項之間的細線 */}
       {(cover.subtitle || IS_PREVIEW) && <p class:list={['lead hero-sub reveal', { 'ed-empty': !cover.subtitle }]} {...ed(FILES.home, 'hero.subtitle')}>{cover.subtitle}</p>}
       {coverNav.length > 0 && (cover.about !== false || IS_PREVIEW) && (

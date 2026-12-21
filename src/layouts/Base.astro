@@ -2,7 +2,7 @@
 // 每一頁共用的外框：導覽列（手機版是選單按鈕）、頁尾、配色、字型、淡入動畫
 import '../styles/global.css';
 import { getImage } from 'astro:assets';
-import { SITE, COLORS, RADIUS, settings, font, url, getNavTree, footNav, footGroups, IS_PREVIEW, FILES, ed, ph, blk } from '../site';
+import { SITE, COLORS, RADIUS, settings, font, url, getNavTree, footNav, footGroups, IS_PREVIEW, LOGO_ART, LOGO_TEXT, FILES, ed, ph, blk } from '../site';
 import { getUpload, getReadingOrder } from '../media';
 import Editor from '../components/Editor.astro';
 import { themeCss as themeCssOf, menuScale, navGap, photoFilter, lookCss } from '../theme-css';
@@ -44,7 +44,7 @@ const fontLink = families.length
   ? `https://fonts.googleapis.com/css2?${families.map((f) => `family=${f.replace(/ /g, '+')}${f === 'Huninn' ? '' : ':wght@400;700'}`).join('&')}&display=swap`
   : '';
 // AME museum 字樣（public/img/ame-logo.svg＝Outfit ExtraBold 原字形、A 的空格換成星芒）：字照樣打，再用字樣當遮罩蓋上同樣大小的顏色
-const logoArt = settings.theme.logo !== false && SITE.title.trim() === 'AME museum';
+const logoArt = LOGO_ART;
 const fontCss = `:root{--title-font:${titleFont.css}}body{font-family:${bodyFont.css}}h1,h2,h3,.display,.headline,.brand{font-family:${titleFont.css}}`; // 網站名稱用「標題字型」：封面到左上角同一種字（Ann 選定）;
 
 // ===== 網站小圖示：後台有上傳就用它 =====
@@ -102,7 +102,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     <style is:global>
       /* AME museum 字樣：字型固定 Outfit ExtraBold（和字樣同一套字形，位置、寬度才對得上），字本身透明，
          上面疊一層用字樣當遮罩、塗上文字顏色的 ::before（Studio 的 Color 照樣有用）。尺寸都用 em：字多大字樣就多大。
-         0.0105em＝字起點到字樣左邊；0.5lh − 0.339em＝一行的中間往上到大寫頂端（Outfit：上 1、下 0.26、大寫 0.709）；字樣 6.2445 × 0.7228em */
+         0.0105em＝字起點到字樣左邊；0.5lh − 0.339em＝一行的中間往上到大寫頂端（Outfit：上 1、下 0.26、大寫 0.709）；字樣只有 AME（新 logo、A 是星窗）2.1785 × 0.709em */
       html.logo-art .nav .brand, html.logo-art .hero h1 {
         font-family: 'Outfit', sans-serif !important; font-weight: 800 !important; letter-spacing: 0 !important;
         -webkit-text-fill-color: transparent; position: relative;
@@ -110,11 +110,11 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
       html.logo-art .nav .brand *, html.logo-art .hero h1 * { -webkit-text-fill-color: transparent; }
       html.logo-art .nav .brand::before, html.logo-art .hero h1::before {
         content: ''; position: absolute; pointer-events: none;
-        left: calc(var(--logo-pl, 0px) + 0.0105em); top: calc(var(--logo-pt, 0px) + 0.5lh - 0.339em); width: 6.2445em; height: 0.7228em;
+        left: calc(var(--logo-pl, 0px) + 0.0105em); top: calc(var(--logo-pt, 0px) + 0.5lh - 0.339em); width: 2.1785em; height: 0.709em;
         background: currentColor; -webkit-mask: var(--logo-url) no-repeat 0 0 / 100% 100%; mask: var(--logo-url) no-repeat 0 0 / 100% 100%;
       }
       html.logo-art .nav[data-layout='logo'] .brand { --logo-pt: 12px; }
-      html.logo-art .hero.name-back:not([data-layout='c']) h1::before { left: calc(50% - 3.141em); }
+      html.logo-art .hero.name-back:not([data-layout='c']) h1::before { left: calc(50% - 1.107em); }
     </style>
     <style is:inline id={isPreview ? 'ed-font' : undefined} set:html={fontCss}></style>
     <style is:inline id={isPreview ? 'ed-look' : undefined} set:html={lookStyle}></style>
@@ -135,7 +135,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
   <body>
     <header class="nav" data-search={searchAt} data-layout={navLayout} data-bg={navBg} data-clear={navClear ? '' : undefined} data-align={navAlign} style={`--nav-gap:${navGap(settings.theme.navGap)}`} {...blk('site')}>
       <nav class="wrap nav-inner" aria-label="Main menu">
-        <a class="brand" href={url()} {...ed(FILES.site, 'title', 'AME museum')}>{SITE.title}</a>
+        <a class="brand" href={url()} {...ed(FILES.site, 'title', 'AME museum')} aria-label={logoArt ? SITE.title : undefined}>{logoArt ? LOGO_TEXT : SITE.title}</a>
         <!-- 電腦版連結：有子分頁的，滑鼠移上去往下展開 -->
         <ul class="links">
           {tree.map((l) => (
