@@ -107,7 +107,8 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     <style is:global>
       /* AME museum 字樣：字型固定 Outfit ExtraBold（和字樣同一套字形，位置、寬度才對得上），字本身透明，
          上面疊一層用字樣當遮罩、塗上文字顏色的 ::before（Studio 的 Color 照樣有用）。尺寸都用 em：字多大字樣就多大。
-         0.0105em＝字起點到字樣左邊；0.5lh − 0.339em＝一行的中間往上到大寫頂端（Outfit：上 1、下 0.26、大寫 0.709）；字樣 AME museum（A 是星芒）6.2445 × 0.7228em */
+         0.0105em＝字起點到字樣左邊；0.5lh − 0.339em＝一行的中間往上到大寫頂端（Outfit：上 1、下 0.26、大寫 0.709）；
+         字樣 AME museum（A 是星芒、museum 70%）寬 6.2445em 不變、高 0.8909em，底部對齊原本的字底，所以頂端＝0.5lh − 0.5071em（AME 變大、往上長） */
       html.logo-art .nav .brand, html.logo-art .hero h1 {
         font-family: 'Outfit', sans-serif !important; font-weight: 800 !important; letter-spacing: 0 !important;
         -webkit-text-fill-color: transparent; position: relative;
@@ -115,7 +116,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
       html.logo-art .nav .brand *, html.logo-art .hero h1 * { -webkit-text-fill-color: transparent; }
       html.logo-art .nav .brand::before, html.logo-art .hero h1::before {
         content: ''; position: absolute; pointer-events: none;
-        left: calc(var(--logo-pl, 0px) + 0.0105em); top: calc(var(--logo-pt, 0px) + 0.5lh - 0.339em); width: 6.2445em; height: 0.7228em;
+        left: calc(var(--logo-pl, 0px) + 0.0105em); top: calc(var(--logo-pt, 0px) + 0.5lh - 0.5071em); width: 6.2445em; height: 0.8909em;
         background: currentColor; -webkit-mask: var(--logo-url) no-repeat 0 0 / 100% 100%; mask: var(--logo-url) no-repeat 0 0 / 100% 100%;
       }
       html.logo-art .nav[data-layout='logo'] .brand { --logo-pt: 12px; }
