@@ -204,7 +204,11 @@ const photoPicker = (doc: Doc, field: string, label: string, after?: (url: strin
 const imgSrc = (el: Element | null) => (el as HTMLImageElement | null)?.currentSrc || (el as HTMLImageElement | null)?.src || '';
 // 文字欄位：打完（按 return 或點旁邊）就存，網站上同一段字馬上換；multi＝可以換行
 function textField(label: string, d: Doc, field: string, placeholder = '', multi = false, hint = '') {
-  const change = (v: string) => { saveField(d.path, field, v, label); applyText(`${d.path}#${field}`, v); };
+  const change = (v: string) => {
+    const was = !!String(getField(d, field) ?? '').trim();
+    saveField(d.path, field, v, label); applyText(`${d.path}#${field}`, v);
+    if (was !== !!v.trim() && open) rebuild(open.blk); // 有字才有 Show：空↔有字時重畫
+  };
   const v = String(getField(d, field) ?? '');
   return multi ? C.textArea(label, v, placeholder, change, hint) : C.textInput(label, v, placeholder, change, hint);
 }
@@ -615,14 +619,14 @@ async function footerPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
   return [
     cat('Content'),
     item('Footer text'),
-    C.toggle('Show', v('showText', true) !== false, (on) => put('showText', on)),
     textField('Text', d, 'text', '', true),
+    v('text', '') ? C.toggle('Show', v('showText', true) !== false, (on) => put('showText', on)) : null,
     ...typeCtl(L, 'footText', false),
     item('Folders', 'Show：每個資料夾一個眼睛'),
     ...halls.map((h2) => C.toggle(hallName(h2), getField(h2, 'footer') !== false, (on) => { saveField(h2.path, 'footer', on, 'Footer'); dispatchEvent(new CustomEvent('ame:foot', { detail: { file: h2.path, on } })); })),
     item('Copyright'),
-    C.toggle('Show', v('showCopyright', true) !== false, (on) => put('showCopyright', on)),
     textField('Text', d, 'copyright', `© ${CFG.siteTitle}`),
+    C.toggle('Show', v('showCopyright', true) !== false, (on) => put('showCopyright', on)),
     ...typeCtl(L, 'copy', false),
     cat('Layout'),
     item('Arrangement'),
@@ -652,12 +656,12 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
     textField('Text', d, 'name', '例如 dear diary', false, 'Header、Cover、Footer 顯示的名稱也是這個'),
     ...typeCtl(L, 'hallName'),
     item('Subtitle', '名稱上面的小字'),
-    eye('showEn', '[data-head] .eyebrow'),
     textField('Text', d, 'en'),
+    getField(d, 'en') ? eye('showEn', '[data-head] .eyebrow') : null,
     ...typeCtl(L, 'hallSub'),
     item('Intro', '名稱下面的介紹'),
-    eye('showIntro', '[data-head] .intro'),
     textField('Text', d, 'intro', '', true),
+    getField(d, 'intro') ? eye('showIntro', '[data-head] .intro') : null,
     ...typeCtl(L, 'hallIntro'),
     ...(hasPosts ? [
       item('Featured', '在 Editor 開 Featured 的文章自動放進來'),
@@ -677,7 +681,7 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
       fixed('Mac 一排兩篇、iPhone 一排一篇；GRID／LIST、NEWEST／OLDEST 由看的人切'),
       corners(L, 'stories'),
     ] : []),
-  ];
+  ].filter(Boolean) as Node[];
 }
 
 // General
