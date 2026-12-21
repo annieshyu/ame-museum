@@ -449,3 +449,14 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
 .sinside .shead2:hover { background: none; }
 .sindent { padding-left: 14px; }
 @media (max-width: 833px) { .qrow { min-height: 42px; font-size: 16px; } }
+
+/* ===== Studio 面板（規則 4.1）：頂列 ‹ Studio｜名稱｜Open ↗；Content／Layout 兩類 ===== */
+.ed-dhead { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; padding: 14px 16px 10px; }
+.ed-dhead b { font-size: 17px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+.ed-dhead .ed-back { display: block; padding: 0; font-size: 15px; justify-self: start; }
+.ed-openlink { justify-self: end; color: var(--ed-blue); font-size: 15px; text-decoration: none; }
+.ed-cat { padding: 18px 16px 2px; font-size: 22px; font-weight: 700; color: var(--ed-text); border-top: 6px solid var(--ed-field); }
+.ed-dbody > .ed-cat:first-child { border-top: 0; padding-top: 4px; }
+.ed-cat + .ed-sec { border-top: 0; padding-top: 8px; }
+.ed-target { outline: 3px solid var(--ed-blue) !important; outline-offset: -3px; }
+.hfwrap.ed-off > *, [data-head] > .ed-off { opacity: .35; }

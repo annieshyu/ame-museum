@@ -120,7 +120,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
         if (!strips.length) return null;
         return (
           <section class="section allart" style={`--aa-bg:${allOpt.bg};--aa-text:${allOpt.text};--aa-muted:${allOpt.muted}`}>
-            <AllArticles title={allOpt.title} titleAttrs={ed(FILES.home, 'all.title', 'All articles')} strips={strips} speed={Number(allOpt.speed) || 3} />
+            <AllArticles title={allOpt.title} titleAttrs={ed(FILES.home, 'all.title', 'All articles')} strips={strips} speed={Number(allOpt.speed) || 3} auto={allOpt.auto !== false} />
           </section>
         );
       }

@@ -30,9 +30,9 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
     </section>
   ) : <>
   <section class="wrap head" data-head>
-    {(hall.en || IS_PREVIEW) && <p class:list={['eyebrow', { 'ed-empty': !hall.en }]} {...ph('小字')} {...ed(file, 'en')}>{hall.en}</p>}
+    {((hall.en && hall.showEn !== false) || IS_PREVIEW) && <p class:list={['eyebrow', { 'ed-empty': !hall.en, 'ed-off': hall.showEn === false }]} {...ph('小字')} {...ed(file, 'en')}>{hall.en}</p>}
     <h1 class="display"><span {...ed(file, 'name')}>{hall.name}</span></h1>
-    {(hall.intro || IS_PREVIEW) && <p class:list={['lead intro', { 'ed-empty': !hall.intro }]} {...ph('這一頁的文字', true)} {...ed(file, 'intro')}>{hall.intro}</p>}
+    {((hall.intro && hall.showIntro !== false) || IS_PREVIEW) && <p class:list={['lead intro', { 'ed-empty': !hall.intro, 'ed-off': hall.showIntro === false }]} {...ph('這一頁的文字', true)} {...ed(file, 'intro')}>{hall.intro}</p>}
   </section>
   {/* 大標題不淡入、不往上滑（Ann 12/13：要俐落）。字型還沒載好時先藏著，載好（最多等 0.8 秒）就直接出現在定位，不會換字型時跳一下 */}
   <script is:inline>(function () {
@@ -44,7 +44,7 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
       .then(function () { h.style.visibility = ''; });
   })();</script>
   {hall.posts && <section class="list">
-    {posts.length > 0 && <HallPosts posts={posts} />}
+    {posts.length > 0 && <HallPosts posts={posts} featured={hall.showFeatured !== false} />}
     {!posts.length && (
       <p class="wrap lead empty"><span {...ed(FILES.labels, 'emptyHall', 'Nothing here yet.')}>{settings.labels.emptyHall}</span><a href={url()} {...ed(FILES.labels, 'backHome', 'Home')}>{settings.labels.backHome}</a></p>
     )}

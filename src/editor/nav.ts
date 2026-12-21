@@ -179,6 +179,13 @@ export function pageTree(): HTMLElement {
 export function openPage(file: string) {
   if (file === LATEST) { dispatchEvent(new Event('ame:open-latest')); return; } // What's new! 的設定在首頁那一區（side.ts 處理）
   const f = find(file);
+  // 不在那一頁：先跳到那一頁，到了再打開設定（Ann：點哪一項，畫面就跳到那一頁）
+  const href = f?.item.href;
+  if (href && new URL(href, location.href).pathname.replace(/\/?$/, '/') !== location.pathname.replace(/\/?$/, '/')) {
+    sessionStorage.setItem('ame-open', 'page:' + file);
+    location.href = href;
+    return;
+  }
   const v = h('div', { 'data-blk': f?.item.kind === 'page' ? 'page' : 'hall', 'data-file': file, 'data-name': f?.item.label || '資料夾', hidden: true });
   openPanel(v);
 }
