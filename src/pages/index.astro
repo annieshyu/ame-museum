@@ -8,7 +8,7 @@ import PostGallery from '../components/PostGallery.astro';
 import PostColumns from '../components/PostColumns.astro';
 import AllArticles from '../components/AllArticles.astro';
 import VideoBlock from '../components/VideoBlock.astro';
-import { SITE, HALL_LIST, settings, url, IS_PREVIEW, LOGO_ART, LOGO_TEXT, FILES, ed, ph, blk, edImg, homeBlocks, getNavTree } from '../site';
+import { SITE, HALL_LIST, settings, url, IS_PREVIEW, LOGO_ART, LOGO_TEXT, FILES, ed, ph, blk, edImg, homeBlocks, getNavTree, navGroups } from '../site';
 import { getPosts, getImage, getUpload, getFile, embedUrl, sortPosts } from '../media';
 import { heroH } from '../theme-css';
 import defaultHero from '../assets/hero.jpg'; // 預設首頁大圖
@@ -29,7 +29,8 @@ const heroShow = cover.show !== false;
 // 封面上的分類：跟頁首同一份、同順序（後台「資料夾」排的順序）；往下捲時一個個飛回頁首（logo-nav.ts）
 // 封面名稱下面那一排：每個資料夾自己決定要不要出現（Studio → 資料夾 → Show in → Cover；沒設定＝跟頁首一樣）
 const onCover = (file: string) => { const hl = HALL_LIST.find((x) => x.file === file); return hl?.onCover ?? hl?.nav ?? true; };
-const coverNav = (await getNavTree(true)).filter((x) => x.label && (onCover(x.file) || IS_PREVIEW));
+// 分組跟頁首一樣（Ann 12/22）：about AME｜article｜photo
+const coverNav = navGroups((await getNavTree(true)).filter((x) => x.label && (onCover(x.file) || IS_PREVIEW)));
 
 const posts = await getPosts();
 const blocks = homeBlocks().filter((b) => b.opt.show || IS_PREVIEW);
@@ -328,6 +329,8 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   @media (hover: hover) { .cover-nav a { opacity: 0.55; transition: opacity 0.3s ease; } .cover-nav a:hover { opacity: 1; } } /* 滑過換色（Ann 12/14 選 A），跟頁首一樣 */
   /* 名稱縮回頁首時：頁首的分類從這裡的位置飛回去（logo-nav.ts），這裡只佔位置 */
   :global(html.brand-one) .cover-nav { visibility: hidden; }
+  /* iPhone（Ann 12/22）：頁首沒有分類了（收進右上 ≡ 側欄），封面上的分類就留在封面上、跟著封面捲走 */
+  @media (max-width: 833px) { :global(html.brand-one) .cover-nav { visibility: visible; } }
   /* Cover 的 Folders 關掉：封面上那一排是 Header 的連結演的（logo-nav.ts），捲過封面前一起藏起來 */
   :global(html.brand-one:not(.brand-past):not(:has(.cover-nav:not(.ed-off))) .nav .links > li > a) { visibility: hidden !important; }
   /* 文字位置：上／中／下、靠左／置中／靠右 */
