@@ -223,7 +223,7 @@ export const font = (key: string) => FONTS[key] ?? FONTS.system;
 
 // ===== 分類，依 order 排序 =====
 export type HallKey = string;
-export type Hall = { key: string; file: string; name: string; en: string; tint: string; cover?: string; order: number; nav: boolean; footer: boolean; home: boolean; posts: boolean; intro: string; book?: boolean; tabs?: string[]; showEn?: boolean; showIntro?: boolean; showFeatured?: boolean };
+export type Hall = { key: string; file: string; name: string; en: string; tint: string; cover?: string; order: number; nav: boolean; footer: boolean; onCover?: boolean; home: boolean; posts: boolean; intro: string; book?: boolean; tabs?: string[]; showEn?: boolean; showIntro?: boolean; showFeatured?: boolean };
 // 順序＝後台「頁面」清單的順序（nav.json，一個順序全站共用）；清單裡沒有的照 order 排在後面
 const navOrder = (settings.nav.items || []).flatMap((it: any) => [it?.file, ...(it?.children || [])]).filter(Boolean) as string[];
 const rank = (f: string) => { const i = navOrder.indexOf(f); return i < 0 ? 1e6 : i; };
@@ -242,7 +242,7 @@ export function getHall(key: string): Hall {
 export type NavItem = { href: string; label: string; file: string; field: string; off: boolean; foot: boolean; kind: 'hall' | 'page'; children: NavItem[] }; // off＝不在頁首選單｜foot＝在頁尾
 export async function getNavTree(withHidden = false): Promise<NavItem[]> {
   const all: NavItem[] = [
-    ...HALL_LIST.filter((h) => h.nav || IS_PREVIEW).map((h) => ({ href: url(`hall/${h.key}/`), label: h.name, file: h.file, field: 'name', off: !h.nav, foot: h.footer, kind: 'hall' as const, children: [] })),
+    ...HALL_LIST.filter((h) => h.nav || IS_PREVIEW || withHidden).map((h) => ({ href: url(`hall/${h.key}/`), label: h.name, file: h.file, field: 'name', off: !h.nav, foot: h.footer, kind: 'hall' as const, children: [] })),
   ];
   const byFile = new Map(all.map((x) => [x.file, x]));
   const used = new Set<string>();

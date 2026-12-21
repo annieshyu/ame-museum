@@ -66,12 +66,12 @@ export async function uploadImage(): Promise<{ url: string; value: string } | nu
   if (!file) return null;
   try {
     const { blob, ext } = await prepareImage(file);
-    if (blob.size > MAX) { toast('照片超過 20MB，請換一張小一點的'); return null; }
+    if (blob.size > MAX) { toast('Photo is over 20 MB. Choose a smaller one'); return null; }
     const name = `${stamp()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
     save({ kind: 'put', path: `src/assets/uploads/${name}`, base64: await toBase64(blob) }, '上傳照片');
     return { url: URL.createObjectURL(blob), value: `/uploads/${name}` };
   } catch {
-    toast('這張照片讀不了，請換 JPG 或 PNG');
+    toast('Cannot read this photo. Use JPG or PNG');
     return null;
   }
 }
@@ -81,8 +81,8 @@ export async function uploadAudio(): Promise<{ name: string; value: string } | n
   const file = await pick('audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/aac,.mp3,.m4a,.wav,.aac');
   if (!file) return null;
   const ext = (file.name.split('.').pop() || 'mp3').toLowerCase();
-  if (!['mp3', 'm4a', 'wav', 'aac'].includes(ext)) { toast('音檔請用 MP3、M4A、WAV 或 AAC'); return null; }
-  if (file.size > MAX) { toast('音檔超過 20MB，請換小一點的'); return null; }
+  if (!['mp3', 'm4a', 'wav', 'aac'].includes(ext)) { toast('Use MP3, M4A, WAV or AAC'); return null; }
+  if (file.size > MAX) { toast('Audio is over 20 MB. Choose a smaller one'); return null; }
   const name = `${stamp()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
   save({ kind: 'put', path: `src/assets/uploads/${name}`, base64: await toBase64(file) }, '上傳音檔');
   return { name: file.name, value: `/uploads/${name}` };
@@ -94,8 +94,8 @@ export async function uploadVideo(): Promise<{ name: string; value: string; url:
   const file = await pick('video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm');
   if (!file) return null;
   const ext = (file.name.split('.').pop() || 'mp4').toLowerCase();
-  if (!['mp4', 'mov', 'm4v', 'webm'].includes(ext)) { toast('影片請用 MP4 或 MOV'); return null; }
-  if (file.size > VMAX) { toast('影片超過 25MB，請剪短一點，或放 YouTube 再貼網址'); return null; }
+  if (!['mp4', 'mov', 'm4v', 'webm'].includes(ext)) { toast('Use MP4 or MOV'); return null; }
+  if (file.size > VMAX) { toast('Video is over 25 MB. Trim it, or use a YouTube link'); return null; }
   const name = `${stamp()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
   save({ kind: 'put', path: `src/assets/uploads/${name}`, base64: await toBase64(file) }, '上傳影片');
   return { name: file.name, value: `/uploads/${name}`, url: URL.createObjectURL(file) };

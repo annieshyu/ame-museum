@@ -39,7 +39,7 @@ const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stro
     {posts.map((p) => {
       const img = getImage(p, p.data.cover);
       return (
-        <a class:list={['hc', { 'ed-off': p.data.draft }]} data-tag={p.data.draft ? '先不公開' : undefined} href={url(`posts/${p.id}/`)} data-path={livePath(`posts/${p.id}/`)} draggable="false">
+        <a class:list={['hc', { 'ed-off': p.data.draft }]} data-tag={p.data.draft ? 'Hidden' : undefined} href={url(`posts/${p.id}/`)} data-path={livePath(`posts/${p.id}/`)} draggable="false">
           <div class="ph" style={`--tint:${getHall(p.data.hall).tint}`}>{img && <Image src={img} alt="" widths={[400, 700, 1000, 1400]} sizes="(max-width: 833px) 100vw, 40vw" />}</div>
           <div class="tx">
             {p.data.date && <p class="d">{formatDate(p.data.date)}</p>}

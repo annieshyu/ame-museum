@@ -1,4 +1,4 @@
-// Studio 自動檢查：每個設定改一次，看網站上「不該跟著變」的外觀（顏色、字型、透明度、圓角…）有沒有變。用法：先 SITE_BASE=/preview npm run build，dist 放在 http://localhost:8765/preview/，再 node tools/studio-isolation-check.js "Header,Cover"
+// Studio 自動檢查：每個設定改一次，看網站上「不該跟著變」的外觀（顏色、字型、透明度、圓角…）有沒有變。用法：先 SITE_BASE=/preview npm run build，dist 放在 http://localhost:8765/preview/，再 node tools/studio-isolation-check.cjs "Header,Cover"
 // 每個面板的每個設定：改一次，看網站（不含 Studio）有沒有變
 const { chromium } = require('playwright');
 const sharp = require('sharp');
@@ -17,7 +17,7 @@ function diff(a, b, masks = []) {
   let n = 0; for (let i = 0; i < a.data.length; i += 3) if (px(a, b, i) && !masks.some(([x, y]) => x.info.height === a.info.height && px(x, y, i))) n++;
   return n;
 }
-const PANELS = (process.argv[2] || 'Header,Cover,What\'s new!,All articles,Scrolling,Footer,General,@diary').split(',');
+const PANELS = (process.argv[2] || 'Header,Cover,What\'s new!,All articles,Footer,General,@photo,@diary').split(',');
 const W = +(process.argv[3] || 1440), H = +(process.argv[4] || 900);
 const SIG = () => {
   const P = ['color', 'background-color', 'opacity', 'font-family', 'font-weight', 'font-style', 'letter-spacing', 'border-radius', 'backdrop-filter', 'filter', 'text-transform', '-webkit-text-fill-color'];
@@ -36,16 +36,16 @@ const diffs = (a, b, noisy) => { const d = {}; for (const k in a) if (k in b && 
 // 每種設定可以動到的外觀屬性；其他的動了＝沒切乾淨
 const allow = (c) => { const l = (c.lab || '') + ' ' + c.kind; const A = new Set();
   if (c.kind === 'color' || /Color|Background|顏色|底色/.test(l)) ['color', 'background-color', '-webkit-text-fill-color'].forEach((x) => A.add(x));
-  if (/Font|字型/.test(l)) ['font-family', 'font-weight', 'font-style', 'letter-spacing'].forEach((x) => A.add(x));
+  if (/font|字型/i.test(l)) ['font-family', 'font-weight', 'font-style', 'letter-spacing'].forEach((x) => A.add(x));
   if (/Opacity|透明/.test(l)) ['opacity', 'background-color'].forEach((x) => A.add(x));
-  if (/Corners|圓角/.test(l)) A.add('border-radius');
+  if (/corners|圓角/i.test(l)) A.add('border-radius');
   if (/Blur|毛玻璃/.test(l)) ['backdrop-filter', 'background-color'].forEach((x) => A.add(x));
-  if (/Photo color|照片/.test(l)) A.add('filter');
+  if (/Photo (color|tone)|照片/.test(l)) A.add('filter');
   if (/Mist|Dim|暗/.test(l)) ['opacity', 'filter', 'background-color'].forEach((x) => A.add(x));
   return A; };
 (async () => {
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: W, height: H } }); await require('./studio-mock-login.js')(p); await p.addInitScript(() => { if (!sessionStorage.getItem('ame-open')) sessionStorage.removeItem('ame-recent-docs'); });
+  const p = await b.newPage({ viewport: { width: W, height: H } }); await require('./studio-mock-login.cjs')(p); await p.addInitScript(() => { if (!sessionStorage.getItem('ame-open')) sessionStorage.removeItem('ame-recent-docs'); });
   const open = async (name) => {
     const hall = name.startsWith('@') ? name.slice(1) : '';
     await p.goto(hall ? `http://localhost:8765/preview/hall/${hall}/` : ['Header', 'Footer', 'General'].includes(name) ? 'http://localhost:8765/preview/hall/photo/' : 'http://localhost:8765/preview/', { waitUntil: 'load' });
@@ -54,18 +54,20 @@ const allow = (c) => { const l = (c.lab || '') + ' ' + c.kind; const A = new Set
     else if (name === 'Footer') await p.locator('.ed-side .srow[data-key="footer:"]').first().click();
     else await p.locator('.ed-side').getByText(name, { exact: true }).first().click();
     await p.waitForTimeout(2200);
+    // 條件選項、小組全部打開（每個設定都要檢查到）
+    await p.evaluate(() => document.querySelectorAll('.ed-panel .ed-dbody .ed-sub, .ed-panel .ed-dbody [hidden]').forEach((e) => (e.hidden = false)));
   };
   for (const name of PANELS) {
     await open(name);
     const ctrls = await p.evaluate(() => {
       const out = []; let cat = '', sec = '';
       const body = document.querySelector('.ed-panel .ed-dbody');
-      for (const e of body.querySelectorAll('.ed-cat, .ed-sec, .ed-row')) {
-        if (e.matches('.ed-cat')) { cat = e.textContent.trim(); continue; }
-        if (e.matches('.ed-sec')) { sec = e.querySelector('b')?.textContent.trim(); continue; }
-        if (!(e.querySelector('.ed-sw,.ed-step,.ed-seg,.ed-chips,.ed-range,textarea,input.ed-input') || e.matches('.ed-colorrow'))) continue;
+      for (const e of body.querySelectorAll('.ed-dh, .ed-grp, .ed-row')) {
+        if (e.matches('.ed-dh')) { cat = e.textContent.trim(); sec = ''; continue; }
+        if (e.matches('.ed-grp')) { sec = e.textContent.replace('▶', '').trim(); continue; }
+        if (!(e.querySelector('.ed-sw,.ed-step,.ed-seg,.ed-chips,.ed-range,textarea,input.ed-input,.ed-multi,.ed-lays,.ed-fontcards') || e.matches('.ed-colorrow'))) continue;
         const lab = e.querySelector('label')?.textContent.trim();
-        const kind = e.querySelector('.ed-sw') ? 'sw' : e.querySelector('.ed-step') ? 'step' : e.querySelector('.ed-seg,.ed-chips') ? 'seg' : e.matches('.ed-colorrow') ? 'color' : e.querySelector('.ed-range') ? 'range' : 'text';
+        const kind = e.querySelector('.ed-sw') ? 'sw' : e.querySelector('.ed-step') ? 'step' : e.querySelector('.ed-multi') ? 'multi' : e.querySelector('.ed-seg,.ed-chips,.ed-lays,.ed-fontcards') ? 'seg' : e.matches('.ed-colorrow') ? 'color' : e.querySelector('.ed-range') ? 'range' : 'text';
         out.push({ cat, sec, lab, kind });
       }
       return out;
@@ -76,14 +78,15 @@ const allow = (c) => { const l = (c.lab || '') + ' ' + c.kind; const A = new Set
       const c = ctrls[i];
       const rows = p.locator('.ed-panel .ed-dbody .ed-row');
       // 第 i 個有控制項的列
-      const row = await p.evaluateHandle((i) => [...document.querySelectorAll('.ed-panel .ed-dbody .ed-cat, .ed-panel .ed-dbody .ed-sec, .ed-panel .ed-dbody .ed-row')].filter((e) => e.matches('.ed-row')).filter((e) => e.querySelector('.ed-sw,.ed-step,.ed-seg,.ed-chips,.ed-range,textarea,input.ed-input') || e.matches('.ed-colorrow'))[i], i);
+      const row = await p.evaluateHandle((i) => [...document.querySelectorAll('.ed-panel .ed-dbody .ed-row')].filter((e) => e.matches('.ed-row')).filter((e) => e.querySelector('.ed-sw,.ed-step,.ed-seg,.ed-chips,.ed-range,textarea,input.ed-input,.ed-multi,.ed-lays,.ed-fontcards') || e.matches('.ed-colorrow'))[i], i);
       if (!(await row.evaluate((e) => !!e))) { console.log('?	找不到這一列 ' + c.lab); continue; } await row.evaluate((e) => e.scrollIntoView({ block: 'center' }));
       const n0 = await p.evaluate(SIG); await p.waitForTimeout(1500); const before = await p.evaluate(SIG); const noisy = new Set(); for (const k in n0) if (n0[k] !== before[k]) noisy.add(k);
       let note = '';
       try {
         if (c.kind === 'sw') await row.evaluate((e) => e.querySelector('.ed-sw').click());
         else if (c.kind === 'step') await row.evaluate((e) => e.querySelectorAll('.ed-step button')[1].click());
-        else if (c.kind === 'seg') note = await row.evaluate((e) => { const bs = [...e.querySelectorAll('.ed-seg button,.ed-chips button')]; const t = bs.reverse().find((x) => x.getAttribute('aria-checked') !== 'true'); t?.click(); return t?.textContent; });
+        else if (c.kind === 'seg') note = await row.evaluate((e) => { const bs = [...e.querySelectorAll('.ed-seg button,.ed-chips button,.ed-lays button,.ed-fontcards button')]; const t = bs.reverse().find((x) => x.getAttribute('aria-checked') !== 'true'); t?.click(); return t?.textContent; });
+        else if (c.kind === 'multi') note = await row.evaluate((e) => { const t = e.querySelector('.ed-multi button'); t.click(); return t.textContent; });
         else if (c.kind === 'range') note = await row.evaluate((e) => { const r = e.querySelector('.ed-range'); r.value = Number(r.value) >= (Number(r.min) + Number(r.max)) / 2 ? r.min : r.max; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); return r.value; });
         else if (c.kind === 'color') { await row.evaluate((e) => e.click()); await p.waitForTimeout(200); await p.evaluate(() => { const x = document.querySelector('.ed-picker .ed-hex'); x.value = '#ff00aa'; x.dispatchEvent(new Event('change')); }); }
         else if (c.kind === 'text') await row.evaluate((e) => { const x = e.querySelector('textarea,input.ed-input'); x.value = (x.value || '') + ' Zq'; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); x.dispatchEvent(new Event('blur')); });

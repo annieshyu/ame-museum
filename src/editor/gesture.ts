@@ -16,7 +16,7 @@ export function commitPending() {
 }
 export function undoToast(msg: string, undo: () => void, commit: () => void) {
   commitPending();
-  const btn = h('button.ed-undo', {}, '復原');
+  const btn = h('button.ed-undo', {}, 'Undo');
   const toast = h('div.ed-toast.ed-toast-undo', { role: 'status' }, h('span', {}, msg), btn);
   btn.addEventListener('click', (e) => {
     e.preventDefault();

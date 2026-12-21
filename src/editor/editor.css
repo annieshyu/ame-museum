@@ -230,7 +230,7 @@ html.ed-dragmode, html.ed-dragmode * { cursor: grabbing !important; -webkit-user
 .ed-colorrow { cursor: pointer; flex-wrap: nowrap; }
 .ed-colorrow.open { background: var(--ed-field); }
 .ed-ctext { flex: 1; display: grid; gap: 2px; }
-.ed-ctext label { font-weight: 600; }
+.ed-ctext label { font-weight: 400; }
 .ed-chip { width: 44px; height: 44px; border-radius: 12px; border: 0; padding: 0; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
 .ed-chip.none, .ed-sq.none { background: linear-gradient(135deg, transparent 46%, var(--ed-red) 46% 54%, transparent 54%), var(--ed-field); }
 .ed-picker { margin: 0 12px 12px; padding: 12px 14px 14px; border-radius: 16px; background: var(--ed-panel); box-shadow: 0 6px 24px rgba(0, 0, 0, .14), 0 0 0 .5px var(--ed-line); }
@@ -460,3 +460,75 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
 .ed-cat + .ed-sec { border-top: 0; padding-top: 8px; }
 .ed-target { outline: 3px solid var(--ed-blue) !important; outline-offset: -3px; }
 .hfwrap.ed-off > *, [data-head] > .ed-off { opacity: .35; }
+
+/* ===== Ann 12/22 新排版：抽屜（Layout／Background／Content／Style）→ 列 → 條件選項 ===== */
+/* 抽屜標題：灰色小字、不能按；抽屜之間一條線，同一個抽屜裡面不畫線 */
+.ed-drawer2 { padding: 2px 0 10px; }
+.ed-drawer2 + .ed-drawer2 { border-top: .5px solid var(--ed-line); }
+.ed-dh { margin: 0; padding: 14px 16px 4px; font: 600 12px var(--ed-font); color: var(--ed-muted); letter-spacing: .02em; }
+.ed-drawer2 .ed-row, .ed-drawer2 .ed-row.col { border-top: 0; min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
+.ed-drawer2 .ed-row.col { padding-top: 9px; padding-bottom: 9px; }
+/* 條件選項：往內縮一格；出現時從上面輕輕長出來 */
+.ed-sub[hidden] { display: none; }
+.ed-sub > .ed-row, .ed-sub > .ed-grpbox > .ed-row, .ed-sub > .ed-colorrow { padding-left: 36px; }
+.ed-sub .ed-sub > .ed-row { padding-left: 56px; }
+.ed-grow { animation: ed-grow .22s cubic-bezier(.2, .7, .2, 1); }
+@keyframes ed-grow { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .ed-grow { animation: none; } }
+/* 可收合的小組：▶ 在左邊空白處，名稱跟其他列對齊 */
+.ed-grp { position: relative; width: 100%; justify-content: flex-start; background: none; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; font-size: 15px; }
+.ed-grp:hover { background: var(--ed-field); }
+.ed-gt { position: relative; }
+.ed-tri { position: absolute; left: -13px; top: 50%; margin-top: -6px; width: 10px; line-height: 12px; font-size: 9px; color: var(--ed-muted); text-align: center; transition: transform .2s; }
+.ed-grp[aria-expanded='true'] .ed-tri { transform: rotate(90deg); }
+.ed-linkrow { color: var(--ed-blue); text-decoration: none; }
+.ed-linkrow:hover { background: var(--ed-field); }
+/* 複選：每顆各自開關，選到的有 ✓ */
+.ed-multi { display: flex; flex-wrap: wrap; gap: 6px; }
+.ed-multi button { display: flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--ed-line); background: none; font: 14px var(--ed-font); color: var(--ed-muted); cursor: pointer; }
+.ed-multi button i { font-style: normal; font-size: 11px; display: none; }
+.ed-multi button[aria-pressed='true'] { border-color: var(--ed-blue); color: var(--ed-blue); background: color-mix(in srgb, var(--ed-blue) 12%, transparent); }
+.ed-multi button[aria-pressed='true'] i { display: inline; }
+/* 滑桿：不要刻度線；原本的位置一個小點，拖到這裡會卡一下 */
+.ed-sliderrow .ed-range { background: none; margin: 0; }
+.ed-track { position: relative; }
+.ed-detent { position: absolute; top: 50%; left: calc(14px + var(--d) * (100% - 28px)); width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--ed-muted); pointer-events: none; transition: transform .15s; }
+.ed-detent.at { background: var(--ed-blue); }
+.ed-detent.hit { animation: ed-hit .3s; }
+@keyframes ed-hit { 40% { transform: scale(1.9); } }
+.ed-sliderrow .ed-pct { background: none; padding: 0; min-width: 0; font-weight: 400; color: var(--ed-muted); }
+/* 不往內縮的條件組（例如 What's new! 的 Autoplay 跟 Corners 同一層） */
+.ed-sub.flat > .ed-row { padding-left: 16px; }
+.ed-sub.flat > .ed-sub > .ed-row { padding-left: 36px; }
+.ed-item-hdl { color: var(--ed-muted); margin-right: 8px; cursor: grab; }
+.ed-logout2 { width: 100%; background: none; border: 0; font: inherit; color: var(--ed-blue); text-align: left; cursor: pointer; }
+.ed-logout2:hover { background: var(--ed-field); }
+/* ===== Sidebar（Ann 12/21 層級）：第一層 Home／Folders／General；第二層名稱全部對齊；第三層再往內一格 ===== */
+.sgroup h5.l1, .srow.l1row { margin: 10px 0 2px; padding: 0 6px 0 14px; font: 600 13px var(--ed-font); color: var(--ed-text); letter-spacing: 0; min-height: 30px; display: flex; align-items: center; }
+.srow.l1row { margin: 6px 0 0; border-radius: 6px; }
+.srow.l1row .nm { font-weight: 600; }
+.sgroup h5.l1.shd .addin { margin-right: 26px; } /* 跟資料夾列的 ＋ 同一直排 */
+/* 左邊固定一格：≡ 拖曳、▶ 展開放這裡，沒有的空著，名稱才會對齊 */
+.gut { width: 34px; flex: 0 0 34px; display: flex; align-items: center; justify-content: flex-end; gap: 2px; color: var(--ed-muted); }
+.gut .hdl { width: 14px; flex: 0 0 14px; font-size: 13px; opacity: .6; cursor: grab; text-align: center; }
+.gut .car { width: 18px; flex: 0 0 18px; }
+.srow .gut .car { font-size: 9px; transition: transform .15s; display: grid; place-items: center; }
+.srow.open .gut .car { transform: rotate(90deg); }
+.qrow { padding-left: 6px; }
+.sindent { padding-left: 18px; }
+.sindent[hidden] { display: none; }
+.chev { color: var(--ed-muted); font-size: 18px; line-height: 1; width: 24px; flex: 0 0 24px; text-align: center; }
+.srow .tag, .prow .tag, .qrow .tag { font: 500 11px var(--ed-font); color: var(--ed-muted); background: var(--ed-field); border-radius: 5px; padding: 1px 6px; }
+/* 隱藏的：名稱變淡，按鈕照常看得到 */
+.prow.off .nm, .srow.off .nm { opacity: .45; }
+/* 字型卡：一排左右滑，每張用那個字型寫 Aa */
+.ed-fontcards { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.ed-fontcards::-webkit-scrollbar { display: none; }
+.ed-fontcards button { flex: 0 0 auto; min-width: 66px; border: 1.5px solid var(--ed-line); border-radius: 10px; padding: 6px 8px; background: none; color: var(--ed-text); display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+.ed-fontcards button span { font-size: 20px; font-weight: 600; line-height: 1.2; }
+.ed-fontcards button small { font: 10.5px var(--ed-font); color: var(--ed-muted); white-space: nowrap; }
+.ed-fontcards button[aria-checked='true'] { border-color: var(--ed-blue); }
+.ed-fontcards button[aria-checked='true'] small { color: var(--ed-blue); }
+/* 同一種列長一樣：顏色列的名稱不加粗；分段按鈕換行時靠右 */
+.ed-colorrow label { font-weight: 400; }
+.ed-row > .ed-seg { margin-left: auto; }

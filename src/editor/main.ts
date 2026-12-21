@@ -39,7 +39,7 @@ function start() {
   // 重新整理後，告訴自己剛剛的修改已經出現在網站上了
   if (sessionStorage.getItem('ame-updated')) {
     sessionStorage.removeItem('ame-updated');
-    toast('網站已更新 ✓');
+    toast('Site updated ✓');
   }
 
   // 重新整理前停在哪裡，整理完回到同一個位置（不會跳回封面）

@@ -17,9 +17,10 @@ const onHome = () => !!document.querySelector('[data-sec], .hero[data-blk]');
 const wide = () => matchMedia('(min-width: 834px)').matches;
 
 // 一列：圖示＋名字＋（滑鼠移上去才出現的）按鈕；key＝用來標出「現在打開的是這一項」
-function srow(ic: string, name: string, key: string, act: () => void, extra: Node[] = [], off = false) {
-  const r = h(`div.srow${off ? '.off' : ''}${ic ? '' : '.plain'}`, { 'data-key': key, role: 'button', tabindex: '0' },
-    ic ? h('span.pic', {}, icon(ic)) : null, h('span.nm', {}, name), extra.length ? h('span.acts', {}, ...extra) : null);
+function srow(gut: Node | null, name: string, key: string, act: () => void, extra: Node[] = [], off = false, chev = true) {
+  const r = h(`div.srow${off ? '.off' : ''}`, { 'data-key': key, role: 'button', tabindex: '0' },
+    h('span.gut', {}, gut), h('span.nm', {}, name), off ? h('span.tag', {}, 'Hidden') : null,
+    extra.length ? h('span.acts', {}, ...extra) : null, chev ? h('span.chev', { 'aria-hidden': 'true' }, '›') : null);
   r.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('.acts button')) act(); });
   r.addEventListener('keydown', (e) => { if (e.key === 'Enter') act(); });
   return r;
@@ -29,7 +30,6 @@ const btn = (cls: string, label: string, kid: Node | string, act: (b: HTMLElemen
   b.addEventListener('click', (e) => { e.stopPropagation(); act(b); });
   return b;
 };
-const group = (title: string, ...kids: (Node | null)[]) => h('section.sgroup', {}, title ? h('h5', {}, title) : null, ...kids.filter(Boolean) as Node[]);
 
 // 打開某一項：在首頁就直接打開；不在首頁就先回首頁再打開
 function openHome(what: string, el: () => HTMLElement | null) {
@@ -61,16 +61,15 @@ function popMenu(items: ([string, () => void, string?] | null)[], at: { x: numbe
 }
 
 // ---- 首頁：封面；另外加在首頁的文字／照片／影片／卡片區（不屬於任何資料夾）也列在這裡 ----
-const blockName = (b: (typeof CFG.blocks)[number]) => b.name || BLOCK_NAMES[b.type] || '區塊';
+const blockName = (b: (typeof CFG.blocks)[number]) => b.name || BLOCK_NAMES[b.type] || 'Section';
 const isFree = (b: (typeof CFG.blocks)[number]) => b.id !== 'latest' && !(b.type === 'posts' && b.hall); // What's new! 和資料夾的文章區另外列
 function homeGroup() {
   const list = h('div.sblocks');
   const free = () => CFG.blocks.filter(isFree);
   const paint = () => {
     list.replaceChildren(...free().map((b) => {
-      const eye = btn('eye', b.show ? '隱藏' : '顯示（目前隱藏）', icon(b.show ? 'eye' : 'eyeoff'), () => toggleShow(b));
-      const more = btn('more', '更多', icon('more'), (el) => { const r = el.getBoundingClientRect(); blockMenu(b, { x: r.left, y: r.bottom + 4 }); });
-      const r = srow('block', blockName(b), `sec:${b.id}`, () => openHome(`sec:${b.id}`, () => secEl(b.id)), [eye, more], !b.show);
+      const more = btn('more', 'More', icon('more'), (el) => { const r = el.getBoundingClientRect(); blockMenu(b, { x: r.left, y: r.bottom + 4 }); });
+      const r = srow(h('span.hdl', { 'aria-hidden': 'true' }, '≡'), blockName(b), `sec:${b.id}`, () => openHome(`sec:${b.id}`, () => secEl(b.id)), [more], !b.show);
       r.classList.add('brow');
       r.dataset.v = b.id;
       r.addEventListener('contextmenu', (e) => { e.preventDefault(); blockMenu(b, { x: e.clientX, y: e.clientY }); });
@@ -82,14 +81,14 @@ function homeGroup() {
     if (!canEdit()) return;
     b.show = !b.show;
     showBlock(b.id, blockBase(b.id), b.show);
-    toast(b.show ? '已顯示' : '已隱藏：正式網站看不到，側欄裡還在（變淡）');
+    toast(b.show ? 'Shown' : 'Hidden on the live site');
     paint();
   };
   const blockMenu = (b: (typeof CFG.blocks)[number], at: { x: number; y: number }) => popMenu([
-    ['設定', () => openHome(`sec:${b.id}`, () => secEl(b.id))],
-    [b.show ? '隱藏' : '顯示', () => toggleShow(b)],
+    ['Settings', () => openHome(`sec:${b.id}`, () => secEl(b.id))],
+    [b.show ? 'Hide' : 'Show', () => toggleShow(b)],
     null,
-    ['刪除（可復原）', () => {
+    ['Delete', () => {
       if (!canEdit()) return;
       const i = CFG.blocks.indexOf(b);
       removeBlock(b.id, blockName(b), (gone) => { if (gone) CFG.blocks.splice(CFG.blocks.indexOf(b), 1); else CFG.blocks.splice(i, 0, b); paint(); });
@@ -113,35 +112,39 @@ function homeGroup() {
     paint();
   });
   paint();
-  const hero = srow('', 'Cover', 'hero', () => openHome('hero', () => document.querySelector<HTMLElement>('.hero[data-blk]')));
-  // Inside：What's new!、All articles（加在首頁的其他區塊也放在這裡）
-  const latest = srow('', "What's new!", 'sec:latest', () => openHome('sec:latest', () => secEl('latest')));
-  const allArt = srow('', 'All articles', 'allart', () => openHome('allart', () => (onHome() ? homeOnly.allart : null)));
-  const inside = h('div.sinside', {}, h('div.srow.plain.shead2', {}, h('span.nm', {}, 'Inside')), h('div.sindent', {}, latest, allArt, list));
-  return group('Home', hero, inside);
+  const head = h('div', { 'data-blk': 'head', 'data-name': 'Header', hidden: true });
+  const header = srow(null, 'Header', 'head', () => { sheet(false); openPanel(head); });
+  const hero = srow(null, 'Cover', 'hero', () => openHome('hero', () => document.querySelector<HTMLElement>('.hero[data-blk]')));
+  // Inside：What's new!、All articles（加在首頁的其他區塊也放在這裡）；▶ 收合，記在這台裝置
+  const latest = srow(null, "What's new!", 'sec:latest', () => openHome('sec:latest', () => secEl('latest')));
+  const allArt = srow(null, 'All articles', 'allart', () => openHome('allart', () => (onHome() ? homeOnly.allart : null)));
+  const kids = h('div.sindent', {}, latest, allArt, list);
+  const tri = h('span.car', { 'aria-hidden': 'true' }, '▶');
+  const inside = srow(tri, 'Inside', 'inside', () => setInside(!!kids.hidden), [], false, false);
+  const setInside = (on: boolean) => { kids.hidden = !on; inside.classList.toggle('open', on); inside.setAttribute('aria-expanded', String(on)); localStorage.setItem(INSIDE_OFF, on ? '' : '1'); };
+  setInside(!localStorage.getItem(INSIDE_OFF));
+  const footer = srow(null, 'Footer', 'footer:', () => { sheet(false); openPart(document.querySelector<HTMLElement>('[data-blk="footer"]')!, '', 'Footer'); });
+  return h('section.sgroup', {}, h('h5.l1', {}, 'Home'), header, hero, inside, kids, footer);
 }
+const INSIDE_OFF = 'ame-inside-off';
 
 // Home 裡沒有自己一區的設定（All articles 共用設定）：在首頁才打開
 const homeOnly = {
   allart: h('div', { 'data-blk': 'allart', 'data-name': 'All articles', hidden: true }),
 };
-// ---- 外觀、設定：每一列打開自己的那一份設定（全站共用）----
-// ---- Header、Footer、Folders、General：照網站由上到下 ----
-// Header：一個面板（Content／Layout），頁首的設定都在這裡
-function headerRow() {
-  const v = h('div', { 'data-blk': 'head', 'data-name': 'Header', hidden: true });
-  return group('', srow('', 'Header', 'head', () => { sheet(false); openPanel(v); }));
-}
-const footerRow = () => group('', srow('', 'Footer', 'footer:', () => { sheet(false); openPart(document.querySelector<HTMLElement>('[data-blk="footer"]')!, '', 'Footer'); }));
 // Folders：標題列右邊「＋」＝新資料夾（放在最上面）
 function foldersGroup() {
   const add = btn('addin', 'New folder', icon('plus'), () => dispatchEvent(new Event('ame:new-folder')));
-  return h('section.sgroup', {}, h('h5.shd', {}, h('span', {}, 'Folders'), add), pageTree());
+  return h('section.sgroup', {}, h('h5.l1.shd', {}, h('span', {}, 'Folders'), add), pageTree());
 }
-// General：網站資料、瀏覽方式、全站統一的設定（原本的「設定」「外觀」）
+// General：跟 Home、Folders 同一層；整列可以點，右邊 ›
 function generalRow() {
   const v = h('div', { 'data-blk': 'general', 'data-name': 'General', hidden: true });
-  return group('', srow('', 'General', 'general', () => { sheet(false); openPanel(v); }));
+  const r = h('div.srow.l1row', { 'data-key': 'general', role: 'button', tabindex: '0' }, h('span.nm', {}, 'General'), h('span.chev', { 'aria-hidden': 'true' }, '›'));
+  const go = () => { sheet(false); openPanel(v); };
+  r.addEventListener('click', go);
+  r.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+  return h('section.sgroup', {}, r);
 }
 
 // 現在打開設定的那一項：側欄那一列標藍
@@ -159,26 +162,24 @@ function sheet(on: boolean) {
 
 export function initSide() {
   const bar = initBar();
-  const collapse = btn('ed-scollapse', '收起 Studio', '«', () => setCollapsed(true));
-  const closeSheet = btn('ed-sclose', '關閉', '✕', () => sheet(false));
-  // 由上到下照規則文件 3.1：Publish bar → Header → Home → Footer → Folders → General
+  const collapse = btn('ed-scollapse', 'Hide Studio', '«', () => setCollapsed(true));
+  const closeSheet = btn('ed-sclose', 'Close', '✕', () => sheet(false));
+  // 由上到下（Ann 12/21 定的層級）：Home（Header → Cover → Inside → Footer）→ Folders → General
   const body = h('div.ed-sbody', {},
-    headerRow(),
     homeGroup(),
-    footerRow(),
     foldersGroup(),
     generalRow(),
   );
-  const side = h('aside.ed-side', { 'aria-label': '後台' },
+  const side = h('aside.ed-side', { 'aria-label': 'Studio' },
     h('div.ed-shead', {}, h('b', {}, 'Studio'), collapse, closeSheet),
     bar,
     body,
   );
   // Mac：收起後，左上角一顆「後台」打開
-  const reopen = h('button.ed-sopen', { type: 'button', 'aria-label': '打開 Studio' }, 'Studio »');
+  const reopen = h('button.ed-sopen', { type: 'button', 'aria-label': 'Show Studio' }, 'Studio »');
   reopen.addEventListener('click', () => setCollapsed(false));
   // iPhone：最下面一條「後台」
-  const mbar = h('button.ed-mbar', { type: 'button', 'aria-label': '打開後台' }, statusDot().cloneNode(), h('b', {}, 'Studio'), h('span', {}, '︿'));
+  const mbar = h('button.ed-mbar', { type: 'button', 'aria-label': 'Open Studio' }, statusDot().cloneNode(), h('b', {}, 'Studio'), h('span', {}, '︿'));
   mbar.addEventListener('click', () => { close(); sheet(true); });
   const dim = h('div.ed-sdim');
   dim.addEventListener('click', () => sheet(false));

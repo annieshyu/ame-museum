@@ -86,7 +86,7 @@ export function applyHero(el: HTMLElement, j: any = {}) {
   el.dataset.calm = String(num(j.calm, 30));
   // 整個封面關掉：後台變淡＋「已隱藏」
   el.classList.toggle('ed-off', j.show === false);
-  j.show === false ? (el.dataset.tag = '已隱藏') : delete el.dataset.tag;
+  j.show === false ? (el.dataset.tag = 'Hidden') : delete el.dataset.tag;
   const img = el.querySelector<HTMLElement>('.hero-img');
   if (img) { img.hidden = !!j.style && j.style !== 'image'; if (!img.hidden) img.setAttribute('loading', 'eager'); }
   requestAnimationFrame(() => dispatchEvent(new Event('ame:remeasure'))); // 封面大字＝放大的網站名稱：重新量顏色、大小
@@ -106,7 +106,7 @@ export function applyFooter(el: HTMLElement, j: any = {}) {
     const x = el.querySelector<HTMLElement>(sel);
     if (!x) return;
     x.classList.toggle('ed-off', isOff);
-    isOff ? (x.dataset.tag = '已隱藏') : delete x.dataset.tag;
+    isOff ? (x.dataset.tag = 'Hidden') : delete x.dataset.tag;
   };
   off('.footer-text', j.showText === false);
   off('.footer-links', j.links === false);
