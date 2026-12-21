@@ -12,5 +12,10 @@
   "navAlign": "end",
   "navClear": true,
   "preview": true,
-  "photoColor": 70
+  "photoColor": 70,
+  "look": {
+    "name": {
+      "font": "system"
+    }
+  }
 }
