@@ -73,7 +73,6 @@ export const settings = {
       search: true, // 搜尋（放大鏡）
       searchPos: 'nav', // 放大鏡放哪：nav 導覽列｜menu 選單裡（電腦上沒有選單鈕時還是在導覽列）
       smooth: true, // 電腦上用滑鼠、觸控板捲動時更滑順
-      snap: true, // 首頁一區一個畫面：滑一下接到下一區
       preview: true, // 點文章先展開成大張預覽（點旁邊縮回）；關掉＝直接換頁
       postBg: '#F7F3EC', // 文章頁的底色（Ann 選的米白 4 號）；頁首、頁尾不跟著變
     },
@@ -86,7 +85,7 @@ export const settings = {
       blocks: [] as HomeBlockRaw[],
       order: ['latest', 'halls'], // 舊版的區塊順序（沒有 blocks 時才用）
       // 首頁封面：顯示、背景（圖片／純色、圖片變暗 %）、文字、高度（螢幕 %）、水波互動
-      hero: { show: true, style: 'image', image: '', color: '#1d1d1f', dim: 25, textColor: '#ffffff', title: '', subtitle: '', titleSize: 100, textPos: 'center', textAlign: 'center', height: 100 as number | string, arrow: true, water: false, idle: 30, ripple: 100, calm: 30, about: true, layout: 'center', intro: true },
+      hero: { show: true, style: 'image', image: '', color: '#1d1d1f', dim: 25, textColor: '#ffffff', title: '', subtitle: '', titleSize: 100, textPos: 'center', textAlign: 'center', height: 100 as number | string, water: false, idle: 30, ripple: 100, calm: 30, about: true, layout: 'center' },
       // 分類區：showCount 顯示幾篇、cardSize 卡片大小 %
       halls: { ...BLOCK_DEFAULTS.halls },
       // What's new!

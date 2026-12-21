@@ -78,8 +78,7 @@ export function applyHero(el: HTMLElement, j: any = {}) {
   el.classList.toggle('solid', j.style === 'color' || j.style === 'mist');
   el.classList.toggle('mist', j.style === 'mist');
   el.dataset.layout = j.layout === 'c' ? 'c' : 'center';
-  el.style.setProperty('--name-o', j.layout === 'c' ? '1' : '.4');
-  el.toggleAttribute('data-intro', j.intro !== false);
+  el.style.setProperty('--name-o', '1');
   // 水波：開關、平常的微波 %、波紋大小 %、平靜下來的速度 %
   el.toggleAttribute('data-water', j.water !== false && (j.style || 'image') === 'image');
   el.dataset.idle = String(num(j.idle, 30));
@@ -90,8 +89,6 @@ export function applyHero(el: HTMLElement, j: any = {}) {
   j.show === false ? (el.dataset.tag = '已隱藏') : delete el.dataset.tag;
   const img = el.querySelector<HTMLElement>('.hero-img');
   if (img) { img.hidden = !!j.style && j.style !== 'image'; if (!img.hidden) img.setAttribute('loading', 'eager'); }
-  const a = el.querySelector<HTMLElement>('.scroll');
-  if (a) a.hidden = j.arrow === false;
   requestAnimationFrame(() => dispatchEvent(new Event('ame:remeasure'))); // 封面大字＝放大的網站名稱：重新量顏色、大小
 }
 export function applyFooter(el: HTMLElement, j: any = {}) {

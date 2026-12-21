@@ -80,8 +80,8 @@ export function createBlock(type: 'topic', hall: string): string {
 export const topicBlock = (key: string) => CFG.blocks.find((b) => b.type === 'posts' && b.id !== 'latest' && b.hall === key) ?? null;
 
 // 抽屜的標題
-const TITLE: Record<string, string> = { hero: 'Cover', posts: "What's new!", hall: 'Folder', post: 'Post', page: 'Folder', footer: 'Footer', head: 'Header', general: 'General', scroll: 'Scrolling', allart: 'All articles' };
-const FIXED_NAME = ['hero', 'footer', 'head', 'general', 'scroll', 'allart']; // 這幾個一律用 Studio 的名稱
+const TITLE: Record<string, string> = { hero: 'Cover', posts: "What's new!", hall: 'Folder', post: 'Post', page: 'Folder', footer: 'Footer', head: 'Header', general: 'General', allart: 'All articles' };
+const FIXED_NAME = ['hero', 'footer', 'head', 'general', 'allart']; // 這幾個一律用 Studio 的名稱
 const titleOf = (blk: HTMLElement) => (FIXED_NAME.includes(blk.dataset.blk!) ? TITLE[blk.dataset.blk!] : blk.dataset.name) || TITLE[blk.dataset.blk!] || 'Studio';
 
 // 打開設定：寬螢幕從右邊滑出、窄螢幕從下面升起一半；網站露在旁邊／上面，改了馬上看得到
@@ -134,7 +134,7 @@ function targetOf(blk: HTMLElement): HTMLElement | null {
 }
 function hrefOf(blk: HTMLElement): string {
   const b = blk.dataset.blk;
-  if (b === 'hero' || b === 'posts' || b === 'allart' || b === 'scroll') return CFG.base + '/';
+  if (b === 'hero' || b === 'posts' || b === 'allart') return CFG.base + '/';
   if (b === 'hall') return `${CFG.base}/hall/${(blk.dataset.file || '').split('/').pop()!.replace(/\.json$/, '')}/`;
   if (b === 'post') return CFG.posts.find((p) => p.file === blk.dataset.file)?.href || '';
   return '';
@@ -187,7 +187,6 @@ async function build(blk: HTMLElement): Promise<Node[]> {
     case 'footer': return footerPanel(blk, await load(FILES.footer));
     case 'head': return headPanel();
     case 'general': return generalPanel();
-    case 'scroll': return scrollPanel(await load(FILES.theme));
     case 'allart': return allArtPanel(await load(FILES.home), await load(FILES.theme));
   }
   return [];
@@ -548,9 +547,6 @@ function coverPanel(blk: HTMLElement, d: Doc): Node[] {
       : style === 'color' ? C.swatches('Color', v('color', ''), (c) => put('color', c), '', '#1d1d1f') : null,
     style === 'image' ? C.slider('Dim', v('dim', 25), { min: 0, max: 80, def: 25 }, (n) => put('dim', n, false), (n) => put('dim', n), '照片變暗，讓字看得清楚') : null,
     C.slider('Height', v('height', 100), 'heroHeight', (n) => put('height', n, false), (n) => put('height', n), '螢幕高度的百分比'),
-    item('Motion'),
-    C.toggle('Intro', v('intro', true) !== false, (on) => put('intro', on), '開場動畫：同一次瀏覽只播一次'),
-    C.toggle('Arrow', v('arrow', true) !== false, (on) => put('arrow', on), '最下面往下的箭頭'),
   ].filter(Boolean) as Node[];
 }
 
@@ -623,17 +619,6 @@ function allArtPanel(d: Doc, theme: Doc): Node[] {
     item('Motion'),
     C.toggle('Autoplay', get('auto', true) !== false, (on) => { set('auto', on); rails().forEach((r) => (on ? delete r.dataset.auto : (r.dataset.auto = 'off'))); }, '直欄往上換一篇'),
     C.slider('Speed', Number(get('speed', 3)) || 3, { min: 2, max: 12, def: 3, step: 0.5, unit: '秒' }, (n) => rails().forEach((r) => (r.dataset.speed = String(n))), (n) => set('speed', n), '幾秒換一篇'),
-  ];
-}
-
-// Home → Scrolling
-function scrollPanel(theme: Doc): Node[] {
-  const t = theme.json;
-  const setT = themeSetter(theme);
-  return [
-    cat('Layout'),
-    item('Motion'),
-    C.toggle('一區一個畫面', t.snap !== false, (on) => { setT('snap', on); document.documentElement.classList.toggle('snap', on && !!document.querySelector('.sections')); }, 'Home 每一區佔滿一個畫面，滑一下接到下一區'),
   ];
 }
 

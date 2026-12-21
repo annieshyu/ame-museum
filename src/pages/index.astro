@@ -24,7 +24,7 @@ const heroImg = getUpload(cover.image) ?? defaultHero; // 沒上傳就用預設�
 const heroTitle = cover.title || SITE.title;
 const heroHeight = heroH(cover.height); // 螢幕高度的 %（舊的 full/tall/medium 也看得懂）
 // 封面名稱固定一種（Ann 選定）：名稱淡淡在後，下面直排頁首的分類
-const heroStyle = `--hero-bg:${cover.color};--hero-text:${cover.textColor};--hero-h:${heroHeight};--hero-dim:${Number(cover.dim) / 100};--hero-fs:${Number(cover.titleSize) / 100};--name-o:${layoutC ? 1 : .4}`;
+const heroStyle = `--hero-bg:${cover.color};--hero-text:${cover.textColor};--hero-h:${heroHeight};--hero-dim:${Number(cover.dim) / 100};--hero-fs:${Number(cover.titleSize) / 100};--name-o:1`;
 const heroShow = cover.show !== false;
 // 封面上的分類：跟頁首同一份、同順序（後台「資料夾」排的順序）；往下捲時一個個飛回頁首（logo-nav.ts）
 const coverNav = await getNavTree();
@@ -59,14 +59,13 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
 ---
 <Base>
   {/* 一區一個畫面（設計 → 版型 → 整頁）：先標在 html 上，畫面一出來就生效 */}
-  {settings.theme.snap !== false && <script is:inline>document.documentElement.classList.add('snap')</script>}
+  <script is:inline>document.documentElement.classList.add('snap')</script>{/* Home 一區一個畫面（固定，Ann 12/21） */}
   {/* 頁首實際高度 → --nav-h（上下留白置中用）；只有高度變了才寫，不每格重算 */}
   <script is:inline>(function(){var n=document.querySelector('.nav'),h=0;function f(){var v=n?n.offsetHeight:49;if(v!==h){h=v;document.documentElement.style.setProperty('--nav-h',v+'px')}}f();addEventListener('resize',f);addEventListener('scroll',f,{passive:true});document.fonts&&document.fonts.ready.then(f)})()</script>
   {/* 開場動畫要播嗎（同一次瀏覽只播一次、不在最上面不播、系統設定「減少動態」不播）：畫面出來前就決定，名字才不會先閃一下 */}
-  {heroShow && cover.intro !== false && <script is:inline>try{if(!sessionStorage.getItem('ame-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!location.hash)document.documentElement.classList.add('intro')}catch(e){}</script>}
   {(heroShow || IS_PREVIEW) && (
   <section class:list={['hero name-back', { solid: !useImg, mist: useMist, 'ed-off': !heroShow }]} style={heroStyle} data-tag={heroShow ? undefined : '已隱藏'} data-pos={cover.textPos} data-align={cover.textAlign}
-    data-layout={layoutC ? 'c' : 'center'} data-intro={cover.intro !== false ? '' : undefined}
+    data-layout={layoutC ? 'c' : 'center'}
     data-water={useImg && cover.water ? '' : undefined} data-idle={cover.idle} data-ripple={cover.ripple} data-calm={cover.calm}
     {...blk('hero', FILES.home)} {...(useImg ? edImg(FILES.home, 'hero.image') : {})}>
     {/* 照片：只有「圖片」樣式才載入（其他樣式先藏著，後台切回圖片時才看得到） */}
@@ -84,11 +83,6 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
         </nav>
       )}
     </div>
-    {(cover.arrow || IS_PREVIEW) && (
-      <a class="scroll" href="#main" aria-label="Scroll down" hidden={!cover.arrow}>{/* 預覽一律放著（關掉時藏起來），Studio 打開 Arrow 馬上看得到 */}
-        <svg viewBox="0 0 24 24" width="28" height="28"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-      </a>
-    )}
   </section>
   )}
   <div id="main" class:list={{ 'no-hero': !heroShow && !IS_PREVIEW }}></div>
@@ -253,9 +247,6 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   // 霧光改用一張畫布畫（src/mist.ts）：一樣的樣子，電腦輕很多
   import { initMist } from '../mist';
   document.querySelectorAll<HTMLElement>('.hero').forEach(initMist);
-  // 開場動畫：光點 → 星芒 → 星雲 → 聚成名字（src/intro.ts）
-  import { initIntro } from '../intro';
-  initIntro();
 </script>
 
 <style>
@@ -328,7 +319,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .hero.name-back .hero-text { gap: 0; translate: 0 -6svh; } /* 名稱和分類整組放到畫面正中間（扣掉上面的選單列） */
   /* 封面分類：名稱下面直排，字跟頁首的分類一樣（原本上欄的字），只是大一點 */
   .cover-nav { position: relative; z-index: 1; display: grid; justify-items: center; gap: clamp(10px, 1.6svh, 16px); margin-top: calc(min(calc(9.5cqw * var(--hero-fs, 1)), 11cqw, 190px) * 0.6); }
-  .cover-nav a { color: var(--hero-text, #fff); font-size: clamp(16px, 1.5cqw, 22px); line-height: 1.2; white-space: nowrap; text-decoration: none; opacity: .95; }
+  .cover-nav a { color: var(--hero-text, #fff); font-size: 20px; /* 排法只改位置：字的大小、顏色兩種排法都一樣 */ line-height: 1.2; white-space: nowrap; text-decoration: none; opacity: .95; }
   .cover-nav a:hover { opacity: 1; text-decoration: none; }
   @media (hover: hover) { .cover-nav a { opacity: 0.55; transition: opacity 0.3s ease; } .cover-nav a:hover { opacity: 1; } } /* 滑過換色（Ann 12/14 選 A），跟頁首一樣 */
   /* 名稱縮回頁首時：頁首的分類從這裡的位置飛回去（logo-nav.ts），這裡只佔位置 */
@@ -351,10 +342,9 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .hero[data-layout='c'] .hero-sub { margin-top: 16px; }
   .hero[data-layout='c'] .cover-rule { display: block; height: 1px; background: var(--line); margin: 30px 0 22px; transform-origin: 0 50%; }
   .hero[data-layout='c'] .cover-nav { display: flex; gap: 40px; justify-items: start; margin-top: 0; }
-  .hero[data-layout='c'] .cover-nav a { font-size: 20px; }
   @media (max-width: 833px) {
     .hero[data-layout='c'] .cover-nav { justify-content: space-between; gap: 0; }
-    .hero[data-layout='c'] .cover-nav a { font-size: 17px; }
+    .cover-nav a { font-size: 17px; }
   }
   /* ===== 霧光底色 ===== */
   .hero-img[hidden] { display: none; }
@@ -373,13 +363,6 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .hero-mist :global(.mist-gl) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .hero-mist .grain { position: absolute; inset: 0; opacity: .06; mix-blend-mode: overlay; pointer-events: none; background-size: 128px; } /* 細顆粒：讓漸層不會有色階（雜點圖由下面的程式畫） */
   @media (prefers-reduced-motion: reduce) { .hero-mist i { animation: none; } }
-  /* 開場動畫播放時（src/intro.ts）：頁首的名字、三項、搜尋先藏起來，細線先收起，畫面不能捲 */
-  :global(html.intro) { overflow: hidden; }
-  :global(html.intro .nav .brand), :global(html.intro .nav .links), :global(html.intro .nav .search-btn) { visibility: hidden; }
-  :global(html.intro) .cover-rule { transform: scaleX(0); }
-  .scroll { position: absolute; bottom: calc(28px + env(safe-area-inset-bottom)); z-index: 1; color: inherit; opacity: .8; animation: bob 3.2s ease-in-out infinite; }
-  @keyframes bob { 50% { transform: translateY(4px); } }
-  @media (prefers-reduced-motion: reduce) { .scroll { animation: none; } }
 
   /* ===== 區塊 ===== */
   .no-hero { height: 24px; }
