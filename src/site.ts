@@ -210,6 +210,11 @@ export const FONTS: Record<string, { name: string; css: string }> = {
   'noto-serif': { name: 'Noto Serif TC', css: "'Noto Serif TC', serif" },
   wenkai: { name: 'LXGW WenKai TC', css: "'LXGW WenKai TC', serif" },
   huninn: { name: 'Huninn', css: "'Huninn', sans-serif" },
+  // 英文字型（Ann 12/21 指定）；中文字仍由系統字補上
+  outfit: { name: 'Outfit', css: "'Outfit', -apple-system, 'PingFang TC', sans-serif" },
+  sora: { name: 'Sora', css: "'Sora', -apple-system, 'PingFang TC', sans-serif" },
+  archivo: { name: 'Archivo', css: "'Archivo', -apple-system, 'PingFang TC', sans-serif" },
+  'plus-jakarta': { name: 'Plus Jakarta Sans', css: "'Plus Jakarta Sans', -apple-system, 'PingFang TC', sans-serif" },
 };
 export const font = (key: string) => FONTS[key] ?? FONTS.system;
 
