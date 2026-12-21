@@ -235,11 +235,14 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     // 字本身的寬度。AME museum 字樣（html.logo-art）：Outfit ExtraBold 的寬度固定 6.303 個字高，不用等字型載好再量，一打開就是對的大小
     const art = document.documentElement.classList.contains('logo-art') && h.textContent!.trim() === 'AME museum';
     const hero = h.closest<HTMLElement>('.hero')!, w = art ? parseFloat(getComputedStyle(h).fontSize) * 6.303 : r.getBoundingClientRect().width;
-    if (hero.dataset.layout === 'c') { h.style.fontSize = (parseFloat(getComputedStyle(h).fontSize) * h.parentElement!.clientWidth / w).toFixed(1) + 'px'; return; } // 版面 c：剛好跟內容一樣寬
-    const max = hero.clientWidth * 0.9;
-    if (w > max) h.style.fontSize = (parseFloat(getComputedStyle(h).fontSize) * max / w).toFixed(1) + 'px';
+    if (hero.dataset.layout === 'c') h.style.fontSize = (parseFloat(getComputedStyle(h).fontSize) * h.parentElement!.clientWidth / w).toFixed(1) + 'px'; // 版面 c：剛好跟內容一樣寬
+    else { const max = hero.clientWidth * 0.9; if (w > max) h.style.fontSize = (parseFloat(getComputedStyle(h).fontSize) * max / w).toFixed(1) + 'px'; }
+    // 大小算好了：左上角的名稱（logo-nav.ts）照這個大小重新量，量好才出現，不會先用別的大小閃一下
+    if (!h.dataset.fit) { h.dataset.fit = '1'; dispatchEvent(new Event('ame:remeasure')); }
   });
   fitName(); addEventListener('resize', fitName); document.fonts?.ready.then(fitName);
+  // 網站那一塊變寬變窄（例如後台打開右邊的設定面板）就馬上重算，不會等到下次改設定才突然變大變小
+  if ('ResizeObserver' in window) { let lw = 0; const ro = new ResizeObserver((es) => { const w = Math.round(es[0].contentRect.width); if (w === lw) return; const first = !lw; lw = w; if (!first) { fitName(); dispatchEvent(new Event('ame:remeasure')); } }); document.querySelectorAll<HTMLElement>('.hero.name-back h1').forEach((h) => ro.observe(h.parentElement!)); }
   // 霧光的細顆粒：程式畫一張隨機雜點小圖鋪滿
   document.querySelectorAll<HTMLElement>('.hero-mist .grain').forEach((g) => {
     const c = document.createElement('canvas'); c.width = c.height = 256;
