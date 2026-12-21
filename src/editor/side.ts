@@ -118,14 +118,12 @@ function homeGroup() {
   const latest = srow('', "What's new!", 'sec:latest', () => openHome('sec:latest', () => secEl('latest')));
   const allArt = srow('', 'All articles', 'allart', () => openHome('allart', () => (onHome() ? homeOnly.allart : null)));
   const inside = h('div.sinside', {}, h('div.srow.plain.shead2', {}, h('span.nm', {}, 'Inside')), h('div.sindent', {}, latest, allArt, list));
-  const scroll = srow('', 'Scrolling', 'scroll', () => openHome('scroll', () => (onHome() ? homeOnly.scroll : null)));
-  return group('Home', hero, inside, scroll);
+  return group('Home', hero, inside);
 }
 
-// Home 裡沒有自己一區的設定（All articles 共用設定、Scrolling）：在首頁才打開
+// Home 裡沒有自己一區的設定（All articles 共用設定）：在首頁才打開
 const homeOnly = {
   allart: h('div', { 'data-blk': 'allart', 'data-name': 'All articles', hidden: true }),
-  scroll: h('div', { 'data-blk': 'scroll', 'data-name': 'Scrolling', hidden: true }),
 };
 // ---- 外觀、設定：每一列打開自己的那一份設定（全站共用）----
 // ---- Header、Footer、Folders、General：照網站由上到下 ----
@@ -149,7 +147,7 @@ function generalRow() {
 // 現在打開設定的那一項：側欄那一列標藍
 function mark() {
   const b = panelBlk();
-  const key = !b ? '' : b.dataset.sec ? `sec:${b.dataset.sec}` : b.dataset.blk === 'hero' ? 'hero' : ['head', 'general', 'scroll', 'allart'].includes(b.dataset.blk!) ? b.dataset.blk! : b.dataset.blk === 'footer' ? 'footer:' : `${b.dataset.blk}:${b.dataset.file}`;
+  const key = !b ? '' : b.dataset.sec ? `sec:${b.dataset.sec}` : b.dataset.blk === 'hero' ? 'hero' : ['head', 'general', 'allart'].includes(b.dataset.blk!) ? b.dataset.blk! : b.dataset.blk === 'footer' ? 'footer:' : `${b.dataset.blk}:${b.dataset.file}`;
   document.querySelectorAll<HTMLElement>('.ed-side .srow').forEach((r) => r.classList.toggle('sel', !!key && r.dataset.key === key));
 }
 
@@ -209,7 +207,7 @@ export function initSide() {
   if (later?.startsWith('page:')) { sessionStorage.removeItem(OPEN_LATER); setTimeout(() => openPage(later.slice(5)), 300); }
   else if (later && later !== 'post' && onHome()) {
     sessionStorage.removeItem(OPEN_LATER);
-    const el = later === 'hero' ? document.querySelector<HTMLElement>('.hero[data-blk]') : later === 'allart' || later === 'scroll' ? homeOnly[later] : secEl(later.slice(4));
+    const el = later === 'hero' ? document.querySelector<HTMLElement>('.hero[data-blk]') : later === 'allart' ? homeOnly[later] : secEl(later.slice(4));
     if (el) setTimeout(() => openPanel(el), 300);
   }
 }
