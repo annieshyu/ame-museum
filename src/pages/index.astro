@@ -328,6 +328,8 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   @media (hover: hover) { .cover-nav a { opacity: 0.55; transition: opacity 0.3s ease; } .cover-nav a:hover { opacity: 1; } } /* 滑過換色（Ann 12/14 選 A），跟頁首一樣 */
   /* 名稱縮回頁首時：頁首的分類從這裡的位置飛回去（logo-nav.ts），這裡只佔位置 */
   :global(html.brand-one) .cover-nav { visibility: hidden; }
+  /* Cover 的 Folders 關掉：封面上那一排是 Header 的連結演的（logo-nav.ts），捲過封面前一起藏起來 */
+  :global(html.brand-one:not(.brand-past):not(:has(.cover-nav:not(.ed-off))) .nav .links > li > a) { visibility: hidden !important; }
   /* 文字位置：上／中／下、靠左／置中／靠右 */
   .hero[data-pos='top'] { align-items: start; padding-top: calc(110px + env(safe-area-inset-top)); }
   .hero[data-pos='bottom'] { align-items: end; padding-bottom: 96px; }
