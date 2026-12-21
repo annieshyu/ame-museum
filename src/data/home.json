@@ -13,7 +13,8 @@
     "about": true,
     "layout": "c",
     "intro": false,
-    "show": true
+    "show": true,
+    "subtitle": "hahahaha"
   },
   "halls": {
     "show": true,
