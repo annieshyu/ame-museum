@@ -57,6 +57,7 @@ export const settings = {
   theme: merge(
     {
       titleFont: 'system', bodyFont: 'system',
+      look: {} as Record<string, any>, // 各區的 Font、Size、Color、Corners，Header／Footer 的 Background、Opacity、Height（Studio 的 Content／Layout）
       radius: 100 as number | string, // 卡片圓角（%，100＝22px）
       dark: blankColors, // 每一格顏色，沒選就用 BASE_COLORS
       navLayout: 'split', // 導覽列排法：split 名稱左、連結右｜center 置中兩行｜menu 只有選單鈕
@@ -84,13 +85,13 @@ export const settings = {
       blocks: [] as HomeBlockRaw[],
       order: ['latest', 'halls'], // 舊版的區塊順序（沒有 blocks 時才用）
       // 首頁封面：顯示、背景（圖片／純色、圖片變暗 %）、文字、高度（螢幕 %）、水波互動
-      hero: { show: true, style: 'image', image: '', color: '#1d1d1f', dim: 25, textColor: '#ffffff', title: '', subtitle: '', titleSize: 100, textPos: 'center', textAlign: 'center', height: 100 as number | string, arrow: true, water: true, idle: 30, ripple: 100, calm: 30, about: true, layout: 'center', intro: true },
+      hero: { show: true, style: 'image', image: '', color: '#1d1d1f', dim: 25, textColor: '#ffffff', title: '', subtitle: '', titleSize: 100, textPos: 'center', textAlign: 'center', height: 100 as number | string, arrow: true, water: false, idle: 30, ripple: 100, calm: 30, about: true, layout: 'center', intro: true },
       // 分類區：showCount 顯示幾篇、cardSize 卡片大小 %
       halls: { ...BLOCK_DEFAULTS.halls },
       // What's new!
       latest: { ...BLOCK_DEFAULTS.posts },
       // All articles（資料夾樣子選「直欄輪播」的併成這一區）：標題、停在這區時的底色／字色／淡字色
-      all: { title: 'All articles', bg: '#DDCFB5', text: '#1c2430', muted: '#5d5444', speed: 3 }, // speed：All articles 自己的秒數，比精選慢（Ann 12/13：文章量是兩倍，要慢一點）
+      all: { title: 'All articles', bg: '#DDCFB5', text: '#1c2430', muted: '#5d5444', speed: 3, auto: true }, // speed：All articles 自己的秒數，比精選慢（Ann 12/13：文章量是兩倍，要慢一點）
     },
     homeRaw,
   ),
@@ -214,7 +215,7 @@ export const font = (key: string) => FONTS[key] ?? FONTS.system;
 
 // ===== 分類，依 order 排序 =====
 export type HallKey = string;
-export type Hall = { key: string; file: string; name: string; en: string; tint: string; cover?: string; order: number; nav: boolean; footer: boolean; home: boolean; posts: boolean; intro: string; book?: boolean; tabs?: string[] };
+export type Hall = { key: string; file: string; name: string; en: string; tint: string; cover?: string; order: number; nav: boolean; footer: boolean; home: boolean; posts: boolean; intro: string; book?: boolean; tabs?: string[]; showEn?: boolean; showIntro?: boolean; showFeatured?: boolean };
 // 順序＝後台「頁面」清單的順序（nav.json，一個順序全站共用）；清單裡沒有的照 order 排在後面
 const navOrder = (settings.nav.items || []).flatMap((it: any) => [it?.file, ...(it?.children || [])]).filter(Boolean) as string[];
 const rank = (f: string) => { const i = navOrder.indexOf(f); return i < 0 ? 1e6 : i; };

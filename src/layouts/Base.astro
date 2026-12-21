@@ -5,7 +5,7 @@ import { getImage } from 'astro:assets';
 import { SITE, COLORS, RADIUS, settings, font, url, getNavTree, footNav, footGroups, IS_PREVIEW, FILES, ed, ph, blk } from '../site';
 import { getUpload, getReadingOrder } from '../media';
 import Editor from '../components/Editor.astro';
-import { themeCss as themeCssOf, menuScale, navGap, photoFilter } from '../theme-css';
+import { themeCss as themeCssOf, menuScale, navGap, photoFilter, lookCss } from '../theme-css';
 import { socialSvg } from '../social';
 import defaultHero from '../assets/hero.jpg';
 
@@ -36,7 +36,10 @@ const itemAttrs = (l: (typeof tree)[number]) => (isPreview ? { 'data-file': l.fi
 // ===== 字型：標題和內文各自可選，選了 Google 字型才載入 =====
 const titleFont = font(settings.theme.titleFont);
 const bodyFont = font(settings.theme.bodyFont);
-const families = [...new Set([titleFont.name, bodyFont.name].filter(Boolean))];
+const look = settings.theme.look || {};
+const lookFonts = Object.values(look).map((x: any) => x?.font).filter(Boolean).map((k: string) => font(k).name);
+const families = [...new Set([titleFont.name, bodyFont.name, ...lookFonts].filter(Boolean))];
+const lookStyle = lookCss(look, (k) => font(k).css); // Studio 各區的字型、大小、顏色、圓角、Header／Footer 底色
 const fontLink = families.length
   ? `https://fonts.googleapis.com/css2?${families.map((f) => `family=${f.replace(/ /g, '+')}${f === 'Huninn' ? '' : ':wght@400;700'}`).join('&')}&display=swap`
   : '';
@@ -93,6 +96,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     {fontLink && <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />}
     {fontLink && <link rel="stylesheet" href={fontLink} id={isPreview ? 'ed-fontlink' : undefined} />}
     <style is:inline id={isPreview ? 'ed-font' : undefined} set:html={fontCss}></style>
+    <style is:inline id={isPreview ? 'ed-look' : undefined} set:html={lookStyle}></style>
     <link rel="icon" href={icon} />
     <link rel="apple-touch-icon" href={icon} />
     <!-- 有 JavaScript 才啟用淡入效果 -->

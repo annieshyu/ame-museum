@@ -6,22 +6,22 @@
 //   手機：右邊只有一個小圖示；點一下旁邊滑出一行字 NEWEST OLDEST｜GRID LIST，點字就換；
 //         也可以按住圖示往左拖，手指經過的字會亮，放開就選好
 import { Image } from 'astro:assets';
-import { formatDate, ed, url, livePath, settings, getHall, FILES } from '../site';
+import { formatDate, ed, url, livePath, settings, getHall, FILES, IS_PREVIEW } from '../site';
 import { getImage, type Post } from '../media';
 import PostWheel from './PostWheel.astro';
 
-interface Props { posts: Post[]; }
-const { posts } = Astro.props;
+interface Props { posts: Post[]; featured?: boolean; }
+const { posts, featured: showFeatured = true } = Astro.props; // showFeatured：資料夾 Featured 的眼睛
 const picked = posts.filter((p) => p.data.featured);
 const featured = picked.length ? picked : posts.slice(0, 5); // 沒有勾精選：放最新 5 篇
 const wheelOpt = { auto: true, speed: Number(settings.home.latest?.speed) || 2.5, video: true, cover: true, visible: 1 }; // 秒數跟 What's new! 同一個（後台：What's new! →「多久換一篇」）
 const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 5h12M2 11h12"/><circle cx="6" cy="5" r="1.8" fill="var(--bg)"/><circle cx="10" cy="11" r="1.8" fill="var(--bg)"/></svg>';
 ---
 <div class="hp" data-hp>
-  {featured.length > 0 && <>
+  {featured.length > 0 && (showFeatured || IS_PREVIEW) && <div class:list={['hfwrap', { 'ed-off': !showFeatured }]} data-featured>
     <p class="wrap hlab" {...ed(FILES.labels, 'featured', 'Featured')}>{settings.labels.featured}</p>
     <div class="hfx"><PostWheel posts={featured} opt={wheelOpt} count={featured.length} look="gallery" hideHall /></div>
-  </>}
+  </div>}
 
   <div class="wrap hbar">
     <p class="hlab" {...ed(FILES.labels, 'allStories', 'All stories')}>{settings.labels.allStories}</p>
@@ -99,6 +99,7 @@ const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stro
 </script>
 
 <style>
+  .hfwrap { display: contents; } /* Featured 那一組（眼睛關掉時在 Studio 變淡） */
   .hp { padding-bottom: 20px; }
   .hlab { margin-block: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 500; color: var(--muted); }
   .hp > .hlab { margin-bottom: 24px; } /* 小標到照片一律 24px */ /* 左右照 .wrap 置中，跟照片切齊 */

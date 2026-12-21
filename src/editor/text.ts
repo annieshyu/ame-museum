@@ -18,6 +18,7 @@ export function initText() {
     const t = e.target as HTMLElement;
     // 只有網站上的字能長按改；後台側欄、設定抽屜裡的不算
     if (!el || el.isContentEditable || t.closest('.ed-panel, .ed-side')) return;
+    if (!el.hasAttribute('data-tap')) return; // 規則：網站上的字不能長按改（到 Sidebar 那一項的設定改）；文章頁的標題、簡介、內文先保留
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     start = { x: e.clientX, y: e.clientY, el };
     clearTimeout(timer);
@@ -70,7 +71,7 @@ export function initText() {
   }, true);
   // 可編輯文字不要跳出系統的長按選單
   document.addEventListener('contextmenu', (e) => {
-    if ((e.target as HTMLElement).closest('[data-ed]')) e.preventDefault();
+    if ((e.target as HTMLElement).closest('[data-tap][data-ed]')) e.preventDefault();
   });
 }
 

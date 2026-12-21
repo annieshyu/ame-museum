@@ -4,11 +4,10 @@
 // hall 頁面、post 文章、page 舊式頁面、footer 頁尾
 // 網站本身不放任何後台按鈕：所有入口都在左邊的後台側欄（side.ts）
 import { CFG } from './config';
-import { h, requireLogin, toast, canEdit } from './ui';
-import { load, save, saveField, getField, flush, serialize, type Doc } from './store';
-import { nameInput } from './add';
+import { h, requireLogin, toast } from './ui';
+import { load, save, saveField, getField, flush, type Doc } from './store';
 import { uploadImage, uploadAudio, uploadVideo, stamp } from './files';
-import { applyTheme, applyText, showImage, applyHero, applyFooter } from './live';
+import { applyTheme, applyText, showImage, applyHero, applyFooter, applyLook } from './live';
 import { sortable } from './drag';
 import { token } from './gh';
 import { undoToast } from './gesture';
@@ -80,8 +79,9 @@ export function createBlock(type: 'topic', hall: string): string {
 export const topicBlock = (key: string) => CFG.blocks.find((b) => b.type === 'posts' && b.id !== 'latest' && b.hall === key) ?? null;
 
 // 抽屜的標題
-const TITLE: Record<string, string> = { site: '設計', hero: '封面', posts: "What's new!", hall: '資料夾', post: '文章', page: '資料夾', footer: '頁尾' };
-const titleOf = (blk: HTMLElement) => blk.dataset.name || TITLE[blk.dataset.blk!] || '設定';
+const TITLE: Record<string, string> = { hero: 'Cover', posts: "What's new!", hall: 'Folder', post: 'Post', page: 'Folder', footer: 'Footer', head: 'Header', general: 'General', scroll: 'Scrolling', allart: 'All articles' };
+const FIXED_NAME = ['hero', 'footer', 'head', 'general', 'scroll', 'allart']; // 這幾個一律用 Studio 的名稱
+const titleOf = (blk: HTMLElement) => (FIXED_NAME.includes(blk.dataset.blk!) ? TITLE[blk.dataset.blk!] : blk.dataset.name) || TITLE[blk.dataset.blk!] || 'Studio';
 
 // 打開設定：寬螢幕從右邊滑出、窄螢幕從下面升起一半；網站露在旁邊／上面，改了馬上看得到
 // 按 ✕、按 Esc 關；窄螢幕把上面的小橫條往上拉＝放大、往下拉＝縮小或關掉
@@ -97,15 +97,18 @@ async function show(blk: HTMLElement) {
   const grab = h('div.ed-grab');
   const panel = h('div.ed-panel.ed-drawer', { role: 'dialog', 'aria-label': titleOf(blk) },
     grab,
-    // iPhone：左上角「‹ 後台」回到後台清單（跟 iPhone 設定一樣）；電腦上側欄一直在旁邊，不需要
-    h('button.ed-back', { type: 'button', onclick: () => { close(); dispatchEvent(new Event('ame:side')); } }, '‹ 後台'),
-    h('div.ed-dhead', {}, h('b', {}, titleOf(blk)), h('button.ed-close', { 'aria-label': '關閉', onclick: () => close() }, '✕')),
+    // 頂列：左「‹ Studio」回到清單、中間名稱、右「Open ↗」到那一頁
+    h('div.ed-dhead', {},
+      h('button.ed-back', { type: 'button', onclick: () => { close(); dispatchEvent(new Event('ame:side')); } }, '‹ Studio'),
+      h('b', {}, titleOf(blk)),
+      hrefOf(blk) ? h('a.ed-openlink', { href: hrefOf(blk) }, 'Open ↗') : h('span')),
     body,
   );
   document.body.append(panel);
   document.documentElement.classList.add('ed-drawer-open');
   swipeToClose(grab, panel);
   open = { blk, panel };
+  targetOf(blk)?.classList.add('ed-target'); // 網站上對應的那一區出現藍框
   told();
   // 網站捲到這一塊，看得到改的地方
   if (blk.isConnected && !blk.hidden && blk.offsetParent) blk.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -118,8 +121,25 @@ async function show(blk: HTMLElement) {
   }
 }
 
+// 這一項在網站上的哪一區（藍框）、在哪一頁（Open ↗）
+function targetOf(blk: HTMLElement): HTMLElement | null {
+  const b = blk.dataset.blk;
+  if (b === 'head') return document.querySelector('.nav');
+  if (b === 'allart') return document.querySelector('.section.allart');
+  if (b === 'hall') return document.querySelector('[data-head]');
+  if (b === 'hero' || b === 'footer' || b === 'posts') return blk.isConnected ? blk : null;
+  return null;
+}
+function hrefOf(blk: HTMLElement): string {
+  const b = blk.dataset.blk;
+  if (b === 'hero' || b === 'posts' || b === 'allart' || b === 'scroll') return CFG.base + '/';
+  if (b === 'hall') return `${CFG.base}/hall/${(blk.dataset.file || '').split('/').pop()!.replace(/\.json$/, '')}/`;
+  if (b === 'post') return CFG.posts.find((p) => p.file === blk.dataset.file)?.href || '';
+  return '';
+}
 export function close() {
   if (!open) return;
+  document.querySelectorAll('.ed-target').forEach((x) => x.classList.remove('ed-target'));
   open.panel.remove();
   open = null;
   document.documentElement.classList.remove('ed-drawer-open');
@@ -145,18 +165,6 @@ function swipeToClose(grab: HTMLElement, panel: HTMLElement) {
   });
 }
 
-// 側欄一列＝設定裡的某幾區（例如「頁尾樣式」＝頁尾設定的 版面＋外觀）：只留那幾區；只有一區時不重複放區名
-function onlyParts(nodes: Node[], parts?: string): Node[] {
-  if (!parts) return nodes;
-  const want = parts.split(',');
-  let cur = '';
-  return nodes.filter((n) => {
-    const el = n as HTMLElement;
-    if (!el.classList?.contains('ed-sec')) return want.includes(cur);
-    cur = el.querySelector('b')?.textContent || '';
-    return want.length > 1 && want.includes(cur);
-  });
-}
 // 打開同一個東西的另一區（頁尾內容 ↔ 頁尾樣式）
 export function openPart(blk: HTMLElement, part: string, name: string) {
   if (open?.blk === blk && blk.dataset.part !== part) close();
@@ -169,14 +177,16 @@ export function openPart(blk: HTMLElement, part: string, name: string) {
 async function build(blk: HTMLElement): Promise<Node[]> {
   const file = blk.dataset.file || '';
   switch (blk.dataset.blk) {
-    case 'hero': return hero(blk, await load(FILES.home));
-    case 'posts': return postsSec(blk, await load(FILES.home));
-    case 'hall': return pagePanel(blk, await load(file));
+    case 'hero': return coverPanel(blk, await load(FILES.home));
+    case 'posts': return blk.dataset.sec === 'latest' ? latestPanel(blk, await load(FILES.home), await load(FILES.theme)) : postsSec(blk, await load(FILES.home));
+    case 'hall': return hallPanel(blk, await load(file));
     case 'post': return post(blk, await load(file));
     case 'page': return page(await load(file));
-    case 'footer': return onlyParts(footer(blk, await load(FILES.footer)), blk.dataset.part);
-    case 'site': return site(blk, await Promise.all([load(FILES.theme), load(FILES.site), load(FILES.labels)]));
-    case 'allart': return allArticles(await load(FILES.home)).slice(1); // Home → Inside → All articles
+    case 'footer': return footerPanel(blk, await load(FILES.footer));
+    case 'head': return headPanel();
+    case 'general': return generalPanel();
+    case 'scroll': return scrollPanel(await load(FILES.theme));
+    case 'allart': return allArtPanel(await load(FILES.home), await load(FILES.theme));
   }
   return [];
 }
@@ -197,52 +207,6 @@ function textField(label: string, d: Doc, field: string, placeholder = '', multi
   const change = (v: string) => { saveField(d.path, field, v, label); applyText(`${d.path}#${field}`, v); };
   const v = String(getField(d, field) ?? '');
   return multi ? C.textArea(label, v, placeholder, change, hint) : C.textInput(label, v, placeholder, change, hint);
-}
-
-// 首頁封面：背景／文字／版面 三區
-function hero(blk: HTMLElement, d: Doc): Node[] {
-  const set = setter(d, '首頁封面');
-  const v = (k: string, def: any) => getField(d, `hero.${k}`) ?? def;
-  // 改一個值：畫面先套用，再存
-  const cur = () => ({ ...(getField(d, 'hero') || {}) });
-  const put = (k: string, val: any, saveIt = true) => {
-    const j = cur(); j[k] = val;
-    if (!d.json.hero) d.json.hero = {};
-    d.json.hero[k] = val;
-    applyHero(blk, j);
-    if (saveIt) set(`hero.${k}`, val);
-  };
-  const style = v('style', 'image');
-  const img = blk.querySelector('.hero-img') as HTMLImageElement | null;
-  return [
-    C.section('背景'),
-    C.seg('樣式', [['image', '圖片'], ['color', '純色'], ['mist', '霧光']], style, (s) => { put('style', s); rebuild(blk); }),
-    style === 'image'
-      ? C.photo('封面圖片', imgSrc(img), photoPicker(d, 'hero.image', '首頁封面圖片', (u) => img && showImage(img, u)),
-        v('image', '') ? () => set('hero.image', '') : null,
-        '橫式 16:9，寬至少 2880 像素；主角放中間')
-      : style === 'color' ? C.swatches('底色', v('color', ''), (c) => put('color', c), '', '#1d1d1f') : null, // 霧光：顏色固定（原本照片的混色）
-    style === 'image' ? C.slider('圖片變暗', v('dim', 25), { min: 0, max: 80, def: 25 }, (n) => put('dim', n, false), (n) => put('dim', n), '讓白字看得清楚；0% ＝原本的照片') : null,
-    C.section('文字'),
-    textField('大標題', d, 'hero.title', CFG.siteTitle, false, '空白＝用網站名稱；往下捲時會縮成左上角的網站名稱'),
-    textField('副標題', d, 'hero.subtitle', '', false, '空白＝不顯示'),
-    C.toggle('封面分類', v('about', true) !== false, (on) => { put('about', on); blk.querySelector('.cover-nav')?.classList.toggle('ed-off', !on); dispatchEvent(new Event('resize')); }, '名稱下面直排的分類；跟頁首同一份、同順序（在「資料夾」排），往下捲時飛回頁首'),
-    C.swatches('文字顏色', v('textColor', ''), (c) => put('textColor', c), '用照片時建議白色', '#ffffff'),
-    C.seg('版面', [['c', '靠左大字'], ['center', '置中']], v('layout', 'center'), (s) => { put('layout', s); rebuild(blk); dispatchEvent(new Event('resize')); }),
-    C.toggle('開場動畫', v('intro', true) !== false, (on) => put('intro', on), '打開首頁時：光點 → 星芒 → 星光聚成名字；同一次瀏覽只播一次'),
-    v('layout', 'center') === 'c' ? null : C.slider('標題大小', v('titleSize', 100), { min: 50, max: 150, def: 100 }, (n) => { put('titleSize', n, false); dispatchEvent(new Event('resize')); }, (n) => { put('titleSize', n); dispatchEvent(new Event('resize')); }),
-    v('layout', 'center') === 'c' ? null : C.seg('上下位置', [['top', '上'], ['center', '中'], ['bottom', '下']], v('textPos', 'center'), (s) => put('textPos', s)), // 靠左大字：位置固定在畫面下方
-    v('layout', 'center') === 'c' ? null : C.seg('左右對齊', [['start', '靠左'], ['center', '置中'], ['end', '靠右']], v('textAlign', 'center'), (s) => put('textAlign', s)),
-    C.section('版面'),
-    C.toggle('顯示封面', v('show', true) !== false, (on) => put('show', on), '關掉＝首頁從下面的區塊開始'),
-    C.slider('高度', v('height', 100), 'heroHeight', (n) => put('height', n, false), (n) => put('height', n), '螢幕高度的百分比'),
-    C.toggle('往下箭頭', v('arrow', true) !== false, (on) => put('arrow', on)),
-    style === 'image' ? C.section('水波', '點一下、按住拖曳封面照片') : null,
-    style === 'image' ? C.toggle('水波互動', v('water', true) !== false, (on) => { put('water', on); rebuild(blk); }, '照片像水面一樣被撥動') : null,
-    style === 'image' && v('water', true) !== false ? C.slider('平常的水滴', v('idle', 30), { min: 0, max: 100, def: 30 }, (n) => put('idle', n, false), (n) => put('idle', n), '沒碰的時候偶爾落下一滴水；越大越常、水波越大；0% ＝完全靜止') : null,
-    style === 'image' && v('water', true) !== false ? C.slider('波紋大小', v('ripple', 100), { min: 50, max: 200, def: 100 }, (n) => put('ripple', n, false), (n) => put('ripple', n)) : null,
-    style === 'image' && v('water', true) !== false ? C.slider('平靜下來的速度', v('calm', 30), { min: 0, max: 100, def: 30 }, (n) => put('calm', n, false), (n) => put('calm', n), '0% ＝水波盪很久') : null,
-  ].filter(Boolean) as Node[];
 }
 
 // ---- 首頁區塊共用：這一區的設定存在哪（base），存一個欄位、讀一個欄位、刪除這一區 ----
@@ -289,7 +253,6 @@ function postsSec(blk: HTMLElement, d: Doc): Node[] {
     C.section('排法'),
     C.chips('樣子', [['gallery', '畫廊（超大標題疊照片）'], ['columns', '三欄錯落'], ...(topic ? [['strip', '直欄輪播（All articles）'] as [string, string]] : []), ['wheel', '輪盤（一排左右滑）'], ['grid', '格子']], layout, (v) => { set('layout', v); toast('約 1 分鐘後換好'); rebuild(blk); },
       layout === 'gallery' ? '捲動、滑鼠或手指滑過標題時換下一篇的照片；下面那一排像輪盤一樣輪換，照片跟著換成中間那一篇' : layout === 'columns' ? '電腦三欄、手機兩欄；中間那欄錯開，捲動時速度不一樣' : layout === 'strip' ? '選這個的資料夾會併成首頁同一區「All articles」，一個資料夾一直欄，文章自己慢慢往上輪播' : ''),
-    ...(layout === 'strip' ? allArticles(d) : []),
     layout === 'gallery' ? C.toggle('標題後面的照片', get('titlePhoto', true) !== false, (on) => { set('titlePhoto', on); blk.querySelector('.gal')?.classList.toggle('nopic', !on); }, '關掉＝只有大標題，照片只在下面那一排') : null,
     // 三欄錯落沒有這些選項（沒作用的設定不出現）；畫廊下面那一排就是輪盤，用輪盤的選項
     ...(layout === 'columns' || layout === 'strip' ? [] : layout !== 'grid' ? [
@@ -314,18 +277,6 @@ function postsSec(blk: HTMLElement, d: Doc): Node[] {
     blk.dataset.sec === 'latest' || topic ? null : del,
   ].filter(Boolean) as Node[];
 }
-// All articles：所有「直欄輪播」的資料夾共用的設定（存在 home.json 的 all）
-function allArticles(d: Doc) {
-  const get = (k: string, def: string) => String(getField(d, `all.${k}`) ?? def);
-  const sec = () => document.querySelector<HTMLElement>('.allart');
-  return [
-    C.section('All articles（直欄輪播共用）'),
-    C.textInput('標題', get('title', 'All articles'), 'All articles', (v) => { saveField(d.path, 'all.title', v, 'All articles'); applyText(`${d.path}#all.title`, v || 'All articles'); }),
-    C.swatches('停在這一區時的底色', get('bg', ''), (c) => { saveField(d.path, 'all.bg', c, 'All articles'); sec()?.style.setProperty('--aa-bg', c || '#DDCFB5'); }, '往下滑進這一區時，底色跟著捲動從深藍漸變成這個顏色；頁首維持深藍', '#DDCFB5'),
-    // 自己的秒數（不跟 What's new!／精選的 2.5 秒連動）
-    C.slider('多久換一篇', Number(get('speed', '3')) || 3, { min: 2, max: 12, def: 3, step: 0.5, unit: '秒' }, () => {}, (n) => saveField(d.path, 'all.speed', n, 'All articles'), '直欄往上換一篇的間隔'),
-  ];
-}
 // 自訂順序：按住一列上下拖
 function customOrder(saved: string[], hall: string, change: (ids: string[]) => void) {
   const posts = CFG.posts.filter((p) => !hall || p.hall === hall);
@@ -337,49 +288,6 @@ function customOrder(saved: string[], hall: string, change: (ids: string[]) => v
 }
 
 // 頁面（不管從側欄、哪裡點進來都是這一個）：名稱、文字、放文章、出現在哪裡、外觀
-function pagePanel(blk: HTMLElement, d: Doc): Node[] {
-  const set = setter(d, '資料夾');
-  const key = d.path.split('/').pop()!.replace(/\.json$/, '');
-  const href = `${CFG.base}/hall/${key}/`;
-  const posts = CFG.posts.filter((p) => p.hall === key);
-  const hasPosts = getField(d, 'posts') !== false;
-  const topic = topicBlock(key);
-  const list = h('div.ed-plist', {}, ...posts.map((p) => h('a.ed-pitem', { href: p.href }, h('span', {}, p.title || '（沒有標題）'), p.draft ? h('small', {}, '先不公開') : null)));
-  if (!posts.length) list.append(h('p.ed-hint', {}, '還沒有文章'));
-  const add = h('button.ed-btn.sec.small', { type: 'button' }, '＋ 新增文章');
-  add.addEventListener('click', () => {
-    if (!canEdit()) return;
-    const input = nameInput('文章標題', (title) => {
-      const path = `src/content/posts/${stamp()}/index.md`;
-      save({ kind: 'put', path, text: serialize({ path, fm: { title, date: today(), hall: d.path, draft: true }, body: '\n' }) }, '新增文章');
-      list.querySelector('.ed-hint')?.remove();
-      list.prepend(h('div.ed-pitem', {}, h('span', {}, title), h('small', {}, '先不公開・約 1 分鐘後可以點進去寫')));
-      input.remove();
-    }, () => input.remove());
-    list.before(input);
-    input.focus();
-  });
-  return [
-    h('a.ed-open', { href }, '打開 ↗'),
-    C.section('內容'),
-    textField('名稱', d, 'name', '例如 dear diary', false, '頁首選單、大標題、首頁那一區的標題都用這個'),
-    textField('小字', d, 'en', '', false, '名稱上面的一行小字；空白＝不顯示'),
-    textField('介紹', d, 'intro', '', true, '名稱下面的一段文字；空白＝不顯示'),
-    C.toggle('文章', hasPosts, (on) => { set('posts', on); rebuild(blk); }, '關掉＝只有名稱和介紹，像「關於我」'),
-    hasPosts ? C.row(`${posts.length} 篇`, h('div', {}, list, add), '點文章打開；新文章先不公開，寫好再到文章設定打開', true) : null,
-    C.section('顯示'),
-    C.toggle('頁首選單', getField(d, 'nav') !== false, (on) => { set('nav', on); dispatchEvent(new CustomEvent('ame:hide', { detail: { file: d.path, off: !on } })); }),
-    hasPosts ? C.toggle('首頁', !!topic && topic.show, (on) => {
-      if (on && !topic) { const id = createBlock('topic', key); CFG.blocks.push({ id, type: 'posts', name: getField(d, 'name') || '', show: true, hall: key }); toast('建立好了，約 1 分鐘後出現在首頁'); }
-      else if (topic) { showBlock(topic.id, blockBase(topic.id), on); topic.show = on; }
-      dispatchEvent(new Event('ame:blocks'));
-      rebuild(blk);
-    }, '首頁多一區，放這個資料夾的文章') : null,
-    C.toggle('頁尾', getField(d, 'footer') !== false, (on) => { set('footer', on); dispatchEvent(new CustomEvent('ame:foot', { detail: { file: d.path, on } })); }),
-    topic && topic.show ? h('button.ed-btn.sec.small.ed-topicbtn', { type: 'button', onclick: () => { const el = secEl(topic.id); if (el) openPanel(el); else toast('回到首頁才能設定'); } }, '首頁那一區的排法') : null,
-  ].filter(Boolean) as Node[];
-}
-const today = () => new Date().toLocaleDateString('sv-SE'); // 2026-12-12
 
 // 文章／分頁的封面照片（網站上的那張也跟著換）
 function coverRow(d: Doc, label: string) {
@@ -447,79 +355,6 @@ function page(d: Doc): Node[] {
   ];
 }
 
-// 頁尾：內容／版面／外觀 三區
-function footer(blk: HTMLElement, d: Doc): Node[] {
-  const set = setter(d, '頁尾');
-  const v = (k: string, def: any) => getField(d, k) ?? def;
-  const put = (k: string, val: any, saveIt = true) => { d.json[k] = val; applyFooter(blk, d.json); if (saveIt) set(k, val); };
-  return [
-    C.section('內容'),
-    C.toggle('頁尾文字', v('showText', true) !== false, (on) => put('showText', on)),
-    v('showText', true) !== false ? textField('頁尾文字內容', d, 'text', '', true) : null,
-    C.toggle('資料夾連結', v('links', true) !== false, (on) => put('links', on), '資料夾清單的同一份；每個資料夾要不要出現，在它自己的設定「顯示 → 頁尾」'),
-    C.list('自己加的連結', ((v('extraLinks', []) as any[]) || []).map((x) => `${x.label} ${x.url}`.trim()), '名稱＋網址，例如 Instagram https://instagram.com/…',
-      (list) => set('extraLinks', list.map(parseLink)), (x) => parseLink(x).label || x, 'Email 寫 mailto:你的信箱。按住一列拖曳排順序；按垃圾桶刪除'),
-    C.toggle('自己加的連結顯示成圖示', v('icons', false) === true, (on) => put('icons', on), '自動認出 Instagram、YouTube、Threads、X、Facebook、Spotify、SoundCloud、Email'),
-    C.toggle('最下面一行（版權）', v('showCopyright', true) !== false, (on) => put('showCopyright', on)),
-    v('showCopyright', true) !== false ? textField('版權那一行', d, 'copyright', `© ${new Date().getFullYear()} ${CFG.siteTitle}`, false, '空白＝用預設') : null,
-    C.section('版面'),
-    pics('排法', v('layout', 'left'), [['left', '置左', 'f-left'], ['center', '置中', 'f-center'], ['split', '左右兩邊', 'f-split']], (x) => put('layout', x), '左右兩邊：電腦上文字在左、連結在右；手機一樣是上下排'),
-    C.slider('上下留白', v('space', 100), { min: 50, max: 250, def: 100 }, (n) => put('space', n, false), (n) => put('space', n)),
-    C.slider('文字大小', v('size', 100), { min: 70, max: 160, def: 100 }, (n) => put('size', n, false), (n) => put('size', n)),
-    C.toggle('上方分隔線', v('line', true) !== false, (on) => put('line', on)),
-    C.section('外觀'),
-    C.photo('背景圖片', v('image', '') ? (getComputedStyle(blk).backgroundImage.match(/url\("?(.*?)"?\)/)?.[1] ?? '') : '', photoPicker(d, 'image', '頁尾背景圖片', (u) => { blk.style.backgroundImage = `url("${u}")`; blk.classList.add('has-img'); }),
-      v('image', '') ? () => { set('image', ''); blk.style.backgroundImage = ''; blk.classList.remove('has-img'); } : null,
-      '橫式，寬至少 2000 像素；文字會疊在上面'),
-    v('image', '') ? C.slider('圖片變暗', v('dim', 0), { min: 0, max: 80, def: 0 }, (n) => put('dim', n, false), (n) => put('dim', n), '讓字在圖片上看得清楚') : null,
-    C.swatches('底色', v('color', ''), (c) => put('color', c), '沒選＝用「設計 → 配色」的卡片背景'),
-    C.swatches('文字顏色', v('textColor', ''), (c) => put('textColor', c), '沒選＝用「設計 → 配色」的說明小字'),
-    C.swatches('連結顏色', v('linkColor', ''), (c) => put('linkColor', c), '沒選＝和文字顏色一樣'),
-  ].filter(Boolean) as Node[];
-}
-// 「Instagram https://…」→ { label, url }
-function parseLink(v: string) {
-  const m = v.match(/(https?:\/\/\S+)/);
-  const url = m ? m[1] : '';
-  const label = v.replace(url, '').trim() || url.replace(/^https?:\/\/(www\.)?/, '');
-  return { label, url };
-}
-
-// 導覽列的 ⋮：「設計」—— 配色／字型／版型／網站資料 四個分頁
-let tab = 'color';
-function site(blk: HTMLElement, docs: Doc[]): Node[] {
-  const tabs: [string, string, () => Node[]][] = [
-    ['color', '配色', () => colorTab(docs[0])],
-    ['font', '字型', () => fontTab(docs[0])],
-    ['layout', '版型', () => layoutTab(docs[0])],
-    ['head', '頁首', () => headTab(docs[0], docs[2], docs[1])],
-    ['data', '網站資料', () => dataTab(docs[1], docs[2])],
-  ];
-  // 從側欄點進來：只放那一份（配色、字型、版型、頁首、網站資料各自一份）
-  const one = tabs.find((t) => t[0] === blk.dataset.tab);
-  if (one) return onlyParts(one[2](), blk.dataset.part);
-  // General：網站資料＋全站統一的設定，上面一排分頁
-  const only = blk.dataset.tabs?.split(',');
-  const NAMES: Record<string, string> = { data: 'Site info', color: 'Colors', font: 'Fonts', layout: 'Site-wide' };
-  if (only) {
-    for (const t of tabs) if (NAMES[t[0]]) t[1] = NAMES[t[0]];
-    const lay = tabs.find((t) => t[0] === 'layout')!;
-    const full = lay[2];
-    lay[2] = () => onlyParts(full(), '卡片,瀏覽'); // 「一區一個畫面」在 Home → Scrolling
-    tabs.splice(0, tabs.length, ...only.map((k) => tabs.find((t) => t[0] === k)!).filter(Boolean));
-    if (!only.includes(tab)) tab = only[0];
-  }
-  const content = h('div');
-  const bar = h('div.ed-seg.ed-tabs', { role: 'tablist' });
-  const show = (k: string) => {
-    tab = k;
-    bar.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String((x as HTMLElement).dataset.k === k)));
-    content.replaceChildren(...tabs.find((t) => t[0] === k)![2]());
-  };
-  for (const [k, n] of tabs) bar.append(h('button', { role: 'tab', 'data-k': k, onclick: () => show(k) }, n));
-  show(tab);
-  return [bar, content];
-}
 
 // 存外觀設定（theme.json），畫面立刻跟著換
 function themeSetter(theme: Doc) {
@@ -583,95 +418,8 @@ function loadAllFonts() {
   document.head.append(h('link', { id: 'ed-allfonts', rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?${fams.map((f) => `family=${f.replace(/ /g, '+')}${f === 'Huninn' ? '' : ':wght@400;700'}`).join('&')}&display=swap` }));
 }
 
-// 圖卡選一個（每個選項畫成小圖）
-function pics(label: string, value: string, opts: [string, string, string][], change: (v: string) => void, hint = '') {
-  const box = h('div.ed-lays', { role: 'radiogroup', 'aria-label': label });
-  for (const [v, n, pic] of opts) {
-    const b = h('button', { role: 'radio', 'aria-checked': String(value === v) }, h('span.ed-sk', { 'data-pic': pic }), h('small', {}, n));
-    b.addEventListener('click', () => { box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); change(v); });
-    box.append(b);
-  }
-  return C.row(label, box, hint, true);
-}
-
-// 版型：導覽列（最上面那條）／選單（右上角按鈕打開的）／卡片 三區，每個設定只在自己那一區
-// 版型：卡片／整頁
-function layoutTab(theme: Doc): Node[] {
-  const t = theme.json;
-  const setT = themeSetter(theme);
-  const live = (k: string, v: any) => { setDeep(t, k, v); applyTheme(t); }; // 拖滑桿時只改畫面
-  return [
-    C.section('卡片', '文章裡的照片、影片、音樂播放器'),
-    C.slider('圓角', t.radius, 'radius', (n) => live('radius', n), (n) => setT('radius', n), '文章裡的照片、影片、音樂播放器的四個角；0% ＝直角'),
-    C.section('首頁'),
-    C.toggle('一區一個畫面', t.snap !== false, (on) => { setT('snap', on); document.documentElement.classList.toggle('snap', on && !!document.querySelector('.sections')); }, '首頁每一區佔滿一個畫面，滑一下接到下一區'),
-    C.section('瀏覽'),
-    C.toggle('點文章先展開預覽', t.preview !== false, (on) => setT('preview', on), '卡片放大成大張預覽，點旁邊縮回原位；關掉＝直接換頁'),
-    C.toggle('平滑捲動', t.smooth !== false, (on) => { setT('smooth', on); toast('重新整理後生效'); }, '電腦用滑鼠、觸控板捲動時更順；手機本來就很順'),
-  ].filter(Boolean) as Node[];
-}
-
-// 頁首：版面（最上面那條）／選單（右上角按鈕打開的）／搜尋，每個設定只在自己那一區
-function headTab(theme: Doc, labels: Doc, siteDoc: Doc): Node[] {
-  const t = theme.json;
-  const setT = themeSetter(theme);
-  const live = (k: string, v: any) => { setDeep(t, k, v); applyTheme(t); };
-  const layout = t.navLayout || 'split';
-  const clear = t.navClear === true || t.navBg === 'clear';
-  return [
-    // Content：Site name（網站名稱只在這裡改）、Search；Layout：版面
-    C.section('Site name'),
-    C.textInput('Text', String(getField(siteDoc, 'title') || ''), 'AME museum', (v) => { saveField(siteDoc.path, 'title', v, '網站名稱'); applyText(`${siteDoc.path}#title`, v); }, '左上角、封面大字和瀏覽器分頁上顯示'),
-    C.section('版面', '最上面那一條'),
-    pics('排法', layout, [['split', '名稱左、連結右', 'split'], ['center', '置中兩行', 'center'], ['menu', '只有選單鈕', 'menu'], ['logo', '只有 Logo', 'logo']], (v) => { setT('navLayout', v); rebuildTab(); },
-      layout === 'logo' ? '平常只看到中間的名稱；電腦滑鼠移到上面、或往上捲時，資料夾連結從下面出現；手機點名稱出現' : '每一種排法：首頁往下捲時，封面大標題都會縮成網站名稱'),
-    layout === 'split'
-      ? C.seg('連結位置', [['start', '緊接名稱'], ['center', '置中'], ['end', '靠右']], t.navAlign || 'end', (v) => setT('navAlign', v), '電腦上的位置；手機上資料夾會平均排在名稱右邊')
-      : null,
-    layout !== 'menu' && layout !== 'logo' ? C.slider('資料夾間距', t.navGap, 'navGap', (n) => live('navGap', n), (n) => setT('navGap', n), '頁首資料夾之間的距離') : null,
-    C.toggle('毛玻璃', t.navBg !== 'solid', (on) => setT('navBg', on ? 'blur' : 'solid'), '關掉＝實色背景'),
-    C.toggle('在封面上透明', clear, (on) => { if (t.navBg === 'clear') setT('navBg', 'blur'); setT('navClear', on); }, '最上面時看得到封面，往下捲才出現底色'),
-    C.section('選單', '右上角按鈕打開的那一頁'),
-    // 只有「只有選單鈕」的排法才有選單鈕；其他排法資料夾都排在最上面那一條，這裡的設定用不到就不顯示
-    ...(layout === 'menu' ? [
-      pics('打開的樣子', t.menuStyle || 'full', [['full', '整頁大字', 'full'], ['drawer', '側邊抽屜', 'drawer']], (v) => setT('menuStyle', v)),
-      C.slider('文字大小', t.menuSize, 'menuSize', (n) => live('menuSize', n), (n) => setT('menuSize', n), '打開選單就看得到效果'),
-      C.toggle('子資料夾先收起來', t.menuCollapse !== false, (on) => setT('menuCollapse', on), '點 ▸ 才展開'),
-      C.textInput('按鈕的朗讀文字', String(getField(labels, 'menu') || ''), '選單', (v) => saveField(labels.path, 'menu', v, '選單說明'), '給視障者的朗讀軟體用，畫面上看不到'),
-    ] : [h('p.ed-hint', {}, '現在的排法，資料夾都直接排在最上面那一條，沒有選單鈕。想收進選單：頁首樣式 → 排法 → 只有選單鈕')]),
-    C.section('搜尋', '放大鏡'),
-    C.toggle('顯示搜尋', t.search !== false, (on) => { setT('search', on); rebuildTab(); }, '電腦也可以按 / 或 ⌘K 打開'),
-    t.search !== false && layout === 'menu' ? C.seg('放在', [['nav', '頁首'], ['menu', '選單裡']], t.searchPos || 'nav', (v) => setT('searchPos', v), '選單裡：手機收進選單；電腦上沒有選單鈕時還是在頁首') : null,
-    t.search !== false ? C.textInput('搜尋框提示字', String(getField(labels, 'search') || ''), 'Search', (v) => saveField(labels.path, 'search', v, '搜尋文字')) : null,
-    t.search !== false ? C.textInput('沒打字時的連結標題', String(getField(labels, 'quickLinks') || ''), 'Quick links', (v) => saveField(labels.path, 'quickLinks', v, '搜尋文字')) : null,
-    t.search !== false ? C.textInput('找不到時的字', String(getField(labels, 'noResults') || ''), 'No results', (v) => saveField(labels.path, 'noResults', v, '搜尋文字')) : null,
-  ].filter(Boolean) as Node[];
-}
-
-// 網站資料：簡介、小圖示、日期、選單說明、登出
-function dataTab(siteDoc: Doc, labels: Doc): Node[] {
-  return [
-    C.textInput('網站簡介', String(getField(siteDoc, 'intro') || ''), '一句話介紹這個網站', (v) => saveField(siteDoc.path, 'intro', v, '網站簡介'), '分享連結、搜尋結果時顯示，建議 60 字以內'),
-    C.photo('網站小圖示', getField(siteDoc, 'favicon') ? (document.querySelector('link[rel=icon]') as HTMLLinkElement)?.href : '', photoPicker(siteDoc, 'favicon', '網站小圖示'),
-      getField(siteDoc, 'favicon') ? () => saveField(siteDoc.path, 'favicon', '', '網站小圖示') : null,
-      '瀏覽器分頁和加到 iPhone 主畫面的圖。正方形，至少 512×512 像素'),
-    C.textInput('瀏覽數：GoatCounter 代碼', String(getField(siteDoc, 'goatcounter') || ''), '例如 ame-museum', (v) => saveField(siteDoc.path, 'goatcounter', v.toLowerCase().replace(/^https?:\/\//, '').replace(/\.goatcounter\.com.*$/, '').replace(/[^a-z0-9-]/g, ''), 'GoatCounter 代碼'),
-      '免費、沒有廣告。註冊時取的名字（xxx.goatcounter.com 的 xxx）。填了才算得到瀏覽數，可以照瀏覽數排；次數只有妳看得到，網站上不顯示'),
-    // 看瀏覽數：打開 GoatCounter 的統計頁（要登入 GoatCounter）
-    getField(siteDoc, 'goatcounter') ? h('a.ed-open', { href: `https://${getField(siteDoc, 'goatcounter')}.goatcounter.com/`, target: '_blank', rel: 'noopener' }, '看瀏覽數 ↗') : null,
-    C.seg('日期顯示', [['zh', '2026 年 12 月 9 日'], ['dot', '2026.12.09'], ['en', 'Dec 9, 2026']], getField(labels, 'dateFormat') || 'zh', (v) => saveField(labels.path, 'dateFormat', v, '日期顯示')),
-    h('button.ed-link.ed-logout', { onclick: () => { token.clear(); close(); toast('這台裝置已登出'); } }, '這台裝置登出 GitHub'),
-  ].filter(Boolean) as Node[];
-}
-
 // 側欄改了某個東西的顯示：開著的設定跟著更新
 export const refresh = () => { if (open) rebuild(open.blk); };
-
-// 換了外觀模式後，配色分頁重畫（「正在改」那排要跟著出現／消失）
-function rebuildTab() {
-  const blk = open?.blk;
-  if (blk) rebuild(blk);
-}
 
 // 小工具
 const hintRow = (t: string) => h('p.ed-hint.pad', {}, t);
@@ -689,4 +437,287 @@ async function rebuild(blk: HTMLElement) {
   const panel = open.panel;
   const nodes = await build(blk);
   if (open?.panel === panel) panel.querySelector('.ed-dbody')!.replaceChildren(...nodes);
+}
+
+// ===== Studio 面板（照「後台功能規則」）：每個面板只分 Content → Layout；每一項底下列自己的細項 =====
+const cat = (name: string) => h('div.ed-cat', {}, name); // Content／Layout
+const item = (name: string, hint = '') => C.section(name, hint); // Site name、Folders、Design…
+const fixed = (what: string) => h('p.ed-hint.pad', {}, `${what}（固定；要調整請 Claude 改）`);
+// theme.json 的 look：各區的 Font、Size、Color、Corners、Header／Footer 的底色
+function lookIO(theme: Doc) {
+  const get = (k: string) => getField(theme, `look.${k}`);
+  const live = (k: string, v: any) => { setDeep(theme.json, `look.${k}`, v); applyLook(theme.json.look || {}); };
+  const set = (k: string, v: any) => { live(k, v); saveField(theme.path, `look.${k}`, v, 'Studio 外觀'); };
+  return { get, live, set };
+}
+type LookIO = ReturnType<typeof lookIO>;
+const FONT_OPTS: [string, string][] = [['', 'Default'], ['system', '系統'], ['noto-sans', '思源黑體'], ['noto-serif', '思源宋體'], ['wenkai', '霞鶩文楷'], ['huninn', '粉圓']];
+// Font、Size、Color 三個細項（同一種設定在哪裡都長一樣）
+function typeCtl(L: LookIO, key: string, font = true): Node[] {
+  return [
+    font ? C.chips('Font', FONT_OPTS, String(L.get(`${key}.font`) || ''), (v) => L.set(`${key}.font`, v), 'Default＝用 General 的字型') : null,
+    C.slider('Size', L.get(`${key}.size`) ?? 100, { min: 50, max: 200, def: 100 }, (n) => L.live(`${key}.size`, n), (n) => L.set(`${key}.size`, n)),
+    C.swatches('Color', String(L.get(`${key}.color`) || ''), (c) => L.set(`${key}.color`, c), '沒選＝原本的顏色'),
+  ].filter(Boolean) as Node[];
+}
+const corners = (L: LookIO, key: string) =>
+  C.slider('Corners', L.get(`corners.${key}`) ?? '', 'radius', (n) => L.live(`corners.${key}`, n), (n) => L.set(`corners.${key}`, n), '照片的四個角；沒調＝用 General 的 Site-wide');
+const hallName = (d: Doc) => String(getField(d, 'name') || '（沒有名稱）');
+
+// Header
+async function headPanel(): Promise<Node[]> {
+  const [theme, siteDoc, labels] = await Promise.all([load(FILES.theme), load(FILES.site), load(FILES.labels)]);
+  const halls = await Promise.all(CFG.allHalls.map((x) => load(x.file)));
+  const t = theme.json;
+  const setT = themeSetter(theme);
+  const L = lookIO(theme);
+  const label = (k: string, name: string, def: string, hint = '') => C.textInput(name, String(getField(labels, k) || ''), def, (v) => { saveField(labels.path, k, v, 'Header'); applyText(`${labels.path}#${k}`, v); }, hint);
+  return [
+    cat('Content'),
+    item('Site name', '點了回 Home'),
+    C.textInput('Text', String(getField(siteDoc, 'title') || ''), 'AME museum', (v) => { saveField(siteDoc.path, 'title', v, 'Site name'); applyText(`${siteDoc.path}#title`, v); }, '左上角、Cover 大字和瀏覽器分頁上顯示'),
+    ...typeCtl(L, 'name'),
+    item('Folders', 'Show：每個資料夾一個眼睛；名稱在 Sidebar 的 Folders 改'),
+    ...halls.map((d) => C.toggle(hallName(d), getField(d, 'nav') !== false, (on) => { saveField(d.path, 'nav', on, 'Header'); dispatchEvent(new CustomEvent('ame:hide', { detail: { file: d.path, off: !on } })); })),
+    ...typeCtl(L, 'links'),
+    item('Search', '放大鏡，點了打開搜尋框'),
+    C.toggle('Show', t.search !== false, (on) => setT('search', on)),
+    label('search', 'Text', 'Search', '搜尋框的提示字'),
+    label('quickLinks', '沒打字時的連結標題', 'Quick links'),
+    label('noResults', '找不到時的字', 'No results'),
+    ...typeCtl(L, 'search'),
+    cat('Layout'),
+    item('Arrangement'),
+    fixed('Mac 名稱左、Folders 靠右；iPhone 兩排'),
+    item('Design'),
+    C.swatches('Background', String(L.get('head.bg') || ''), (c) => L.set('head.bg', c), '沒選＝深藍（General 的整頁背景）'),
+    C.slider('Opacity', L.get('head.opacity') ?? 90, { min: 0, max: 100, def: 90 }, (n) => L.live('head.opacity', n), (n) => L.set('head.opacity', n), '100%＝不透明'),
+    C.slider('Height', L.get('head.height') ?? 100, { min: 70, max: 160, def: 100 }, (n) => L.live('head.height', n), (n) => L.set('head.height', n)),
+    item('Motion'),
+    C.toggle('Fade in', t.navClear === true || t.navBg === 'clear', (on) => { if (t.navBg === 'clear') setT('navBg', 'blur'); setT('navClear', on); }, '開著：在 Cover 上看不到 Background，往下捲離開 Cover 才淡入'),
+  ];
+}
+
+// Home → Cover
+function coverPanel(blk: HTMLElement, d: Doc): Node[] {
+  const set = setter(d, 'Cover');
+  const v = (k: string, def: any) => getField(d, `hero.${k}`) ?? def;
+  const put = (k: string, val: any, saveIt = true) => {
+    if (!d.json.hero) d.json.hero = {};
+    d.json.hero[k] = val;
+    applyHero(blk, { ...d.json.hero });
+    if (saveIt) set(`hero.${k}`, val);
+  };
+  const style = v('style', 'image');
+  const img = blk.querySelector('.hero-img') as HTMLImageElement | null;
+  return [
+    cat('Content'),
+    item('Title', '跟 Site name 同一個：Text、Font、Color 在 Header 改；Size 自動'),
+    item('Folders', '名稱下面那一排'),
+    C.toggle('Show', v('about', true) !== false, (on) => { put('about', on); blk.querySelector('.cover-nav')?.classList.toggle('ed-off', !on); dispatchEvent(new Event('resize')); }),
+    cat('Layout'),
+    item('Arrangement'),
+    fixed('靠左大字'),
+    item('Design'),
+    C.seg('Background', [['image', 'Photo'], ['color', 'Color'], ['mist', 'Mist']], style, (s) => { put('style', s); rebuild(blk); }),
+    style === 'image'
+      ? C.photo('Photo', imgSrc(img), photoPicker(d, 'hero.image', 'Cover', (u) => img && showImage(img, u)), v('image', '') ? () => set('hero.image', '') : null, '橫式 16:9，寬至少 2880 像素；主角放中間')
+      : style === 'color' ? C.swatches('Color', v('color', ''), (c) => put('color', c), '', '#1d1d1f') : null,
+    style === 'image' ? C.slider('Dim', v('dim', 25), { min: 0, max: 80, def: 25 }, (n) => put('dim', n, false), (n) => put('dim', n), '照片變暗，讓字看得清楚') : null,
+    item('Motion'),
+    C.toggle('Intro', v('intro', true) !== false, (on) => put('intro', on), '開場動畫：同一次瀏覽只播一次'),
+  ].filter(Boolean) as Node[];
+}
+
+// Home → Inside → What's new!
+function latestPanel(blk: HTMLElement, d: Doc, theme: Doc): Node[] {
+  const { get, set } = blockIO(blk, d, "What's new!");
+  const L = lookIO(theme);
+  const wheel = blk.querySelector<HTMLElement & { _wheel?: { refresh: () => void } }>('[data-wheel]');
+  const wset = (k: string, v: any, saveIt = true) => {
+    if (wheel) {
+      if (typeof v === 'boolean') { if (k === 'auto') wheel.toggleAttribute('data-auto', v); }
+      else wheel.dataset[k] = String(v);
+      if (k === 'cover') wheel.classList.toggle('nocover', !v);
+      wheel._wheel?.refresh();
+    }
+    if (saveIt) set(k, v);
+  };
+  const sort = get('sort', 'date');
+  const hasGc = !!CFG.goatcounter;
+  return [
+    cat('Content'),
+    item('Text'),
+    C.textInput('Title', String(get('title', '')), BLOCK_NAMES.posts, (v) => { set('title', v); applyText(`${d.path}#${blockBase(blk.dataset.sec!)}.title`, v); }),
+    item('放哪些文章'),
+    C.chips('資料夾', [['', '全部'], ...CFG.allHalls.map((x) => [x.key, x.name || '（沒有名稱）'] as [string, string])], String(get('hall', '')), (v) => set('hall', v), '約 1 分鐘後更新'),
+    C.seg('排序依照', [['date', '發布時間'], ...(hasGc || sort === 'views' ? [['views', '瀏覽數'] as [string, string]] : []), ['custom', '自訂']], sort, (v) => { set('sort', v); rebuild(blk); }),
+    sort === 'custom' ? customOrder(get('custom', []), get('hall', ''), (ids) => set('custom', ids)) : null,
+    C.stepper('最多幾篇', Number(get('count', 7)) || 7, 1, 50, '篇', (n) => set('count', n), '約 1 分鐘後更新'),
+    item('卡片'),
+    C.toggle('Cover photo', get('cover', true) !== false, (on) => wset('cover', on)),
+    C.toggle('類別和日期', get('showMeta', true) !== false, (on) => { set('showMeta', on); blk.classList.toggle('no-meta', !on); }),
+    C.toggle('簡介', get('showSummary', true) !== false, (on) => { set('showSummary', on); blk.classList.toggle('no-sum', !on); }),
+    cat('Layout'),
+    item('Arrangement'),
+    fixed('卡片一樣大、寬 78%、Mac 4:3／iPhone 3:4'),
+    item('Design'),
+    corners(L, 'latest'),
+    item('Motion'),
+    C.toggle('Autoplay', get('auto', false) === true, (on) => wset('auto', on), '循環；手指或滑鼠放在上面時會停'),
+    C.slider('Speed', get('speed', 2.5), { min: 2, max: 12, def: 2.5, step: 0.5, unit: '秒' }, (n) => wset('speed', n, false), (n) => wset('speed', n), '幾秒換一張'),
+  ].filter(Boolean) as Node[];
+}
+
+// Home → Inside → All articles
+function allArtPanel(d: Doc, theme: Doc): Node[] {
+  const get = (k: string, def: any) => getField(d, `all.${k}`) ?? def;
+  const set = (k: string, v: any) => saveField(d.path, `all.${k}`, v, 'All articles');
+  const sec = () => document.querySelector<HTMLElement>('.section.allart');
+  const L = lookIO(theme);
+  const cols = CFG.blocks.filter((b) => b.type === 'posts' && b.hall && (getField(d, `${blockBase(b.id)}.layout`) ?? '') === 'strip');
+  return [
+    cat('Content'),
+    item('Text'),
+    C.textInput('Title', String(get('title', 'All articles')), 'All articles', (v) => { set('title', v); applyText(`${d.path}#all.title`, v || 'All articles'); }),
+    item('Folders', 'Show：每欄一個眼睛'),
+    ...cols.map((b) => C.toggle(CFG.allHalls.find((x) => x.key === b.hall)?.name || b.name || b.hall!, b.show, (on) => { b.show = on; showBlock(b.id, blockBase(b.id), on); dispatchEvent(new CustomEvent('ame:blocks', { detail: { id: b.id, show: on } })); })),
+    cat('Layout'),
+    item('Arrangement'),
+    fixed('每個資料夾一直欄'),
+    item('Design'),
+    C.swatches('Background', String(get('bg', '')), (c) => { set('bg', c); sec()?.style.setProperty('--aa-bg', c || '#DDCFB5'); }, '往下滑進這一區時，底色從深藍漸變成這個顏色', '#DDCFB5'),
+    corners(L, 'allart'),
+    item('Motion'),
+    C.toggle('Autoplay', get('auto', true) !== false, (on) => set('auto', on), '直欄往上換一篇（約 1 分鐘後更新）'),
+    C.slider('Speed', Number(get('speed', 3)) || 3, { min: 2, max: 12, def: 3, step: 0.5, unit: '秒' }, () => {}, (n) => set('speed', n)),
+  ];
+}
+
+// Home → Scrolling
+function scrollPanel(theme: Doc): Node[] {
+  const t = theme.json;
+  const setT = themeSetter(theme);
+  return [
+    item('Motion'),
+    C.toggle('一區一個畫面', t.snap !== false, (on) => { setT('snap', on); document.documentElement.classList.toggle('snap', on && !!document.querySelector('.sections')); }, 'Home 每一區佔滿一個畫面，滑一下接到下一區'),
+  ];
+}
+
+// Footer
+async function footerPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
+  const theme = await load(FILES.theme);
+  const halls = await Promise.all(CFG.allHalls.map((x) => load(x.file)));
+  const L = lookIO(theme);
+  const set = setter(d, 'Footer');
+  const v = (k: string, def: any) => getField(d, k) ?? def;
+  const put = (k: string, val: any, saveIt = true) => { d.json[k] = val; applyFooter(blk, d.json); if (saveIt) set(k, val); };
+  return [
+    cat('Content'),
+    item('Footer text', 'Footer 最上面的一段話'),
+    C.toggle('Show', v('showText', true) !== false, (on) => put('showText', on)),
+    textField('Text', d, 'text', '', true),
+    ...typeCtl(L, 'footText', false),
+    item('Folders', 'Show：每個資料夾一個眼睛'),
+    ...halls.map((h2) => C.toggle(hallName(h2), getField(h2, 'footer') !== false, (on) => { saveField(h2.path, 'footer', on, 'Footer'); dispatchEvent(new CustomEvent('ame:foot', { detail: { file: h2.path, on } })); })),
+    item('Copyright'),
+    C.toggle('Show', v('showCopyright', true) !== false, (on) => put('showCopyright', on)),
+    textField('Text', d, 'copyright', `© ${CFG.siteTitle}`),
+    ...typeCtl(L, 'copy', false),
+    cat('Layout'),
+    item('Arrangement'),
+    fixed('about AME、All articles 一排，dear diary、reviews 在 All articles 下面'),
+    item('Design'),
+    C.swatches('Background', v('color', ''), (c) => put('color', c), '沒選＝深灰'),
+    C.photo('Photo', v('image', '') ? (getComputedStyle(blk).backgroundImage.match(/url\("?(.*?)"?\)/)?.[1] ?? '') : '', photoPicker(d, 'image', 'Footer', (u) => { blk.style.backgroundImage = `url("${u}")`; blk.classList.add('has-img'); }),
+      v('image', '') ? () => { set('image', ''); blk.style.backgroundImage = ''; blk.classList.remove('has-img'); } : null, '可以不放；橫式，寬至少 2000 像素'),
+    v('image', '') ? C.slider('Dim', v('dim', 0), { min: 0, max: 80, def: 0 }, (n) => put('dim', n, false), (n) => put('dim', n)) : null,
+    C.slider('Opacity', L.get('foot.opacity') ?? 100, { min: 0, max: 100, def: 100 }, (n) => L.live('foot.opacity', n), (n) => L.set('foot.opacity', n), '100%＝不透明'),
+    C.slider('Spacing', v('space', 100), { min: 50, max: 250, def: 100 }, (n) => put('space', n, false), (n) => put('space', n), '上下留白'),
+    C.toggle('Divider', v('line', true) !== false, (on) => put('line', on), '上方分隔線'),
+  ].filter(Boolean) as Node[];
+}
+
+// Folders → 每一個資料夾頁（每一頁的設定都一樣）
+async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
+  const [theme, labels] = await Promise.all([load(FILES.theme), load(FILES.labels)]);
+  const L = lookIO(theme);
+  const set = setter(d, '資料夾');
+  const eye = (field: string, sel: string) => C.toggle('Show', getField(d, field) !== false, (on) => { set(field, on); document.querySelector(sel)?.classList.toggle('ed-off', !on); });
+  const label = (k: string, def: string) => C.textInput('Text', String(getField(labels, k) || ''), def, (v) => { saveField(labels.path, k, v, '資料夾'); applyText(`${labels.path}#${k}`, v || def); }, '所有資料夾共用');
+  const hasPosts = getField(d, 'posts') !== false;
+  return [
+    cat('Content'),
+    item('Name'),
+    textField('Text', d, 'name', '例如 dear diary', false, 'Header、Cover、Footer 顯示的名稱也是這個'),
+    ...typeCtl(L, 'hallName'),
+    item('Subtitle', '名稱上面的小字'),
+    eye('showEn', '[data-head] .eyebrow'),
+    textField('Text', d, 'en'),
+    ...typeCtl(L, 'hallSub'),
+    item('Intro', '名稱下面的介紹'),
+    eye('showIntro', '[data-head] .intro'),
+    textField('Text', d, 'intro', '', true),
+    ...typeCtl(L, 'hallIntro'),
+    ...(hasPosts ? [
+      item('Featured', '在 Editor 開 Featured 的文章自動放進來'),
+      eye('showFeatured', '[data-featured]'),
+      label('featured', 'Featured'),
+      item('All stories'),
+      label('allStories', 'All stories'),
+    ] : []),
+    cat('Layout'),
+    item('Title'),
+    fixed('一進來就在定位，不淡入、不跳動'),
+    ...(hasPosts ? [
+      item('Featured'),
+      fixed('卡片一樣大，跟 What’s new! 同一款；Autoplay 2.5 秒'),
+      corners(L, 'featured'),
+      item('All stories'),
+      fixed('Mac 一排兩篇、iPhone 一排一篇；GRID／LIST、NEWEST／OLDEST 由看的人切'),
+      corners(L, 'stories'),
+    ] : []),
+  ];
+}
+
+// General
+async function generalPanel(): Promise<Node[]> {
+  const [theme, siteDoc, labels] = await Promise.all([load(FILES.theme), load(FILES.site), load(FILES.labels)]);
+  const t = theme.json;
+  const setT = themeSetter(theme);
+  const live = (k: string, v: any) => { setDeep(t, k, v); applyTheme(t); };
+  const label = (k: string, name: string, def: string) => C.textInput(name, String(getField(labels, k) || ''), def, (v) => { saveField(labels.path, k, v, 'General'); applyText(`${labels.path}#${k}`, v || def); });
+  const gc = String(getField(siteDoc, 'goatcounter') || '');
+  return [
+    cat('Content'),
+    item('Site info'),
+    C.textInput('網站簡介', String(getField(siteDoc, 'intro') || ''), '一句話介紹這個網站', (v) => saveField(siteDoc.path, 'intro', v, '網站簡介'), '分享連結、搜尋結果時顯示，建議 60 字以內'),
+    C.photo('Favicon', getField(siteDoc, 'favicon') ? (document.querySelector('link[rel=icon]') as HTMLLinkElement)?.href : '', photoPicker(siteDoc, 'favicon', 'Favicon'),
+      getField(siteDoc, 'favicon') ? () => saveField(siteDoc.path, 'favicon', '', 'Favicon') : null, '網站小圖示：瀏覽器分頁和加到 iPhone 主畫面的圖。正方形，至少 512×512 像素'),
+    item('Views', '瀏覽數'),
+    C.textInput('GoatCounter 代碼', gc, '例如 ame-museum', (v) => saveField(siteDoc.path, 'goatcounter', v.toLowerCase().replace(/^https?:\/\//, '').replace(/\.goatcounter\.com.*$/, '').replace(/[^a-z0-9-]/g, ''), 'Views'),
+      '免費、沒有廣告。填了才算得到瀏覽數；留空＝關。次數只有妳看得到'),
+    gc ? h('a.ed-open', { href: `https://${gc}.goatcounter.com/`, target: '_blank', rel: 'noopener' }, '看瀏覽數 ↗') : null,
+    item('Date format'),
+    C.seg('日期顯示', [['zh', '2026 年 12 月 9 日'], ['dot', '2026.12.09'], ['en', 'Dec 9, 2026']], getField(labels, 'dateFormat') || 'zh', (v) => saveField(labels.path, 'dateFormat', v, 'Date format')),
+    item('Other text', '網站上其他固定的字'),
+    label('prev', '文章底部：上一篇', 'Previous'),
+    label('next', '文章底部：下一篇', 'Next'),
+    label('allPosts', '全部文章頁的標題', 'All articles'),
+    label('emptyHall', '資料夾還沒有文章時', 'Nothing here yet.'),
+    label('backHome', '回 Home 的連結', 'Home'),
+    label('notFound', '找不到網頁：大字', 'page not found,'),
+    label('notFoundText', '找不到網頁：小字', 'except this one'),
+    cat('Layout'),
+    item('Site-wide', '全站統一'),
+    C.slider('Corners', t.radius, 'radius', (n) => live('radius', n), (n) => setT('radius', n), 'Photos：各區沒另外設定時用這個；0%＝直角'),
+    C.slider('Photo color', t.photoColor, 'photoColor', (n) => live('photoColor', n), (n) => setT('photoColor', n), '100%＝照片原本的顏色；往左越淡'),
+    C.toggle('Preview', t.preview !== false, (on) => setT('preview', on), '點文章先展開預覽；關掉＝直接換頁'),
+    C.toggle('Smooth scroll', t.smooth !== false, (on) => { setT('smooth', on); toast('重新整理後生效'); }, '平滑捲動（電腦）'),
+    item('Colors', '全站的顏色'),
+    ...colorTab(theme).slice(1),
+    item('Fonts', '全站的字型'),
+    ...fontTab(theme),
+    h('button.ed-link.ed-logout', { onclick: () => { token.clear(); close(); toast('這台裝置已登出'); } }, 'Log out'),
+  ].filter(Boolean) as Node[];
 }

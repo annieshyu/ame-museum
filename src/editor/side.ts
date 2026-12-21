@@ -6,7 +6,7 @@
 import { CFG } from './config';
 import { h, initBar, canEdit, statusDot, icon } from './ui';
 import { openPanel, openPart, panelBlk, close, secEl, saveSectionOrder, removeBlock, showBlock, blockBase, BLOCK_NAMES } from './panels';
-import { pageTree } from './nav';
+import { pageTree, openPage } from './nav';
 import { sortable } from './drag';
 import { toast } from './ui';
 
@@ -116,24 +116,23 @@ function homeGroup() {
   const hero = srow('', 'Cover', 'hero', () => openHome('hero', () => document.querySelector<HTMLElement>('.hero[data-blk]')));
   // Inside：What's new!、All articles（加在首頁的其他區塊也放在這裡）
   const latest = srow('', "What's new!", 'sec:latest', () => openHome('sec:latest', () => secEl('latest')));
-  const allArt = srow('', 'All articles', 'allart', () => { sheet(false); openPanel(h('div', { 'data-blk': 'allart', 'data-name': 'All articles', hidden: true })); });
+  const allArt = srow('', 'All articles', 'allart', () => openHome('allart', () => (onHome() ? homeOnly.allart : null)));
   const inside = h('div.sinside', {}, h('div.srow.plain.shead2', {}, h('span.nm', {}, 'Inside')), h('div.sindent', {}, latest, allArt, list));
-  return group('Home', hero, inside, siteRow('layout', 'Scrolling', '首頁'));
+  const scroll = srow('', 'Scrolling', 'scroll', () => openHome('scroll', () => (onHome() ? homeOnly.scroll : null)));
+  return group('Home', hero, inside, scroll);
 }
 
+// Home 裡沒有自己一區的設定（All articles 共用設定、Scrolling）：在首頁才打開
+const homeOnly = {
+  allart: h('div', { 'data-blk': 'allart', 'data-name': 'All articles', hidden: true }),
+  scroll: h('div', { 'data-blk': 'scroll', 'data-name': 'Scrolling', hidden: true }),
+};
 // ---- 外觀、設定：每一列打開自己的那一份設定（全站共用）----
-const sitePanels = new Map<string, HTMLElement>();
-function siteRow(tab: string, name: string, part = '') {
-  const v = h('div', { 'data-blk': 'site', 'data-tab': tab, 'data-name': name, 'data-part': part || null, hidden: true });
-  sitePanels.set(tab + part, v);
-  return srow('', name, `site:${tab}:${part}`, () => { sheet(false); openPanel(v); });
-}
 // ---- Header、Footer、Folders、General：照網站由上到下 ----
 // Header：一個面板（Content／Layout），頁首的設定都在這裡
 function headerRow() {
-  const v = h('div', { 'data-blk': 'site', 'data-tab': 'head', 'data-name': 'Header', 'data-part': 'Site name,搜尋,版面', hidden: true });
-  sitePanels.set('header', v);
-  return group('', srow('', 'Header', 'site:head:Site name,搜尋,版面', () => { sheet(false); openPanel(v); }));
+  const v = h('div', { 'data-blk': 'head', 'data-name': 'Header', hidden: true });
+  return group('', srow('', 'Header', 'head', () => { sheet(false); openPanel(v); }));
 }
 const footerRow = () => group('', srow('', 'Footer', 'footer:', () => { sheet(false); openPart(document.querySelector<HTMLElement>('[data-blk="footer"]')!, '', 'Footer'); }));
 // Folders：標題列右邊「＋」＝新資料夾（放在最上面）
@@ -143,14 +142,14 @@ function foldersGroup() {
 }
 // General：網站資料、瀏覽方式、全站統一的設定（原本的「設定」「外觀」）
 function generalRow() {
-  const v = h('div', { 'data-blk': 'site', 'data-tabs': 'data,color,font,layout', 'data-name': 'General', hidden: true });
-  return group('', srow('', 'General', 'site:general:', () => { sheet(false); openPanel(v); }));
+  const v = h('div', { 'data-blk': 'general', 'data-name': 'General', hidden: true });
+  return group('', srow('', 'General', 'general', () => { sheet(false); openPanel(v); }));
 }
 
 // 現在打開設定的那一項：側欄那一列標藍
 function mark() {
   const b = panelBlk();
-  const key = !b ? '' : b.dataset.sec ? `sec:${b.dataset.sec}` : b.dataset.blk === 'hero' ? 'hero' : b.dataset.blk === 'site' ? (b.dataset.tabs ? 'site:general:' : `site:${b.dataset.tab}:${b.dataset.part || ''}`) : b.dataset.blk === 'allart' ? 'allart' : b.dataset.blk === 'footer' ? `footer:${b.dataset.part || ''}` : `${b.dataset.blk}:${b.dataset.file}`;
+  const key = !b ? '' : b.dataset.sec ? `sec:${b.dataset.sec}` : b.dataset.blk === 'hero' ? 'hero' : ['head', 'general', 'scroll', 'allart'].includes(b.dataset.blk!) ? b.dataset.blk! : b.dataset.blk === 'footer' ? 'footer:' : `${b.dataset.blk}:${b.dataset.file}`;
   document.querySelectorAll<HTMLElement>('.ed-side .srow').forEach((r) => r.classList.toggle('sel', !!key && r.dataset.key === key));
 }
 
@@ -206,9 +205,11 @@ export function initSide() {
   const later = sessionStorage.getItem(OPEN_LATER);
   // 從 Sidebar 文章「⋯ → Edit」過來：打開這一篇的設定
   if (later === 'post') { sessionStorage.removeItem(OPEN_LATER); const post = document.querySelector<HTMLElement>('[data-blk="post"]'); if (post) setTimeout(() => openPanel(post), 300); }
-  if (later && onHome()) {
+  // 從 Sidebar 點資料夾過來：到了那一頁再打開它的設定
+  if (later?.startsWith('page:')) { sessionStorage.removeItem(OPEN_LATER); setTimeout(() => openPage(later.slice(5)), 300); }
+  else if (later && later !== 'post' && onHome()) {
     sessionStorage.removeItem(OPEN_LATER);
-    const el = later === 'hero' ? document.querySelector<HTMLElement>('.hero[data-blk]') : secEl(later.slice(4));
+    const el = later === 'hero' ? document.querySelector<HTMLElement>('.hero[data-blk]') : later === 'allart' || later === 'scroll' ? homeOnly[later] : secEl(later.slice(4));
     if (el) setTimeout(() => openPanel(el), 300);
   }
 }

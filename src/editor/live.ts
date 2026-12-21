@@ -1,6 +1,6 @@
 // ===== 改完畫面先立刻變成新樣子（網站約 1 分鐘後才真的重建好）=====
 import { CFG } from './config';
-import { themeCss, radiusCss, menuScale, heroH, navGap, photoFilter } from '../theme-css';
+import { themeCss, radiusCss, menuScale, heroH, navGap, photoFilter, lookCss } from '../theme-css';
 
 // 文字改了要通知的地方（例如選單記住新名字）
 export const textHooks: ((key: string, value: string) => void)[] = [];
@@ -58,6 +58,7 @@ export function applyTheme(t: any) {
     if (!link) { link = document.createElement('link'); link.rel = 'stylesheet'; link.id = 'ed-fontlink'; document.head.append(link); }
     link.href = `https://fonts.googleapis.com/css2?${fams.map((f) => `family=${f.replace(/ /g, '+')}${f === 'Huninn' ? '' : ':wght@400;700'}`).join('&')}&display=swap`;
   }
+  applyLook(t.look || {});
   document.getElementById('ed-font')!.textContent =
     `:root{--title-font:${tf.css}}body{font-family:${bf.css}}h1,h2,h3,.display,.headline,.brand{font-family:${tf.css}}`;
 }
@@ -111,4 +112,16 @@ export function applyFooter(el: HTMLElement, j: any = {}) {
   off('.footer-text', j.showText === false);
   off('.footer-links', j.links === false);
   off('.copyright', j.showCopyright === false);
+}
+
+// ---- 各區的 Font、Size、Color、Corners、Header／Footer 底色（theme.json 的 look）----
+export function applyLook(look: any) {
+  const el = document.getElementById('ed-look');
+  if (el) el.textContent = lookCss(look, (k) => (CFG.fonts[k] ?? CFG.fonts.system).css);
+  // 用到的 Google 字型載進來
+  const fams = [...new Set(Object.values(look || {}).map((x: any) => x?.font && CFG.fonts[x.font]?.name).filter(Boolean))] as string[];
+  let link = document.getElementById('ed-looklink') as HTMLLinkElement | null;
+  if (!fams.length) return link?.remove();
+  if (!link) { link = document.createElement('link'); link.rel = 'stylesheet'; link.id = 'ed-looklink'; document.head.append(link); }
+  link.href = `https://fonts.googleapis.com/css2?${fams.map((f) => `family=${f.replace(/ /g, '+')}${f === 'Huninn' ? '' : ':wght@400;700'}`).join('&')}&display=swap`;
 }
