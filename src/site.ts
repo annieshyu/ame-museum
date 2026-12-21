@@ -57,6 +57,7 @@ export const settings = {
   theme: merge(
     {
       titleFont: 'system', bodyFont: 'system',
+      logo: true, // Site name 用 AME museum 字樣（Outfit、A 是星芒；只在名稱是 AME museum 時）
       look: {} as Record<string, any>, // 各區的 Font、Size、Color、Corners，Header／Footer 的 Background、Opacity、Height（Studio 的 Content／Layout）
       radius: 100 as number | string, // 卡片圓角（%，100＝22px）
       dark: blankColors, // 每一格顏色，沒選就用 BASE_COLORS

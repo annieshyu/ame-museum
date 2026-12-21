@@ -43,6 +43,8 @@ const lookStyle = lookCss(look, (k) => font(k).css); // Studio 各區的字型�
 const fontLink = families.length
   ? `https://fonts.googleapis.com/css2?${families.map((f) => `family=${f.replace(/ /g, '+')}${f === 'Huninn' ? '' : ':wght@400;700'}`).join('&')}&display=swap`
   : '';
+// AME museum 字樣（public/img/ame-logo.svg＝Outfit ExtraBold 原字形、A 的空格換成星芒）：字照樣打，再用字樣當遮罩蓋上同樣大小的顏色
+const logoArt = settings.theme.logo !== false && SITE.title.trim() === 'AME museum';
 const fontCss = `:root{--title-font:${titleFont.css}}body{font-family:${bodyFont.css}}h1,h2,h3,.display,.headline,.brand{font-family:${titleFont.css}}`; // 網站名稱用「標題字型」：封面到左上角同一種字（Ann 選定）;
 
 // ===== 網站小圖示：後台有上傳就用它 =====
@@ -76,7 +78,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
 ---
 <!doctype html>
 <!-- 前台是英文，標成英文：Chrome 不會跳「翻譯中文網頁」；文章裡的中文照樣用 Noto Sans TC 顯示 -->
-<html lang="en" style={`--photo:${photoFilter(settings.theme.photoColor)}`}>
+<html lang="en" class:list={[{ "logo-art": logoArt }]} style={`--photo:${photoFilter(settings.theme.photoColor)}`}>
   <head>
     <meta charset="utf-8" />
     <!-- 手機不能放大縮小（Ann 2026-12-13）：maximum-scale=1 讓 iPhone 點輸入框不會自動放大；user-scalable=no 給 Android；iPhone 的雙指縮放由 global.css 的 touch-action 擋 -->
@@ -95,6 +97,25 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     <style is:inline id={isPreview ? 'ed-theme' : undefined} set:html={themeCss}></style>
     {fontLink && <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />}
     {fontLink && <link rel="stylesheet" href={fontLink} id={isPreview ? 'ed-fontlink' : undefined} />}
+    {(logoArt || isPreview) && <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@800&display=swap" />}
+    <style is:inline set:html={`:root{--logo-url:url(${url('img/ame-logo.svg')})}`}></style>
+    <style is:global>
+      /* AME museum 字樣：字型固定 Outfit ExtraBold（和字樣同一套字形，位置、寬度才對得上），字本身透明，
+         上面疊一層用字樣當遮罩、塗上文字顏色的 ::before（Studio 的 Color 照樣有用）。尺寸都用 em：字多大字樣就多大。
+         0.0105em＝字起點到字樣左邊；0.5lh − 0.339em＝一行的中間往上到大寫頂端（Outfit：上 1、下 0.26、大寫 0.709）；字樣 6.2445 × 0.7228em */
+      html.logo-art .nav .brand, html.logo-art .hero h1 {
+        font-family: 'Outfit', sans-serif !important; font-weight: 800 !important; letter-spacing: 0 !important;
+        -webkit-text-fill-color: transparent; position: relative;
+      }
+      html.logo-art .nav .brand *, html.logo-art .hero h1 * { -webkit-text-fill-color: transparent; }
+      html.logo-art .nav .brand::before, html.logo-art .hero h1::before {
+        content: ''; position: absolute; pointer-events: none;
+        left: calc(var(--logo-pl, 0px) + 0.0105em); top: calc(var(--logo-pt, 0px) + 0.5lh - 0.339em); width: 6.2445em; height: 0.7228em;
+        background: currentColor; -webkit-mask: var(--logo-url) no-repeat 0 0 / 100% 100%; mask: var(--logo-url) no-repeat 0 0 / 100% 100%;
+      }
+      html.logo-art .nav[data-layout='logo'] .brand { --logo-pt: 12px; }
+      html.logo-art .hero.name-back:not([data-layout='c']) h1::before { left: calc(50% - 3.141em); }
+    </style>
     <style is:inline id={isPreview ? 'ed-font' : undefined} set:html={fontCss}></style>
     <style is:inline id={isPreview ? 'ed-look' : undefined} set:html={lookStyle}></style>
     <link rel="icon" href={icon} />
