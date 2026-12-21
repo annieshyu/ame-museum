@@ -185,11 +185,11 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     <footer class:list={['footer', { 'has-img': footerBg }]} style={footerStyle} data-layout={footer.layout} data-line={footer.line ? '' : undefined} data-icons={footer.icons ? '' : undefined} {...blk('footer')}>
       <div class="wrap footer-in">
         {((footer.text && footer.showText) || isPreview) && (
-          <p class:list={['footer-text', { 'ed-empty': !footer.text, 'ed-off': !footer.showText }]} data-tag={footer.showText ? undefined : '已隱藏'} {...ph('頁尾文字', true)} {...ed(FILES.footer, 'text')}>{footer.text}</p>
+          <p class:list={['footer-text', { 'ed-empty': !footer.text, 'ed-off': !footer.showText }]} data-tag={footer.showText ? undefined : 'Hidden'} {...ph('Footer text', true)} {...ed(FILES.footer, 'text')}>{footer.text}</p>
         )}
         <div class="footer-side">
           {(footer.links || isPreview) && foot.length > 0 && (
-            <ul class:list={['footer-links', { 'ed-off': !footer.links }]} data-tag={footer.links ? undefined : '已隱藏'}>
+            <ul class:list={['footer-links', { 'ed-off': !footer.links }]} data-tag={footer.links ? undefined : 'Hidden'}>
               {/* 跟導覽列同一份清單、同順序：大項橫排，All articles 下面是文章分類（小項）；隱藏的不出現 */}
               {foot.map((l) => (
                 <li class:list={{ 'has-kids': l.children.length }}>
@@ -207,7 +207,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
           )}
         </div>
         {(footer.showCopyright || isPreview) && (
-          <p class:list={['copyright', { 'ed-off': !footer.showCopyright }]} data-tag={footer.showCopyright ? undefined : '已隱藏'} {...ed(FILES.footer, 'copyright', `© ${new Date().getFullYear()} ${SITE.title}`)}>{footer.copyright || `© ${new Date().getFullYear()} ${SITE.title}`}</p>
+          <p class:list={['copyright', { 'ed-off': !footer.showCopyright }]} data-tag={footer.showCopyright ? undefined : 'Hidden'} {...ed(FILES.footer, 'copyright', `© ${new Date().getFullYear()} ${SITE.title}`)}>{footer.copyright || `© ${new Date().getFullYear()} ${SITE.title}`}</p>
         )}
       </div>
     </footer>

@@ -58,35 +58,35 @@ export function requireLogin(): Promise<boolean> {
   if (loggedIn()) return Promise.resolve(true);
   if (loginOpen) return loginOpen;
   loginOpen = new Promise((done) => {
-    const input = h('input.ed-input', { type: 'password', placeholder: '貼上剛剛複製的那串字', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' }) as HTMLInputElement;
+    const input = h('input.ed-input', { type: 'password', placeholder: 'Paste the token here', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' }) as HTMLInputElement;
     const msg = h('p.ed-hint');
     const close = (ok: boolean) => { dim.remove(); sheet.remove(); loginOpen = null; done(ok); };
     const submit = async () => {
       const t = input.value.trim();
       if (!t) return;
-      msg.textContent = '確認中…';
+      msg.textContent = 'Checking…';
       token.set(t);
-      if (await checkToken()) { close(true); toast('連結好了，之後這台裝置不用再登入'); }
-      else { token.clear(); msg.textContent = '這串字不能用：請確認第 2 步選了 ame-museum，再複製一次'; }
+      if (await checkToken()) { close(true); toast('Connected. This device stays logged in'); }
+      else { token.clear(); msg.textContent = 'This token does not work. Check that step 2 picked ame-museum, then copy it again'; }
     };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
     const dim = h('div.ed-dim', { onclick: () => close(false) });
     const sheet = h('div.ed-sheet', {},
       h('div.ed-grab'),
-      h('h3', {}, '連結 GitHub（只要一次）'),
-      h('p.ed-hint', {}, '讓這台裝置可以直接修改網站，之後不用再登入。'),
-      h('p.ed-tip', {}, '已經有那串字（例如別台裝置用過的）？直接貼到最下面的框，按「完成」就好。'),
-      h('p.ed-hint', {}, '還沒有的話：'),
+      h('h3', {}, 'Connect GitHub (once)'),
+      h('p.ed-hint', {}, 'Lets this device edit the site. You stay logged in.'),
+      h('p.ed-tip', {}, 'Already have a token? Paste it in the box below and tap Done.'),
+      h('p.ed-hint', {}, 'If not:'),
       h('ol', {},
-        h('li', {}, '按下面藍色按鈕，GitHub 會打開一張已經填好的單子'),
-        h('li', {}, '「Repository access」選 ', h('b', {}, 'Only select repositories'), ' → ', h('b', {}, 'ame-museum')),
-        h('li', {}, '按最下面綠色 ', h('b', {}, 'Generate token'), '，再按旁邊的複製圖示'),
-        h('li', {}, '回到這裡，貼到下面的框，按 ', h('b', {}, '完成'), '（這串字不要貼給任何人）'),
+        h('li', {}, 'Tap the blue button. GitHub opens a form that is already filled in'),
+        h('li', {}, 'Repository access: ', h('b', {}, 'Only select repositories'), ' → ', h('b', {}, 'ame-museum')),
+        h('li', {}, 'Tap the green ', h('b', {}, 'Generate token'), ', then the copy icon next to it'),
+        h('li', {}, 'Come back, paste it below, tap ', h('b', {}, 'Done'), ' (never share this token)'),
       ),
-      h('a.ed-btn', { href: TOKEN_URL, target: '_blank', rel: 'noopener' }, '打開 GitHub'),
+      h('a.ed-btn', { href: TOKEN_URL, target: '_blank', rel: 'noopener' }, 'Open GitHub'),
       input,
       msg,
-      h('button.ed-btn.sec', { onclick: submit }, '完成'),
+      h('button.ed-btn.sec', { onclick: submit }, 'Done'),
     );
     document.body.append(dim, sheet);
   });
@@ -95,11 +95,11 @@ export function requireLogin(): Promise<boolean> {
 
 // ---- 發佈列：存檔狀態＋全站唯一的「發佈到正式網站」（放在後台側欄裡）----
 const TEXT: Record<Status, string> = {
-  idle: '已是最新',
-  saving: '存檔中…',
-  saved: '已存・網站更新中',
-  error: '沒存成功，點這裡重試',
-  auth: '請重新連結 GitHub',
+  idle: 'Up to date',
+  saving: 'Saving…',
+  saved: 'Saved · updating',
+  error: 'Not saved. Tap to retry',
+  auth: 'Connect GitHub again',
 };
 let stEl: HTMLElement, dotEl: HTMLElement, pubBtn: HTMLButtonElement;
 let pubState: '' | 'confirm' | 'running' = '';
@@ -139,7 +139,7 @@ async function onPublish() {
   if (!(await requireLogin())) return;
   if (pubState !== 'confirm') {
     pubState = 'confirm';
-    pubBtn.textContent = '確定發佈？再按一次';
+    pubBtn.textContent = 'Tap again to publish';
     pubBtn.classList.add('confirm');
     clearTimeout(confirmTimer);
     confirmTimer = window.setTimeout(() => { pubState = ''; pubBtn.textContent = 'Publish'; pubBtn.classList.remove('confirm'); }, 4000);
@@ -148,9 +148,9 @@ async function onPublish() {
   clearTimeout(confirmTimer);
   pubState = 'running';
   pubBtn.classList.remove('confirm');
-  pubBtn.textContent = '發佈中…';
+  pubBtn.textContent = 'Publishing…';
   pubBtn.disabled = true;
-  setBarText('發佈中，約 1～2 分鐘', 'busy');
+  setBarText('Publishing, about 1–2 minutes', 'busy');
   try {
     await flush(); // 還沒存的先存好（發佈會把 GitHub 上最新的內容複製到正式網站）
     if (getStatus() === 'error' || getStatus() === 'auth') throw new Error('存檔失敗');
@@ -159,7 +159,7 @@ async function onPublish() {
     sessionStorage.setItem('ame-pub', JSON.stringify({ before, at: Date.now() }));
     watchLive(before, Date.now());
   } catch {
-    pubDone('發佈沒成功，請再按一次', 'bad');
+    pubDone('Publish failed. Tap again', 'bad');
   }
 }
 
@@ -169,13 +169,13 @@ const liveVersion = async () => {
 
 function watchLive(before: string, at: number) {
   pubState = 'running';
-  pubBtn.textContent = '發佈中…';
+  pubBtn.textContent = 'Publishing…';
   pubBtn.disabled = true;
-  setBarText('發佈中，約 1～2 分鐘', 'busy');
+  setBarText('Publishing, about 1–2 minutes', 'busy');
   const tick = async () => {
     const v = await liveVersion();
-    if (v && v !== before) return pubDone('正式網站已更新 ✓', 'ok');
-    if (Date.now() - at > 6 * 60_000) return pubDone('正式網站還沒更新，晚點再看看', 'bad');
+    if (v && v !== before) return pubDone('Live site updated ✓', 'ok');
+    if (Date.now() - at > 6 * 60_000) return pubDone('Live site not updated yet. Check back later', 'bad');
     setTimeout(tick, 8000);
   };
   setTimeout(tick, 8000);

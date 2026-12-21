@@ -11,13 +11,64 @@ export const head = (text: string, ...extra: (Node | null)[]) => h('h4', {}, tex
 // 分區標題（每一區只放自己的設定，例如「導覽列」「選單」）
 export const section = (text: string, hint = '') => h('div.ed-sec', {}, h('b', {}, text), hint ? h('span', {}, hint) : null);
 
-// 一列：左邊名稱、右邊控制項；hint 是下方灰色小字
-export function row(label: string, control: Node | null, hint = '', col = false) {
+// 一列：左邊名稱、右邊控制項（Ann 12/22：Studio 不放中文說明，hint 不顯示，留著參數給舊的呼叫）
+export function row(label: string, control: Node | null, _hint = '', col = false) {
   return h(col ? 'div.ed-row.col' : 'div.ed-row', {},
     col ? h('div.ed-row-top', {}, h('label', {}, label)) : h('label', {}, label),
     control,
-    hint ? h('p.ed-hint', {}, hint) : null,
   );
+}
+
+// ===== 面板的結構（Ann 12/22 新排版）：抽屜（Layout／Background／Content／Style）→ 列 → 條件選項（縮排）=====
+// 抽屜：灰色小標（不能按），抽屜之間一條線，同一個抽屜裡不畫線
+export const drawer = (title: string, ...kids: (Node | null | false)[]) =>
+  h('section.ed-drawer2', {}, title ? h('h3.ed-dh', {}, title) : null, ...(kids.filter(Boolean) as Node[]));
+// 條件選項：收在觸發它的那一列底下（往內縮一格）；on＝現在要不要出現
+export function sub(on: boolean, ...kids: (Node | null | false)[]) {
+  const s = h('div.ed-sub', {}, ...(kids.filter(Boolean) as Node[]));
+  s.hidden = !on;
+  return s;
+}
+// 打開／收起條件選項：在原位展開，不跳
+export function reveal(s: HTMLElement, on: boolean) {
+  if (!!s.hidden === !on) return;
+  s.hidden = !on;
+  if (on) { s.classList.remove('ed-grow'); void s.offsetWidth; s.classList.add('ed-grow'); }
+}
+// 可收合的小組（例如 Style 裡的 Site name／Menu／Search）：▶ 在左邊，點了在原位打開；開著的會記住
+const OPEN_GROUPS = 'ame-open-groups';
+const openGroups = new Set<string>(JSON.parse(sessionStorage.getItem(OPEN_GROUPS) || '[]'));
+export function group(key: string, title: string, ...kids: (Node | null | false)[]) {
+  const box = sub(openGroups.has(key), ...kids);
+  const b = h('button.ed-row.ed-grp', { type: 'button', 'aria-expanded': String(!box.hidden) }, h('span.ed-gt', {}, h('span.ed-tri', { 'aria-hidden': 'true' }, '▶'), title));
+  b.addEventListener('click', () => {
+    const on = !!box.hidden;
+    reveal(box, on);
+    b.setAttribute('aria-expanded', String(on));
+    on ? openGroups.add(key) : openGroups.delete(key);
+    sessionStorage.setItem(OPEN_GROUPS, JSON.stringify([...openGroups]));
+  });
+  return h('div.ed-grpbox', {}, b, box);
+}
+// 連結列（例如 View stats ↗）
+export const linkRow = (label: string, href: string) => h('a.ed-row.ed-linkrow', { href, target: '_blank', rel: 'noopener' }, label);
+
+// 複選：每顆各自開關，選到的有 ✓（例如 Show in、Card shows、Folders）
+export function multi(label: string, opts: Opt[], values: string[], change: (v: string[]) => void, each?: (v: string, on: boolean) => void) {
+  let cur = new Set(values);
+  const box = h('div.ed-multi', { role: 'group', 'aria-label': label });
+  for (const [v, t] of opts) {
+    const b = h('button', { type: 'button', 'aria-pressed': String(cur.has(v)) }, h('i', { 'aria-hidden': 'true' }, '✓'), t);
+    b.addEventListener('click', () => {
+      const on = !cur.has(v);
+      on ? cur.add(v) : cur.delete(v);
+      b.setAttribute('aria-pressed', String(on));
+      each?.(v, on);
+      change(opts.map((o) => o[0]).filter((x) => cur.has(x)));
+    });
+    box.append(b);
+  }
+  return row(label, box, '', true);
 }
 
 // 開關
@@ -68,15 +119,15 @@ const remember = (v: string) => v && localStorage.setItem(RECENT, JSON.stringify
 const nameOf = (v: string) => CFG.colors.find((c) => c[0] === v)?.[1] ?? v;
 
 export function swatches(label: string, value: string, change: (v: string) => void, hint = '', def = '', onOpen?: () => void) {
-  const chip = h('button.ed-chip', { 'aria-label': `選${label}` });
+  const chip = h('button.ed-chip', { 'aria-label': label });
   const paint = () => {
     chip.style.background = value || def || '';
     chip.classList.toggle('none', !value && !def);
-    chip.title = value ? nameOf(value) : '原本的顏色';
+    chip.title = value ? nameOf(value) : 'Default';
   };
   paint();
   const r = h('div.ed-row.ed-colorrow', {},
-    h('div.ed-ctext', {}, h('label', {}, label), hint ? h('p.ed-hint', {}, hint) : null),
+    h('div.ed-ctext', {}, h('label', {}, label)),
     chip,
   );
   let pk: HTMLElement | null = null;
@@ -125,8 +176,8 @@ export function swatches(label: string, value: string, change: (v: string) => vo
       h('div.ed-custom', {}, spec, box),
       h('div.ed-pfoot', {},
         hex,
-        h('button.ed-link', { onclick: () => { set(''); hex.value = def; box.style.background = def; } }, '原本'),
-        h('button.ed-btn.ed-done', { onclick: () => { remember(value); close(); } }, '完成'),
+        h('button.ed-link', { onclick: () => { set(''); hex.value = def; box.style.background = def; } }, 'Reset'),
+        h('button.ed-btn.ed-done', { onclick: () => { remember(value); close(); } }, 'Done'),
       ),
     );
     r.after(pk);
@@ -152,10 +203,10 @@ function specColor(x: number, y: number) {
 
 // 照片：點縮圖換；有照片時可以「移除」回到預設
 export function photo(label: string, src: string, pickNew: () => Promise<string | null>, clear: (() => void) | null, hint = '') {
-  const thumb = h('button.ed-thumb', { 'aria-label': `換${label}` });
+  const thumb = h('button.ed-thumb', { 'aria-label': label });
   const paint = (u: string) => { thumb.style.backgroundImage = u ? `url("${u}")` : ''; thumb.textContent = u ? '' : '＋'; rm && (rm.hidden = !u); };
   let rm: HTMLElement | null = null;
-  if (clear) rm = h('button.ed-link', { onclick: () => { paint(''); clear(); } }, '移除');
+  if (clear) rm = h('button.ed-link', { onclick: () => { paint(''); clear(); } }, 'Remove');
   thumb.addEventListener('click', async () => { const u = await pickNew(); if (u) paint(u); });
   paint(src);
   return row(label, h('div.ed-photo', {}, rm, thumb), hint);
@@ -173,9 +224,10 @@ export function textInput(label: string, value: string, placeholder: string, cha
 
 // 數字：－ 數字 ＋
 export function stepper(label: string, value: number, min: number, max: number, unit: string, change: (v: number) => void, hint = '') {
-  const n = h('span.ed-num', {}, `${value} ${unit}`);
-  const set = (v: number) => { value = Math.max(min, Math.min(max, v)); n.textContent = `${value} ${unit}`; change(value); };
-  return row(label, h('div.ed-seg.ed-step', {}, h('button', { 'aria-label': '減少', onclick: () => set(value - 1) }, '－'), n, h('button', { 'aria-label': '增加', onclick: () => set(value + 1) }, '＋')), hint);
+  const txt = () => `${value}${unit ? ' ' + unit : ''}`;
+  const n = h('span.ed-num', {}, txt());
+  const set = (v: number) => { value = Math.max(min, Math.min(max, v)); n.textContent = txt(); change(value); };
+  return row(label, h('div.ed-seg.ed-step', {}, h('button', { 'aria-label': 'Less', onclick: () => set(value - 1) }, '－'), n, h('button', { 'aria-label': 'More', onclick: () => set(value + 1) }, '＋')), hint);
 }
 
 // 日期
@@ -190,14 +242,14 @@ export function list(label: string, items: string[], placeholder: string, change
   const ul = h('div.ed-list');
   const read = () => [...ul.children].filter((li) => (li as HTMLElement).dataset.v != null).map((li) => (li as HTMLElement).dataset.v!);
   const addRow = (v: string, top = false) => {
-    const del = h('button.ed-item-del', { type: 'button', 'aria-label': '刪除', title: '刪除' }, icon('trash'));
+    const del = h('button.ed-item-del', { type: 'button', 'aria-label': 'Delete', title: 'Delete' }, icon('trash'));
     const li = h('div.ed-item', { 'data-v': v }, h('span.ed-item-t', {}, show(v)), del);
     del.addEventListener('pointerdown', (e) => e.stopPropagation()); // 按垃圾桶不算拖曳
     del.addEventListener('click', (e) => {
       e.preventDefault();
       const next = li.nextSibling;
       li.remove();
-      undoToast(`已刪除「${show(v)}」`, () => ul.insertBefore(li, next), () => change(read()));
+      undoToast(`Deleted “${show(v)}”`, () => ul.insertBefore(li, next), () => change(read()));
     });
     top ? ul.prepend(li) : ul.append(li);
   };
@@ -207,34 +259,49 @@ export function list(label: string, items: string[], placeholder: string, change
   i.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); add(); } });
   i.addEventListener('blur', add);
   sortable(ul, '.ed-item', '.ed-item', () => change(read()));
-  return row(label, h('div', {}, i, ul), hint || '按住一列拖曳排順序；按垃圾桶刪除', true);
+  return row(label, h('div', {}, i, ul), '', true);
 }
 
-// 大小、程度：滑桿，旁邊顯示 %；每 5% 一格（iPhone 會輕輕震一下）
+// 大小、程度：滑桿，旁邊顯示數值；每 5% 一格（iPhone 會輕輕震一下）
+// 原本的位置（def）有一個小點，拖到附近會卡一下（Ann 12/22：不放「原本」字）
 // kind＝theme-css.ts 的 LEVELS 種類，或自己給 { min, max, def }；live＝拖的時候畫面跟著變，done＝放開才存
-// unit／step：不是 % 的（例如「篇」「秒」）自己給單位和每格多少
-export function slider(label: string, value: unknown, kind: string | { min: number; max: number; def: number; unit?: string; step?: number }, live: (v: number) => void, done: (v: number) => void, hint = '') {
+// unit／step：不是 % 的（例如秒）自己給單位和每格多少
+export function slider(label: string, value: unknown, kind: string | { min: number; max: number; def: number; unit?: string; step?: number }, live: (v: number) => void, done: (v: number) => void, _hint = '') {
   const L = typeof kind === 'string' ? LEVELS[kind] : kind;
   let v = typeof kind === 'string' ? pct(kind, value) : value === '' || value == null || !Number.isFinite(Number(value)) ? L.def : Number(value);
   const step = (typeof kind === 'object' && kind.step) || 5;
-  const unit = (typeof kind === 'object' && kind.unit) || '%';
-  const r = h('input.ed-range', { type: 'range', min: L.min, max: L.max, step, value: v, 'aria-label': label }) as HTMLInputElement;
-  r.style.setProperty('--ticks', String((L.max - L.min) / step));
-  const out = h('span.ed-pct', {}, `${v}${unit}`);
-  const reset = h('button.ed-link.small', { 'aria-label': '回到原本' }, '原本');
-  const paint = () => {
-    r.style.setProperty('--p', `${((v - L.min) / (L.max - L.min)) * 100}%`);
-    out.textContent = unit === '%' ? `${v}%` : `${v} ${unit}`;
-    reset.hidden = v === L.def;
+  const unit = typeof kind === 'object' && kind.unit != null ? kind.unit : '%';
+  // 拖的時候用細一點的格子，才拖得出「卡一下」：離原本的位置不到 0.75 格＝吸到原本的位置，其他照每格對齊
+  const fine = step / 5;
+  const r = h('input.ed-range', { type: 'range', min: L.min, max: L.max, step: fine, value: v, 'aria-label': label }) as HTMLInputElement;
+  const out = h('span.ed-pct', {}, '');
+  const dot = h('span.ed-detent', { 'aria-hidden': 'true' });
+  const at = (n: number) => ((n - L.min) / (L.max - L.min)) * 100;
+  dot.style.setProperty('--d', String(at(L.def) / 100));
+  const snap = (raw: number) => {
+    if (Math.abs(raw - L.def) < step * 0.75) return L.def;
+    const n = Math.round((raw - L.min) / step) * step + L.min;
+    return Math.max(L.min, Math.min(L.max, Number(n.toFixed(3))));
   };
-  r.addEventListener('input', () => { const n = Number(r.value); if (n === v) return; v = n; paint(); tick(); live(v); });
-  r.addEventListener('change', () => done(v));
-  reset.addEventListener('click', () => { v = L.def; r.value = String(v); paint(); live(v); done(v); });
+  const paint = () => {
+    r.style.setProperty('--p', `${at(v)}%`);
+    out.textContent = unit === '%' ? `${v}%` : unit ? `${v} ${unit}` : `${v}`;
+    dot.classList.toggle('at', v === L.def);
+  };
+  r.addEventListener('input', () => {
+    const n = snap(Number(r.value));
+    if (n === v) return;
+    v = n;
+    paint();
+    tick();
+    if (v === L.def) { dot.classList.remove('hit'); void dot.offsetWidth; dot.classList.add('hit'); }
+    live(v);
+  });
+  r.addEventListener('change', () => { r.value = String(v); done(v); });
   paint();
   return h('div.ed-row.ed-sliderrow', {},
-    h('div.ed-row-top', {}, h('label', {}, label), h('span.ed-pctbox', {}, reset, out)),
-    r,
-    hint ? h('p.ed-hint', {}, hint) : null,
+    h('div.ed-row-top', {}, h('label', {}, label), out),
+    h('div.ed-track', {}, r, dot),
   );
 }
 // 每跳一格輕輕震一下：iPhone（iOS 18 起）用開關的觸感，其他手機用震動
@@ -255,7 +322,7 @@ export function danger(label: string, go: () => void) {
   let armed = 0;
   b.addEventListener('click', () => {
     if (armed) { clearTimeout(armed); go(); return; }
-    b.textContent = '再按一次確認刪除';
+    b.textContent = 'Tap again to delete';
     armed = window.setTimeout(() => { armed = 0; b.textContent = label; }, 4000);
   });
   return b;

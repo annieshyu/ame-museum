@@ -87,7 +87,8 @@ export function initLogoNav() {
     if (coverNav && !coverNav.classList.contains('ed-off')) {
       for (const a of nav!.querySelectorAll<HTMLElement>('.links > li > a')) {
         const c = coverNav.querySelector<HTMLElement>(`a[data-href="${a.getAttribute('href')}"]`);
-        if (!c) continue;
+        a.classList.toggle('solo', !c || !!c.hidden); // 封面上沒有這一個：離開封面才出現在頁首
+        if (!c || c.hidden) continue;
         const as = getComputedStyle(a), cs = getComputedStyle(c);
         const nfs = parseFloat(as.fontSize) || 13, cfs = parseFloat(cs.fontSize) || nfs, r = cfs / nfs;
         const ar = a.getBoundingClientRect(), apl = parseFloat(as.paddingLeft) || 0, apt = parseFloat(as.paddingTop) || 0;

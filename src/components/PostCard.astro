@@ -10,7 +10,7 @@ const { title, summary, date, hall, cover, draft } = post.data;
 const img = getImage(post, cover);
 const h = getHall(hall);
 ---
-<a class:list={['card', 'reveal', { large, 'ed-off': draft }]} data-tag={draft ? '先不公開' : undefined} href={url(`posts/${post.id}/`)}>
+<a class:list={['card', 'reveal', { large, 'ed-off': draft }]} data-tag={draft ? 'Hidden' : undefined} href={url(`posts/${post.id}/`)}>
   <div class="thumb" style={`--tint:${h.tint}`}>
     {img && <Image src={img} alt="" widths={[480, 800, 1200, 1600]} sizes={large ? '(max-width: 1080px) 100vw, 1080px' : '(max-width: 720px) 100vw, 540px'} />}
   </div>

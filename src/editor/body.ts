@@ -50,7 +50,7 @@ export function editBody(el: HTMLElement, file: string, at?: { x: number; y: num
     cmd('formatBlock', cur === tag ? '<p>' : `<${tag}>`);
   };
   const linkBox = h('div.ed-fmt-link', { hidden: true });
-  const linkInput = h('input.ed-input', { placeholder: '貼網址', type: 'url', enterkeyhint: 'done' }) as HTMLInputElement;
+  const linkInput = h('input.ed-input', { placeholder: 'Paste a link', type: 'url', enterkeyhint: 'done' }) as HTMLInputElement;
   const addLink = () => {
     const u = linkInput.value.trim();
     linkBox.hidden = true;
@@ -59,7 +59,7 @@ export function editBody(el: HTMLElement, file: string, at?: { x: number; y: num
     linkInput.value = '';
   };
   linkInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addLink(); } });
-  linkBox.append(linkInput, h('button.ed-fmt-ok', { onclick: addLink }, '加入'));
+  linkBox.append(linkInput, h('button.ed-fmt-ok', { onclick: addLink }, 'Add'));
 
   const btn = (label: string, title: string, run: () => void, name = '') => {
     const b = h('button', { title, 'aria-label': title }, h('span.ed-fi', {}, label), name ? h('small', {}, name) : null);
@@ -78,18 +78,18 @@ export function editBody(el: HTMLElement, file: string, at?: { x: number; y: num
   };
   const isPhotoP = (n: Element | null): n is HTMLElement => !!n && n.tagName === 'P' && !!n.querySelector(':scope > img');
   const tools = h('div.ed-fmt-tools', {},
-    btn('Aa', '大標題', () => block('h2'), '標題'),
-    btn('B', '粗體', () => cmd('bold'), '粗體'),
-    btn('I', '斜體', () => cmd('italic'), '斜體'),
-    btn('❝', '引言', () => block('blockquote'), '引言'),
-    btn('•≡', '清單', () => cmd('insertUnorderedList'), '清單'),
-    btn('▢', '插入照片', async () => {
+    btn('Aa', 'Heading', () => block('h2'), 'Heading'),
+    btn('B', 'Bold', () => cmd('bold'), 'Bold'),
+    btn('I', 'Italic', () => cmd('italic'), 'Italic'),
+    btn('❝', 'Quote', () => block('blockquote'), 'Quote'),
+    btn('•≡', 'List', () => cmd('insertUnorderedList'), 'List'),
+    btn('▢', 'Insert photo', async () => {
       keep();
       const up = await uploadImage();
       if (!up) return;
       cmd('insertHTML', `<p>${imgHtml(up)}</p><p><br></p>`);
-    }, '照片'),
-    btn('▢▢', '並排：放在旁邊那張照片的右邊（最多三張）', async () => {
+    }, 'Photo'),
+    btn('▢▢', 'Side by side (up to three)', async () => {
       keep();
       // 選中的照片、游標所在或上一段的照片 → 加在它旁邊；都沒有就新開一段
       const cur = selImg?.closest('p') ?? blockAt();
@@ -97,11 +97,11 @@ export function editBody(el: HTMLElement, file: string, at?: { x: number; y: num
       const up = await uploadImage();
       if (!up) return;
       if (target) target.insertAdjacentHTML('beforeend', imgHtml(up));
-      else { cmd('insertHTML', `<p>${imgHtml(up)}</p><p><br></p>`); toast('再按一次「並排」，放第二張在旁邊'); }
+      else { cmd('insertHTML', `<p>${imgHtml(up)}</p><p><br></p>`); toast('Tap Side by side again to add the next photo'); }
       closeMenu();
-    }, '並排'),
-    btn('🔗', '連結', () => { keep(); tools.hidden = true; linkBox.hidden = false; linkInput.focus(); }, '連結'),
-    btn('完成', '完成並存檔', () => finish()),
+    }, 'Side by side'),
+    btn('🔗', 'Link', () => { keep(); tools.hidden = true; linkBox.hidden = false; linkInput.focus(); }, 'Link'),
+    btn('Done', 'Done and save', () => finish()),
   );
   tools.lastElementChild!.classList.add('ed-fmt-done');
   const bar = h('div.ed-fmt', {}, tools, linkBox);
@@ -113,18 +113,18 @@ export function editBody(el: HTMLElement, file: string, at?: { x: number; y: num
   const unit = (p: HTMLElement) => { const c = p.nextElementSibling; return c && c.tagName === 'P' && c.children.length === 1 && c.firstElementChild!.tagName === 'EM' && c.textContent === c.firstElementChild!.textContent ? [p, c as HTMLElement] : [p]; };
   const mbtn = (label: string, run: () => void, cls = '') => { const b = h(`button${cls}`, { type: 'button' }, label); b.addEventListener('pointerdown', (e) => e.preventDefault()); b.addEventListener('click', (e) => { e.stopPropagation(); run(); }); return b; };
   menu.append(
-    mbtn('換照片', async () => { const img = selImg; if (!img) return; const up = await uploadImage(); if (!up) return; img.src = up.url; img.removeAttribute('srcset'); img.dataset.md = up.value; place(); }),
-    mbtn('圖說', () => {
+    mbtn('Replace', async () => { const img = selImg; if (!img) return; const up = await uploadImage(); if (!up) return; img.src = up.url; img.removeAttribute('srcset'); img.dataset.md = up.value; place(); }),
+    mbtn('Caption', () => {
       const p = selImg?.closest('p'); if (!p) return;
       const u = unit(p);
       let cap = u[1];
-      if (!cap) { cap = h('p', {}, h('em', {}, '圖說')) as HTMLElement; p.after(cap); }
+      if (!cap) { cap = h('p', {}, h('em', {}, 'Caption')) as HTMLElement; p.after(cap); }
       closeMenu();
       const r = document.createRange(); r.selectNodeContents(cap.querySelector('em')!); const sel = getSelection()!; sel.removeAllRanges(); sel.addRange(r); el.focus();
     }),
     mbtn('↑', () => { const p = selImg?.closest('p'); if (!p) return; const u = unit(p); let prev = u[0].previousElementSibling; if (!prev) return; const pu = prev.previousElementSibling; if (pu && unit(pu as HTMLElement)[1] === prev) prev = pu; prev.before(...u); place(); }),
     mbtn('↓', () => { const p = selImg?.closest('p'); if (!p) return; const u = unit(p); let next = u[u.length - 1].nextElementSibling as HTMLElement | null; if (!next) return; const nu = unit(next); next = nu[nu.length - 1]; next.after(...u); place(); }),
-    mbtn('刪除', () => {
+    mbtn('Delete', () => {
       const img = selImg; if (!img) return; const p = img.closest('p') as HTMLElement | null;
       img.remove();
       if (p && !p.querySelector('img') && !p.textContent!.trim()) unit(p).forEach((n) => n.remove());
@@ -187,7 +187,7 @@ export function editBody(el: HTMLElement, file: string, at?: { x: number; y: num
     if (el.innerHTML === original) return;
     await ready;
     // 讀不到原本的照片檔名就不存，免得照片連結壞掉
-    if (!mapped && el.querySelector('img:not([data-md])')) { toast('沒存成功：讀不到內文檔案，請確認網路後再改一次'); el.innerHTML = original; return; }
+    if (!mapped && el.querySelector('img:not([data-md])')) { toast('Not saved: could not read the post. Check the connection and try again'); el.innerHTML = original; return; }
     const md = td.turndown(el.innerHTML).replace(/\n{3,}/g, '\n\n').trim();
     saveField(file, 'body', `\n${md}\n`, '改內文');
   }

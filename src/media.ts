@@ -54,7 +54,9 @@ export async function getPosts() {
 
 // 首頁文章區的排序：選分類、依照發布時間（已經是新到舊）或自訂順序（後台排的）
 export function sortPosts(posts: Post[], opt: any) {
-  let list = opt.hall ? posts.filter((p) => p.data.hall === opt.hall) : posts;
+  // hall：一個資料夾（字）或幾個資料夾（陣列，Studio What's new! 的 Folders 複選）；空＝全部
+  const hs = [opt.hall ?? []].flat().filter(Boolean);
+  let list = hs.length ? posts.filter((p) => hs.includes(p.data.hall)) : posts;
   if (opt.sort === 'custom') {
     const at = (id: string) => { const i = [opt.custom ?? []].flat().indexOf(id); return i < 0 ? 9999 : i; };
     list = [...list].sort((a, b) => at(a.id) - at(b.id));
