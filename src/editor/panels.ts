@@ -404,7 +404,7 @@ function fontTab(theme: Doc): Node[] {
   const t = theme.json;
   const setT = themeSetter(theme);
   loadAllFonts();
-  const opts: [string, string][] = [['system', '系統預設'], ['noto-sans', '思源黑體'], ['noto-serif', '思源宋體'], ['wenkai', '霞鶩文楷'], ['huninn', '粉圓']];
+  const opts: [string, string][] = [['system', '系統預設'], ['noto-sans', '思源黑體'], ['noto-serif', '思源宋體'], ['wenkai', '霞鶩文楷'], ['huninn', '粉圓'], ['outfit', 'Outfit'], ['sora', 'Sora'], ['archivo', 'Archivo'], ['plus-jakarta', 'Plus Jakarta Sans']];
   const pickFont = (label: string, key: string) => {
     const box = h('div.ed-fonts', { role: 'radiogroup', 'aria-label': label });
     for (const [v, n] of opts) {
@@ -456,7 +456,7 @@ function lookIO(theme: Doc) {
   return { get, live, set };
 }
 type LookIO = ReturnType<typeof lookIO>;
-const FONT_OPTS: [string, string][] = [['', 'Default'], ['system', '系統'], ['noto-sans', '思源黑體'], ['noto-serif', '思源宋體'], ['wenkai', '霞鶩文楷'], ['huninn', '粉圓']];
+const FONT_OPTS: [string, string][] = [['', 'Default'], ['system', '系統'], ['noto-sans', '思源黑體'], ['noto-serif', '思源宋體'], ['wenkai', '霞鶩文楷'], ['huninn', '粉圓'], ['outfit', 'Outfit'], ['sora', 'Sora'], ['archivo', 'Archivo'], ['plus-jakarta', 'Plus Jakarta Sans']];
 // Font、Size、Color 三個細項（同一種設定在哪裡都長一樣）
 function typeCtl(L: LookIO, key: string, font = true): Node[] {
   return [
