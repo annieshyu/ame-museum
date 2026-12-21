@@ -10,7 +10,7 @@
     "textPos": "center",
     "dim": 20,
     "titleSize": 115,
-    "about": true,
+    "about": false,
     "layout": "c",
     "intro": false,
     "show": true,
