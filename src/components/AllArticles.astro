@@ -54,11 +54,13 @@ const { title, titleAttrs, strips, speed, auto = true } = Astro.props;
   document.querySelectorAll<HTMLElement>('.aa-win').forEach((win, si) => {
     const rail = win.querySelector<HTMLElement>('.rail')!;
     const sets = rail.querySelectorAll<HTMLElement>('.set');
-    const every = rail.dataset.auto === 'off' ? 1e9 : Math.max(1, Number(rail.dataset.speed) || 4) * 1000; // Autoplay 關掉＝不自動換
+    // 每次都讀 rail 上的設定：Studio 改 Autoplay、Speed 馬上生效
+    const off = () => rail.dataset.auto === 'off'; // Autoplay 關掉＝不自動換
+    const every = () => Math.max(1, Number(rail.dataset.speed) || 4) * 1000;
     const half = () => sets[1].offsetTop - sets[0].offsetTop;
     const cards = () => [...rail.querySelectorAll<HTMLElement>('.ccard')];
     let held = 0; // 手在滑：到這個時間之前不自動換
-    const hold = () => { held = performance.now() + every; };
+    const hold = () => { held = performance.now() + every(); };
     // 停下來之後才把位置挪回同一段（滑動中不動它，才不會閃）
     const settle = () => {
       const h = half(); if (h < 10) return;
@@ -113,8 +115,9 @@ const { title, titleAttrs, strips, speed, auto = true } = Astro.props;
       const next = cards().find((c) => c.offsetTop > win.scrollTop + 4); // 下一篇的上緣對齊窗的上緣
       if (next) win.scrollTo({ top: next.offsetTop, behavior: 'smooth' });
     };
-    // 兩欄錯開一點時間換，不會同時動
-    setTimeout(() => setInterval(step, every), si * (every / 2));
+    // 兩欄錯開一點時間換，不會同時動；關掉時每秒看一次有沒有又打開
+    const tick = () => { if (!off()) step(); setTimeout(tick, off() ? 1000 : every()); };
+    setTimeout(tick, si * (every() / 2) + every());
   });
 
   document.querySelectorAll<HTMLElement>('.allart').forEach((sec) => {

@@ -5,6 +5,7 @@
 // 網站本身不放任何後台按鈕：所有入口都在左邊的後台側欄（side.ts）
 import { CFG } from './config';
 import { h, requireLogin, toast } from './ui';
+import { socialSvg } from '../social';
 import { load, save, saveField, getField, flush, type Doc } from './store';
 import { uploadImage, uploadAudio, uploadVideo, stamp } from './files';
 import { applyTheme, applyText, showImage, applyHero, applyFooter, applyLook } from './live';
@@ -110,8 +111,9 @@ async function show(blk: HTMLElement) {
   open = { blk, panel };
   targetOf(blk)?.classList.add('ed-target'); // 網站上對應的那一區出現藍框
   told();
-  // 網站捲到這一塊，看得到改的地方
-  if (blk.isConnected && !blk.hidden && blk.offsetParent) blk.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // 網站捲到這一塊（沒有自己一塊的，例如 All articles：捲到藍框那一區），看得到改的地方
+  const at = blk.isConnected && !blk.hidden && blk.offsetParent ? blk : targetOf(blk);
+  if (at && at.offsetParent && getComputedStyle(at).position !== 'fixed') at.scrollIntoView({ behavior: 'smooth', block: 'start' });
   try {
     const kids = await build(blk);
     if (open?.panel !== panel) return;
@@ -385,7 +387,6 @@ function colorTab(theme: Doc): Node[] {
     C.head('每一格顏色（點一下打開、再點一下收起；網站上用到的地方會閃橘色）'),
     list,
     C.swatches('文章頁底色', t.postBg || '', (c) => { setT('postBg', c); document.querySelector<HTMLElement>('.post-page')?.style.setProperty('--post-bg', c || '#F7F3EC'); }, '每一篇文章頁的底色（頁首、頁尾不變）', '#F7F3EC'),
-    C.slider('照片顏色', t.photoColor, 'photoColor', (n) => { setDeep(t, 'photoColor', n); applyTheme(t); }, (n) => setT('photoColor', n), '100% ＝照片原本的顏色；往左越淡（會稍微提亮，不會變灰）'),
   ].filter(Boolean) as Node[];
 }
 
@@ -570,7 +571,7 @@ function latestPanel(blk: HTMLElement, d: Doc, theme: Doc): Node[] {
     C.textInput('Title', String(get('title', '')), BLOCK_NAMES.posts, (v) => { set('title', v); applyText(`${d.path}#${blockBase(blk.dataset.sec!)}.title`, v); }),
     item('放哪些文章'),
     C.chips('資料夾', [['', '全部'], ...CFG.allHalls.map((x) => [x.key, x.name || '（沒有名稱）'] as [string, string])], String(get('hall', '')), (v) => set('hall', v), '約 1 分鐘後更新'),
-    C.seg('排序依照', [['date', '發布時間'], ...(hasGc || sort === 'views' ? [['views', '瀏覽數'] as [string, string]] : []), ['custom', '自訂']], sort, (v) => { set('sort', v); rebuild(blk); }),
+    C.seg('排序依照', [['date', '發布時間'], ...(hasGc || sort === 'views' ? [['views', '瀏覽數'] as [string, string]] : []), ['custom', '自訂']], sort, (v) => { set('sort', v); rebuild(blk); toast('約 1 分鐘後換好'); }, '約 1 分鐘後更新'),
     sort === 'custom' ? customOrder(get('custom', []), get('hall', ''), (ids) => set('custom', ids)) : null,
     C.stepper('最多幾篇', Number(get('count', 7)) || 7, 1, 50, '篇', (n) => set('count', n), '約 1 分鐘後更新'),
     item('卡片'),
@@ -598,6 +599,7 @@ function allArtPanel(d: Doc, theme: Doc): Node[] {
   const get = (k: string, def: any) => getField(d, `all.${k}`) ?? def;
   const set = (k: string, v: any) => saveField(d.path, `all.${k}`, v, 'All articles');
   const sec = () => document.querySelector<HTMLElement>('.section.allart');
+  const rails = () => [...document.querySelectorAll<HTMLElement>('.allart .rail')];
   const L = lookIO(theme);
   const cols = CFG.blocks.filter((b) => b.type === 'posts' && b.hall && (getField(d, `${blockBase(b.id)}.layout`) ?? '') === 'strip');
   return [
@@ -610,11 +612,11 @@ function allArtPanel(d: Doc, theme: Doc): Node[] {
     item('Arrangement'),
     fixed('每個資料夾一直欄'),
     item('Design'),
-    C.swatches('Background', String(get('bg', '')), (c) => { set('bg', c); sec()?.style.setProperty('--aa-bg', c || '#DDCFB5'); }, '往下滑進這一區時，底色從深藍漸變成這個顏色', '#DDCFB5'),
+    C.swatches('Background', String(get('bg', '')), (c) => { set('bg', c); sec()?.style.setProperty('--aa-bg', c || '#DDCFB5'); document.documentElement.style.setProperty('--aa-to', c || '#DDCFB5'); }, '往下滑進這一區時，底色從深藍漸變成這個顏色', '#DDCFB5'),
     corners(L, 'allart'),
     item('Motion'),
-    C.toggle('Autoplay', get('auto', true) !== false, (on) => set('auto', on), '直欄往上換一篇（約 1 分鐘後更新）'),
-    C.slider('Speed', Number(get('speed', 3)) || 3, { min: 2, max: 12, def: 3, step: 0.5, unit: '秒' }, () => {}, (n) => set('speed', n)),
+    C.toggle('Autoplay', get('auto', true) !== false, (on) => { set('auto', on); rails().forEach((r) => (on ? delete r.dataset.auto : (r.dataset.auto = 'off'))); }, '直欄往上換一篇'),
+    C.slider('Speed', Number(get('speed', 3)) || 3, { min: 2, max: 12, def: 3, step: 0.5, unit: '秒' }, (n) => rails().forEach((r) => (r.dataset.speed = String(n))), (n) => set('speed', n), '幾秒換一篇'),
   ];
 }
 
@@ -647,7 +649,7 @@ async function footerPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
     ...halls.map((h2) => C.toggle(hallName(h2), getField(h2, 'footer') !== false, (on) => { saveField(h2.path, 'footer', on, 'Footer'); dispatchEvent(new CustomEvent('ame:foot', { detail: { file: h2.path, on } })); })),
     item('Links', '自己加的連結'),
     C.list('Text', ((v('extraLinks', []) as any[]) || []).map((x) => `${x.label} ${x.url}`.trim()), '名稱＋網址，例如 Instagram https://instagram.com/…',
-      (list) => set('extraLinks', list.map(parseLink)), (x) => parseLink(x).label || x, 'Email 寫 mailto:你的信箱。按住一列拖曳排順序；按垃圾桶刪除'),
+      (list) => { set('extraLinks', list.map(parseLink)); drawLinks(blk, list.map(parseLink)); }, (x) => parseLink(x).label || x, 'Email 寫 mailto:你的信箱。按住一列拖曳排順序；按垃圾桶刪除'),
     C.toggle('顯示成圖示', v('icons', false) === true, (on) => put('icons', on), '自動認出 Instagram、YouTube、Threads、X、Facebook、Spotify、SoundCloud、Email'),
     item('Copyright'),
     C.toggle('Show', v('showCopyright', true) !== false, (on) => put('showCopyright', on)),
@@ -678,6 +680,14 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
   const eye = (field: string, sel: string) => C.toggle('Show', getField(d, field) !== false, (on) => { set(field, on); document.querySelector(sel)?.classList.toggle('ed-off', !on); });
   const label = (k: string, def: string) => C.textInput('Text', String(getField(labels, k) || ''), def, (v) => { saveField(labels.path, k, v, '資料夾'); applyText(`${labels.path}#${k}`, v || def); }, '所有資料夾共用');
   const hasPosts = getField(d, 'posts') !== false;
+  // 翻頁小書（about AME）：頁面上只有書，名稱以外的設定都用不到
+  if (getField(d, 'book')) return [
+    cat('Content'),
+    item('Name'),
+    textField('Text', d, 'name', '例如 about AME', false, 'Header、Cover、Footer 顯示的名稱也是這個'),
+    cat('Layout'),
+    fixed('這一頁是翻頁小書（DearFlip），內容是書頁圖片'),
+  ];
   return [
     cat('Content'),
     item('Subtitle', '名稱上面的小字'),
@@ -692,7 +702,7 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
     textField('Text', d, 'intro', '', true),
     ...typeCtl(L, 'hallIntro'),
     item('Posts', '這個資料夾放文章'),
-    C.toggle('Show', hasPosts, (on) => { set('posts', on); rebuild(blk); }, '關掉＝只有名稱和介紹，像「關於我」'),
+    C.toggle('Show', hasPosts, (on) => { set('posts', on); document.querySelector('section.list')?.classList.toggle('ed-off', !on); rebuild(blk); }, '關掉＝只有名稱和介紹，像「關於我」'),
     ...(hasPosts ? [
       item('Featured', '在 Editor 開 Featured 的文章自動放進來'),
       eye('showFeatured', '[data-featured]'),
@@ -732,7 +742,7 @@ async function generalPanel(): Promise<Node[]> {
       '免費、沒有廣告。填了才算得到瀏覽數；留空＝關。次數只有妳看得到'),
     gc ? h('a.ed-open', { href: `https://${gc}.goatcounter.com/`, target: '_blank', rel: 'noopener' }, '看瀏覽數 ↗') : null,
     item('Date format'),
-    C.seg('日期顯示', [['zh', '2026 年 12 月 9 日'], ['dot', '2026.12.09'], ['en', 'Dec 9, 2026']], getField(labels, 'dateFormat') || 'zh', (v) => saveField(labels.path, 'dateFormat', v, 'Date format')),
+    C.seg('日期顯示', [['zh', '2026 年 12 月 9 日'], ['dot', '2026.12.09'], ['en', 'Dec 9, 2026']], getField(labels, 'dateFormat') || 'zh', (v) => { saveField(labels.path, 'dateFormat', v, 'Date format'); toast('約 1 分鐘後網站上的日期換好'); }, '約 1 分鐘後更新'),
     item('Other text', '網站上其他固定的字'),
     label('prev', '文章底部：上一篇', 'Previous'),
     label('next', '文章底部：下一篇', 'Next'),
@@ -765,6 +775,17 @@ function pics(label: string, value: string, opts: [string, string, string][], ch
   return C.row(label, box, hint, true);
 }
 
+// Footer 的 Links：網站上馬上換（跟正式網站同一種寫法）
+function drawLinks(foot: HTMLElement, links: { label: string; url: string }[]) {
+  const ok = links.filter((x) => x.url);
+  let ul = foot.querySelector<HTMLElement>('.footer-extra');
+  if (!ok.length) { ul?.remove(); return; }
+  if (!ul) { ul = h('ul.footer-extra'); foot.querySelector('.footer-side')?.append(ul); }
+  ul.replaceChildren(...ok.map((x) => { const a = h('a', { href: x.url, target: '_blank', rel: 'noopener', 'aria-label': x.label || x.url }); a.innerHTML = socialSvg(x.url); a.append(h('span.lbl', {}, x.label || x.url)); return h('li', {}, a); }));
+  // 網站的樣式只認同一個元件的標記：照 Footer 自己的標記加上去
+  const cid = [...foot.attributes].find((a) => a.name.startsWith('data-astro-cid'))?.name;
+  if (cid) [ul, ...ul.querySelectorAll('*')].forEach((e) => e.setAttribute(cid, ''));
+}
 // 「Instagram https://…」→ { label, url }
 function parseLink(v: string) {
   const m = v.match(/(https?:\/\/\S+|mailto:\S+)/);

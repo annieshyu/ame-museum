@@ -242,6 +242,7 @@ export function initLogoNav() {
   // 只有寬度變了才重量（iPhone 捲動時網址列伸縮也會觸發 resize，每次重量會卡）
   let lastW = innerWidth;
   addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; measure(); frame(); });
+  addEventListener('ame:remeasure', () => { measure(); frame(); }); // Studio 改了封面（顏色、字型等）：重新量，左上角名稱跟著變
   // 後台換了排法：馬上套用
   new MutationObserver(() => { measure(); frame(); }).observe(nav, { attributes: true, attributeFilter: ['data-layout'] });
   // 按上一頁回來（iPhone 會直接拿出離開前的畫面）：重新量、重新接上捲動動畫，名稱才會在對的位置

@@ -84,8 +84,8 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
         </nav>
       )}
     </div>
-    {cover.arrow && (
-      <a class="scroll" href="#main" aria-label="Scroll down">
+    {(cover.arrow || IS_PREVIEW) && (
+      <a class="scroll" href="#main" aria-label="Scroll down" hidden={!cover.arrow}>{/* 預覽一律放著（關掉時藏起來），Studio 打開 Arrow 馬上看得到 */}
         <svg viewBox="0 0 24 24" width="28" height="28"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
       </a>
     )}
@@ -126,7 +126,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
       }
       // 畫廊：超大標題疊照片＋一排卡片（標題在畫廊裡面）
       if (o.layout === 'gallery' && featured) return (
-        <section class:list={['section latest is-gallery', { 'ed-off': !o.show }]} {...secAttrs(b)}>
+        <section class:list={['section latest is-gallery', { 'ed-off': !o.show, 'no-meta': !o.showMeta, 'no-sum': !o.showSummary }]} {...secAttrs(b)}>
           <PostGallery posts={shown} title={o.title} titleAttrs={titleAttrs} opt={o} hideHall={!!o.hall} />
         </section>
       );
@@ -491,8 +491,8 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .flat .grid { display: contents; }
   .flat :global(.card.large .thumb) { aspect-ratio: 16 / 10; }
   .flat :global(.card.large h3) { font-size: 24px; }
-  .no-meta :global(.eyebrow) { display: none; }
-  .no-sum :global(.summary) { display: none; }
+  .no-meta :global(.eyebrow), .no-meta :global(.gtop) { display: none; } /* 卡片：類別和日期（輪盤是 .gtop） */
+  .no-sum :global(.summary), .no-sum :global(.gsum) { display: none; }
 
   /* ===== 文字區 ===== */
   .tb-text { font-size: calc(clamp(19px, 2.2vw, 24px) * var(--t-size, 1)); line-height: 1.6; white-space: pre-line; max-width: 820px; }

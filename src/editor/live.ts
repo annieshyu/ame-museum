@@ -56,6 +56,7 @@ export function applyTheme(t: any) {
   let link = document.getElementById('ed-fontlink') as HTMLLinkElement | null;
   if (fams.length) {
     if (!link) { link = document.createElement('link'); link.rel = 'stylesheet'; link.id = 'ed-fontlink'; document.head.append(link); }
+    link.onload = () => document.fonts.ready.then(() => dispatchEvent(new Event('ame:remeasure'))); // 字型載好：封面大字重新量
     link.href = `https://fonts.googleapis.com/css2?${fams.map((f) => `family=${f.replace(/ /g, '+')}${f === 'Huninn' ? '' : ':wght@400;700'}`).join('&')}&display=swap`;
   }
   applyLook(t.look || {});
@@ -91,6 +92,7 @@ export function applyHero(el: HTMLElement, j: any = {}) {
   if (img) { img.hidden = !!j.style && j.style !== 'image'; if (!img.hidden) img.setAttribute('loading', 'eager'); }
   const a = el.querySelector<HTMLElement>('.scroll');
   if (a) a.hidden = j.arrow === false;
+  requestAnimationFrame(() => dispatchEvent(new Event('ame:remeasure'))); // 封面大字＝放大的網站名稱：重新量顏色、大小
 }
 export function applyFooter(el: HTMLElement, j: any = {}) {
   const set = (k: string, v: any) => (v ? el.style.setProperty(k, v) : el.style.removeProperty(k));
@@ -118,10 +120,13 @@ export function applyFooter(el: HTMLElement, j: any = {}) {
 export function applyLook(look: any) {
   const el = document.getElementById('ed-look');
   if (el) el.textContent = lookCss(look, (k) => (CFG.fonts[k] ?? CFG.fonts.system).css);
+  const re = () => requestAnimationFrame(() => dispatchEvent(new Event('ame:remeasure'))); // Site name 改了：封面大字重新量
+  re();
   // 用到的 Google 字型載進來
   const fams = [...new Set(Object.values(look || {}).map((x: any) => x?.font && CFG.fonts[x.font]?.name).filter(Boolean))] as string[];
   let link = document.getElementById('ed-looklink') as HTMLLinkElement | null;
-  if (!fams.length) return link?.remove();
+  if (!fams.length) { link?.remove(); return; }
   if (!link) { link = document.createElement('link'); link.rel = 'stylesheet'; link.id = 'ed-looklink'; document.head.append(link); }
+  link.onload = () => document.fonts.ready.then(re); // 字型載好再量一次
   link.href = `https://fonts.googleapis.com/css2?${fams.map((f) => `family=${f.replace(/ /g, '+')}${f === 'Huninn' ? '' : ':wght@400;700'}`).join('&')}&display=swap`;
 }
