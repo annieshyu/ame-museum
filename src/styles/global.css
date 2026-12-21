@@ -154,7 +154,7 @@ main img:not(.hero-img), main video { filter: var(--photo, none); } /* 封面保
 .nav a:focus:not(:focus-visible), .cover-nav a:focus:not(:focus-visible), .footer-links a:focus:not(:focus-visible) { outline: none; }
 
 /* 首頁一打開：名稱和分類量好位置前先不出現（src/logo-nav.ts 量好就拿掉 brand-wait），不會先閃在左上角再跳到封面 */
-html.brand-wait .nav .brand, html.brand-wait .nav .links, html.brand-wait .nav .search-btn, html.brand-wait .hero h1, html.brand-wait .cover-nav { visibility: hidden; }
+html.logo-wait .nav .brand, html.logo-wait .hero h1, html.brand-wait .nav .brand, html.brand-wait .nav .links, html.brand-wait .nav .search-btn, html.brand-wait .hero h1, html.brand-wait .cover-nav { visibility: hidden; }
 /* 封面名稱不做往上浮的淡入：打開就停在定點，不會動 */
 .js .hero h1.reveal { transform: none; }
 /* 點按鈕時不要 iPhone 的灰色閃一下（點擊效果在 src/press.ts） */

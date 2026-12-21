@@ -136,7 +136,8 @@ export function initLogoNav() {
     if (!h1 || !hero) return;
     one = !reduce && h1.textContent!.trim() === brand!.textContent!.trim();
     document.documentElement.classList.toggle('brand-one', one);
-    document.documentElement.classList.remove('brand-wait'); // 量好了：名稱和分類可以出現了
+    // 量好了：名稱和分類可以出現了（AME museum 字樣要等 Outfit 字型載好再量的才算，字型換過來寬度會變）
+    if (!document.documentElement.classList.contains('logo-art') || document.fonts?.check('800 1em Outfit') !== false) document.documentElement.classList.remove('brand-wait');
     if (one) { measureOne(); return; }
     for (const { a } of pairs) { a.style.translate = ''; a.style.scale = ''; a.style.animation = ''; }
     pairs = [];
