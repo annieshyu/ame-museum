@@ -232,7 +232,9 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   const fitName = () => document.querySelectorAll<HTMLElement>('.hero.name-back h1').forEach((h) => {
     h.style.fontSize = '';
     const r = document.createRange(); r.selectNodeContents(h);
-    const hero = h.closest<HTMLElement>('.hero')!, w = r.getBoundingClientRect().width; // 字本身的寬度
+    // 字本身的寬度。AME museum 字樣（html.logo-art）：Outfit ExtraBold 的寬度固定 6.303 個字高，不用等字型載好再量，一打開就是對的大小
+    const art = document.documentElement.classList.contains('logo-art') && h.textContent!.trim() === 'AME museum';
+    const hero = h.closest<HTMLElement>('.hero')!, w = art ? parseFloat(getComputedStyle(h).fontSize) * 6.303 : r.getBoundingClientRect().width;
     if (hero.dataset.layout === 'c') { h.style.fontSize = (parseFloat(getComputedStyle(h).fontSize) * h.parentElement!.clientWidth / w).toFixed(1) + 'px'; return; } // 版面 c：剛好跟內容一樣寬
     const max = hero.clientWidth * 0.9;
     if (w > max) h.style.fontSize = (parseFloat(getComputedStyle(h).fontSize) * max / w).toFixed(1) + 'px';

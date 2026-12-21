@@ -86,6 +86,9 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     {isPreview && <meta name="robots" content="noindex" />}
+    {/* 後台：Studio 側欄的位置一開始就留好（Mac），網站不會等側欄載入後才往右跳 */}
+    {isPreview && <script is:inline>try{var h=document.documentElement;h.classList.add('ed-side-on');if(localStorage.getItem('ame-side-off'))h.classList.add('ed-side-off')}catch(e){}</script>}
+    {isPreview && <style is:inline>{`@media (min-width:834px){html.ed-side-on:not(.ed-side-off) body{margin-left:260px}}`}</style>}
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content={image ? 'article' : 'website'} />
@@ -95,9 +98,11 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content={COLORS.bg} />
     <style is:inline id={isPreview ? 'ed-theme' : undefined} set:html={themeCss}></style>
-    {fontLink && <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />}
+    {(fontLink || logoArt || isPreview) && <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />}
     {fontLink && <link rel="stylesheet" href={fontLink} id={isPreview ? 'ed-fontlink' : undefined} />}
     {(logoArt || isPreview) && <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@800&display=swap" />}
+    {/* AME museum 字樣：Outfit 字型載好前先不出現（字型換過來時寬度會變，不先閃一下再跳） */}
+    {logoArt && <script is:inline>try{var d=document.documentElement;d.classList.add('logo-wait');var done=function(){d.classList.remove('logo-wait')};setTimeout(done,3000);document.fonts.load('800 1em Outfit').then(function(){document.fonts.check('800 1em Outfit')&&done()})}catch(e){}</script>}
     <style is:inline set:html={`:root{--logo-url:url(${url('img/ame-logo.svg')})}`}></style>
     <style is:global>
       /* AME museum 字樣：字型固定 Outfit ExtraBold（和字樣同一套字形，位置、寬度才對得上），字本身透明，
