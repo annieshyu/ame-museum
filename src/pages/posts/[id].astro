@@ -219,6 +219,13 @@ const postBg = settings.theme.postBg || '#F7F3EC';
   /* 照片下一行只有斜體字＝圖說：小字、靠左、貼著照片 */
   .post-body > :global(p:has(> img) + p:has(> em:only-child)) { margin-left: 0; margin-top: 12px; font-size: 13px; line-height: 1.6; color: var(--muted); }
   .post-body :global(p:has(> img) + p:has(> em:only-child) em) { font-style: normal; }
+  /* 照片的作品標籤（Studio 發文做的，像攝影展的說明牌）：名稱斜體／地點 · 日期／介紹 */
+  .post-body > :global(p:has(> img) + .plabel.plabel.plabel) { margin-top: 14px; }
+  .post-body > :global(.plabel) { display: grid; gap: 3px; max-width: 36em; }
+  .post-body > :global(.plabel + *) { margin-top: var(--gap); }
+  .post-body :global(.plabel cite) { font-family: Georgia, 'Songti TC', serif; font-style: italic; font-size: 17px; line-height: 1.4; }
+  .post-body :global(.plabel .pl-m) { font-size: 12px; letter-spacing: .04em; color: var(--muted); }
+  .post-body :global(.plabel .pl-a) { font-size: 14px; line-height: 1.6; color: var(--muted); margin-top: 4px; }
   /* 照片後面接的文字，跟照片拉開一大段 */
   .post-body > :global(p:has(> img) + :not(p:has(> img)):not(p:has(> em:only-child))), .post-body > :global(p:has(> em:only-child) + :not(p:has(> img))) { margin-top: var(--gap); }
   .post-body :global(iframe) { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius); }

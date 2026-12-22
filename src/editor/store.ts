@@ -44,7 +44,7 @@ export function setField(d: Doc, field: string, value: any) {
 
 type Op =
   | { kind: 'edit'; path: string; fn: (d: Doc) => void }
-  | { kind: 'put'; path: string; base64?: string; text?: string }
+  | { kind: 'put'; path: string; base64?: string; text?: string; sha?: string } // sha＝已經先傳到 GitHub 的檔案
   | { kind: 'remove'; path: string }
   | { kind: 'removeDir'; dir: string }
   | { kind: 'copyDir'; from: string; to: string; fn: (d: Doc) => void }; // 複製整篇文章：index.md 改一下，其他檔案直接沿用
@@ -117,7 +117,7 @@ export async function flush(): Promise<void> {
             op.fn(docs.get(op.path)!);
             changes.set(op.path, { path: op.path, text: serialize(docs.get(op.path)!) });
           } else if (op.kind === 'put') {
-            changes.set(op.path, { path: op.path, base64: op.base64, text: op.text });
+            changes.set(op.path, { path: op.path, base64: op.base64, text: op.text, sha: op.sha });
           } else if (op.kind === 'remove') {
             docs.delete(op.path);
             changes.set(op.path, { path: op.path, remove: true });

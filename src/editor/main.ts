@@ -2,7 +2,6 @@
 import { CFG } from './config';
 import { toast } from './ui';
 import { initText } from './text';
-import { initAlbum } from './album';
 import { panelOpen } from './panels';
 import { initNav } from './nav';
 import { initSide } from './side';
@@ -36,7 +35,6 @@ function start() {
   initNav();
   initSide(); // 後台側欄（發佈、設計、首頁、頁面、頁尾都在這裡；網站本身不放後台按鈕）
   initText();
-  initAlbum(); // 相冊頁：＋ Add photos、拖照片進來、✕ 拿掉
 
   // 重新整理後，告訴自己剛剛的修改已經出現在網站上了
   if (sessionStorage.getItem('ame-updated')) {

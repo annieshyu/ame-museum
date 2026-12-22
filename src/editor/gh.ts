@@ -120,6 +120,12 @@ export async function commit(build: (ref: string) => Promise<Change[]>, message:
   throw new Error('存檔衝突');
 }
 
+// 先把一個檔案傳到 GitHub（還沒放進網站）：回傳它的 sha，之後存檔時直接用（發文時每張照片一選好就先傳，看得到傳好了沒）
+export async function uploadBlob(base64: string): Promise<string> {
+  const r = await api(`${repo()}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: base64, encoding: 'base64' }) });
+  return r.sha;
+}
+
 // 發佈到正式網站：執行 publish.yml（把預覽版複製到正式版）
 export async function publish() {
   await api(`${repo()}/actions/workflows/publish.yml/dispatches`, {

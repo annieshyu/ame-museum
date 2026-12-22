@@ -60,20 +60,24 @@ export async function getAlbums(hall?: string) {
   return (await getPosts({ albums: true })).filter((p) => (hall ? p.data.hall === hall : isAlbum(p)));
 }
 // 一本相冊的照片：內文裡的每一張照片，照順序；照片下一行的斜體字＝圖說
+// 相冊的照片：內文裡每張照片＋作品標籤（Studio 發文的格式：![名稱](網址 "地點|日期")，下一段斜體＝介紹）
 export function albumPhotos(p: Post) {
-  const out: { img: ImageMetadata; alt: string; cap: string; src: string }[] = [];
+  const out: { img: ImageMetadata; alt: string; cap: string; src: string; place: string; day: string }[] = [];
   const lines = (p.body ?? '').split('\n');
   lines.forEach((ln, i) => {
-    for (const m of ln.matchAll(/!\[([^\]]*)\]\(([^)\s]+)[^)]*\)/g)) {
+    for (const m of ln.matchAll(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?[^)]*\)/g)) {
       const img = getImage(p, m[2]);
       if (!img) continue;
       const next = (lines.slice(i + 1).find((x) => x.trim()) ?? '').trim();
       const cap = /^\*[^*].*\*$/.test(next) ? next.slice(1, -1) : '';
-      out.push({ img, alt: m[1], cap, src: m[2] }); // src：內文裡原本寫的路徑（Studio 刪照片用）
+      const [place = '', day = ''] = (m[3] ?? '').split('|');
+      out.push({ img, alt: m[1], cap, src: m[2], place, day }); // src：內文裡原本寫的路徑
     }
   });
   return out;
 }
+// 作品標籤上的日期：Dec 6, 2026
+export const labelDay = (d: string) => { const t = new Date(d + 'T12:00:00Z'); return d && !isNaN(+t) ? t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : ''; };
 
 // 首頁文章區的排序：選分類、依照發布時間（已經是新到舊）或自訂順序（後台排的）
 export function sortPosts(posts: Post[], opt: any) {

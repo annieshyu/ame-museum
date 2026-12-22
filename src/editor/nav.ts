@@ -9,8 +9,9 @@
 import { CFG, type NavItem } from './config';
 import { h, canEdit, toast, icon } from './ui';
 import { openPanel, panelBlk, secEl, showBlock, blockBase, topicBlock, refresh } from './panels';
-import { save, saveField, load, recentDocsList, serialize } from './store';
+import { save, saveField, load, recentDocsList } from './store';
 import { stamp } from './files';
+import { openCompose } from './compose';
 import { nameInput } from './add';
 import { token } from './gh';
 import { textHooks, applyText } from './live';
@@ -261,7 +262,7 @@ function postMenu(p: P, at: { x: number; y: number }) {
     return b;
   };
   ctx = h('div.ed-ctx', { role: 'menu' },
-    item('Edit', () => editPost(p)),
+    item('Edit', () => openCompose({ file: p.file! }, (d) => { p.title = d.title; p.draft = d.draft; p.hall = d.hall; renderSide(); }).then((ok) => { if (!ok) editPost(p); })), // 發文畫面；照片中間夾文字的舊文章：在頁面上改
     item('Open page', () => (location.href = p.href!)),
     item(p.draft ? 'Show' : 'Hide', () => setDraft(p, !p.draft)),
     item(p.pin ? 'Unpin' : 'Pin', () => setPin(p, !p.pin)),
@@ -313,26 +314,14 @@ function removePost(p: P) {
   renderSide();
   undoToast(`Deleted “${p.title || 'Untitled'}”`, () => { CFG.posts.splice(i, 0, p); renderSide(); }, () => save({ kind: 'removeDir', dir: p.file!.replace(/\/index\.md$/, '') }, '刪除文章'));
 }
-// 資料夾那一列的「＋」：新文章（Draft）放在清單最上面
+// 資料夾那一列的「＋」：打開發文畫面（像 IG：選照片 → Edit → Label → Share）；發好的文章放在清單最上面
 function newPost(x: NavItem) {
   if (!canEdit()) return;
-  opened.add(x.file);
-  renderSide();
-  const host = rowOf(ul, x.file, ':scope > ul.sub');
-  const li = h('li.qli.pnew', {}, h('div.qrow', {}, h('span.gut')));
-  const input = nameInput('Post title', (title) => {
-    const id = stamp();
-    const path = `src/content/posts/${id}/index.md`;
-    save({ kind: 'put', path, text: serialize({ path, fm: { title, date: new Date().toLocaleDateString('sv-SE'), hall: x.file, draft: true }, body: '\n' }) }, '新增文章');
-    const album = CFG.hallInfo.find((k) => k.key === hallKey(x))?.album; // 相冊集裡新增的是一本相冊（頁面在 /album/）
-    CFG.posts.unshift({ id, title, hall: hallKey(x), draft: true, file: path, href: `${CFG.base}/${album ? 'album' : 'posts'}/${id}/` });
+  openCompose({ hall: hallKey(x) }, (d) => {
+    CFG.posts.unshift({ id: d.id, title: d.title, hall: d.hall, draft: d.draft, file: d.file, href: d.href });
+    opened.add(x.file);
     renderSide();
-    toast('Created (hidden). Ready in about a minute');
-  }, () => li.remove());
-  li.firstElementChild!.append(input);
-  if (host) host.prepend(li);
-  else rowOf(ul, x.file, ':scope > .prow')!.after(h('ul.sub', {}, li));
-  input.focus();
+  });
 }
 
 export function initNav() {
