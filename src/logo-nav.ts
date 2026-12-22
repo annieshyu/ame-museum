@@ -243,6 +243,17 @@ export function initLogoNav() {
   document.fonts?.addEventListener?.('loadingdone', () => { measure(); frame(); });
   // 封面標題大小或位置變了（字型載好、後台側欄打開、改設定）就重量
   if (h1 && 'ResizeObserver' in window) { let t = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { measure(); frame(); }); }); ro.observe(h1); const ht = h1.closest('.hero-text'); if (ht) ro.observe(ht); }
+  // 頁首變高（iPhone 的狀態列高度晚一點才算進來）、封面變高：名稱會被推離封面標題的位置，馬上重新對準
+  // 捲動中不重量（網址列伸縮會卡）；morph 回到最上面時會再量一次
+  if (hero && 'ResizeObserver' in window) {
+    let t = 0, last = '';
+    const ro = new ResizeObserver(() => {
+      const now = `${nav.offsetHeight}|${hero.offsetHeight}`; if (now === last) return; last = now;
+      if (scrollY > 0) { measuredAt = scrollY; return; }
+      cancelAnimationFrame(t); t = requestAnimationFrame(() => { measure(); frame(); });
+    });
+    ro.observe(nav, { box: 'border-box' }); ro.observe(hero, { box: 'border-box' });
+  }
   // 只有寬度變了才重量（iPhone 捲動時網址列伸縮也會觸發 resize，每次重量會卡）
   let lastW = innerWidth;
   addEventListener('resize', () => { if (innerWidth === lastW) return; lastW = innerWidth; measure(); frame(); });
