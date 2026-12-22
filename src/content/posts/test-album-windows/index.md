@@ -7,10 +7,4 @@ cover: ./cover.jpg
 draft: true
 ---
 
-![](./cover.jpg)
-
-![](./3.jpg)
-
-![](./4.jpg)
-
 ![](./5.jpg)
