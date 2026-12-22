@@ -58,6 +58,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
   // 每個輪盤各自運作；後台改設定後呼叫 el._wheel.refresh() 重新排
   import EmblaCarousel, { type EmblaCarouselType } from 'embla-carousel';
   import Autoplay from 'embla-carousel-autoplay';
+  import { isPhone } from '../phone';
   import { WheelGesturesPlugin } from 'embla-carousel-wheel-gestures';
   type W = HTMLElement & { _wheel?: { refresh: () => void } };
   const num = (v: any, d: number) => (v == null || v === '' || isNaN(+v) ? d : +v);
@@ -71,7 +72,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
     // 一次看到幾篇（手機自動少一點）
     const visible = () => {
       const v = Math.max(1, num(el.dataset.visible, 3));
-      return innerWidth < 834 ? Math.min(v, 3) : v;
+      return isPhone() ? Math.min(v, 3) : v;
     };
     // 依瀏覽數排序：跟 GoatCounter 要每篇的次數（要先在後台填代碼）
     let views: Record<string, number> | null = null;
@@ -99,28 +100,28 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
     function size() {
       const pw = el.parentElement?.clientWidth || el.clientWidth;
       // 畫廊：電腦以頁首寬度（「AME museum」到搜尋圖示）為準，手機以整個寬度為準
-      const W = !G ? el.clientWidth : innerWidth >= 834 ? Math.min(pw - 44, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--max')) || 1080) : pw - 24;
+      const W = !G ? el.clientWidth : !isPhone() ? Math.min(pw - 44, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--max')) || 1080) : pw - 24;
       if (G) {
         // 畫廊：每張一樣大、幾乎滿版（寬 78%）；照片比例固定：電腦橫的 16:9、手機直的 3:4
         // 一區一個畫面時，照片太高放不下就整張縮小（比例不變），後面的卡片多露一點沒關係
-        const R = innerWidth < 834 ? 3 / 4 : 16 / 9;
-        cw = W * (innerWidth < 834 ? 0.84 : 0.78); // 手機的照片可以大一點
+        const R = isPhone() ? 3 / 4 : 16 / 9;
+        cw = W * (isPhone() ? 0.84 : 0.78); // 手機的照片可以大一點
         const gal = el.closest<HTMLElement>('.gal'), stage = gal?.querySelector<HTMLElement>('.stage');
         if (document.documentElement.classList.contains('snap') && gal && stage && gal.clientHeight > 0) {
           const meta = Math.max(0, ...[...el.querySelectorAll<HTMLElement>('.gmeta')].map((m) => m.offsetHeight)) || 70; // 說明最高的那張（標題兩行的）也要放得下
           const gs = getComputedStyle(gal);
           const space = parseFloat(gs.paddingTop) + parseFloat(gs.paddingBottom) + parseFloat(gs.rowGap) + parseFloat(getComputedStyle(el).paddingTop) + parseFloat(getComputedStyle(el).paddingBottom); // 上下、標題下和輪盤自己的留白（index.astro）
           const room = gal.clientHeight - stage.offsetHeight - meta - space;
-          const gap = innerWidth < 834 ? 20 : parseFloat(getComputedStyle(el).getPropertyValue('--photo-gap')) || 40; // 照片和照片的距離：電腦用全站的 --photo-gap（global.css）、手機 20px
+          const gap = isPhone() ? 20 : parseFloat(getComputedStyle(el).getPropertyValue('--photo-gap')) || 40; // 照片和照片的距離：電腦用全站的 --photo-gap（global.css）、手機 20px
           cw = Math.max(160, Math.min(cw, room * R + gap)); // 卡片寬＝照片寬＋左右各一半距離
         }
         el.classList.add('row');
         // 手機：第二張只露一小截（整排＝一張＋約 1/5 張，放在正中間）
         // 電腦：整排和頁首同寬（「AME museum」左邊到搜尋圖示右邊），照片放到最大，剩下的空間露出第二張
-        el.style.maxWidth = innerWidth < 834 ? Math.round(cw * 1.2) + 'px' : '';
+        el.style.maxWidth = isPhone() ? Math.round(cw * 1.2) + 'px' : '';
       } else {
-        cw = innerWidth < 834 ? W * 0.88 : W / visible(); // 手機：一張幾乎滿版、兩旁露一點；電腦：一般的一排，平均分
-        el.classList.toggle('row', innerWidth >= 834);
+        cw = isPhone() ? W * 0.88 : W / visible(); // 手機：一張幾乎滿版、兩旁露一點；電腦：一般的一排，平均分
+        el.classList.toggle('row', !isPhone());
       }
       el.style.setProperty('--w', cw + 'px');
     }
@@ -189,7 +190,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
       if (auto) plugins.push(auto);
       embla = EmblaCarousel(el, {
         loop: true,
-        align: G || innerWidth >= 834 ? 'start' : 'center',
+        align: G || !isPhone() ? 'start' : 'center',
         slides: track.querySelectorAll<HTMLElement>(':scope > .wcard:not([hidden])'),
         container: track,
         duration: 30,
@@ -288,7 +289,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
   .look-g .wtrack { align-items: flex-start; }
   .look-g.row { clip-path: inset(-20px 10px -20px 0); } /* 右邊切在頁首搜尋圖示那條線（卡片右邊的間距不露出來） */
   /* 電腦：照片和照片的距離＝--photo-gap（全站電腦版統一，在 global.css）；整排左右各多半個距離，照片邊緣才會和頁首切齊 */
-  @media (min-width: 834px) {
+  @media (min-width: 834px), (max-height: 500px) {
     .look-g .wcard { padding: 0 calc(var(--photo-gap, 40px) / 2); }
     .wheel.row.look-g { width: calc(min(100% - 44px, var(--max)) + var(--photo-gap, 40px)); }
     .look-g.row { clip-path: inset(-20px calc(var(--photo-gap, 40px) / 2) -20px 0); }
@@ -311,13 +312,13 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
   .look-g .wcard a { background: none; box-shadow: none; border-radius: 0; } /* 照片圓角在 .thumb：全站照片一律照後台「圓角」（Ann 12/14） */
   /* 照片比例：電腦橫的 16:9、手機直的 3:4（和輪盤 size() 裡的 R 一樣） */
   .look-g .thumb { aspect-ratio: 16 / 9; }
-  @media (max-width: 833px) { .look-g .thumb { aspect-ratio: 3 / 4; } }
+  @media (max-width: 833px) and (min-height: 501px) { .look-g .thumb { aspect-ratio: 3 / 4; } }
   /* 說明（跟 All articles 米色區同一種）：主題 · 日期／標題／一行簡介，各一行、太長結尾 …；高度固定 → 每張卡固定大小 */
   .gmeta { padding-top: 12px; text-align: left; }
   .gmeta > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .gtop { margin: 0; font-size: 12px; letter-spacing: 0.04em; color: var(--muted); }
   .gmeta h3 { margin: 4px 0 0; font-size: clamp(16px, 1.6vw, 20px); font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
   .gsum { margin: 6px 0 0; font-size: 13px; color: var(--muted); min-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 輪播：簡介 1 行 */
-  @media (min-width: 834px) { .gsum { font-size: 15px; } } /* 電腦簡介大一點 */
+  @media (min-width: 834px), (max-height: 500px) { .gsum { font-size: 15px; } } /* 電腦簡介大一點 */
   .summary { color: var(--muted); margin-top: 6px; font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 </style>

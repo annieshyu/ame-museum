@@ -80,7 +80,7 @@ export function lookCss(look: Look = {}, fontCss: (k: string) => string = () => 
   out.push(`.nav{--nav:color-mix(in srgb, ${hd.bg || 'var(--bg)'} ${op}%, transparent)}`);
   if (op >= 100) out.push('.nav{backdrop-filter:none;-webkit-backdrop-filter:none}');
   const hh = n(hd.height, 100) / 100;
-  if (hh !== 1) out.push(`.nav .nav-inner{height:${Math.round(48 * hh)}px}@media (max-width:833px){html:root .nav .nav-inner{height:auto}.nav .brand{line-height:${Math.round(44 * hh)}px}}`);
+  if (hh !== 1) out.push(`.nav .nav-inner{height:${Math.round(48 * hh)}px}@media (max-width: 833px) and (min-height: 501px){html:root .nav .nav-inner{height:auto}.nav .brand{line-height:${Math.round(44 * hh)}px}}`);
   // Footer：Opacity（100% = 不透）
   const fo = n(look.foot?.opacity, 100);
   if (fo < 100) out.push(`.footer{background-color:color-mix(in srgb, var(--footer-bg, var(--bg-alt)) ${fo}%, transparent)}`);

@@ -27,19 +27,23 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
 </div>
 
 <script>
+  import { isPhone } from '../phone';
   // 換照片：照片和卡片用同一個編號（data-i）
   document.querySelectorAll<HTMLElement>('[data-gal]').forEach((gal) => {
     // 大標題永遠排成一行：太寬就把字縮小到剛好放得下（手機、窄視窗）
     const t = gal.querySelector<HTMLElement>('.gtitle');
     const fit = () => {
       if (!t) return;
-      if (innerWidth >= 834 || !document.querySelector('.nav .links a')) t.style.fontSize = '';
+      if (!isPhone() || !document.querySelector('.nav .links a')) t.style.fontSize = '';
       const room = t.parentElement!.clientWidth - 40; // 左右各留 20px
-      if (innerWidth >= 834) {
+      if (!isPhone()) {
         // 電腦：標題的字剛好和頁首一樣寬（「AME museum」左邊到搜尋圖示右邊），下面的照片也切齊這兩條線
         const r = document.createRange(); r.selectNodeContents(t);
         const w = Math.min(gal.clientWidth - 44, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--max')) || 1080);
-        t.style.fontSize = `${(parseFloat(getComputedStyle(t).fontSize) * w) / r.getBoundingClientRect().width}px`;
+        const f = (parseFloat(getComputedStyle(t).fontSize) * w) / r.getBoundingClientRect().width;
+        // iPhone 橫拿（畫面矮）：字不能比畫面高的 13% 大，下面的照片才放得下
+        const cap = matchMedia('(max-height: 500px)').matches ? Math.max(34, Math.min(64, innerHeight * 0.13)) : Infinity;
+        t.style.fontSize = `${Math.min(f, cap)}px`;
         return;
       }
       // 手機：標題的字和頁首那排連結一樣寬（「about AME」字頭到「reviews」字尾）
@@ -61,7 +65,7 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
     // 手機：頁首連結在封面時排在別處、捲動後才回到頁首，所以看到這一區時再對一次寬度
     let fr = 0;
     addEventListener('scroll', () => {
-      if (innerWidth >= 834) return;
+      if (!isPhone()) return;
       cancelAnimationFrame(fr);
       fr = requestAnimationFrame(() => { const r = gal.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) fit(); });
     }, { passive: true });
@@ -121,9 +125,14 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
   .nopic .pics { display: none; }
   .nopic .gtitle { color: var(--text); mix-blend-mode: normal; }
   .nopic .stage { min-height: 0; padding-top: 8px; padding-bottom: 8px; }
-  @media (max-width: 833px) {
+  @media (max-width: 833px) and (min-height: 501px) {
     .gal { gap: 18px; }
     .stage { min-height: 34svh; }
     .pics { width: 56vw; transform: translate(-70%, -40%); }
+  }
+  /* iPhone 橫拿：大標題縮小，照片才放得下 */
+  @media (max-height: 500px) {
+    .stage { min-height: 0; }
+    .gtitle { font-size: clamp(34px, 13svh, 64px); }
   }
 </style>

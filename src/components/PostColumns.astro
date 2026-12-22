@@ -73,7 +73,7 @@ const cols = (n: number) => Array.from({ length: n }, (_, c) => cards.filter((x)
   .cols { --k: min(34vh, 300px); width: min(100% - 44px, var(--max)); margin-inline: auto; display: grid; gap: clamp(14px, 2.2vw, 28px); align-items: start; }
   .n3 { grid-template-columns: repeat(3, 1fr); }
   .n2 { grid-template-columns: repeat(2, 1fr); display: none; }
-  @media (max-width: 833px) { .n3 { display: none; } .n2 { display: grid; } }
+  @media (max-width: 833px) and (min-height: 501px) { .n3 { display: none; } .n2 { display: grid; } }
   .col { display: flex; flex-direction: column; gap: clamp(28px, 4vw, 48px); will-change: transform; }
   .col.mid { margin-top: var(--k); } /* 一開始比較低，捲動時往上追（追的距離＝--k） */
   .ccard { display: block; color: var(--text); text-decoration: none; }

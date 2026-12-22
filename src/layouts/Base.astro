@@ -441,7 +441,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
   .pdraw { position: fixed; inset: 0; z-index: 90; }
   .pdraw[hidden] { display: none; }
   .pd-dim { position: absolute; inset: 0; background: rgba(11, 19, 32, 0.45); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); opacity: 0; transition: opacity 0.45s ease; }
-  .pd-panel { position: absolute; top: 0; right: 0; bottom: 0; width: 78vw; max-width: 380px; box-sizing: border-box; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 6px) 22px calc(env(safe-area-inset-bottom) + 40px) 22px; background: color-mix(in srgb, var(--bg) 96%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); transform: translateX(100%); transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1); }
+  .pd-panel { position: absolute; top: 0; right: 0; bottom: 0; width: 78vw; max-width: 380px; box-sizing: border-box; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 6px) calc(22px + env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 40px) 22px; background: color-mix(in srgb, var(--bg) 96%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); transform: translateX(100%); transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1); }
   .pdraw.on .pd-dim { opacity: 1; }
   .pdraw.on .pd-panel { transform: none; }
   .pd-x { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -11px 8px auto; border: 0; background: none; color: var(--text); cursor: pointer; }
@@ -468,7 +468,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
   .nav[data-layout='split'][data-align='start'] .brand { margin-right: 0; }
 
   /* 手機、直立 iPad：資料夾一樣排在最上面那一條（名稱在最左，資料夾平均排在右邊）；只有「只有選單鈕」的排法才收進選單 */
-  @media (max-width: 833px) {
+  @media (max-width: 833px) and (min-height: 501px) {
     .nav-inner { gap: 10px; }
     .nav[data-layout='split'] .brand { margin-right: 0; }
     .nav[data-layout='split'] .links { flex: 1; justify-content: flex-end; gap: calc(16px * var(--nav-gap, 1)); position: static; transform: none; margin: 0; }
@@ -486,6 +486,12 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     .nav[data-layout='split'] .pbtn { display: grid; }
   }
   .nav[data-layout='menu'][data-search='menu'] .search-btn { display: none; }
+  /* iPhone 橫拿（Ann 12/22）：頁首用電腦版（名稱在左），選單和搜尋跟直拿一樣收進右上 ≡ 側欄（畫面矮＝橫拿，不管多寬） */
+  @media (max-height: 500px) {
+    .nav[data-layout='split'] .nav-inner { position: relative; }
+    .nav[data-layout='split'] .links, .nav[data-layout='split'] .search-btn { display: none; }
+    .nav[data-layout='split'] .pbtn { display: grid; top: 50%; transform: translateY(-50%); }
+  }
 
   /* ===== 版型（後台「設計 → 版型」）===== */
   /* 導覽列背景：毛玻璃（預設）／實色；在封面上透明（往下捲才出現底色） */
@@ -502,7 +508,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
   .nav[data-layout='center'] .links { justify-content: center; column-gap: calc(clamp(16px, 2.4vw, 32px) * var(--nav-gap, 1)); flex-wrap: wrap; row-gap: 4px; }
   .nav[data-layout='center'] .menu-btn { position: absolute; right: 0; top: 2px; }
   .nav[data-layout='center'] .search-btn { position: absolute; right: 0; top: 2px; margin: 0; }
-  @media (max-width: 833px) { .nav[data-layout='center'] .nav-inner { padding: 0; } }
+  @media (max-width: 833px) and (min-height: 501px) { .nav[data-layout='center'] .nav-inner { padding: 0; } }
   /* 只有選單鈕：名稱置中，連結收進選單 */
   .nav[data-layout='menu'] .links { display: none; }
   .nav[data-layout='menu'] .menu-btn { display: block; }
@@ -519,7 +525,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
   .nav[data-layout='logo'] .search-btn { position: absolute; right: 0; top: 2px; margin: 0; }
   .nav[data-layout='logo'].over-hero:not(.show-links) { background: transparent; border-bottom-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .nav[data-layout='logo'].over-hero .search-btn { color: #fff; }
-  @media (max-width: 833px) {
+  @media (max-width: 833px) and (min-height: 501px) {
     .nav[data-layout='logo'] .links { display: flex; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; gap: 20px; }
     .nav[data-layout='logo'] .links a { font-size: 15px; }
   }
@@ -562,7 +568,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
   .footer[data-layout='center'] .footer-in { text-align: center; }
   .footer[data-layout='center'] .footer-links, .footer[data-layout='center'] .footer-extra { justify-content: center; }
   /* 排法：左右兩邊（文字在左、連結在右；最下面一行橫跨） */
-  @media (min-width: 834px) {
+  @media (min-width: 834px), (max-height: 500px) {
     .footer[data-layout='split'] .footer-in { display: grid; grid-template-columns: 1fr auto; column-gap: 48px; align-items: start; }
     .footer[data-layout='split'] .footer-side { grid-column: 2; grid-row: 1; border-bottom: 0; margin: 0; justify-items: end; }
     .footer[data-layout='split'] .footer-links, .footer[data-layout='split'] .footer-extra { justify-content: flex-end; }

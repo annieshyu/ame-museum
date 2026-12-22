@@ -41,7 +41,7 @@ a { color: var(--accent); text-decoration: none; }
 /* 按鈕和選單滑過去都沒有底線（Ann 12/14）；只有文章內文裡的連結滑過去有底線，才看得出是連結 */
 .post-body a:hover { text-decoration: underline; }
 
-.wrap { width: min(100% - 44px, var(--max)); margin-inline: auto; }
+.wrap { width: min(100% - 44px - env(safe-area-inset-left) - env(safe-area-inset-right), var(--max)); margin-inline: auto; } /* iPhone 橫拿：左右再讓出瀏海的位置 */
 
 /* 大標題字級，跟著螢幕大小縮放 */
 .display { font-size: clamp(44px, 9vw, 96px); font-weight: 700; line-height: 1.04; letter-spacing: -0.03em; }
@@ -116,8 +116,8 @@ html.search-open { overflow: hidden; }
 .peek-arrow.r { right: 28px; }
 .peek-grab { position: absolute; z-index: 3; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: rgba(0, 0, 0, 0.22); touch-action: none; } /* 在米白的文章上看得到 */
 .peek-grab::before { content: ''; position: absolute; inset: -14px -30px; } /* 手指比較好抓 */
-@media (max-width: 833px) { .peek-arrow { display: none; } }
-@media (min-width: 834px) { .peek-grab { display: none; } }
+@media (max-width: 833px) and (min-height: 501px) { .peek-arrow { display: none; } }
+@media (min-width: 834px), (max-height: 500px) { .peek-grab { display: none; } }
 /* 從預覽打開成完整頁面：頁首先藏著（畫面不跳），快到文章底時跟著捲動慢慢回來（Ann 2026-12-14） */
 html.peek-arrive.nav-away .nav { transform: translateY(-100%); opacity: 0; } /* 快到底時由文章頁的程式跟著捲動慢慢拉下來 */
 html.peek-open { overflow: hidden; }
@@ -143,10 +143,10 @@ html.in-peek main { padding-top: 12px; }
 main img:not(.hero-img), main video { filter: var(--photo, none); } /* 封面保持原本的顏色 */
 
 /* iPhone 的頁首是兩排（名稱＋分類）：高一點 */
-@media (max-width: 833px) { :root:has(.nav[data-layout='split']) { --nav-h: 75px; } }
+@media (max-width: 833px) and (min-height: 501px) { :root:has(.nav[data-layout='split']) { --nav-h: 75px; } }
 
 /* 照片和照片的距離：電腦版全站統一 40px（Ann 2026-12-13 選的）；手機不設，各區維持原本 */
-@media (min-width: 834px) { :root { --photo-gap: 40px; } }
+@media (min-width: 834px), (max-height: 500px) { :root { --photo-gap: 40px; } }
 
 
 /* 名稱和分類（封面、頁首、頁尾）：iPhone 點或長按時，不出現藍色框、反白、複製選單 */

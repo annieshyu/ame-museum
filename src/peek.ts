@@ -1,3 +1,4 @@
+import { isPhone } from './phone';
 // ===== 首頁點文章：預覽（Ann 2026-12-14 看過試做頁 OK）=====
 //   預覽＝完整文章頁整頁縮小（Mac 80%、iPhone 左右各留 22px），兩旁露出上一篇、下一篇
 //   左右滑（Mac：觸控板、滑鼠拖、‹ ›、方向鍵、點旁邊那篇）換篇，一直循環；順序跟文章頁的上下篇一樣
@@ -45,7 +46,7 @@ export function initPeek() {
   let W = 0, H = 0, S = 1, GAP = 0, R = 0, T = 0, phone = false;
   const measure = () => {
     const r = peek.getBoundingClientRect();
-    W = r.width; H = r.height; phone = W < 834;
+    W = r.width; H = r.height; phone = isPhone(); // iPhone 橫拿用電腦的樣子（Ann 12/22）
     S = phone ? (W - 44) / W : 0.8; // 預覽的大小：Mac 是完整頁面的 80%，iPhone 左右各留 22px
     GAP = phone ? 8 : 32;
     R = phone ? 18 : 22;

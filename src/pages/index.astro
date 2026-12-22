@@ -330,7 +330,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   /* 名稱縮回頁首時：頁首的分類從這裡的位置飛回去（logo-nav.ts），這裡只佔位置 */
   :global(html.brand-one) .cover-nav { visibility: hidden; }
   /* iPhone（Ann 12/22）：頁首沒有分類了（收進右上 ≡ 側欄），封面上的分類就留在封面上、跟著封面捲走 */
-  @media (max-width: 833px) { :global(html.brand-one) .cover-nav { visibility: visible; } }
+  @media (max-width: 833px), (max-height: 500px) { :global(html.brand-one) .cover-nav { visibility: visible; } } /* iPhone 橫拿也一樣（頁首只有 ≡） */
   /* Cover 的 Folders 關掉：封面上那一排是 Header 的連結演的（logo-nav.ts），捲過封面前一起藏起來 */
   :global(html.brand-one:not(.brand-past):not(:has(.cover-nav:not(.ed-off))) .nav .links > li > a) { visibility: hidden !important; }
   /* 文字位置：上／中／下、靠左／置中／靠右 */
@@ -349,7 +349,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .hero[data-layout='c'] .hero-sub { margin-top: 16px; }
   .hero[data-layout='c'] .cover-rule { display: block; height: 1px; background: var(--line); margin: 30px 0 22px; transform-origin: 0 50%; }
   .hero[data-layout='c'] .cover-nav { display: flex; gap: 40px; justify-items: start; margin-top: 0; }
-  @media (max-width: 833px) {
+  @media (max-width: 833px) and (min-height: 501px) {
     .hero[data-layout='c'] .cover-nav { justify-content: space-between; gap: 0; }
     .cover-nav a { font-size: 17px; }
   }
@@ -385,7 +385,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   /* 畫廊：一個畫面裝得下（後台留位置給下面的「後台」鈕） */
   :global(html.snap.ed-side-on) .is-gallery { padding-bottom: 76px; }
   /* 手機、一區一個畫面：文章卡片拉長，填滿標題下面到畫面底的空間（照片變高，文字在下面） */
-  @media (max-width: 833px) {
+  @media (max-width: 833px) and (min-height: 501px) {
     :global(html.snap) .section.is-wheel { height: 100svh; justify-content: flex-start; padding-top: 72px; padding-bottom: 20px; }
     :global(html.snap.ed-side-on) .section.is-wheel { padding-bottom: 76px; } /* 後台：留位置給下面的「後台」鈕 */
     :global(html.snap) .is-wheel :global(.wheel) { flex: 1; min-height: 0; padding-top: 14px; padding-bottom: 8px; }
@@ -400,7 +400,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   :global(html.snap) .is-gallery :global(.stage) { flex-shrink: 0; min-height: 0; } /* 標題不另外留空白，上下留白才會一樣 */
   :global(html.snap) .is-gallery :global(.wheel) { flex: none; align-items: flex-start; }
   /* 手機：頁首→標題、標題→照片、說明最後一行→畫面底，三段一樣（約 40px），剩下的高度都給照片 */
-  @media (max-width: 833px) {
+  @media (max-width: 833px) and (min-height: 501px) {
     :global(html.snap) .section.is-gallery { padding-bottom: 40px; }
     :global(html.snap.ed-side-on) .section.is-gallery { padding-bottom: 96px; } /* 後台：多留「後台」鈕的位置 */
     :global(html.snap) .is-gallery :global(.gal) { justify-content: flex-start; gap: 46px; padding-top: 51px; }
@@ -408,7 +408,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     :global(html.snap) .is-gallery :global(.gtitle) { line-height: 0.74; }
   }
   /* 電腦：留白跟 All articles 一樣（頁首→標題、標題→照片、說明→畫面底，都是 51px） */
-  @media (min-width: 834px) {
+  @media (min-width: 834px), (max-height: 500px) {
     :global(html.snap) .section.is-gallery { padding-bottom: 51px; }
     :global(html.snap.ed-side-on) .section.is-gallery { padding-bottom: 51px; }
     :global(html.snap) .is-gallery :global(.gal) { justify-content: center; gap: 65px; padding-top: 49px; } /* 看起來的留白：頁首→字 51、字→照片 51（大字本身上下有空隙，所以數字不同）；大螢幕放不滿時整組置中 */
@@ -437,7 +437,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   /* 後台開著也一樣（不另外留「後台」鈕的位置），Ann 在後台看到的＝正式網站 */
   :global(html.snap.ed-side-on) .section.is-gallery, :global(html.snap.ed-side-on) .section.allart { padding-bottom: calc(var(--vpad) - var(--vfix)); }
   :global(html.snap) .allart.fitted :global(.strips) { flex: none; } /* 直欄量好整數張卡片後，整組置中（AllArticles 的 fit()） */
-  @media (max-width: 833px) {
+  @media (max-width: 833px) and (min-height: 501px) {
     :global(html.snap) .section.is-gallery, :global(html.snap) .section.allart { --vpad: 28px; }
     :global(html.snap) .section.is-gallery { --vfix: 12px; }
   }
@@ -452,7 +452,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .go { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--text); color: var(--bg); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .go svg { width: 22px; height: 22px; }
   .go:hover { text-decoration: none; transform: scale(1.08); }
-  @media (max-width: 833px) {
+  @media (max-width: 833px) and (min-height: 501px) {
     .section-head { padding-bottom: 12px; margin-bottom: 20px; }
     .go { width: 36px; height: 36px; }
     .go svg { width: 16px; height: 16px; }
@@ -472,7 +472,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .hall-count { font-size: 13px; opacity: .8; margin-top: 4px; }
 
   /* ===== 分類卡：手機改成左右滑動，像 Apple 官網的商品列 ===== */
-  @media (max-width: 833px) {
+  @media (max-width: 833px) and (min-height: 501px) {
     .shelf {
       width: 100%; display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory;
       padding: 0 22px 8px; scroll-padding: 0 22px; scrollbar-width: none;
@@ -506,4 +506,9 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .mb-media :global(img) { width: 100%; height: auto; display: block; }
   .mb-media.ed-addimg, .mb-empty { min-height: 240px; display: grid; place-items: center; background: var(--bg-alt); color: var(--muted); border-radius: var(--radius); }
   .mb-cap { color: var(--muted); font-size: 14px; margin-top: 12px; }
+  /* iPhone 橫拿（Ann 12/22）：電腦版的排法，畫面矮，上下留白和間距縮小，一區還是剛好一個畫面 */
+  @media (max-height: 500px) {
+    :global(html.snap) .section.is-gallery, :global(html.snap) .section.allart { --vpad: 20px; }
+    :global(html.snap) .is-gallery :global(.gal) { gap: 14px; }
+  }
 </style>
