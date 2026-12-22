@@ -27,7 +27,7 @@
     "count": 4,
     "showMeta": false,
     "layout": "gallery",
-    "titlePhoto": false,
+    "titlePhoto": true,
     "auto": true
   },
   "blocks": [
