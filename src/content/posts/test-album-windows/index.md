@@ -9,12 +9,6 @@ draft: true
 
 ![](./cover.jpg)
 
-![](./1.jpg)
-
-*An old barn window.*
-
-![](./2.jpg)
-
 ![](./3.jpg)
 
 ![](./4.jpg)
