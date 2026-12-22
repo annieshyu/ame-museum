@@ -3,6 +3,7 @@
 // 檔案放在 src/assets/uploads/，欄位裡寫 /uploads/檔名（和舊後台一樣）
 import { save } from './store';
 import { toast } from './ui';
+import { stripPlace } from './mp4';
 import { readExif, stripExif, stripPng } from './exif';
 
 const MAX = 20 * 1024 * 1024; // 20MB
@@ -106,8 +107,15 @@ export async function uploadAudio(): Promise<{ name: string; value: string } | n
   const ext = (file.name.split('.').pop() || 'mp3').toLowerCase();
   if (!['mp3', 'm4a', 'wav', 'aac'].includes(ext)) { toast('Use MP3, M4A, WAV or AAC'); return null; }
   if (file.size > MAX) { toast('Audio is over 20 MB. Choose a smaller one'); return null; }
+  // m4a（例如 iPhone 錄音）：先拿掉位置等私人資料；歌名、演出者、封面留著，聲音不變
+  let clean: Blob = file;
+  if (ext === 'm4a') {
+    const b = stripPlace(new Uint8Array(await file.arrayBuffer()), true);
+    if (!b) { toast('Cannot read this audio. Use MP3 or M4A'); return null; }
+    clean = new Blob([b as BlobPart], { type: file.type });
+  }
   const name = `${stamp()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
-  save({ kind: 'put', path: `src/assets/uploads/${name}`, base64: await toBase64(file) }, '上傳音檔');
+  save({ kind: 'put', path: `src/assets/uploads/${name}`, base64: await toBase64(clean) }, '上傳音檔');
   return { name: file.name, value: `/uploads/${name}` };
 }
 
@@ -119,7 +127,14 @@ export async function uploadVideo(): Promise<{ name: string; value: string; url:
   const ext = (file.name.split('.').pop() || 'mp4').toLowerCase();
   if (!['mp4', 'mov', 'm4v', 'webm'].includes(ext)) { toast('Use MP4 or MOV'); return null; }
   if (file.size > VMAX) { toast('Video is over 25 MB. Trim it, or use a YouTube link'); return null; }
+  // 先拿掉拍攝位置（畫質、聲音不變）；讀不懂的檔案不上傳，免得位置外流
+  let clean: Blob = file;
+  if (ext !== 'webm') {
+    const b = stripPlace(new Uint8Array(await file.arrayBuffer()));
+    if (!b) { toast('Cannot read this video. Use MP4 or MOV'); return null; }
+    clean = new Blob([b as BlobPart], { type: file.type });
+  }
   const name = `${stamp()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
-  save({ kind: 'put', path: `src/assets/uploads/${name}`, base64: await toBase64(file) }, '上傳影片');
-  return { name: file.name, value: `/uploads/${name}`, url: URL.createObjectURL(file) };
+  save({ kind: 'put', path: `src/assets/uploads/${name}`, base64: await toBase64(clean) }, '上傳影片');
+  return { name: file.name, value: `/uploads/${name}`, url: URL.createObjectURL(clean) };
 }
