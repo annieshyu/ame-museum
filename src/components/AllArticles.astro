@@ -47,6 +47,7 @@ const { title, titleAttrs, strips, speed, auto = true } = Astro.props;
 </div>
 
 <script>
+  import { isPhone } from '../phone';
   // 底色跟著捲動一起變：這一區從畫面底部往上進來時，整個畫面的藍慢慢混成米色（--p 0→1），停好時就是米色；往回捲就慢慢變回藍
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // 直欄：每隔幾秒（All articles 自己的「多久換一篇」，預設 3 秒）往上換一篇；手指或觸控板也可以上下滑，滑的時候先不自動換
@@ -85,7 +86,7 @@ const { title, titleAttrs, strips, speed, auto = true } = Astro.props;
       const capH = c.querySelector<HTMLElement>('.cap')!.offsetHeight;
       const avail = win.clientHeight, w = win.clientWidth;
       // iPhone（Ann 12/13 定案）：照片固定 3:4 直的，一欄一張，下一篇露出半張照片；每台 iPhone 都一樣
-      if (matchMedia('(max-width: 833px)').matches) {
+      if (isPhone()) {
         const ph = Math.round(w * 4 / 3);
         const h = Math.min(avail, ph + capH + gap + Math.round(ph / 2));
         win.style.setProperty('--ph', `${ph}px`);
@@ -158,11 +159,11 @@ const { title, titleAttrs, strips, speed, auto = true } = Astro.props;
   .longgo:hover { text-decoration: none; transform: translateX(6px); }
   .longgo .ln { flex: 1; height: 1.5px; background: currentColor; }
   .longgo svg { flex: none; width: 20px; height: 24px; margin-left: -19px; }
-  @media (max-width: 833px) { .longgo svg { width: 14px; height: 18px; margin-left: -13px; } }
+  @media (max-width: 833px) and (min-height: 501px) { .longgo svg { width: 14px; height: 18px; margin-left: -13px; } }
 
   /* 一個資料夾一直欄；電腦並排，手機最多兩欄一列 */
   .strips { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: clamp(16px, 3.4vw, 48px); }
-  @media (max-width: 833px) { .strips { grid-template-columns: repeat(min(var(--n), 2), minmax(0, 1fr)); } }
+  @media (max-width: 833px) and (min-height: 501px) { .strips { grid-template-columns: repeat(min(var(--n), 2), minmax(0, 1fr)); } }
   .strip { display: flex; flex-direction: column; min-height: 0; }
   .sname { display: block; margin: 0 0 24px; font-size: 13px; font-weight: 500; letter-spacing: 0.04em; text-transform: none; color: var(--muted); } /* 類別名照原樣大小寫（Ann 12/14） */
   .sname:hover { text-decoration: none; color: var(--text); }
@@ -177,7 +178,7 @@ const { title, titleAttrs, strips, speed, auto = true } = Astro.props;
   .ccard:hover { text-decoration: none; }
   /* 每張一樣大：照片固定比例（橫的直的都裁中間），下面的文字區固定高度（日期一行、標題兩行、簡介兩行） */
   .cthumb { overflow: hidden; border-radius: var(--radius); aspect-ratio: 4 / 3; background: linear-gradient(135deg, var(--tint), #000); }
-  @media (max-width: 833px) { .cthumb { aspect-ratio: 3 / 4; } }
+  @media (max-width: 833px) and (min-height: 501px) { .cthumb { aspect-ratio: 3 / 4; } }
   .win[style*='--ph'] .cthumb { aspect-ratio: auto; height: var(--ph); } /* 照片高度由上面的 fit() 算 */
   .ccard { --h3fs: clamp(16px, 1.6vw, 20px); }
   .cap { overflow: hidden; height: calc(12px + 18px + 4px + 2.5 * var(--h3fs) + 6px + 39px); }
@@ -186,4 +187,14 @@ const { title, titleAttrs, strips, speed, auto = true } = Astro.props;
   .cdate { margin: 0; padding-top: 12px; font-size: 12px; line-height: 1.5; min-height: 18px; color: var(--muted); }
   .ccard h3 { margin: 4px 0 0; font-size: var(--h3fs); font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .csum { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  /* iPhone 橫拿（Ann 12/22）：照片在上、字在下（跟電腦一樣），整張卡片縮小放進一個畫面；標題、簡介各一行 */
+  @media (max-height: 500px) {
+    .aa-head { margin-bottom: 14px; }
+    .aa-head .headline { font-size: 36px; }
+    .sname { margin-bottom: 8px; }
+    .win[style*='--ph'] .cthumb { width: calc(var(--ph) * 4 / 3); max-width: 100%; }
+    .ccard h3 { font-size: 15px; -webkit-line-clamp: 1; }
+    .csum { -webkit-line-clamp: 1; }
+    .cdate { padding-top: 8px; }
+  }
 </style>
