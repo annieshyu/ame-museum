@@ -102,7 +102,8 @@ async function run(browser, name) {
     if (MOTION.test(c.lab)) return say('○', `${c.key} ${what}（動作，另外試）`);
     if (UNSEEN.test(c.lab)) return say('○', `${c.key} ${what}（不會顯示在頁面上）`);
     const bad = Object.values(last).filter((x) => x.o.nav === 'out').map((x) => x.n);
-    if (bad.length && !/^(Fade in|Show cover|Title layout|Menu)$/.test(c.lab) && !/^Cover/.test(name)) return say('✗', `${c.key} ${what}：Header 的字跑出畫面（${bad.join('、')}）`);
+    const atCover = await p.evaluate(() => { const c = document.documentElement.classList; return c.contains('brand-one') && !c.contains('brand-past'); }); // 在封面上：名稱本來就放大在封面的位置
+    if (bad.length && !atCover && !/^(Fade in|Show cover|Title layout|Menu)$/.test(c.lab) && !/^Cover/.test(name)) return say('✗', `${c.key} ${what}：Header 的字跑出畫面（${bad.join('、')}）`);
     r.seen.length ? say('✓', `${c.key} ${what}　← ${r.seen.length} 處，例 ${r.seen[0]}`) : await p.locator('.ed-toastlink').count() ? say('△', `${c.key} ${what}（在首頁，這裡跳出提示和連結）`) : say('✗', `${c.key} ${what}：${r.hid.length ? '變了但畫面上看不到（' + r.hid.slice(0, 2).join('；') + '）' : '網站沒有變'}`);
   }
   // 這個選項開著時才出現的設定，也一起試
@@ -113,7 +114,7 @@ async function run(browser, name) {
     if (c.kind === 'sw') { const s = R.locator('.ed-sw'), was = await s.getAttribute('aria-checked'); for (const n of [was === 'true' ? 'off' : 'on', was === 'true' ? 'on' : 'off']) { await act(c, n, () => s.click({ timeout: 4000 })); await groups(); await fresh(depth); } }
     else if (c.kind === 'radio') {
       const n = await R.locator('[role=radio]').count(), cur = await R.locator('[role=radio]').evaluateAll((x) => x.findIndex((b) => b.getAttribute('aria-checked') === 'true'));
-      for (const i of [...Array(n).keys()].filter((i) => i !== cur).concat(cur < 0 ? [] : [cur])) { const b = R.locator('[role=radio]').nth(i); await act(c, '→ ' + (await b.textContent()).replace(/^Aa/, ''), () => b.click({ timeout: 4000 })); if (i !== cur) { await groups(); await fresh(depth); } }
+      for (const i of [...Array(n).keys()].filter((i) => i !== cur).concat(cur < 0 ? [] : [cur])) { const b = R.locator('[role=radio]').nth(i); if (!(await b.isVisible())) continue; await act(c, '→ ' + (await b.textContent()).replace(/^Aa/, ''), () => b.click({ timeout: 4000 })); if (i !== cur) { await groups(); await fresh(depth); } }
     } else if (c.kind === 'multi') { const n = await R.locator('.ed-multi button').count(); for (let i = 0; i < n; i++) for (let z = 0; z < 2; z++) { const b = R.locator('.ed-multi button').nth(i); await act(c, `${(await b.textContent()).replace('✓', '')} ${(await b.getAttribute('aria-pressed')) === 'true' ? '拿掉' : '選'}`, () => b.click({ timeout: 4000 })); } }
     else if (c.kind === 'step') for (const [i, t] of [[0, '－'], [1, '＋']]) await act(c, t, () => R.locator('.ed-step button').nth(i).click({ timeout: 4000 }));
     else if (c.kind === 'range') {

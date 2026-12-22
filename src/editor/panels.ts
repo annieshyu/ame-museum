@@ -9,7 +9,7 @@ import { h, requireLogin, toast } from './ui';
 import { socialSvg } from '../social';
 import { load, save, saveField, getField, flush, type Doc } from './store';
 import { uploadImage, uploadAudio, uploadVideo, stamp } from './files';
-import { applyTheme, applyText, showImage, applyHero, applyFooter, applyLook, applyDates, applySearch, applyLatest, applyAllArt, applyCoverNav, applyName } from './live';
+import { applyTheme, applyText, showImage, applyHero, applyFooter, applyLook, applyDates, applySearch, applyLatest, canReadViews, applyAllArt, applyCoverNav, applyName } from './live';
 import { sortable } from './drag';
 import { token } from './gh';
 import { undoToast } from './gesture';
@@ -502,7 +502,10 @@ function fontTab(theme: Doc): Node[] {
   const t = theme.json;
   const setT = themeSetter(theme);
   const opts = Object.entries(FONT_NAMES);
-  return [fontCards('Heading font', opts, t.titleFont || 'system', (v) => setT('titleFont', v)), fontCards('Body font', opts, t.bodyFont || 'system', (v) => setT('bodyFont', v))];
+  return [
+    seeOn('titleFont', '.sections h2, h1.title, [data-head] .display, h1.line, .headline', undefined, fontCards('Heading font', opts, t.titleFont || 'system', (v) => setT('titleFont', v))),
+    seeOn('bodyFont', '.sections .gmeta, .sections .cap, .post-body p, .hlist .tx, .footer-in', undefined, fontCards('Body font', opts, t.bodyFont || 'system', (v) => setT('bodyFont', v))),
+  ];
 }
 // 字型：一排可以左右滑的字卡，每張用那個字型寫「Aa」（Default＝跟 General 一樣）
 function fontCards(label: string, opts: [string, string][], value: string, change: (v: string) => void) {
@@ -703,6 +706,11 @@ function latestPanel(blk: HTMLElement, d: Doc, theme: Doc): Node[] {
   const subGallery = C.sub(o.layout === 'gallery', C.toggle('Photo behind title', o.titlePhoto !== false, (on) => put('titlePhoto', on)));
   const subWheel = C.sub(o.layout === 'wheel' && !isPhone(), C.slider('Cards per view', o.visible, { min: 1, max: 7, def: 3, step: 1, unit: '' }, (n) => put('visible', n, false), (n) => put('visible', n)));
   const subGrid = C.sub(o.layout === 'grid', C.toggle('Big first card', o.bigFirst !== false, (on) => put('bigFirst', on)));
+  // Most viewed：GoatCounter 開放讀次數才排得出來，沒開就不顯示
+  const sortRow = C.seg('Sort', [['date', 'Newest'], ['views', 'Most viewed'], ['custom', 'Custom']], o.sort, (v) => put('sort', v));
+  const viewsBtn = sortRow.querySelectorAll<HTMLElement>('[role="radio"]')[1];
+  viewsBtn.hidden = o.sort !== 'views';
+  canReadViews().then((ok) => { if (ok) viewsBtn.hidden = false; });
   const orderBox = h('div', {});
   const drawOrder = () => orderBox.replaceChildren(customOrder(o.custom, halls(), (ids) => put('custom', ids)));
   drawOrder();
@@ -733,9 +741,12 @@ function latestPanel(blk: HTMLElement, d: Doc, theme: Doc): Node[] {
     D('Content',
       ((now: (v: string) => void) => C.textInput('Title', String(get('title', '')), BLOCK_NAMES.posts, (v) => { now(v); set('title', v); }, '', now))((v) => applyText(`${d.path}#${blockBase(blk.dataset.sec!)}.title`, v)),
       C.multi('Folders', folders.map((x) => [x.key, x.name || 'Untitled'] as [string, string]), halls(), (vs) => { put('hall', vs.length > 1 ? vs : vs[0] || ''); drawOrder(); }),
-      C.seg('Sort', [['date', 'Newest'], ...(CFG.goatcounter || o.sort === 'views' ? [['views', 'Most viewed'] as [string, string]] : []), ['custom', 'Custom']], o.sort, (v) => put('sort', v)),
+      sortRow,
       subCustom,
-      C.stepper('Max posts', Number(o.count) || 7, 1, 50, '', (n) => put('count', n)),
+      C.stepper('Max posts', Number(o.count) || 7, 1, 50, '', (n) => {
+        put('count', n);
+        document.querySelectorAll<HTMLElement & { _wheel?: { last: () => void } }>('[data-sec="latest"] [data-wheel]').forEach((w) => w.offsetParent && w._wheel?.last());
+      }),
     ),
     D('Style', cards, cornerRow, subAuto),
   ];
