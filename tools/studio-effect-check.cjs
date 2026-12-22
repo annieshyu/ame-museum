@@ -96,15 +96,15 @@ async function run(browser, name) {
     await touch(c); before = (await list()).map((x) => x.key);
     const s0 = await p.evaluate(SNAP); await p.waitForTimeout(150); const a = await p.evaluate(SNAP);
     const noisy = new Set(); for (const id in a) if (s0[id]) same(s0[id].o, a[id].o).forEach((k) => noisy.add(id + k));
-    let r, last;
+    let r, last, link = 0; // link：提示 3 秒就收掉，出現過就記下來
     try { await go(); } catch (e) { return say('✗', `${c.key} ${what}：點不到（${e.message.split('\n')[0].slice(0, 80)}）`); }
-    for (const w of [120, 250, 500, 900, 1200]) { await p.waitForTimeout(w); last = await p.evaluate(SNAP); r = diff(a, last, noisy); if (r.seen.length) break; }
+    for (const w of [120, 250, 500, 900, 1200]) { await p.waitForTimeout(w); link ||= await p.locator('.ed-toastlink').count(); last = await p.evaluate(SNAP); r = diff(a, last, noisy); if (r.seen.length) break; }
     if (MOTION.test(c.lab)) return say('○', `${c.key} ${what}（動作，另外試）`);
     if (UNSEEN.test(c.lab)) return say('○', `${c.key} ${what}（不會顯示在頁面上）`);
     const bad = Object.values(last).filter((x) => x.o.nav === 'out').map((x) => x.n);
     const atCover = await p.evaluate(() => { const c = document.documentElement.classList; return c.contains('brand-one') && !c.contains('brand-past'); }); // 在封面上：名稱本來就放大在封面的位置
     if (bad.length && !atCover && !/^(Fade in|Show cover|Title layout|Menu)$/.test(c.lab) && !/^Cover/.test(name)) return say('✗', `${c.key} ${what}：Header 的字跑出畫面（${bad.join('、')}）`);
-    r.seen.length ? say('✓', `${c.key} ${what}　← ${r.seen.length} 處，例 ${r.seen[0]}`) : await p.locator('.ed-toastlink').count() ? say('△', `${c.key} ${what}（在首頁，這裡跳出提示和連結）`) : say('✗', `${c.key} ${what}：${r.hid.length ? '變了但畫面上看不到（' + r.hid.slice(0, 2).join('；') + '）' : '網站沒有變'}`);
+    r.seen.length ? say('✓', `${c.key} ${what}　← ${r.seen.length} 處，例 ${r.seen[0]}`) : link ? say('△', `${c.key} ${what}（在首頁，這裡跳出提示和連結）`) : say('✗', `${c.key} ${what}：${r.hid.length ? '變了但畫面上看不到（' + r.hid.slice(0, 2).join('；') + '）' : '網站沒有變'}`);
   }
   // 這個選項開著時才出現的設定，也一起試
   async function fresh(depth) { const seen = before; if (depth < 3) for (const c of await list()) if (!done.has(c.key) && !seen.includes(c.key)) await test(c, depth + 1); }
