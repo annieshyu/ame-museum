@@ -2,7 +2,7 @@
 // 資料夾的「三欄錯落」樣子（照 Ann 給的錄影）：照片在上、日期、標題、一行簡介
 // 電腦三欄、手機兩欄；中間那欄（手機是右欄）一開始比較低，捲動時走得比兩邊快，慢慢追上（錄影裡的錯開感）
 import { Image } from 'astro:assets';
-import { url, formatDate, getHall, ed, settings, livePath } from '../site';
+import { url, formatDate, getHall, ed, settings, livePath, when } from '../site';
 import { getImage, type Post } from '../media';
 
 // sort＝views：照 GoatCounter 瀏覽數排（瀏覽器裡排；posts 給全部，只留前 count 篇）
@@ -20,7 +20,7 @@ const cols = (n: number) => Array.from({ length: n }, (_, c) => cards.filter((x)
         {col.map(({ p, img, tint, shape }) => (
           <a class:list={['ccard', { 'ed-off': p.data.draft }]} data-tag={p.data.draft ? 'Hidden' : undefined} href={url(`posts/${p.id}/`)} data-path={livePath(`posts/${p.id}/`)} data-i={p.id} draggable="false">
             <div class="cthumb" style={`--tint:${tint};aspect-ratio:${shape}`}>{img && <Image src={img} alt="" widths={[400, 700, 1000]} sizes="(max-width: 833px) 46vw, 30vw" />}</div>
-            {p.data.date && <p class="cdate">{formatDate(p.data.date)}</p>}
+            {p.data.date && <p class="cdate" {...when(p.data.date)}>{formatDate(p.data.date)}</p>}
             <h3 {...ed(p.filePath, 'title')}>{p.data.title}</h3>
             {p.data.summary && <p class="csum" {...ed(p.filePath, 'summary')}>{p.data.summary}</p>}
           </a>

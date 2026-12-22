@@ -2,7 +2,7 @@
 // 相冊集頁（album）：每本相冊一張直的封面＋日期／名稱／幾張（Ann 12/22 選「封面牆 → 相冊頁」）
 //   電腦一排 3 本、手機一排 2 本；點封面進那本相冊（/album/相冊/）
 import { Image } from 'astro:assets';
-import { formatDate, ed, url, livePath, settings, FILES } from '../site';
+import { formatDate, ed, url, livePath, settings, FILES, when } from '../site';
 import { getImage, albumPhotos, type Post } from '../media';
 
 interface Props { albums: Post[]; }
@@ -18,7 +18,7 @@ const L = settings.labels;
       return (
         <a class:list={['card', { 'ed-off': p.data.draft }]} data-tag={p.data.draft ? 'Hidden' : undefined} href={url(`album/${p.id}/`)} data-path={livePath(`album/${p.id}/`)} draggable="false">
           <div class="ph">{img && <Image src={img} alt="" widths={[360, 600, 900]} sizes="(max-width: 833px) 50vw, 30vw" />}</div>
-          {p.data.date && <p class="d lc">{formatDate(p.data.date)}</p>}
+          {p.data.date && <p class="d lc" {...when(p.data.date)}>{formatDate(p.data.date)}</p>}
           <h3 {...ed(p.filePath, 'title')}>{p.data.title}</h3>
           <p class="n">{photos.length} {L.photos}</p>
         </a>

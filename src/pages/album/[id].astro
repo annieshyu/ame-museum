@@ -5,7 +5,7 @@
 //   照片＝這本相冊內文裡的照片（Studio 在相冊裡加照片）；照片下一行的斜體字是圖說
 import { Image, getImage as astroImage } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
-import { getHall, settings, url, formatDate, ed, blk, IS_PREVIEW } from '../../site';
+import { getHall, settings, url, formatDate, ed, blk, IS_PREVIEW, when } from '../../site';
 import { getAlbums, getImage, albumPhotos, labelDay, type Post } from '../../media';
 
 export async function getStaticPaths() {
@@ -24,7 +24,7 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
   <section class:list={['wrap head', { 'ed-off': post.data.draft }]} data-tag={post.data.draft ? 'Hidden' : undefined} {...blk('post', post.filePath)}>
     <a class="back" href={url(`hall/${h.key}/`)}>‹ {h.name}</a>
     <h1 class="display"><span {...ed(post.filePath, 'title')}>{title}</span></h1>
-    <p class="meta lc">{date && <>{formatDate(date)} · </>}{photos.length} {L.photos}</p>
+    <p class="meta lc">{date && <><span {...when(date)}>{formatDate(date)}</span> · </>}{photos.length} {L.photos}</p>
     {summary && <p class="lead intro" {...ed(post.filePath, 'summary')}>{summary}</p>}
   </section>
 
@@ -133,7 +133,7 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
   @media (max-width: 833px) and (min-height: 501px) { .wall { columns: 2; column-gap: 8px; } .tile { margin-bottom: 8px; } }
 
   /* 全螢幕 */
-  .lb { position: fixed; inset: 0; z-index: 95; background: rgba(11, 19, 32, 0.94); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); opacity: 0; transition: opacity 0.35s ease; touch-action: none; }
+  .lb { position: fixed; inset: 0; z-index: 95; background: rgba(11, 19, 32, 0.94); backdrop-filter: blur(20px); opacity: 0; transition: opacity 0.35s ease; touch-action: none; }
   .lb[hidden] { display: none; }
   .lb.on { opacity: 1; }
   .lb-stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
@@ -150,7 +150,7 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
   .lb-t:empty, .lb-m:empty, .lb-cap:empty { display: none; }
   .lb-n { position: absolute; left: 0; right: 0; bottom: calc(28px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.14em; font-weight: 500; color: var(--muted); }
   /* 圓形按鈕：白色 50% 透、後面霧化、海軍藍圖示（全站定案） */
-  .rb { position: absolute; width: 44px; height: 44px; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #1b2a4a; cursor: pointer; }
+  .rb { position: absolute; width: 44px; height: 44px; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(10px); color: #1b2a4a; cursor: pointer; }
   .rb.x { top: calc(20px + env(safe-area-inset-top)); right: 20px; }
   .rb.l { left: 24px; top: 50%; translate: 0 -50%; }
   .rb.r { right: 24px; top: 50%; translate: 0 -50%; }

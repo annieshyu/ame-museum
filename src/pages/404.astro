@@ -6,7 +6,7 @@
 // 字長按就能在後台改（labels.json 的 notFound、notFoundText）
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
-import { settings, FILES, ed, url, getHall, formatDate } from '../site';
+import { settings, FILES, ed, url, getHall, formatDate, when } from '../site';
 import { getPosts, getImage } from '../media';
 
 const L = settings.labels;
@@ -24,7 +24,7 @@ const pool = (picked.length ? picked : posts).slice(0, 6); // 最多 6 篇候選
         return (
           <a class="pick" href={url(`posts/${p.id}/`)} hidden={i > 0} data-pick>
             <div class="ph" style={`--tint:${h.tint}`}>{img && <Image src={img} alt="" widths={[480, 800, 1200, 1600]} sizes="(max-width: 833px) 100vw, 760px" />}</div>
-            <p class="top">{[h.name, p.data.date && formatDate(p.data.date)].filter(Boolean).join(' · ')}</p>
+            <p class="top" {...when(p.data.date, h.name)}>{[h.name, p.data.date && formatDate(p.data.date)].filter(Boolean).join(' · ')}</p>
             <h2 class="t">{p.data.title}</h2>
             {p.data.summary && <p class="sum">{p.data.summary}</p>}
           </a>
@@ -49,7 +49,8 @@ const pool = (picked.length ? picked : posts).slice(0, 6); // 最多 6 篇候選
       var li = document.querySelectorAll('.nav .links > li');
       if (!phone.matches || li.length < 2) { col.style.width = ''; return; }
       var a = li[0].getBoundingClientRect(), z = li[li.length - 1].getBoundingClientRect();
-      col.style.width = Math.round(z.right - a.left) + 'px';
+      var w = Math.round(z.right - a.left);
+      col.style.width = w > 0 ? w + 'px' : ''; // 選單收在 ≡ 裡時量不到：用整欄寬
     }
     function fit() {
       if (!line) return;

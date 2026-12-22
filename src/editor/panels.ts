@@ -9,11 +9,13 @@ import { h, requireLogin, toast } from './ui';
 import { socialSvg } from '../social';
 import { load, save, saveField, getField, flush, type Doc } from './store';
 import { uploadImage, uploadAudio, uploadVideo, stamp } from './files';
-import { applyTheme, applyText, showImage, applyHero, applyFooter, applyLook } from './live';
+import { applyTheme, applyText, showImage, applyHero, applyFooter, applyLook, applyDates, applySearch, applyLatest, applyAllArt, applyCoverNav, applyName } from './live';
 import { sortable } from './drag';
 import { token } from './gh';
 import { undoToast } from './gesture';
 import * as C from './controls';
+import { isPhone } from '../phone';
+import { TYPE } from '../theme-css';
 
 const FILES = {
   site: 'src/data/site.json',
@@ -107,6 +109,20 @@ async function show(blk: HTMLElement) {
     body,
   );
   document.body.append(panel);
+  // 碰到 Search、Accent 以外的設定：示範用的搜尋框收起來
+  const away = (e: Event) => { if (!(e.target as HTMLElement).closest('[data-demo]')) dispatchEvent(new Event('ame:search-hide')); };
+  // 碰到一項設定：網站先捲到它會改到的地方（已經看得到就不動）
+  const bring = (e: Event) => { const row = (e.target as HTMLElement).closest('.ed-row, .ed-picker'); if (row) lookAt(row.closest<HTMLElement>('[data-at]')?.dataset.at || PLACE[blk.dataset.blk!] || ''); };
+  panel.addEventListener('pointerdown', bring);
+  panel.addEventListener('focusin', bring);
+  panel.addEventListener('pointerdown', away);
+  panel.addEventListener('focusin', away);
+  onClose.push(() => { dispatchEvent(new Event('ame:search-hide')); dispatchEvent(new CustomEvent('ame:pdraw', { detail: false })); });
+  // iPhone 改 Cover：封面縮成上半個畫面，標題、選單才不會被 Studio 蓋住（關掉就回來）
+  if (blk.dataset.blk === 'hero') {
+    const fit = (on: boolean) => { document.documentElement.classList.toggle('ed-cover', on); dispatchEvent(new Event('resize')); requestAnimationFrame(() => dispatchEvent(new Event('ame:remeasure'))); };
+    fit(true); onClose.push(() => fit(false));
+  }
   document.documentElement.classList.add('ed-drawer-open');
   swipeToClose(grab, panel);
   open = { blk, panel };
@@ -119,9 +135,69 @@ async function show(blk: HTMLElement) {
     const kids = await build(blk);
     if (open?.panel !== panel) return;
     body.replaceChildren(...kids);
+    if (blk.dataset.blk === 'head') belowCover();
+    if (blk.dataset.blk === 'general' && wantField) {
+      const at = panel.querySelector<HTMLElement>(`[data-see="${wantField}"]`);
+      wantField = '';
+      at?.scrollIntoView({ block: 'center' });
+      at?.querySelector<HTMLElement>('input:not([type="range"])')?.focus({ preventScroll: true });
+    }
   } catch {
     body.replaceChildren(h('p.ed-loading', {}, 'Could not load. Check the connection and tap again.'));
   }
+}
+
+// ---- 改的東西要看得到 ----
+// at('.footer', 列…)＝這幾列改的是網站上的 .footer；沒寫的用整個面板的 PLACE
+const PLACE: Record<string, string> = { hero: 'top', head: 'below', posts: '[data-sec="latest"]', allart: '.section.allart', footer: '.footer', hall: '[data-head]' };
+const at = <T extends Node | null>(sel: string, ...rows: T[]) => { rows.forEach((r) => r instanceof HTMLElement && (r.dataset.at = sel)); return rows; };
+function lookAt(sel: string) {
+  // iPhone：連結和 Search 都在右上 ≡ 側欄裡 → 打開側欄才看得到；碰到別的設定就收起來
+  const inMenu = sel === 'menu' && !!document.querySelector<HTMLElement>('[data-pd-btn]')?.offsetParent;
+  dispatchEvent(new CustomEvent('ame:pdraw', { detail: inMenu }));
+  if (inMenu || !sel) return;
+  if (sel === 'top') { if (scrollY > 40) scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  if (sel === 'below' || sel === 'menu') return belowCover();
+  const el = [...document.querySelectorAll<HTMLElement>(sel)].find((x) => x.offsetParent && x.offsetHeight > 0);
+  if (!el) return;
+  const b = el.getBoundingClientRect(), end = innerHeight * (isPhone() ? 0.45 : 0.9); // iPhone：下半部是 Studio
+  const seen = Math.min(b.bottom, end) - Math.max(b.top, 60);
+  if (seen < Math.min(b.height * 0.6, 160)) el.scrollIntoView({ block: isPhone() || b.height > innerHeight * 0.6 ? 'start' : 'center', behavior: 'smooth' });
+}
+// Header：首頁最上面是封面（名稱、連結在封面上），捲到封面下面才看得到 Header
+function belowCover() {
+  const s = document.querySelector<HTMLElement>('.sections');
+  const hero = document.querySelector<HTMLElement>('.hero');
+  const y = s ? s.getBoundingClientRect().top + scrollY : 0;
+  if (s && hero?.offsetHeight && !hero.classList.contains('ed-off') && scrollY < y - 4) scrollTo({ top: y, behavior: 'smooth' });
+}
+// General 的字、顏色有些在別頁：點那一項時，畫面先到看得到的那一頁，再回到同一項
+let wantField = '';
+export const focusField = (k: string) => { wantField = k; if (['prev', 'next', 'allPosts', 'emptyHall', 'backHome', 'notFound', 'notFoundText'].includes(k)) C.openGroup('general:text'); };
+function seeOn(key: string, sel: string, href: string | undefined, node: HTMLElement) {
+  node.dataset.see = key;
+  const go = (e: Event) => {
+    const at = [...document.querySelectorAll<HTMLElement>(sel)].find((x) => x.offsetParent);
+    if (at) { const b = at.getBoundingClientRect(); if (b.top < 60 || b.bottom > innerHeight * (isPhone() ? 0.45 : 1)) scrollTo({ top: Math.max(0, scrollY + b.top - (isPhone() ? 90 : (innerHeight - b.height) / 2)), behavior: 'smooth' }); return; }
+    if (!href || new URL(href, location.href).pathname === location.pathname) return;
+    e.preventDefault(); e.stopPropagation();
+    sessionStorage.setItem('ame-open', 'general:' + key);
+    toast('Opening the page where this shows…');
+    flush().finally(() => (location.href = href));
+  };
+  node.addEventListener('focusin', go);
+  node.addEventListener('click', go, true);
+  return node;
+}
+// Search、Accent 只在搜尋框裡看得到：碰到這些設定時打開搜尋框示範；q＝先打好的字
+function demo(q: string, ...kids: HTMLElement[]) {
+  for (const k of kids) {
+    k.dataset.demo = '';
+    const go = () => dispatchEvent(new CustomEvent('ame:search-show', { detail: { q } }));
+    k.addEventListener('focusin', go);
+    k.addEventListener('pointerdown', go);
+  }
+  return kids;
 }
 
 // 這一項在網站上的哪一區（藍框）、在哪一頁（Open ↗）
@@ -205,14 +281,17 @@ const photoPicker = (doc: Doc, field: string, label: string, after?: (url: strin
 };
 const imgSrc = (el: Element | null) => (el as HTMLImageElement | null)?.currentSrc || (el as HTMLImageElement | null)?.src || '';
 // 文字欄位：打完（按 return 或點旁邊）就存，網站上同一段字馬上換；multi＝可以換行
-function textField(label: string, d: Doc, field: string, placeholder = '', multi = false, hint = '') {
-  const change = (v: string) => {
-    const was = !!String(getField(d, field) ?? '').trim();
-    saveField(d.path, field, v, label); applyText(`${d.path}#${field}`, v);
-    if (was !== !!v.trim() && open) rebuild(open.blk); // 有字才有 Show：空↔有字時重畫
-  };
+function textField(label: string, d: Doc, field: string, placeholder = '', multi = false, hint = '', live: (v: string) => void = () => {}) {
+  const now = (v: string) => { applyText(`${d.path}#${field}`, v); live(v); }; // 打字的時候網站馬上跟著變
+  const change = (v: string) => { now(v); saveField(d.path, field, v, label); };
   const v = String(getField(d, field) ?? '');
-  return multi ? C.textArea(label, v, placeholder, change, hint) : C.textInput(label, v, placeholder, change, hint);
+  return multi ? C.textArea(label, v, placeholder, change, hint, now) : C.textInput(label, v, placeholder, change, hint, now);
+}
+// 一段文字＋顯示開關：有字才出現開關（沒字的時候開關沒有作用）
+function textShow(label: string, d: Doc, field: string, on: boolean, change: (v: boolean) => void, multi = false, onText: (has: boolean) => void = () => {}): Node[] {
+  const has = !!String(getField(d, field) ?? '').trim();
+  const s = C.sub(has, C.toggle('Show', on, change));
+  return [textField(label, d, field, '', multi, '', (v) => { C.reveal(s, !!v.trim()); onText(!!v.trim()); }), s];
 }
 
 // ---- 首頁區塊共用：這一區的設定存在哪（base），存一個欄位、讀一個欄位、刪除這一區 ----
@@ -278,7 +357,8 @@ function postsSec(blk: HTMLElement, d: Doc): Node[] {
 // 自訂順序：按住一列上下拖
 function customOrder(saved: string[], hall: string | string[], change: (ids: string[]) => void) {
   const hs = [hall ?? []].flat().filter(Boolean);
-  const posts = CFG.posts.filter((p) => !hs.length || hs.includes(p.hall));
+  const albums = new Set(CFG.hallInfo.filter((x) => x.album).map((x) => x.key)); // 相冊不會出現在 What's new!，不列
+  const posts = CFG.posts.filter((p) => !albums.has(p.hall) && (!hs.length || hs.includes(p.hall)));
   const at = (id: string) => { const i = [saved ?? []].flat().indexOf(id); return i < 0 ? 9999 : i; };
   const ul = h('div.ed-list');
   [...posts].sort((a, b) => at(a.id) - at(b.id)).forEach((p) => ul.append(h('div.ed-item', { 'data-v': p.id }, h('span.ed-item-hdl', { 'aria-hidden': 'true' }, '≡'), h('span.ed-item-t', {}, p.title || 'Untitled'))));
@@ -376,6 +456,13 @@ function themeSetter(theme: Doc) {
   return (k: string, v: any) => { saveField(theme.path, k, v, '外觀'); setDeep(theme.json, k, v); applyTheme(theme.json); };
 }
 
+// 這個改變在首頁，這一頁看不到：馬上說清楚，附一個連結
+function seeHome(msg: string) {
+  if (document.querySelector('.hero[data-blk]')) return;
+  toast(msg);
+  document.querySelector('.ed-toast')?.append(' ', h('a.ed-toastlink', { href: CFG.base + '/' }, 'See it ›'));
+}
+
 // 配色：每一格顏色（點了網站上用到的地方會閃一下）
 const PARTS: [string, string, string][] = [
   ['bg', 'Background', 'bg'],
@@ -389,11 +476,17 @@ function colorTab(theme: Doc): Node[] {
   const setT = themeSetter(theme);
   applyTheme(t); // 打開時先照目前的設定套一次（封面名稱也會跟著重新對位置）
   return [
-    C.group('general:palette', 'Palette', ...PARTS.map(([k, n, part]) =>
-      C.swatches(n, t?.dark?.[k] || '', (c) => { setT(`dark.${k}`, c); applyTheme(t); }, '', CFG.colorBase[k], () => flash(part)))),
-    C.swatches('Post background', t.postBg || '', (c) => { setT('postBg', c); document.querySelector<HTMLElement>('.post-page')?.style.setProperty('--post-bg', c || '#F7F3EC'); }, '', '#F7F3EC'),
+    C.group('general:palette', 'Palette', ...PARTS.map(([k, n, part]) => {
+      const row = C.swatches(n, t?.dark?.[k] || '', (c) => setT(`dark.${k}`, c), '', CFG.colorBase[k], () => flash(part), ['text', 'muted', 'accent'].includes(k));
+      if (k === 'card') at('.footer', row); // Cards＝頁尾的底色
+      return k === 'accent' ? demo(sampleWord(), row)[0] : row; // Accent＝搜尋時標出來的字
+    })),
+    seeOn('postBg', '.post-page', CFG.posts.find((p) => p.href?.includes('/posts/'))?.href, C.swatches('Post background', t.postBg || '', (c) => setT('postBg', c), '', '#F7F3EC')),
   ];
 }
+
+// 示範搜尋用的字：最新一篇標題的前兩個字
+const sampleWord = () => (CFG.posts.find((p) => p.title && !p.draft && p.href?.includes('/posts/'))?.title || 'a').trim().slice(0, 2);
 
 // 網站上閃一下橘色，讓人知道這個顏色用在哪
 function flash(part: string) {
@@ -434,7 +527,7 @@ function loadAllFonts() {
 export const refresh = () => { if (open) rebuild(open.blk); };
 
 // 小工具
-function markOff(el: HTMLElement, off: boolean, tag: string) {
+export function markOff(el: HTMLElement, off: boolean, tag: string) {
   el.classList.toggle('ed-off', off);
   off ? (el.dataset.tag = tag) : delete el.dataset.tag;
 }
@@ -464,11 +557,16 @@ type LookIO = ReturnType<typeof lookIO>;
 const FONT_NAMES: Record<string, string> = { system: 'System', 'noto-sans': 'Noto Sans TC', 'noto-serif': 'Noto Serif TC', wenkai: 'LXGW WenKai', huninn: 'Huninn', outfit: 'Outfit', sora: 'Sora', archivo: 'Archivo', 'plus-jakarta': 'Plus Jakarta Sans' };
 const FONT_OPTS: [string, string][] = [['', 'Default'], ...Object.entries(FONT_NAMES)];
 // Font、Size、Color 三個細項（同一種設定在哪裡都長一樣）
+// 還沒選顏色時：網站上現在是什麼顏色（調 Opacity 時從這個顏色開始）
+function colorNow(sel: string) {
+  const el = document.querySelector(sel), m = el && getComputedStyle(el).color.match(/[\d.]+/g);
+  return m ? '#' + m.slice(0, 3).map((x) => Math.round(+x).toString(16).padStart(2, '0')).join('') : '';
+}
 function typeCtl(L: LookIO, key: string, font = true): Node[] {
   return [
     font ? fontCards('Font', FONT_OPTS, String(L.get(`${key}.font`) || ''), (v) => L.set(`${key}.font`, v)) : null,
     C.slider('Size', L.get(`${key}.size`) ?? 100, { min: 50, max: 200, def: 100 }, (n) => L.live(`${key}.size`, n), (n) => L.set(`${key}.size`, n)),
-    C.swatches('Color', String(L.get(`${key}.color`) || ''), (c) => L.set(`${key}.color`, c)),
+    C.swatches('Color', String(L.get(`${key}.color`) || ''), (c) => L.set(`${key}.color`, c), '', '', undefined, () => colorNow(TYPE[key])),
   ].filter(Boolean) as Node[];
 }
 // Style 抽屜裡的一個小組（可收合）
@@ -488,44 +586,60 @@ async function headPanel(): Promise<Node[]> {
   const t = theme.json;
   const setT = themeSetter(theme);
   const L = lookIO(theme);
-  const label = (k: string, name: string, def: string) => C.textInput(name, String(getField(labels, k) || ''), def, (v) => { saveField(labels.path, k, v, 'Header'); applyText(`${labels.path}#${k}`, v); });
+  const phone = isPhone(); // iPhone 的連結在右上 ≡ 裡，沒有位置、間距、字型可調 → 不顯示
+  const label = (k: string, name: string, def: string) => C.textInput(name, String(getField(labels, k) || ''), def, (v) => { applySearch(k, v); saveField(labels.path, k, v, 'Header'); }, '', (v) => applySearch(k, v));
   const lay = () => (t.navLayout === 'menu' ? 'split' : t.navLayout || 'split');
-  const subSplit = C.sub(lay() === 'split', C.seg('Menu position', [['start', 'Next to name'], ['center', 'Center'], ['end', 'Right']], t.navAlign || 'end', (v) => setT('navAlign', v)));
-  const subGap = C.sub(lay() !== 'logo', C.slider('Menu spacing', t.navGap, 'navGap', (n) => { setDeep(t, 'navGap', n); applyTheme(t); }, (n) => setT('navGap', n)));
+  const subSplit = C.sub(lay() === 'split' && !phone, C.seg('Menu position', [['start', 'Next to name'], ['center', 'Center'], ['end', 'Right']], t.navAlign || 'end', (v) => setT('navAlign', v)));
+  const subGap = C.sub(lay() !== 'logo' && !phone, C.slider('Menu spacing', t.navGap, 'navGap', (n) => { setDeep(t, 'navGap', n); applyTheme(t); }, (n) => setT('navGap', n)));
+  const menuStyle = typeGroup(L, 'links', 'Menu');
+  menuStyle.hidden = lay() === 'logo' || phone;
+  // Blur：Opacity 100% 時後面完全看不到，沒有作用 → 不顯示
+  const blur = C.toggle('Blur', t.navBg !== 'solid', (on) => setT('navBg', on ? 'blur' : 'solid'));
+  const op = Number(L.get('head.opacity') ?? 90);
+  blur.hidden = op >= 100;
+  // Site name：AME museum 才有 Logo（字樣）；字樣是圖，不能換 Font → 用字樣時不顯示 Font
+  let name = String(getField(siteDoc, 'title') || 'AME museum').trim();
+  const isAme = () => name === 'AME museum';
+  const [nameFont, ...nameRest] = typeCtl(L, 'name') as HTMLElement[];
+  const logoRow = C.toggle('Logo', t.logo !== false, (on) => { setT('logo', on); syncName(); });
+  const syncName = () => { logoRow.hidden = !isAme(); nameFont.hidden = isAme() && t.logo !== false; applyName(name, t.logo !== false); };
+  logoRow.hidden = !isAme(); nameFont.hidden = isAme() && t.logo !== false;
+  const nameLive = (v: string) => { name = v.trim() || 'AME museum'; syncName(); };
+  const searchStyle = typeGroup(L, 'search', 'Search');
+  searchStyle.hidden = t.search === false;
+  demo('', searchStyle);
+  const searchRows = toggleWith('Search', t.search !== false, (on) => { setT('search', on); searchStyle.hidden = !on; },
+    ...demo('', label('search', 'Placeholder', 'Search'), label('quickLinks', 'Quick links title', 'Quick links')),
+    ...demo('zzqx', label('noResults', 'No results text', 'No results')));
+  at('menu', searchRows[0]);
   return [
     D('Layout',
-      pics('Arrangement', lay(), [['split', 'Split', 'split'], ['center', 'Centered', 'center'], ['logo', 'Logo only', 'logo']], (v) => { setT('navLayout', v); C.reveal(subSplit, v === 'split'); C.reveal(subGap, v !== 'logo'); }),
+      pics('Arrangement', lay(), [['split', 'Split', 'split'], ['center', 'Centered', 'center'], ['logo', 'Logo only', 'logo']], (v) => { setT('navLayout', v); C.reveal(subSplit, v === 'split' && !phone); C.reveal(subGap, v !== 'logo' && !phone); menuStyle.hidden = v === 'logo' || phone; }),
       subSplit, subGap,
       C.slider('Height', L.get('head.height') ?? 100, { min: 70, max: 160, def: 100 }, (n) => L.live('head.height', n), (n) => L.set('head.height', n)),
-      C.toggle('Fade in', t.navClear === true || t.navBg === 'clear', (on) => { if (t.navBg === 'clear') setT('navBg', 'blur'); setT('navClear', on); }),
+      // Fade in：只有首頁最上面看得到 → 切換時捲到最上面
+      ...at('top', C.toggle('Fade in', t.navClear === true || t.navBg === 'clear', (on) => { if (t.navBg === 'clear') setT('navBg', 'blur'); setT('navClear', on); scrollTo({ top: 0, behavior: 'smooth' }); })),
     ),
     D('Background',
       C.swatches('Color', String(L.get('head.bg') || ''), (c) => L.set('head.bg', c)),
-      C.slider('Opacity', L.get('head.opacity') ?? 90, { min: 0, max: 100, def: 90 }, (n) => L.live('head.opacity', n), (n) => L.set('head.opacity', n)),
-      C.toggle('Blur', t.navBg !== 'solid', (on) => setT('navBg', on ? 'blur' : 'solid')),
+      C.slider('Opacity', op, { min: 0, max: 100, def: 90 }, (n) => { L.live('head.opacity', n); blur.hidden = n >= 100; }, (n) => { L.set('head.opacity', n); blur.hidden = n >= 100; }),
+      blur,
     ),
     D('Content',
-      C.textInput('Site name', String(getField(siteDoc, 'title') || ''), 'AME museum', (v) => { saveField(siteDoc.path, 'title', v, 'Site name'); applyText(`${siteDoc.path}#title`, v); }),
-      C.toggle('Logo', t.logo !== false, (on) => {
-        setT('logo', on);
-        const name = String(getField(siteDoc, 'title') || 'AME museum').trim(), art = on && name === 'AME museum';
-        document.documentElement.classList.toggle('logo-art', art);
-        dispatchEvent(new Event('ame:remeasure'));
-      }),
-      ...toggleWith('Search', t.search !== false, (on) => setT('search', on),
-        label('search', 'Placeholder', 'Search'),
-        label('quickLinks', 'Quick links title', 'Quick links'),
-        label('noResults', 'No results text', 'No results')),
+      C.textInput('Site name', String(getField(siteDoc, 'title') || ''), 'AME museum', (v) => { nameLive(v); saveField(siteDoc.path, 'title', v, 'Site name'); }, '', nameLive),
+      logoRow,
+      ...searchRows,
       // 分組的名字（Header、Footer、iPhone 側欄一起改）：article＝放文章的資料夾，photo＝相冊集
-      ...(['navArticle', 'navPhoto'] as const).map((k) => C.textInput(k === 'navArticle' ? 'Articles group' : 'Photos group', String(getField(labels, k) || ''), k === 'navArticle' ? 'article' : 'photo', (v) => {
-        saveField(labels.path, k, v, 'Header');
-        document.querySelectorAll<HTMLElement>(`[data-group="${k === 'navArticle' ? 'article' : 'photo'}"]`).forEach((a) => (a.textContent = v || (k === 'navArticle' ? 'article' : 'photo')));
-      })),
+      ...(['navArticle', 'navPhoto'] as const).map((k) => {
+        const g = k === 'navArticle' ? 'article' : 'photo';
+        const now = (v: string) => { CFG.groups[g] = v || g; document.querySelectorAll<HTMLElement>(`[data-group="${g}"]`).forEach((a) => (a.textContent = v || g)); };
+        return at('menu', C.textInput(k === 'navArticle' ? 'Articles group' : 'Photos group', String(getField(labels, k) || ''), g, (v) => { now(v); saveField(labels.path, k, v, 'Header'); }, '', now))[0];
+      }),
     ),
     D('Style',
-      typeGroup(L, 'name', 'Site name'),
-      typeGroup(L, 'links', 'Menu'),
-      typeGroup(L, 'search', 'Search'),
+      C.group('look:name', 'Site name', nameFont, ...nameRest),
+      menuStyle,
+      searchStyle,
     ),
   ];
 }
@@ -548,7 +662,7 @@ function coverPanel(blk: HTMLElement, d: Doc): Node[] {
     C.seg('Align', [['start', 'Left'], ['center', 'Center'], ['end', 'Right']], v('textAlign', 'center'), (x) => put('textAlign', x)));
   const subSize = C.sub(lay !== 'c', C.slider('Title size', v('titleSize', 100), { min: 50, max: 150, def: 100 }, (n) => { put('titleSize', n, false); dispatchEvent(new Event('resize')); }, (n) => { put('titleSize', n); dispatchEvent(new Event('resize')); }));
   const subPhoto = C.sub(style === 'image',
-    C.photo('Photo', imgSrc(img), photoPicker(d, 'hero.image', 'Cover', (u) => img && showImage(img, u)), v('image', '') ? () => set('hero.image', '') : null),
+    C.photo('Photo', imgSrc(img), photoPicker(d, 'hero.image', 'Cover', (u) => img && showImage(img, u)), v('image', '') ? () => { set('hero.image', ''); if (img) showImage(img, CFG.defaultHero); } : null),
     C.slider('Dim', v('dim', 25), { min: 0, max: 80, def: 25 }, (n) => put('dim', n, false), (n) => put('dim', n)));
   const subColor = C.sub(style === 'color', C.swatches('Color', v('color', ''), (c) => put('color', c), '', '#1d1d1f'));
   const rest = h('div', {},
@@ -564,12 +678,12 @@ function coverPanel(blk: HTMLElement, d: Doc): Node[] {
     D('Content', textField('Subtitle', d, 'hero.subtitle')),
     D('Style',
       subSize,
-      C.swatches('Title color', v('textColor', ''), (c) => put('textColor', c), '', '#ffffff'),
+      C.swatches('Title color', v('textColor', ''), (c) => put('textColor', c), '', '#ffffff', undefined, true),
     ),
   );
   rest.hidden = v('show', true) === false;
   return [
-    D('', C.toggle('Show cover', !rest.hidden, (on) => { put('show', on); rest.hidden = !on; if (on) { rest.classList.remove('ed-grow'); void rest.offsetWidth; rest.classList.add('ed-grow'); } })),
+    D('', C.toggle('Show cover', !rest.hidden, (on) => { put('show', on); if (on) scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); rest.hidden = !on; if (on) { rest.classList.remove('ed-grow'); void rest.offsetWidth; rest.classList.add('ed-grow'); } })),
     rest,
   ];
 }
@@ -578,54 +692,52 @@ function coverPanel(blk: HTMLElement, d: Doc): Node[] {
 function latestPanel(blk: HTMLElement, d: Doc, theme: Doc): Node[] {
   const { get, set } = blockIO(blk, d, "What's new!");
   const L = lookIO(theme);
-  const wheel = blk.querySelector<HTMLElement & { _wheel?: { refresh: () => void } }>('[data-wheel]');
-  const wset = (k: string, v: any, saveIt = true) => {
-    if (wheel) {
-      if (typeof v === 'boolean') { if (k === 'auto') wheel.toggleAttribute('data-auto', v); }
-      else wheel.dataset[k] = String(v);
-      if (k === 'cover') wheel.classList.toggle('nocover', !v);
-      wheel._wheel?.refresh();
-    }
-    if (saveIt) set(k, v);
-  };
-  const sort = get('sort', 'date');
-  const layout = get('layout', 'wheel');
-  const hasGc = !!CFG.goatcounter;
-  const later = () => toast('Updates in about a minute');
-  // Folders：複選；沒選＝全部；選一個存字、選幾個存陣列
-  const halls = [get('hall', '') ?? []].flat().filter(Boolean).map(String);
-  const subGallery = C.sub(layout === 'gallery', C.toggle('Photo behind title', get('titlePhoto', true) !== false, (on) => { set('titlePhoto', on); blk.querySelector('.gal')?.classList.toggle('nopic', !on); }));
-  const subWheel = C.sub(layout === 'wheel', C.slider('Cards per view', get('visible', 3), { min: 1, max: 7, def: 3, step: 1, unit: '' }, (n) => wset('visible', n, false), (n) => wset('visible', n)));
-  const subGrid = C.sub(layout === 'grid', C.toggle('Big first card', get('bigFirst', true) !== false, (on) => { set('bigFirst', on); blk.classList.toggle('flat', !on); }));
-  const subCustom = C.sub(sort === 'custom', customOrder(get('custom', []), halls, (ids) => set('custom', ids)));
-  const autoKids = toggleWith('Autoplay', get('auto', false) === true, (on) => wset('auto', on),
-    C.slider('Speed', get('speed', 2.5), { min: 1, max: 6, def: 2.5, step: 0.5, unit: 's' }, (n) => wset('speed', n, false), (n) => wset('speed', n)),
-    C.toggle('Autoplay videos', get('video', true) !== false, (on) => { wheel?.classList.toggle('novideo', !on); wset('video', on); }));
-  const subAuto = C.sub(layout === 'gallery' || layout === 'wheel', ...autoKids);
+  const DEF: Record<string, any> = { layout: 'wheel', titlePhoto: true, visible: 3, bigFirst: true, cover: true, showMeta: true, showSummary: true, auto: false, speed: 2.5, video: true, hall: '', sort: 'date', custom: [], count: 7 };
+  // 網站上馬上變：目前全部的設定（o）改一個就整區重排一次；saveIt＝false 是拖到一半，還不存
+  const o: Record<string, any> = Object.fromEntries(Object.entries(DEF).map(([k, v]) => [k, get(k, v)]));
+  const put = (k: string, v: any, saveIt = true) => { o[k] = v; applyLatest({ ...o }); if (saveIt) set(k, v); sync(); };
+  // Folders：複選；沒選＝全部；選一個存字、選幾個存陣列。相冊不放在 What's new!，所以不列
+  const halls = () => [o.hall ?? []].flat().filter(Boolean).map(String);
+  const folders = CFG.allHalls.filter((x) => { const i = CFG.hallInfo.find((k) => k.key === x.key); return !i?.album && !i?.book; });
+  const inUse = () => CFG.posts.filter((p) => folders.some((f) => f.key === p.hall) && (!halls().length || halls().includes(p.hall)));
+  const subGallery = C.sub(o.layout === 'gallery', C.toggle('Photo behind title', o.titlePhoto !== false, (on) => put('titlePhoto', on)));
+  const subWheel = C.sub(o.layout === 'wheel' && !isPhone(), C.slider('Cards per view', o.visible, { min: 1, max: 7, def: 3, step: 1, unit: '' }, (n) => put('visible', n, false), (n) => put('visible', n)));
+  const subGrid = C.sub(o.layout === 'grid', C.toggle('Big first card', o.bigFirst !== false, (on) => put('bigFirst', on)));
+  const orderBox = h('div', {});
+  const drawOrder = () => orderBox.replaceChildren(customOrder(o.custom, halls(), (ids) => put('custom', ids)));
+  drawOrder();
+  const subCustom = C.sub(o.sort === 'custom', orderBox);
+  const videos = C.toggle('Autoplay videos', o.video !== false, (on) => put('video', on));
+  const subAuto = C.sub(true, ...toggleWith('Autoplay', o.auto === true, (on) => put('auto', on),
+    C.slider('Speed', o.speed, { min: 1, max: 6, def: 2.5, step: 0.5, unit: 's' }, (n) => put('speed', n, false), (n) => put('speed', n))), videos);
   subAuto.classList.add('flat'); // 這一組不再往內縮（Autoplay 跟 Corners 同一層）
+  // Card shows 的 Cover photo：只有 Wheel 可以不放照片，其他 View 一定有照片 → 不列
+  const cards = h('div', {});
+  const drawCards = () => cards.replaceChildren(C.multi('Card shows', [...(o.layout === 'wheel' ? [['cover', 'Cover photo'] as [string, string]] : []), ['showMeta', 'Category & date'], ['showSummary', 'Summary']], ['cover', 'showMeta', 'showSummary'].filter((k) => o[k] !== false), () => {}, (k, on) => put(k, on)));
+  drawCards();
+  const cornerRow = corners(L, 'latest');
+  // 目前的設定下沒有作用的先不顯示
+  function sync() {
+    const moving = o.layout === 'gallery' || o.layout === 'wheel';
+    C.reveal(subGallery, o.layout === 'gallery'); C.reveal(subWheel, o.layout === 'wheel' && !isPhone()); C.reveal(subGrid, o.layout === 'grid'); C.reveal(subCustom, o.sort === 'custom');
+    C.reveal(subAuto, moving);
+    videos.hidden = !inUse().some((p) => p.vid); // 沒有放影片的文章：這個開關沒有作用
+    cornerRow.hidden = o.layout === 'wheel' && o.cover === false;
+  }
+  sync();
   return [
     D('Layout',
-      pics('View', layout, [['gallery', 'Gallery', 'gallery'], ['columns', 'Staggered', 'columns'], ['wheel', 'Wheel', 'wheel'], ['grid', 'Grid', 'grid']], (v) => {
-        set('layout', v); later();
-        C.reveal(subGallery, v === 'gallery'); C.reveal(subWheel, v === 'wheel'); C.reveal(subGrid, v === 'grid'); C.reveal(subAuto, v === 'gallery' || v === 'wheel');
-      }),
+      pics('View', o.layout, [['gallery', 'Gallery', 'gallery'], ['columns', 'Staggered', 'columns'], ['wheel', 'Wheel', 'wheel'], ['grid', 'Grid', 'grid']], (v) => { put('layout', v); drawCards(); }),
       subGallery, subWheel, subGrid,
     ),
     D('Content',
-      C.textInput('Title', String(get('title', '')), BLOCK_NAMES.posts, (v) => { set('title', v); applyText(`${d.path}#${blockBase(blk.dataset.sec!)}.title`, v); }),
-      C.multi('Folders', CFG.allHalls.map((x) => [x.key, x.name || 'Untitled'] as [string, string]), halls, (vs) => { set('hall', vs.length > 1 ? vs : vs[0] || ''); later(); }),
-      C.seg('Sort', [['date', 'Newest'], ...(hasGc || sort === 'views' ? [['views', 'Most viewed'] as [string, string]] : []), ['custom', 'Custom']], sort, (v) => { set('sort', v); C.reveal(subCustom, v === 'custom'); later(); }),
+      ((now: (v: string) => void) => C.textInput('Title', String(get('title', '')), BLOCK_NAMES.posts, (v) => { now(v); set('title', v); }, '', now))((v) => applyText(`${d.path}#${blockBase(blk.dataset.sec!)}.title`, v)),
+      C.multi('Folders', folders.map((x) => [x.key, x.name || 'Untitled'] as [string, string]), halls(), (vs) => { put('hall', vs.length > 1 ? vs : vs[0] || ''); drawOrder(); }),
+      C.seg('Sort', [['date', 'Newest'], ...(CFG.goatcounter || o.sort === 'views' ? [['views', 'Most viewed'] as [string, string]] : []), ['custom', 'Custom']], o.sort, (v) => put('sort', v)),
       subCustom,
-      C.stepper('Max posts', Number(get('count', 7)) || 7, 1, 50, '', (n) => { set('count', n); later(); }),
+      C.stepper('Max posts', Number(o.count) || 7, 1, 50, '', (n) => put('count', n)),
     ),
-    D('Style',
-      C.multi('Card shows', [['cover', 'Cover photo'], ['showMeta', 'Category & date'], ['showSummary', 'Summary']], ['cover', 'showMeta', 'showSummary'].filter((k) => get(k, true) !== false), () => {}, (k, on) => {
-        if (k === 'cover') wset('cover', on);
-        else { set(k, on); blk.classList.toggle(k === 'showMeta' ? 'no-meta' : 'no-sum', !on); }
-      }),
-      corners(L, 'latest'),
-      subAuto,
-    ),
+    D('Style', cards, cornerRow, subAuto),
   ];
 }
 
@@ -633,20 +745,17 @@ function latestPanel(blk: HTMLElement, d: Doc, theme: Doc): Node[] {
 function allArtPanel(d: Doc, theme: Doc): Node[] {
   const get = (k: string, def: any) => getField(d, `all.${k}`) ?? def;
   const set = (k: string, v: any) => saveField(d.path, `all.${k}`, v, 'All articles');
-  const sec = () => document.querySelector<HTMLElement>('.section.allart');
-  const rails = () => [...document.querySelectorAll<HTMLElement>('.allart .rail')];
   const L = lookIO(theme);
+  const o: Record<string, any> = { bg: get('bg', ''), auto: get('auto', true), speed: Number(get('speed', 3)) || 3 };
+  const put = (k: string, v: any, saveIt = true) => { o[k] = v; applyAllArt(o); if (saveIt) set(k, v); };
+  const title = (v: string) => applyText(`${d.path}#all.title`, v || 'All articles');
   return [
-    D('Background',
-      C.swatches('Color', String(get('bg', '')), (c) => { set('bg', c); sec()?.style.setProperty('--aa-bg', c || '#DDCFB5'); document.documentElement.style.setProperty('--aa-to', c || '#DDCFB5'); }, '', '#DDCFB5'),
-    ),
-    D('Content',
-      C.textInput('Title', String(get('title', 'All articles')), 'All articles', (v) => { set('title', v); applyText(`${d.path}#all.title`, v || 'All articles'); }),
-    ),
+    D('Background', C.swatches('Color', String(o.bg), (c) => put('bg', c), '', '#DDCFB5')),
+    D('Content', C.textInput('Title', String(get('title', 'All articles')), 'All articles', (v) => { title(v); set('title', v); }, '', title)),
     D('Style',
       corners(L, 'allart'),
-      ...toggleWith('Autoplay', get('auto', true) !== false, (on) => { set('auto', on); rails().forEach((r) => (on ? delete r.dataset.auto : (r.dataset.auto = 'off'))); },
-        C.slider('Speed', Number(get('speed', 3)) || 3, { min: 1, max: 6, def: 3, step: 0.5, unit: 's' }, (n) => rails().forEach((r) => (r.dataset.speed = String(n))), (n) => set('speed', n))),
+      ...toggleWith('Autoplay', o.auto !== false, (on) => put('auto', on),
+        C.slider('Speed', o.speed, { min: 1, max: 6, def: 3, step: 0.5, unit: 's' }, (n) => put('speed', n, false), (n) => put('speed', n))),
     ),
   ];
 }
@@ -658,10 +767,18 @@ async function footerPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
   const set = setter(d, 'Footer');
   const v = (k: string, def: any) => getField(d, k) ?? def;
   const put = (k: string, val: any, saveIt = true) => { d.json[k] = val; applyFooter(blk, d.json); if (saveIt) set(k, val); };
+  // 沒有字、沒有連結時，它們的樣子設定沒有作用 → 不顯示
+  const textStyle = C.group('look:footText', 'Text', ...typeCtl(L, 'footText', false));
+  const copyStyle = C.group('look:copy', 'Copyright', ...typeCtl(L, 'copy', false));
+  textStyle.hidden = !String(v('text', '')).trim(); copyStyle.hidden = v('showCopyright', true) === false;
+  const links = () => ((v('extraLinks', []) as any[]) || []).filter((x) => x?.url);
+  const icons = C.sub(links().length > 0, C.toggle('Show as icons', v('icons', false) === true, (on) => put('icons', on)));
+  const seeLinks = (list: string[]) => { const ls = list.map(parseLink); drawLinks(blk, ls); C.reveal(icons, ls.some((x) => x.url)); };
+  const footLinks = () => blk.querySelector('.footer-links') || blk.querySelector('.footer-extra');
   const subDim = C.sub(!!v('image', ''), C.slider('Dim', v('dim', 0), { min: 0, max: 80, def: 0 }, (n) => put('dim', n, false), (n) => put('dim', n)));
   return [
     D('Layout',
-      pics('Arrangement', v('layout', 'left'), [['left', 'Left', 'f-left'], ['center', 'Center', 'f-center'], ['split', 'Split', 'f-split']], (x) => put('layout', x)),
+      pics('Arrangement', v('layout', 'left'), [['left', 'Left', 'f-left'], ['center', 'Center', 'f-center'], ...(isPhone() && v('layout', 'left') !== 'split' ? [] : [['split', 'Split', 'f-split'] as [string, string, string]])], (x) => put('layout', x)),
       C.slider('Spacing', v('space', 100), { min: 50, max: 250, def: 100 }, (n) => put('space', n, false), (n) => put('space', n)),
       C.toggle('Divider', v('line', true) !== false, (on) => put('line', on)),
     ),
@@ -673,19 +790,17 @@ async function footerPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
       C.slider('Opacity', L.get('foot.opacity') ?? 100, { min: 0, max: 100, def: 100 }, (n) => L.live('foot.opacity', n), (n) => L.set('foot.opacity', n)),
     ),
     D('Content',
-      ...toggleWith('Text', v('showText', true) !== false, (on) => put('showText', on), textField('Text', d, 'text', '', true)),
+      ...textShow('Text', d, 'text', v('showText', true) !== false, (on) => put('showText', on), true, (has) => (textStyle.hidden = !has)),
       C.list('Links', ((v('extraLinks', []) as any[]) || []).map((x) => `${x.label} ${x.url}`.trim()), 'Name + link, e.g. Instagram https://instagram.com/…',
-        (list) => { set('extraLinks', list.map(parseLink)); drawLinks(blk, list.map(parseLink)); }, (x) => parseLink(x).label || x),
-      C.toggle('Show as icons', v('icons', false) === true, (on) => put('icons', on)),
-      ...toggleWith('Copyright', v('showCopyright', true) !== false, (on) => put('showCopyright', on), textField('Text', d, 'copyright', `© ${CFG.siteTitle}`)),
+        (list) => { seeLinks(list); set('extraLinks', list.map(parseLink)); }, (x) => parseLink(x).label || x, '', seeLinks),
+      icons,
+      ...toggleWith('Copyright', v('showCopyright', true) !== false, (on) => { put('showCopyright', on); copyStyle.hidden = !on; }, textField('Text', d, 'copyright', `© ${CFG.siteTitle}`)),
     ),
     D('Style',
       C.slider('Size', v('size', 100), { min: 70, max: 160, def: 100 }, (n) => put('size', n, false), (n) => put('size', n)),
-      C.swatches('Text color', v('textColor', ''), (c) => put('textColor', c)),
-      C.swatches('Link color', v('linkColor', ''), (c) => put('linkColor', c)),
-      C.group('look:footAdv', 'Advanced',
-        C.group('look:footText', 'Text', ...typeCtl(L, 'footText', false)),
-        C.group('look:copy', 'Copyright', ...typeCtl(L, 'copy', false))),
+      C.swatches('Text color', v('textColor', ''), (c) => put('textColor', c), '', '', undefined, () => colorNow('.footer .copyright')),
+      footLinks() ? C.swatches('Link color', v('linkColor', ''), (c) => put('linkColor', c), '', '', undefined, () => colorNow('.footer-links a, .footer-extra a')) : null,
+      C.group('look:footAdv', 'Advanced', textStyle, copyStyle),
     ),
   ];
 }
@@ -696,7 +811,6 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
   const L = lookIO(theme);
   const set = setter(d, '資料夾');
   const key = d.path.split('/').pop()!.replace(/\.json$/, '');
-  const href = `${CFG.base}/hall/${key}/`;
   const book = !!getField(d, 'book');
   // Show in：這個資料夾出現在哪裡（一個地方一顆，可以複選）
   const strip = CFG.blocks.find((b) => b.type === 'posts' && b.hall === key && (getField(home, `${blockBase(b.id)}.layout`) ?? '') === 'strip') ?? null;
@@ -704,41 +818,51 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
   const places: [string, string][] = [['nav', 'Header'], ['onCover', 'Cover'], ['footer', 'Footer'], ...(strip && !book ? [['all', 'All articles'] as [string, string]] : [])];
   const cur = { nav: navOn, onCover: (getField(d, 'onCover') ?? navOn) !== false, footer: getField(d, 'footer') !== false, all: !!strip?.show } as Record<string, boolean>;
   const showIn = C.multi('Show in', places, places.map((p) => p[0]).filter((k) => cur[k]), () => {}, (k, on) => {
-    if (k === 'nav') { set('nav', on); dispatchEvent(new CustomEvent('ame:hide', { detail: { file: d.path, off: !on } })); }
-    if (k === 'footer') { set('footer', on); dispatchEvent(new CustomEvent('ame:foot', { detail: { file: d.path, on } })); }
+    if (k === 'nav') { set('nav', on); dispatchEvent(new CustomEvent('ame:hide', { detail: { file: d.path, off: !on } })); requestAnimationFrame(() => lookAt('menu')); }
+    if (k === 'footer') { set('footer', on); dispatchEvent(new CustomEvent('ame:foot', { detail: { file: d.path, on } })); requestAnimationFrame(() => lookAt('.footer')); }
     if (k === 'onCover') {
       set('onCover', on);
-      const a = document.querySelector<HTMLElement>(`.cover-nav a[data-href="${href}"]`);
-      if (a) { a.hidden = !on; dispatchEvent(new Event('ame:remeasure')); } else toast('Cover updates in about a minute');
+      const me = CFG.hallInfo.find((x) => x.file === d.path);
+      if (me) me.onCover = on;
+      applyCoverNav();
+      // 封面上文章資料夾合成一項（article）：別的資料夾還開著時，封面看起來不會變 → 直接說清楚
+      const rest = me && !me.album && !me.book ? CFG.hallInfo.filter((x) => x !== me && !x.album && !x.book && x.onCover).map((x) => CFG.allHalls.find((k) => k.key === x.key)?.name || x.key) : [];
+      seeHome(rest.length ? `Cover still shows “${CFG.groups.article}” because ${rest.join(', ')} is on it.` : on ? 'On the Cover now.' : 'Off the Cover now.');
     }
-    if (k === 'all' && strip) { strip.show = on; showBlock(strip.id, blockBase(strip.id), on); dispatchEvent(new CustomEvent('ame:blocks', { detail: { id: strip.id, show: on } })); }
+    if (k === 'all' && strip) { strip.show = on; showBlock(strip.id, blockBase(strip.id), on); dispatchEvent(new CustomEvent('ame:blocks', { detail: { id: strip.id, show: on } })); seeHome(on ? 'In All articles now.' : 'Out of All articles now.'); }
   });
-  const name = textField('Name', d, 'name', 'e.g. dear diary');
+  let was = String(getField(d, 'name') || '');
+  const name = textField('Name', d, 'name', 'e.g. dear diary', false, '', (v) => {
+    document.querySelectorAll<HTMLElement>('[data-whall]').forEach((e) => { if (e.dataset.whall === was) e.dataset.whall = v; }); // 卡片上「資料夾 · 日期」也換
+    was = v; applyDates();
+  });
   if (book) return [D('', showIn), D('Content', name)];
   const album = !!getField(d, 'album'); // 相冊集：Posts 那段換成相冊（沒有 Featured）
-  const eye = (field: string, sel: string, ...kids: Node[]) => toggleWith(field === 'showEn' ? 'Subtitle' : 'Intro', getField(d, field) !== false, (on) => { set(field, on); document.querySelector(sel)?.classList.toggle('ed-off', !on); }, ...kids);
-  const label = (k: string, def: string) => C.textInput('Title', String(getField(labels, k) || ''), def, (v) => { saveField(labels.path, k, v, '資料夾'); applyText(`${labels.path}#${k}`, v || def); });
+  // 沒有字：開關和樣子都沒有作用 → 不顯示
+  const styles = { en: typeGroup(L, 'hallSub', 'Subtitle'), intro: typeGroup(L, 'hallIntro', 'Intro') } as Record<string, HTMLElement>;
+  for (const k of ['en', 'intro']) styles[k].hidden = !String(getField(d, k) || '').trim();
+  const eye = (label: string, field: string, show: string, sel: string, multi = false) => textShow(label, d, field, getField(d, show) !== false, (on) => { set(show, on); document.querySelector(sel)?.classList.toggle('ed-off', !on); }, multi, (has) => (styles[field].hidden = !has));
+  const label = (k: string, def: string) => { const now = (v: string) => applyText(`${labels.path}#${k}`, v || def); return C.textInput('Title', String(getField(labels, k) || ''), def, (v) => { now(v); saveField(labels.path, k, v, '資料夾'); }, '', now); };
   return [
     D('', showIn),
     D('Page header',
       name,
-      ...eye('showEn', '[data-head] .eyebrow', textField('Text', d, 'en')),
-      ...eye('showIntro', '[data-head] .intro', textField('Text', d, 'intro', '', true)),
+      ...eye('Subtitle', 'en', 'showEn', '[data-head] .eyebrow'),
+      ...eye('Intro', 'intro', 'showIntro', '[data-head] .intro', true),
     ),
     album ? D('Albums',
-      ...toggleWith('Show albums', getField(d, 'posts') !== false, (on) => { set('posts', on); document.querySelector('section.list')?.classList.toggle('ed-off', !on); },
-        label('allAlbums', 'All albums')),
+      ...at('section.list', ...toggleWith('Show albums', getField(d, 'posts') !== false, (on) => { set('posts', on); document.querySelector('section.list')?.classList.toggle('ed-off', !on); },
+        label('allAlbums', 'All albums'))),
     ) : D('Posts',
-      ...toggleWith('Show posts', getField(d, 'posts') !== false, (on) => { set('posts', on); document.querySelector('section.list')?.classList.toggle('ed-off', !on); },
-        ...toggleWith('Featured', getField(d, 'showFeatured') !== false, (on) => { set('showFeatured', on); document.querySelector('[data-featured]')?.classList.toggle('ed-off', !on); },
+      ...at('section.list', ...toggleWith('Show posts', getField(d, 'posts') !== false, (on) => { set('posts', on); document.querySelector('section.list')?.classList.toggle('ed-off', !on); },
+        ...at('[data-featured]', ...toggleWith('Featured', getField(d, 'showFeatured') !== false, (on) => { set('showFeatured', on); document.querySelector('[data-featured]')?.classList.toggle('ed-off', !on); },
           label('featured', 'Featured'),
-          corners(L, 'featured')),
-        C.group('hall:stories', 'All stories', label('allStories', 'All stories'), corners(L, 'stories'))),
+          corners(L, 'featured'))),
+        ...at('.hbar', C.group('hall:stories', 'All stories', label('allStories', 'All stories'), ...at('[data-list]', corners(L, 'stories')))))),
     ),
     D('Style',
       typeGroup(L, 'hallName', 'Name'),
-      typeGroup(L, 'hallSub', 'Subtitle'),
-      typeGroup(L, 'hallIntro', 'Intro'),
+      styles.en, styles.intro,
     ),
   ];
 }
@@ -749,14 +873,24 @@ async function generalPanel(): Promise<Node[]> {
   const t = theme.json;
   const setT = themeSetter(theme);
   const live = (k: string, v: any) => { setDeep(t, k, v); applyTheme(t); };
-  const label = (k: string, name: string, def: string) => C.textInput(name, String(getField(labels, k) || ''), def, (v) => { saveField(labels.path, k, v, 'General'); applyText(`${labels.path}#${k}`, v || def); });
+  const reading = CFG.posts.filter((p) => p.href?.includes('/posts/') && !p.draft);
+  const page: Record<string, string | undefined> = { prev: reading[1]?.href, next: reading[1]?.href, allPosts: `${CFG.base}/posts/`, notFound: `${CFG.base}/404.html`, notFoundText: `${CFG.base}/404.html` };
+  // 空的資料夾：目前沒有的話，這兩句不會出現在網站上 → 不顯示
+  const empty = CFG.hallInfo.find((x) => !x.book && x.posts && !CFG.posts.some((p) => p.hall === x.key));
+  page.emptyHall = page.backHome = empty && `${CFG.base}/hall/${empty.key}/`;
+  const label = (k: string, name: string, def: string) => {
+    if (!page[k]) return null;
+    const key = `${labels.path}#${k}`, now = (v: string) => applyText(key, v || def);
+    return seeOn(k, `[data-ed="${key}"]`, page[k], C.textInput(name, String(getField(labels, k) || ''), def, (v) => { now(v); saveField(labels.path, k, v, 'General'); }, '', now));
+  };
+  const icon = (u: string) => document.querySelectorAll<HTMLLinkElement>('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((l) => (l.href = u));
   const gc = String(getField(siteDoc, 'goatcounter') || '');
   const stats = h('div', {}, gc ? C.linkRow('View stats ↗', `https://${gc}.goatcounter.com/`) : null);
   return [
     D('Site info',
       C.textInput('Description', String(getField(siteDoc, 'intro') || ''), 'One line about this site', (v) => saveField(siteDoc.path, 'intro', v, '網站簡介')),
-      C.photo('Favicon', getField(siteDoc, 'favicon') ? (document.querySelector('link[rel=icon]') as HTMLLinkElement)?.href : '', photoPicker(siteDoc, 'favicon', 'Favicon'),
-        getField(siteDoc, 'favicon') ? () => saveField(siteDoc.path, 'favicon', '', 'Favicon') : null),
+      C.photo('Favicon', getField(siteDoc, 'favicon') ? (document.querySelector('link[rel=icon]') as HTMLLinkElement)?.href : '', photoPicker(siteDoc, 'favicon', 'Favicon', icon),
+        getField(siteDoc, 'favicon') ? () => { saveField(siteDoc.path, 'favicon', '', 'Favicon'); icon(`${CFG.base}/favicon.svg`); } : null),
       C.textInput('GoatCounter code', gc, 'e.g. ame-museum', (v) => {
         const code = v.toLowerCase().replace(/^https?:\/\//, '').replace(/\.goatcounter\.com.*$/, '').replace(/[^a-z0-9-]/g, '');
         saveField(siteDoc.path, 'goatcounter', code, 'Views');
@@ -767,13 +901,13 @@ async function generalPanel(): Promise<Node[]> {
     D('Theme',
       ...colorTab(theme),
       ...fontTab(theme),
-      C.slider('Photo corners', t.radius, 'radius', (n) => live('radius', n), (n) => setT('radius', n)),
-      C.slider('Photo tone', t.photoColor, 'photoColor', (n) => live('photoColor', n), (n) => setT('photoColor', n)),
+      seeOn('radius', 'main img', CFG.base + '/', C.slider('Photo corners', t.radius, 'radius', (n) => live('radius', n), (n) => setT('radius', n))),
+      seeOn('photoColor', 'main img', CFG.base + '/', C.slider('Photo tone', t.photoColor, 'photoColor', (n) => live('photoColor', n), (n) => setT('photoColor', n))),
       C.toggle('Preview', t.preview !== false, (on) => setT('preview', on)),
-      C.toggle('Smooth scroll', t.smooth !== false, (on) => { setT('smooth', on); toast('Takes effect after reload'); }),
+      isPhone() ? null : C.toggle('Smooth scroll', t.smooth !== false, (on) => { setT('smooth', on); dispatchEvent(new CustomEvent('ame:smooth', { detail: on })); if (document.querySelector('.hero[data-blk]')) toast('Home scrolls one section at a time. This applies to folder and article pages.', 5000); }),
     ),
     D('Date & text',
-      C.seg('Date format', [['zh', '2026 年 12 月 9 日'], ['dot', '2026.12.09'], ['en', 'Dec 9, 2026']], getField(labels, 'dateFormat') || 'zh', (v) => { saveField(labels.path, 'dateFormat', v, 'Date format'); toast('Updates in about a minute'); }, '', ),
+      seeOn('dateFormat', '[data-when]:not([data-when=""])', `${CFG.base}/posts/`, C.seg('Date format', [['zh', '2026 年 12 月 9 日'], ['dot', '2026.12.09'], ['en', 'Dec 9, 2026']], getField(labels, 'dateFormat') || 'zh', (v) => { applyDates(v); saveField(labels.path, 'dateFormat', v, 'Date format'); })),
       C.group('general:text', 'Interface text',
         label('prev', 'Previous', 'Previous'),
         label('next', 'Next', 'Next'),

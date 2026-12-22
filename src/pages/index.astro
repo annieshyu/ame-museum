@@ -30,6 +30,8 @@ const heroShow = cover.show !== false;
 // 封面名稱下面那一排：每個資料夾自己決定要不要出現（Studio → 資料夾 → Show in → Cover；沒設定＝跟頁首一樣）
 const onCover = (file: string) => { const hl = HALL_LIST.find((x) => x.file === file); return hl?.onCover ?? hl?.nav ?? true; };
 // 分組跟頁首一樣（Ann 12/22）：about AME｜article｜photo
+// 分組後的一項要不要出現：article 只要底下有一個資料夾開著就出現
+const coverOn = (l: any) => (l.group === 'article' ? l.children.some((c: any) => onCover(c.file)) : onCover(l.file));
 const coverNav = navGroups((await getNavTree(true)).filter((x) => x.label && (onCover(x.file) || IS_PREVIEW)));
 
 const posts = await getPosts();
@@ -82,7 +84,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
       {(cover.subtitle || IS_PREVIEW) && <p class:list={['lead hero-sub reveal', { 'ed-empty': !cover.subtitle }]} {...ed(FILES.home, 'hero.subtitle')}>{cover.subtitle}</p>}
       {coverNav.length > 0 && (cover.about !== false || IS_PREVIEW) && (
         <nav class:list={['cover-nav', { 'ed-off': cover.about === false }]} aria-label="Folders">
-          {coverNav.map((l) => <a href={l.href} data-href={l.href} data-file={IS_PREVIEW ? l.file : undefined} hidden={!onCover(l.file)}>{l.label}</a>)}
+          {coverNav.map((l) => <a href={l.href} data-href={l.href} data-file={IS_PREVIEW ? l.file : undefined} data-group={IS_PREVIEW ? (l as any).group : undefined} hidden={!coverOn(l)}>{l.label}</a>)}
         </nav>
       )}
     </div>
@@ -105,6 +107,29 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
       const [featured, ...rest] = shown;
       if (!featured && !IS_PREVIEW) return null;
       const titleAttrs = o.titleFile ? ed(o.titleFile, 'name') : ed(FILES.home, f('title'), "What's new!");
+      // 後台的 What's new!：四種 View 和全部文章都先放好（沒選到的藏起來），Studio 改 View／Folders／Sort／Max posts 馬上看得到
+      if (IS_PREVIEW && b.id === 'latest' && posts.length) {
+        const view = ['gallery', 'columns', 'grid'].includes(o.layout) ? o.layout : 'wheel';
+        const ids = shown.map((p) => p.id).join(' ');
+        const every = [...shown, ...posts.filter((p) => !shown.includes(p))];
+        return (
+          <section class:list={['section latest', { 'is-gallery': view === 'gallery', 'is-wheel': view === 'wheel', 'ed-off': !o.show, flat: !o.bigFirst, 'no-meta': !o.showMeta, 'no-sum': !o.showSummary }]} data-view={view} {...secAttrs(b)}>
+            <PostGallery posts={every} title={o.title} titleAttrs={titleAttrs} opt={o} hideHall={!!one} ids={ids} />
+            <div class="wrap section-head" data-href={url(one ? `hall/${one}/` : 'posts/')}>
+              <h2 class="headline reveal" {...titleAttrs}>{o.title}</h2>
+              <a class="go reveal" href={url(one ? `hall/${one}/` : 'posts/')} aria-label={`${o.title} — all`}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </a>
+            </div>
+            <PostColumns posts={every} count={count} />
+            <div class="wrap posts">
+              {every.slice(0, 1).map((p) => <PostCard post={p} large hideHall={!!one} />)}
+              <div class="grid">{every.slice(1).map((p) => <PostCard post={p} hideHall={!!one} />)}</div>
+            </div>
+            <PostWheel posts={every} opt={o} count={every.length} hideHall={!!one} ids={ids} />
+          </section>
+        );
+      }
       // 直欄輪播：連同其他直欄輪播的資料夾，併成一個 All articles 區（只在第一個的位置畫一次）
       if (o.layout === 'strip') {
         if (b !== stripBlocks[0]) return null;
@@ -272,7 +297,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     25% { opacity: var(--bo, 1); } /* 水底的名稱先淡掉，左上角的名稱才浮現（不會同時看到兩個） */
     60% { opacity: 1; filter: none; }
     85% { color: var(--hc, inherit); }
-    100% { translate: 0px 0px; scale: var(--sm, 1); color: var(--text); opacity: 1; } /* 字型、粗細全程不變 */
+    100% { translate: 0px 0px; scale: var(--sm, 1); color: var(--bc, var(--text)); opacity: 1; } /* 字型、粗細全程不變 */
   }
   /* 頁首的分類：跟名字一樣，從封面上直排的位置、封面的大小，縮回頁首（--lx --ly 由 logo-nav.ts 量好） */
   @keyframes link-one {
@@ -458,6 +483,11 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     .go svg { width: 16px; height: 16px; }
   }
 
+  /* 後台的 What's new!：四種 View 都在頁面裡，只顯示選到的那一種 */
+  .latest[data-view='gallery'] > :global(:not(.gal)), .latest[data-view='columns'] > :global(:not(.section-head):not(.cols)),
+  .latest[data-view='grid'] > :global(:not(.section-head):not(.posts)), .latest[data-view='wheel'] > :global(:not(.section-head):not(.wheel)),
+  .latest :global([hidden]) { display: none !important; }
+
   /* ===== 分類卡：電腦是格子 ===== */
   .shelf { width: min(100% - 44px, var(--max)); margin-inline: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(230px * var(--card-scale, 1)), 1fr)); gap: 20px; }
   .no-count .hall-count { display: none; }
@@ -489,6 +519,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .flat :global(.card.large .thumb) { aspect-ratio: 16 / 10; }
   .flat :global(.card.large h3) { font-size: 24px; }
   .no-meta :global(.eyebrow), .no-meta :global(.gtop) { display: none; } /* 卡片：類別和日期（輪盤是 .gtop） */
+  .no-meta :global(.cdate), .no-sum :global(.csum) { display: none; } /* 三欄錯落也一樣 */
   .no-sum :global(.summary), .no-sum :global(.gsum) { display: none; }
 
   /* ===== 文字區 ===== */

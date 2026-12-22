@@ -3,6 +3,12 @@
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 
+// 後台的 Smooth scroll 開關：馬上打開或關掉
+addEventListener('ame:smooth', (e) => {
+  (window as any).__smooth = (e as CustomEvent).detail;
+  (window as any).__lenis?.destroy(); (window as any).__lenis = null;
+  initSmooth();
+});
 export function initSmooth() {
   if (!(window as any).__smooth || window.self !== window.top) return;
   if (document.documentElement.classList.contains('snap')) return; // 首頁一區一個畫面時，用瀏覽器自己的吸附捲動

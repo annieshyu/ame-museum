@@ -81,7 +81,7 @@ export function initLogoNav() {
     // 大的時候跟封面上的字一樣淡
     bf = 'none';
     bo = parseFloat(getComputedStyle(h1!).opacity) || 1;
-    { const st = brand!.style; st.setProperty('--bfs', bfs + 'px'); st.setProperty('--bw', bw + 'px'); st.setProperty('--bh', bh + 'px'); st.setProperty('--sm', String(1 / big)); st.setProperty('--blh', String((parseFloat(bs.lineHeight) || parseFloat(bs.fontSize) * 1.2) / (parseFloat(bs.fontSize) || 17))); st.setProperty('--ox', ox + 'px'); st.setProperty('--oy', oy + 'px'); }
+    { const st = brand!.style; st.setProperty('--bfs', bfs + 'px'); st.setProperty('--bw', bw + 'px'); st.setProperty('--bh', bh + 'px'); st.setProperty('--sm', String(1 / big)); st.setProperty('--blh', String((parseFloat(bs.lineHeight) || parseFloat(bs.fontSize) * 1.2) / (parseFloat(bs.fontSize) || 17))); st.setProperty('--ox', ox + 'px'); st.setProperty('--oy', oy + 'px'); st.setProperty('--bc', bs.color); /* 縮回左上角時＝Site name 自己的顏色（Studio 可以改） */ }
     // 頁首的分類：跟名字同一招 —— 用封面上分類的大字排，從封面上的位置縮回頁首自己的位置（不會糊、不會跳）
     pairs = [];
     if (coverNav && !coverNav.classList.contains('ed-off')) {
@@ -191,7 +191,7 @@ export function initLogoNav() {
       brand!.style.scale = String(1 + (1 / big - 1) * p); // 大字縮小（不會糊）
       // 在封面上時用封面字的顏色，最後一小段（快到頁首）才換成頁首字的顏色
       const c = Math.min(1, Math.max(0, (p - 0.85) / 0.15));
-      brand!.style.color = c < 1 ? `color-mix(in srgb, ${heroColor} ${Math.round((1 - c) * 100)}%, var(--text))` : '';
+      brand!.style.color = c < 1 ? `color-mix(in srgb, ${heroColor} ${Math.round((1 - c) * 100)}%, var(--bc, var(--text)))` : '';
       brand!.style.fontWeight = c < 0.5 ? heroWeight : '';
       brand!.style.fontFamily = c < 0.5 ? heroFont : '';
       // 沉在水裡：捲到 60% 時完全浮現

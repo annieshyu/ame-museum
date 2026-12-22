@@ -2,8 +2,10 @@
 // 後台編輯程式：只有預覽網站（/preview）會放進頁面，正式網站完全沒有
 // 這裡把編輯時要用的資料（100 色、原本顏色、分類與分頁清單…）寫進頁面，程式在 src/editor/
 import { BUILD_ID, BASE_COLORS, FONTS, HALL_LIST, getNavTree, url, settings, homeBlocks, SITE } from '../site';
-import { getPosts, isAlbum } from '../media';
+import { getPosts, getAlbums, isAlbum, cardVideo } from '../media';
 import { COLOR_LIST } from '../colors';
+import { getImage } from 'astro:assets';
+import defaultHero from '../assets/hero.jpg';
 
 const navTree = await getNavTree(true);
 // 「What's new!」在資料夾清單裡排第幾個（nav.json 裡的 @latest；沒有＝最前面）
@@ -24,12 +26,20 @@ const config = {
   halls: HALL_LIST.map((h) => ({ file: h.file, key: h.key, name: h.name, order: h.order })),
   allHalls: HALL_LIST.map((h) => ({ file: h.file, key: h.key, name: h.name })), // 文章選分類用（照分類順序）
   siteTitle: SITE.title,
+  logo: settings.theme.logo !== false,
+  // Header、Footer 的分組：名字、photo 底下的相冊（重畫連結時照同一套分組）
+  groups: {
+    article: settings.labels.navArticle || 'article', photo: settings.labels.navPhoto || 'photo', all: url('posts/'),
+    albums: (await getAlbums()).slice(0, 3).map((p) => ({ href: url(`album/${p.id}/`), label: p.data.title })),
+  },
+  dateFormat: String(settings.labels.dateFormat || ''),
+  defaultHero: (await getImage({ src: defaultHero, width: 2000, format: 'webp', layout: 'none' })).src, // 拿掉封面照片時用的預設照片
   goatcounter: String(settings.site.goatcounter || ''),
   // 首頁區塊（後台側欄的「首頁」清單用）：名稱、顯示或隱藏、放哪一頁的文章
   blocks: homeBlocks().map((b) => ({ id: b.id, type: b.type, name: String(b.opt.title || ''), show: b.opt.show !== false, hall: String(b.opt.hall || '') })),
-  hallInfo: HALL_LIST.map((h) => ({ file: h.file, key: h.key, posts: h.posts !== false, album: !!h.album })),
+  hallInfo: HALL_LIST.map((h) => ({ file: h.file, key: h.key, posts: h.posts !== false, album: !!h.album, book: !!h.book, onCover: (h.onCover ?? h.nav) !== false })),
   // 文章清單：What's new!「自訂順序」、頁面設定裡的文章清單用（hall＝放在哪一頁的檔名）
-  posts: (await getPosts({ albums: true })).map((p) => ({ id: p.id, title: p.data.title, hall: String((p.data.hall as any)?.id ?? p.data.hall ?? '').split('/').pop()!.replace(/\.json$/, ''), draft: !!p.data.draft, pin: !!p.data.pin, href: url(isAlbum(p) ? `album/${p.id}/` : `posts/${p.id}/`), file: p.filePath })), // 相冊的頁面在 /album/
+  posts: (await getPosts({ albums: true })).map((p) => ({ id: p.id, title: p.data.title, hall: String((p.data.hall as any)?.id ?? p.data.hall ?? '').split('/').pop()!.replace(/\.json$/, ''), draft: !!p.data.draft, pin: !!p.data.pin, vid: !!cardVideo(p), href: url(isAlbum(p) ? `album/${p.id}/` : `posts/${p.id}/`), file: p.filePath })), // 相冊的頁面在 /album/
 };
 ---
 <script type="application/json" id="ed-config" set:html={JSON.stringify(config)}></script>

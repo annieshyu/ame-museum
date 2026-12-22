@@ -2,7 +2,7 @@
 // 首頁「All articles」：大標題＋長箭頭（點了到全部文章），下面一個資料夾一直欄，文章自己慢慢往上輪播、頭尾相接
 // 照 Ann 給的 Möbius 截圖；一直欄＝首頁「樣子」選「直欄輪播」的資料夾，連在一起的會併成同一區
 import { Image } from 'astro:assets';
-import { url, formatDate, getHall, ed } from '../site';
+import { url, formatDate, getHall, ed, when } from '../site';
 import { getImage, type Post } from '../media';
 
 interface Strip { name: string; nameAttrs: Record<string, string>; hall: string; posts: Post[]; attrs: Record<string, any>; off: boolean; }
@@ -31,7 +31,7 @@ const { title, titleAttrs, strips, speed, auto = true } = Astro.props;
                   <a class:list={['ccard', { 'ed-off': p.data.draft }]} href={url(`posts/${p.id}/`)} tabindex={copy ? -1 : undefined} data-i={copy ? undefined : p.id} draggable="false">
                     <div class="cthumb" style={`--tint:${getHall(p.data.hall).tint}`}>{img && <Image src={img} alt="" widths={[400, 700, 1000]} sizes="(max-width: 833px) 46vw, 40vw" />}</div>
                     <div class="cap">
-                      <p class="cdate">{p.data.date ? formatDate(p.data.date) : ''}</p>
+                      <p class="cdate" {...when(p.data.date)}>{p.data.date ? formatDate(p.data.date) : ''}</p>
                       <h3 {...(copy ? {} : ed(p.filePath, 'title'))}>{p.data.title}</h3>
                       <p class="csum" {...(copy ? {} : ed(p.filePath, 'summary'))}>{p.data.summary}</p>
                     </div>
@@ -116,19 +116,22 @@ const { title, titleAttrs, strips, speed, auto = true } = Astro.props;
       const next = cards().find((c) => c.offsetTop > win.scrollTop + 4); // 下一篇的上緣對齊窗的上緣
       if (next) win.scrollTo({ top: next.offsetTop, behavior: 'smooth' });
     };
-    // 兩欄錯開一點時間換，不會同時動；關掉時每秒看一次有沒有又打開
-    const tick = () => { if (!off()) step(); setTimeout(tick, off() ? 1000 : every()); };
-    setTimeout(tick, si * (every() / 2) + every());
+    // 兩欄錯開一點時間換，不會同時動
+    let last = performance.now() + si * (every() / 2);
+    setInterval(() => { const now = performance.now(); if (off()) last = now; else if (now - last >= every()) { last = now; step(); } }, 200); // 0.2 秒看一次：Studio 改秒數馬上照新的算
   });
 
   document.querySelectorAll<HTMLElement>('.allart').forEach((sec) => {
-    const root = getComputedStyle(document.documentElement);
-    // 原本（深藍）的顏色先記下來，混色從這裡開始
-    sec.style.setProperty('--t0', root.getPropertyValue('--text'));
-    sec.style.setProperty('--m0', root.getPropertyValue('--muted'));
-    sec.style.setProperty('--b0', root.getPropertyValue('--bg'));
-    document.documentElement.style.setProperty('--aa-from', root.getPropertyValue('--bg'));
-    document.documentElement.style.setProperty('--aa-to', getComputedStyle(sec).getPropertyValue('--aa-bg'));
+    // 原本（深藍）的顏色先記下來，混色從這裡開始；後台改 Palette 時重新記一次（ame:theme）
+    const base = () => {
+      const root = getComputedStyle(document.documentElement);
+      sec.style.setProperty('--t0', root.getPropertyValue('--text'));
+      sec.style.setProperty('--m0', root.getPropertyValue('--muted'));
+      sec.style.setProperty('--b0', root.getPropertyValue('--bg'));
+      document.documentElement.style.setProperty('--aa-from', root.getPropertyValue('--bg'));
+      document.documentElement.style.setProperty('--aa-to', getComputedStyle(sec).getPropertyValue('--aa-bg'));
+    };
+    base(); addEventListener('ame:theme', base);
     let raf = 0, lastP = '';
     const paint = () => {
       const r = sec.getBoundingClientRect();

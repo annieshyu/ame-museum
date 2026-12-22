@@ -65,6 +65,17 @@ export function initSearch() {
     document.documentElement.classList.remove('search-open');
     dispatchEvent(new Event('ame:unlock'));
   };
+  // 後台改 Search 的設定：搜尋框打開給她看（游標留在 Studio）；q＝先打好的字
+  addEventListener('ame:search-show', (e) => {
+    const q = (e as CustomEvent).detail?.q ?? '';
+    if (!box.hidden && input.value === q) return;
+    input.value = q;
+    box.hidden = false;
+    document.documentElement.classList.add('search-open');
+    show();
+  });
+  addEventListener('ame:search-draw', () => { if (!box.hidden) show(); });
+  addEventListener('ame:search-hide', () => { if (!box.hidden) { input.value = ''; close(); } });
   document.querySelectorAll('[data-search-btn]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); open(); }));
   box.querySelector('.sclose')!.addEventListener('click', close);
   box.addEventListener('click', (e) => { if (e.target === box) close(); });

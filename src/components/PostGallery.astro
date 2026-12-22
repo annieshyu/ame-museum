@@ -8,8 +8,8 @@ import { getHall, url } from '../site';
 import { getImage, type Post } from '../media';
 import PostWheel from './PostWheel.astro';
 
-interface Props { posts: Post[]; title: string; titleAttrs?: Record<string, any>; opt: any; hideHall?: boolean; }
-const { posts, title, titleAttrs = {}, opt, hideHall = false } = Astro.props;
+interface Props { posts: Post[]; title: string; titleAttrs?: Record<string, any>; opt: any; hideHall?: boolean; ids?: string; }
+const { posts, title, titleAttrs = {}, opt, hideHall = false, ids } = Astro.props;
 const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(p.data.hall), href: url(`posts/${p.id}/`) }));
 ---
 <div class:list={['gal', { nopic: opt.titlePhoto === false }]} data-gal>
@@ -23,7 +23,7 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
     </div>
     <h2 class="gtitle" {...titleAttrs}>{title}</h2>
   </div>
-  <PostWheel posts={posts} opt={opt} count={posts.length} look="gallery" hideHall={hideHall} sizes="(max-width: 833px) 56vw, 58vw" />{/* 首頁 What's new!：iPhone 卡片約 52% 寬、Mac 約 53% */}
+  <PostWheel posts={posts} opt={opt} count={posts.length} look="gallery" hideHall={hideHall} ids={ids} sizes="(max-width: 833px) 56vw, 58vw" />{/* 首頁 What's new!：iPhone 卡片約 52% 寬、Mac 約 53% */}
 </div>
 
 <script>
@@ -72,6 +72,9 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
     const pics = [...gal.querySelectorAll<HTMLElement>('.gpic')];
     const row = gal.querySelector<HTMLElement>('[data-wheel]')!;
     if (pics.length < 2) return;
+    // 現在有放的那幾篇（後台會改 data-ids；正式網站＝全部）
+    const live = () => { const w = row.dataset.ids; if (w == null) return pics.map((_, k) => k); return w.split(' ').map((id) => Number(row.querySelector<HTMLElement>(`.wcard[data-id="${id}"]`)?.dataset.i ?? -1)).filter((k) => k >= 0); };
+    const step = () => { const l = live(); if (l.length) show(l[(l.indexOf(i) + 1) % l.length]); };
     let i = 0;
     const show = (n: number) => {
       n = ((n % pics.length) + pics.length) % pics.length;
@@ -87,7 +90,7 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
       const d = Math.abs(scrollY - lastY); lastY = scrollY;
       if (!inView()) return;
       acc += d;
-      if (acc > 140) { acc = 0; show(i + 1); }
+      if (acc > 140) { acc = 0; step(); }
     }, { passive: true });
     // 滑鼠、手指在標題那一塊移動：每移動 110px 換一張
     const stage = gal.querySelector<HTMLElement>('.stage')!;
@@ -95,7 +98,7 @@ const items = posts.map((p) => ({ p, img: getImage(p, p.data.cover), h: getHall(
     stage.addEventListener('pointermove', (e) => {
       if (px >= 0) move += Math.hypot(e.clientX - px, e.clientY - py);
       px = e.clientX; py = e.clientY;
-      if (move > 110) { move = 0; show(i + 1); }
+      if (move > 110) { move = 0; step(); }
     });
     stage.addEventListener('pointerleave', () => { px = py = -1; });
     // 滑鼠移到下面的卡片上：換成那一篇

@@ -40,6 +40,15 @@ export const navGap = (v: unknown) => String(pct('navGap', v) / 100);
 export const photoFilter = (v: unknown) => { const s = pct('photoColor', v) / 100; return s >= 1 ? 'none' : `saturate(${s}) brightness(${(1 + (1 - s) * 0.15).toFixed(3)})`; };
 export const heroH = (v: unknown) => `${pct('heroHeight', v)}svh`;
 
+// 日期顯示方式（網站和 Studio 共用）：iso＝2026-12-09
+export function fmtIso(iso: string, fmt: string) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  if (fmt === 'dot') return `${y}.${String(m).padStart(2, '0')}.${String(d).padStart(2, '0')}`;
+  if (fmt === 'en') return `${months[m - 1]} ${d}, ${y}`;
+  return `${y} 年 ${m} 月 ${d} 日`;
+}
+
 // ===== 各區的字型、大小、顏色、圓角、Header／Footer 底色（theme.json 的 look；網站和 Studio 共用）=====
 // Size 用 zoom：每一處原本的大小（電腦、手機不同）都照比例放大縮小
 export const TYPE: Record<string, string> = {
@@ -64,9 +73,9 @@ export function lookCss(look: Look = {}, fontCss: (k: string) => string = () => 
     const r: string[] = [];
     if (t.font) r.push(`font-family:${fontCss(t.font)}`);
     if (t.color) r.push(`color:${t.color}`);
-    if (k !== 'name' && n(t.size, 100) !== 100) r.push(`zoom:${n(t.size, 100) / 100}`); // Site name 的大小另外算（封面大字會自己縮放）
+    // 網站名稱、Header 連結在首頁會跟著捲動縮放，zoom 會讓那個動畫算錯位置（字飛出畫面）→ 改字級（--fs-k，Base.astro）
+    if (n(t.size, 100) !== 100) r.push(`${k === 'name' || k === 'links' ? '--fs-k' : 'zoom'}:${n(t.size, 100) / 100}`);
     if (r.length) out.push(`${sel}{${r.join(';')}}`);
-    if (k === 'name' && n(t.size, 100) !== 100) out.push(`.nav .brand{zoom:${n(t.size, 100) / 100}}`);
     if (k === 'name' && t.font) out.push(`.hero-text h1{font-family:${fontCss(t.font)}}`);
     if (k === 'name' && t.color) out.push(`.hero{--hero-text:${t.color}}`);
   }
@@ -80,7 +89,10 @@ export function lookCss(look: Look = {}, fontCss: (k: string) => string = () => 
   out.push(`.nav{--nav:color-mix(in srgb, ${hd.bg || 'var(--bg)'} ${op}%, transparent)}`);
   if (op >= 100) out.push('.nav{backdrop-filter:none;-webkit-backdrop-filter:none}');
   const hh = n(hd.height, 100) / 100;
-  if (hh !== 1) out.push(`.nav .nav-inner{height:${Math.round(48 * hh)}px}@media (max-width: 833px) and (min-height: 501px){html:root .nav .nav-inner{height:auto}.nav .brand{line-height:${Math.round(44 * hh)}px}}`);
+  if (hh !== 1) out.push(`.nav .nav-inner{height:${Math.round(48 * hh)}px}@media (max-width: 833px) and (min-height: 501px){html:root .nav .nav-inner{height:auto}.nav[data-layout] .nav-inner .brand{line-height:${Math.round(44 * hh)}px}}`);
+  // Centered、Logo only：高度跟著內容，改上下留白
+  const pad = (px: number) => `${Math.max(0, px + (hh - 1) * 24).toFixed(1)}px`;
+  if (hh !== 1) out.push(`@media (min-width: 834px), (max-height: 500px){html:root .nav[data-layout='center'] .nav-inner{height:auto;min-height:0;padding-top:${pad(10)};padding-bottom:${pad(8)}}.nav[data-layout='logo'] .nav-inner{height:auto;min-height:0}.nav[data-layout='logo'] .brand{padding:${pad(12)} 0}}`);
   // Footer：Opacity（100% = 不透）
   const fo = n(look.foot?.opacity, 100);
   if (fo < 100) out.push(`.footer{background-color:color-mix(in srgb, var(--footer-bg, var(--bg-alt)) ${fo}%, transparent)}`);

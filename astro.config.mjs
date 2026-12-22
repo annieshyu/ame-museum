@@ -61,6 +61,8 @@ export default defineConfig({
   site: process.env.SITE_URL || 'https://annieshyu.github.io',
   // 預覽網站建置時會改成 /ame-museum/preview（見 .github/workflows/deploy.yml）
   base,
+  // 毛玻璃（Header Blur）：壓縮 CSS 時 Safari 和 Chrome 兩種寫法都要留著，不然 Chrome 看不到
+  vite: { build: { cssTarget: ['safari16', 'chrome111', 'firefox113'] } },
   // 文章裡的照片自動產生多種尺寸，手機載入更快
   image: { layout: 'constrained', responsiveStyles: false },
   markdown: { remarkPlugins: [uploadsImages, photoLabels] },

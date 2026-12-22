@@ -38,6 +38,7 @@ export function reveal(s: HTMLElement, on: boolean) {
 // 可收合的小組（例如 Style 裡的 Site name／Menu／Search）：▶ 在左邊，點了在原位打開；開著的會記住
 const OPEN_GROUPS = 'ame-open-groups';
 const openGroups = new Set<string>(JSON.parse(sessionStorage.getItem(OPEN_GROUPS) || '[]'));
+export const openGroup = (key: string) => openGroups.add(key); // 下次畫出來時先打開
 export function group(key: string, title: string, ...kids: (Node | null | false)[]) {
   const box = sub(openGroups.has(key), ...kids);
   const b = h('button.ed-row.ed-grp', { type: 'button', 'aria-expanded': String(!box.hidden) }, h('span.ed-gt', {}, h('span.ed-tri', { 'aria-hidden': 'true' }, '▶'), title));
@@ -118,10 +119,19 @@ const recent = (): string[] => JSON.parse(localStorage.getItem(RECENT) || '[]');
 const remember = (v: string) => v && localStorage.setItem(RECENT, JSON.stringify([v, ...recent().filter((x) => x !== v)].slice(0, 12)));
 const nameOf = (v: string) => CFG.colors.find((c) => c[0] === v)?.[1] ?? v;
 
-export function swatches(label: string, value: string, change: (v: string) => void, hint = '', def = '', onOpen?: () => void) {
+// 顏色＋透明度存成一個色碼：#rrggbb（100%）或 #rrggbbaa
+const splitA = (v: string): [string, number] => { const m = /^(#[0-9a-f]{6})([0-9a-f]{2})$/i.exec(v || ''); return m ? [m[1], Math.round((parseInt(m[2], 16) / 255) * 20) * 5] : [v || '', 100]; };
+const full = (v: string) => (/^#[0-9a-f]{3}$/i.test(v) ? '#' + [...v.slice(1)].map((c) => c + c).join('') : v);
+const joinA = (hex: string, a: number) => (!hex || a >= 100 ? hex : full(hex) + Math.round((a / 100) * 255).toString(16).padStart(2, '0'));
+
+// text：文字的顏色 → 多一條 Opacity；給函式＝還沒選顏色時，網站上現在是什麼顏色
+export function swatches(label: string, saved: string, commit: (v: string) => void, hint = '', def = '', onOpen?: () => void, text: boolean | (() => string) = false) {
+  let [value, op] = splitA(saved);
+  let auto = !value; // 還沒自己選顏色
+  const change = (v: string) => commit(op >= 100 && auto ? '' : joinA(v, op));
   const chip = h('button.ed-chip', { 'aria-label': label });
   const paint = () => {
-    chip.style.background = value || def || '';
+    chip.style.background = joinA(value || def, op) || '';
     chip.classList.toggle('none', !value && !def);
     chip.title = value ? nameOf(value) : 'Default';
   };
@@ -131,7 +141,12 @@ export function swatches(label: string, value: string, change: (v: string) => vo
     chip,
   );
   let pk: HTMLElement | null = null;
-  const set = (v: string) => { value = v; paint(); change(v); mark(); };
+  const set = (v: string) => { value = v; auto = !v; if (!v) op = 100; paint(); change(v); mark(); };
+  // 透明度：拖的時候網站馬上變；沒選過顏色就用現在看到的顏色
+  const opacity = () => {
+    const go = (n: number) => { op = n; if (!value) value = def || (typeof text === 'function' ? text() : '') || '#f5f5f7'; paint(); change(value); if (n >= 100 && auto) value = ''; };
+    return slider('Opacity', op, { min: 0, max: 100, def: 100 }, go, go);
+  };
   const mark = () => pk?.querySelectorAll<HTMLElement>('.ed-sq').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === value)));
   const close = () => { pk?.remove(); pk = null; r.classList.remove('open'); if (openPicker?.close === close) openPicker = null; };
   // 點整列（名稱或色塊都可以）＝打開；再點一次＝收起；同一時間只開一個
@@ -171,12 +186,14 @@ export function swatches(label: string, value: string, change: (v: string) => vo
     const rc = recent();
     // 精簡：最近用過＋常用色排成一條，左右滑；下面是小色譜
     const strip = h('div.ed-sqs', {}, ...rc.map((v) => sq(v)), rc.length ? h('span.ed-sqsep') : null, ...CFG.colors.map(([v, n]) => sq(v, n)));
+    let opRow = text ? opacity() : null;
     pk = h('div.ed-picker', {},
       strip,
       h('div.ed-custom', {}, spec, box),
+      opRow,
       h('div.ed-pfoot', {},
         hex,
-        h('button.ed-link', { onclick: () => { set(''); hex.value = def; box.style.background = def; } }, 'Reset'),
+        h('button.ed-link', { onclick: () => { set(''); hex.value = def; box.style.background = def; if (opRow) { const n = opacity(); opRow.replaceWith(n); opRow = n; } } }, 'Reset'),
         h('button.ed-btn.ed-done', { onclick: () => { remember(value); close(); } }, 'Done'),
       ),
     );
@@ -213,12 +230,14 @@ export function photo(label: string, src: string, pickNew: () => Promise<string 
 }
 
 // 看不到的文字（例如網站簡介）：輸入框，按 done 或離開就存
-export function textInput(label: string, value: string, placeholder: string, change: (v: string) => void, hint = '') {
+// live：打字的時候網站馬上跟著變；change：按 done 或離開才存
+export function textInput(label: string, value: string, placeholder: string, change: (v: string) => void, hint = '', live?: (v: string) => void) {
   const i = h('input.ed-input', { value, placeholder, enterkeyhint: 'done' }) as HTMLInputElement;
   let last = value;
   const commit = () => { const v = i.value.trim(); if (v !== last) { last = v; change(v); } };
   i.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); i.blur(); } });
   i.addEventListener('blur', commit);
+  if (live) i.addEventListener('input', () => live(i.value.trim()));
   return row(label, i, hint, true);
 }
 
@@ -238,7 +257,7 @@ export function dateInput(label: string, value: string, change: (v: string) => v
 }
 
 // 清單：最上面輸入框新增；按住一列再拖＝排順序；每列右邊的垃圾桶＝刪除（可以復原）
-export function list(label: string, items: string[], placeholder: string, change: (v: string[]) => void, show: (v: string) => string = (v) => v, hint = '') {
+export function list(label: string, items: string[], placeholder: string, change: (v: string[]) => void, show: (v: string) => string = (v) => v, hint = '', live: (v: string[]) => void = () => {}) {
   const ul = h('div.ed-list');
   const read = () => [...ul.children].filter((li) => (li as HTMLElement).dataset.v != null).map((li) => (li as HTMLElement).dataset.v!);
   const addRow = (v: string, top = false) => {
@@ -249,7 +268,8 @@ export function list(label: string, items: string[], placeholder: string, change
       e.preventDefault();
       const next = li.nextSibling;
       li.remove();
-      undoToast(`Deleted “${show(v)}”`, () => ul.insertBefore(li, next), () => change(read()));
+      live(read()); // 網站上馬上不見；可以復原的時間過了才存
+      undoToast(`Deleted “${show(v)}”`, () => { ul.insertBefore(li, next); live(read()); }, () => change(read()));
     });
     top ? ul.prepend(li) : ul.append(li);
   };
@@ -329,10 +349,11 @@ export function danger(label: string, go: () => void) {
 }
 
 // 可以換行的文字（例如一段介紹）：離開就存
-export function textArea(label: string, value: string, placeholder: string, change: (v: string) => void, hint = '') {
+export function textArea(label: string, value: string, placeholder: string, change: (v: string) => void, hint = '', live?: (v: string) => void) {
   const i = h('textarea.ed-input.ed-area', { placeholder, rows: '3' }) as HTMLTextAreaElement;
   i.value = value;
   let last = value;
+  if (live) i.addEventListener('input', () => live(i.value.trim()));
   i.addEventListener('blur', () => { const v = i.value.trim(); if (v !== last) { last = v; change(v); } });
   return row(label, i, hint, true);
 }

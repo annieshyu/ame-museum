@@ -2,11 +2,11 @@
 import { CFG } from './config';
 import { toast } from './ui';
 import { initText } from './text';
-import { panelOpen } from './panels';
+import { panelOpen, blockBase, secEl, markOff } from './panels';
 import { initNav } from './nav';
 import { initSide } from './side';
 import { hasPending, myShas, recentDocsList, getField } from './store';
-import { applyTheme, applyText, applyHero, applyFooter } from './live';
+import { applyTheme, applyText, applyHero, applyFooter, applyLatest, applyAllArt, applyDates, applySearch, applyName, applyCoverNav } from './live';
 import css from './editor.css?inline';
 
 // 文章預覽（iframe）裡面不載入編輯功能：要改文章請按 ↗ 打開完整頁面
@@ -24,6 +24,25 @@ function start() {
     if (d.path === 'src/data/footer.json' && footer) applyFooter(footer, j);
     const hero = document.querySelector<HTMLElement>('.hero');
     if (d.path === 'src/data/home.json' && hero && j.hero) applyHero(hero, j.hero);
+    if (d.path === 'src/data/home.json' && j.latest) applyLatest(j.latest);
+    if (d.path === 'src/data/home.json' && j.all) applyAllArt(j.all);
+    if (d.path === 'src/data/labels.json') {
+      if (j.dateFormat) applyDates(j.dateFormat);
+      for (const k of ['search', 'quickLinks', 'noResults']) if (typeof j[k] === 'string') applySearch(k, j[k]);
+    }
+    if (d.path === 'src/data/site.json' && typeof j.title === 'string') applyName(j.title, document.documentElement.classList.contains('logo-art') || CFG.logo);
+    // 資料夾的 Show in（Cover、All articles）和 Header 分組名稱
+    const hall = CFG.hallInfo.find((x) => x.file === d.path);
+    if (hall) { hall.onCover = (j.onCover ?? j.nav) !== false; applyCoverNav(); }
+    if (d.path === 'src/data/home.json') for (const b of CFG.blocks) {
+      const on = getField(d, `${blockBase(b.id)}.show`) !== false, el = secEl(b.id);
+      b.show = on;
+      if (el) markOff(el, !on, 'Hidden');
+    }
+    if (d.path === 'src/data/labels.json') for (const [k, g] of [['navArticle', 'article'], ['navPhoto', 'photo']] as const) if (k in j) {
+      CFG.groups[g] = j[k] || g;
+      document.querySelectorAll<HTMLElement>(`[data-group="${g}"]`).forEach((x) => (x.textContent = j[k] || g));
+    }
     document.querySelectorAll<HTMLElement>('[data-ed]').forEach((el) => {
       const [p, f] = el.dataset.ed!.split('#');
       if (p !== d.path || f === 'body') return;
