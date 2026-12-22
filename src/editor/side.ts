@@ -9,6 +9,7 @@ import { openPanel, openPart, panelBlk, close, secEl, saveSectionOrder, removeBl
 import { pageTree, openPage } from './nav';
 import { sortable } from './drag';
 import { toast } from './ui';
+import { swipeSheet } from './swipe';
 
 const OPEN_LATER = 'ame-open'; // 換到首頁後要打開哪一項
 const COLLAPSED = 'ame-side-off'; // Mac：側欄收起來了
@@ -170,7 +171,9 @@ export function initSide() {
     foldersGroup(),
     generalRow(),
   );
+  const grab = h('div.ed-grab');
   const side = h('aside.ed-side', { 'aria-label': 'Studio' },
+    grab,
     h('div.ed-shead', {}, h('b', {}, 'Studio'), collapse, closeSheet),
     bar,
     body,
@@ -184,6 +187,8 @@ export function initSide() {
   const dim = h('div.ed-sdim');
   dim.addEventListener('click', () => sheet(false));
   document.body.append(side, reopen, mbar, dim);
+  // iPhone：往下滑就關，後面的暗色跟著變淡
+  swipeSheet(side, { grab, close: () => sheet(false), follow: (p) => { dim.style.opacity = p < 0 ? '' : String(1 - p); } });
   // iPhone 底部的小圓點跟著存檔狀態變色
   new MutationObserver(() => (mbar.firstElementChild!.className = statusDot().className)).observe(statusDot(), { attributes: true });
 

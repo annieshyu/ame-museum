@@ -125,12 +125,12 @@ html.ed-dragmode, html.ed-dragmode * { cursor: grabbing !important; -webkit-user
 /* ---- 第一次登入卡 ---- */
 .ed-dim { position: fixed; inset: 0; background: rgba(0, 0, 0, .35); z-index: 94; }
 .ed-sheet {
-  position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 95; width: min(100%, 520px);
+  position: fixed; left: 50%; bottom: 0; translate: -50% 0; z-index: 95; width: min(100%, 520px);
   background: var(--ed-panel); color: var(--ed-text); border-radius: 22px 22px 0 0; padding: 10px 22px calc(24px + env(safe-area-inset-bottom));
   font: 15px/1.5 var(--ed-font); box-shadow: 0 -10px 40px rgba(0, 0, 0, .25); animation: ed-up .3s cubic-bezier(.2, .7, .2, 1);
 }
-@keyframes ed-up { from { transform: translate(-50%, 40px); opacity: 0; } }
-@media (min-width: 834px) and (min-height: 501px) { .ed-sheet { bottom: 50%; translate: 0 50%; border-radius: 22px; } }
+@keyframes ed-up { from { transform: translateY(40px); opacity: 0; } }
+@media (min-width: 834px) and (min-height: 501px) { .ed-sheet { bottom: 50%; translate: -50% 50%; border-radius: 22px; } }
 .ed-grab { width: 36px; height: 5px; border-radius: 3px; background: #d1d1d6; margin: 0 auto 14px; }
 .ed-sheet h3 { font-size: 20px; margin-bottom: 4px; }
 .ed-sheet ol { padding-left: 1.3em; margin: 12px 0 6px; display: grid; gap: 8px; }
@@ -413,7 +413,7 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
   .ed-side { left: 0; right: 0; bottom: 0; height: 86dvh; border-radius: 16px 16px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.25); transform: translateY(105%); transition: transform .3s cubic-bezier(.2,.7,.2,1); padding-bottom: env(safe-area-inset-bottom); }
   html.ed-sheet-open .ed-side { transform: none; }
   html.ed-sheet-open .ed-sdim { display: block; position: fixed; inset: 0; z-index: 1001; background: rgba(0,0,0,.3); }
-  html.ed-sheet-open .ed-mbar, html.ed-drawer-open .ed-mbar, html.menu-open .ed-mbar, html:has(.search:not([hidden])) .ed-mbar { display: none; }
+  html.ed-sheet-open .ed-mbar, html.ed-drawer-open .ed-mbar, html.menu-open .ed-mbar, html:has(.search:not([hidden])) .ed-mbar, html:has(.ed-sheet) .ed-mbar { display: none; }
   .srow, .prow, .addrow { min-height: 42px; font-size: 16px; }
   .acts { opacity: 1; }
   .ed-toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
@@ -667,3 +667,23 @@ section.list.ed-off { display: none; }
 .ed-panel [hidden] { display: none !important; }
 /* Cover 的 Menu 關掉：馬上不見（跟正式網站一樣） */
 .cover-nav.ed-off { display: none !important; }
+
+/* 12/22 Ann：iPhone 往下滑就關 Studio；每一層也有看得到的 ✕（Mac 用 ‹ Studio、«，不出現 ✕） */
+.ed-dright { justify-self: end; display: flex; align-items: center; gap: 12px; }
+.ed-dhead .ed-close { display: none; }
+.ed-sheet > .ed-close { position: absolute; top: 14px; right: 16px; }
+@media (max-width: 833px), (max-height: 500px) {
+  .ed-close { position: relative; }
+  .ed-dhead .ed-close { display: grid; padding: 0; }
+  .ed-close::after { content: ''; position: absolute; inset: -7px; } /* 按得到的範圍 44 */
+  .ed-shead .ed-sclose { width: 30px; height: 30px; border-radius: 50%; background: var(--ed-field); font-size: 14px; position: relative; }
+  .ed-sclose::after { content: ''; position: absolute; inset: -7px; }
+  .ed-shead { padding-top: 8px; }
+}
+
+/* What's new! 的 View 小圖 */
+.ed-sk.view::before, .ed-sk.view::after { display: none; }
+.ed-sk.view svg { display: block; width: 100%; height: 100%; }
+.ed-sk.view .t { fill: var(--ed-text); opacity: .75; }
+.ed-sk.view .p { fill: var(--ed-muted); opacity: .6; }
+.ed-lays:has(> button:nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } /* 剛好四個：排成一排 */

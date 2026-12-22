@@ -4,7 +4,7 @@
 // 不套用：文章卡片和照片（點了直接打開，有自己的動作）、文章內文裡的連結、後台的按鈕
 
 const SEL = 'a[href], button, [role="button"], summary';
-const SKIP = '.card, .ccard, .hc, .gpic, .hall, .wcard, .post-body, [contenteditable="true"]';
+const SKIP = '.card, .ccard, .hc, .hall, .wcard, .post-body, [contenteditable="true"]';
 
 // 後台的東西 class 都是 ed- 開頭（ed-off＝先不公開、ed-empty＝空的，還是前台的東西）
 // 只查到 body 為止：後台打開時 <html> 會有 ed-side-on，不能因為這樣就把整頁都當成後台

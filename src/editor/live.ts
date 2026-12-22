@@ -188,7 +188,6 @@ export async function applyLatest(o: any = {}) {
   sec.dataset.view = view;
   cls('is-gallery', view === 'gallery'); cls('is-wheel', view === 'wheel');
   cls('flat', o.bigFirst === false); cls('no-meta', o.showMeta === false); cls('no-sum', o.showSummary === false);
-  sec.querySelector('.gal')?.classList.toggle('nopic', o.titlePhoto === false);
   // 只放一個資料夾：日期前面不寫資料夾名稱
   sec.querySelectorAll<HTMLElement>('[data-when]').forEach((e) => e.toggleAttribute('data-nohall', hs.length === 1));
   applyDates();

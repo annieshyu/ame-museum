@@ -2,6 +2,7 @@
 import { CFG } from './config';
 import { token, checkToken, publish } from './gh';
 import { onStatus, flush, getStatus, type Status } from './store';
+import { swipeSheet } from './swipe';
 
 // 建立元素的小幫手：h('div.class', { 屬性 }, 子元素…)
 export function h(tag: string, attrs: Record<string, any> = {}, ...kids: (Node | string | null | false | undefined)[]): HTMLElement {
@@ -71,8 +72,10 @@ export function requireLogin(): Promise<boolean> {
     };
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
     const dim = h('div.ed-dim', { onclick: () => close(false) });
+    const grab = h('div.ed-grab');
     const sheet = h('div.ed-sheet', {},
-      h('div.ed-grab'),
+      grab,
+      h('button.ed-close', { type: 'button', 'aria-label': 'Close', onclick: () => close(false) }, '✕'),
       h('h3', {}, 'Connect GitHub (once)'),
       h('p.ed-hint', {}, 'Lets this device edit the site. You stay logged in.'),
       h('p.ed-tip', {}, 'Already have a token? Paste it in the box below and tap Done.'),
@@ -89,6 +92,7 @@ export function requireLogin(): Promise<boolean> {
       h('button.ed-btn.sec', { onclick: submit }, 'Done'),
     );
     document.body.append(dim, sheet);
+    swipeSheet(sheet, { grab, close: () => close(false) });
   });
   return loginOpen;
 }

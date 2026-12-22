@@ -15,6 +15,7 @@ import { token } from './gh';
 import { undoToast } from './gesture';
 import * as C from './controls';
 import { isPhone } from '../phone';
+import { swipeSheet } from './swipe';
 import { TYPE } from '../theme-css';
 
 const FILES = {
@@ -88,7 +89,7 @@ const FIXED_NAME = ['hero', 'footer', 'head', 'general', 'allart']; // 這幾個
 const titleOf = (blk: HTMLElement) => (FIXED_NAME.includes(blk.dataset.blk!) ? TITLE[blk.dataset.blk!] : blk.dataset.name) || TITLE[blk.dataset.blk!] || 'Studio';
 
 // 打開設定：寬螢幕從右邊滑出、窄螢幕從下面升起一半；網站露在旁邊／上面，改了馬上看得到
-// 按 ✕、按 Esc 關；窄螢幕把上面的小橫條往上拉＝放大、往下拉＝縮小或關掉
+// 按 Esc 關；iPhone 往下滑、按 ✕ 關（swipe.ts），小橫條往上拉＝放大
 async function show(blk: HTMLElement) {
   const same = open?.blk === blk || (open && blk.dataset.file && open.blk.dataset.file === blk.dataset.file && open.blk.dataset.blk === blk.dataset.blk && open.blk.dataset.sec === blk.dataset.sec);
   if (same) return; // 已經開著同一項：留著
@@ -105,7 +106,9 @@ async function show(blk: HTMLElement) {
     h('div.ed-dhead', {},
       h('button.ed-back', { type: 'button', onclick: () => { close(); dispatchEvent(new Event('ame:side')); } }, '‹ Studio'),
       h('b', {}, titleOf(blk)),
-      hrefOf(blk) ? h('a.ed-openlink', { href: hrefOf(blk) }, 'Open ↗') : h('span')),
+      h('span.ed-dright', {},
+        hrefOf(blk) ? h('a.ed-openlink', { href: hrefOf(blk) }, 'Open ↗') : null,
+        h('button.ed-close', { type: 'button', 'aria-label': 'Close', onclick: () => close() }, '✕'))),
     body,
   );
   document.body.append(panel);
@@ -124,7 +127,7 @@ async function show(blk: HTMLElement) {
     fit(true); onClose.push(() => fit(false));
   }
   document.documentElement.classList.add('ed-drawer-open');
-  swipeToClose(grab, panel);
+  swipeSheet(panel, { grab, tall: true, close: () => { if (open?.panel === panel) close(); } }); // iPhone：往下滑就關，回到網站
   open = { blk, panel };
   targetOf(blk)?.classList.add('ed-target'); // 網站上對應的那一區出現藍框
   told();
@@ -218,6 +221,8 @@ function hrefOf(blk: HTMLElement): string {
 }
 export function close() {
   if (!open) return;
+  const typing = document.activeElement as HTMLElement | null;
+  if (typing && open.panel.contains(typing)) typing.blur(); // 還在打的字先存起來（離開欄位時才存）
   document.querySelectorAll('.ed-target').forEach((x) => x.classList.remove('ed-target'));
   open.panel.remove();
   open = null;
@@ -227,22 +232,6 @@ export function close() {
 }
 const onClose: (() => void)[] = []; // 關抽屜時要做的事（例如顏色預覽回到平常）
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && open && !(e.target as HTMLElement).closest?.('input,[contenteditable]')) close(); });
-
-// 窄螢幕：小橫條往上拉＝放大到整頁、往下拉＝縮回一半；已經是一半再往下拉＝關掉；點一下＝放大／縮回
-function swipeToClose(grab: HTMLElement, panel: HTMLElement) {
-  let y0 = 0;
-  grab.addEventListener('pointerdown', (e) => { y0 = e.clientY; grab.setPointerCapture(e.pointerId); });
-  grab.addEventListener('pointermove', (e) => { if (y0 && e.clientY > y0 && !panel.classList.contains('tall')) panel.style.transform = `translateY(${e.clientY - y0}px)`; });
-  grab.addEventListener('pointerup', (e) => {
-    const d = e.clientY - y0;
-    y0 = 0;
-    panel.style.transform = '';
-    if (Math.abs(d) < 8) panel.classList.toggle('tall');
-    else if (d < 0) panel.classList.add('tall');
-    else if (panel.classList.contains('tall')) panel.classList.remove('tall');
-    else if (d > 80) close();
-  });
-}
 
 // 打開同一個東西的另一區（頁尾內容 ↔ 頁尾樣式）
 export function openPart(blk: HTMLElement, part: string, name: string) {
@@ -330,7 +319,6 @@ function postsSec(blk: HTMLElement, d: Doc): Node[] {
   return [
     D('Layout',
       C.chips('View', [['gallery', 'Gallery'], ['columns', 'Staggered'], ...(topic ? [['strip', 'All articles'] as [string, string]] : []), ['wheel', 'Wheel'], ['grid', 'Grid']], layout, (v) => { set('layout', v); later(); rebuild(blk); }),
-      layout === 'gallery' ? C.toggle('Photo behind title', get('titlePhoto', true) !== false, (on) => { set('titlePhoto', on); blk.querySelector('.gal')?.classList.toggle('nopic', !on); }) : null,
       layout === 'wheel' ? C.slider('Cards per view', get('visible', 3), { min: 1, max: 7, def: 3, step: 1, unit: '' }, (n) => wset('visible', n, false), (n) => wset('visible', n)) : null,
       layout === 'grid' ? C.toggle('Big first card', get('bigFirst', true) !== false, (on) => { set('bigFirst', on); blk.classList.toggle('flat', !on); }) : null,
     ),
@@ -695,7 +683,7 @@ function coverPanel(blk: HTMLElement, d: Doc): Node[] {
 function latestPanel(blk: HTMLElement, d: Doc, theme: Doc): Node[] {
   const { get, set } = blockIO(blk, d, "What's new!");
   const L = lookIO(theme);
-  const DEF: Record<string, any> = { layout: 'wheel', titlePhoto: true, visible: 3, bigFirst: true, cover: true, showMeta: true, showSummary: true, auto: false, speed: 2.5, video: true, hall: '', sort: 'date', custom: [], count: 7 };
+  const DEF: Record<string, any> = { layout: 'wheel', visible: 3, bigFirst: true, cover: true, showMeta: true, showSummary: true, auto: false, speed: 2.5, video: true, hall: '', sort: 'date', custom: [], count: 7 };
   // 網站上馬上變：目前全部的設定（o）改一個就整區重排一次；saveIt＝false 是拖到一半，還不存
   const o: Record<string, any> = Object.fromEntries(Object.entries(DEF).map(([k, v]) => [k, get(k, v)]));
   const put = (k: string, v: any, saveIt = true) => { o[k] = v; applyLatest({ ...o }); if (saveIt) set(k, v); sync(); };
@@ -703,7 +691,6 @@ function latestPanel(blk: HTMLElement, d: Doc, theme: Doc): Node[] {
   const halls = () => [o.hall ?? []].flat().filter(Boolean).map(String);
   const folders = CFG.allHalls.filter((x) => { const i = CFG.hallInfo.find((k) => k.key === x.key); return !i?.album && !i?.book; });
   const inUse = () => CFG.posts.filter((p) => folders.some((f) => f.key === p.hall) && (!halls().length || halls().includes(p.hall)));
-  const subGallery = C.sub(o.layout === 'gallery', C.toggle('Photo behind title', o.titlePhoto !== false, (on) => put('titlePhoto', on)));
   const subWheel = C.sub(o.layout === 'wheel' && !isPhone(), C.slider('Cards per view', o.visible, { min: 1, max: 7, def: 3, step: 1, unit: '' }, (n) => put('visible', n, false), (n) => put('visible', n)));
   const subGrid = C.sub(o.layout === 'grid', C.toggle('Big first card', o.bigFirst !== false, (on) => put('bigFirst', on)));
   // Most viewed：GoatCounter 開放讀次數才排得出來，沒開就不顯示
@@ -727,7 +714,7 @@ function latestPanel(blk: HTMLElement, d: Doc, theme: Doc): Node[] {
   // 目前的設定下沒有作用的先不顯示
   function sync() {
     const moving = o.layout === 'gallery' || o.layout === 'wheel';
-    C.reveal(subGallery, o.layout === 'gallery'); C.reveal(subWheel, o.layout === 'wheel' && !isPhone()); C.reveal(subGrid, o.layout === 'grid'); C.reveal(subCustom, o.sort === 'custom');
+    C.reveal(subWheel, o.layout === 'wheel' && !isPhone()); C.reveal(subGrid, o.layout === 'grid'); C.reveal(subCustom, o.sort === 'custom');
     C.reveal(subAuto, moving);
     videos.hidden = !inUse().some((p) => p.vid); // 沒有放影片的文章：這個開關沒有作用
     cornerRow.hidden = o.layout === 'wheel' && o.cover === false;
@@ -736,7 +723,7 @@ function latestPanel(blk: HTMLElement, d: Doc, theme: Doc): Node[] {
   return [
     D('Layout',
       pics('View', o.layout, [['gallery', 'Gallery', 'gallery'], ['columns', 'Staggered', 'columns'], ['wheel', 'Wheel', 'wheel'], ['grid', 'Grid', 'grid']], (v) => { put('layout', v); drawCards(); }),
-      subGallery, subWheel, subGrid,
+      subWheel, subGrid,
     ),
     D('Content',
       ((now: (v: string) => void) => C.textInput('Title', String(get('title', '')), BLOCK_NAMES.posts, (v) => { now(v); set('title', v); }, '', now))((v) => applyText(`${d.path}#${blockBase(blk.dataset.sec!)}.title`, v)),
@@ -934,11 +921,24 @@ async function generalPanel(): Promise<Node[]> {
   ];
 }
 
+// What's new! 四種 View 的小圖：深色＝標題、淺色＝照片；[左, 上, 寬, 高]
+const VIEW_PIC: Record<string, { title: number[]; photos: number[][] }> = {
+  gallery: { title: [12, 5, 64, 8], photos: [[12, 18, 46, 25], [62, 18, 14, 25]] }, // 大標題＋一張大的，露出下一張
+  columns: { title: [], photos: [[12, 5, 19, 20], [12, 28, 19, 15], [34.5, 13, 19, 17], [34.5, 33, 19, 10], [57, 5, 19, 24], [57, 32, 19, 11]] }, // 三欄高高低低
+  wheel: { title: [12, 6, 26, 5], photos: [[12, 17, 19, 24], [34.5, 17, 19, 24], [57, 17, 19, 24]] }, // 一排一樣大
+  grid: { title: [], photos: [[12, 5, 64, 20], [12, 28, 30.5, 15], [45.5, 28, 30.5, 15]] }, // 第一張大的＋兩個一排
+};
+function viewPic(k: string) {
+  const el = h('span.ed-sk.view', {}), r = ([x, y, w, t]: number[], c: string) => `<rect class="${c}" x="${x}" y="${y}" width="${w}" height="${t}" rx="1.5"/>`, d = VIEW_PIC[k];
+  el.innerHTML = `<svg viewBox="0 0 88 48" aria-hidden="true">${d.title.length ? r(d.title, 't') : ''}${d.photos.map((p) => r(p, 'p')).join('')}</svg>`;
+  return el;
+}
+
 // 圖卡選一個（每個選項畫成小圖）
 function pics(label: string, value: string, opts: [string, string, string][], change: (v: string) => void, hint = '') {
   const box = h('div.ed-lays', { role: 'radiogroup', 'aria-label': label });
   for (const [v, n, pic] of opts) {
-    const b = h('button', { role: 'radio', 'aria-checked': String(value === v) }, h('span.ed-sk', { 'data-pic': pic }), h('small', {}, n));
+    const b = h('button', { role: 'radio', 'aria-checked': String(value === v) }, VIEW_PIC[pic] ? viewPic(pic) : h('span.ed-sk', { 'data-pic': pic }), h('small', {}, n));
     b.addEventListener('click', () => { box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); change(v); });
     box.append(b);
   }
