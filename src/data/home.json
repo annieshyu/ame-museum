@@ -2,7 +2,7 @@
   "hero": {
     "style": "mist",
     "color": "#1d1d1f",
-    "textColor": "#b0b0b8",
+    "textColor": "#d2d2d7",
     "height": 100,
     "arrow": false,
     "ripple": 165,
