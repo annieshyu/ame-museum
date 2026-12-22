@@ -1,6 +1,6 @@
 {
   "hero": {
-    "style": "color",
+    "style": "image",
     "color": "#1d1d1f",
     "textColor": "#ffffff",
     "height": 100,
