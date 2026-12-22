@@ -18,7 +18,8 @@
       "font": ""
     },
     "head": {
-      "height": 100
+      "height": 100,
+      "opacity": 85
     }
   },
   "snap": true
