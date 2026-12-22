@@ -60,7 +60,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
   import Autoplay from 'embla-carousel-autoplay';
   import { isPhone } from '../phone';
   import { WheelGesturesPlugin } from 'embla-carousel-wheel-gestures';
-  type W = HTMLElement & { _wheel?: { refresh: () => void } };
+  type W = HTMLElement & { _wheel?: { refresh: () => void; last: () => void } };
   const num = (v: any, d: number) => (v == null || v === '' || isNaN(+v) ? d : +v);
 
   function initWheel(el: W) {
@@ -274,7 +274,8 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
       document.fonts?.ready.then(redo);
     }
 
-    el._wheel = { refresh: build };
+    // last：滑到最後一篇（後台改 Max posts 時，看得到多了或少了哪一篇）
+    el._wheel = { refresh: build, last: () => embla?.scrollTo(curN - 1) };
     build();
     if (el.dataset.sort === 'views' && el.dataset.gc) loadViews().then(build);
   }

@@ -216,7 +216,7 @@ html.ed-dragmode, html.ed-dragmode * { cursor: grabbing !important; -webkit-user
   html.ed-drawer-open body { padding-bottom: 52dvh; } /* 網站可以捲到最下面，不被抽屜擋住 */
   html.ed-cover .hero { height: 48dvh; min-height: 0; } /* 改 Cover 時整個封面都在 Studio 上面 */
   html.ed-cover .hero[data-layout='c'] .hero-text { bottom: 7dvh; }
-  html.ed-drawer-open.snap { scroll-snap-type: none; } /* 設定開著時不吸附：才捲得到被抽屜蓋住的地方（例如頁尾） */
+  html.ed-drawer-open.snap, html.ed-drawer-open.booksnap { scroll-snap-type: none; } /* 設定開著時不吸附：才捲得到被抽屜蓋住的地方（例如頁尾） */
   @keyframes ed-up { from { transform: translateY(40%); opacity: 0; } }
 }
 @media (min-width: 834px) and (min-height: 501px) {

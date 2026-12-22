@@ -158,6 +158,9 @@ export function applySearch(k: string, v: string) {
 // ---- What's new!：View、Folders、Sort、Max posts…（後台的首頁四種 View、全部文章都先放好了）----
 const albumKeys = () => new Set(CFG.hallInfo.filter((x) => x.album).map((x) => x.key));
 let views: Record<string, number> | null = null; // GoatCounter 的瀏覽數（問過一次就記著）
+// GoatCounter 有沒有開放讀次數（沒開＝403，Most viewed 排不出來 → Studio 先不顯示這個選項）
+let viewsOk: Promise<boolean> | null = null;
+export const canReadViews = () => (viewsOk ??= CFG.goatcounter ? fetch(`https://${CFG.goatcounter}.goatcounter.com/counter/%2F.json`).then((r) => r.ok || r.status === 404, () => false) : Promise.resolve(false));
 async function loadViews() {
   if (views) return views;
   const live = CFG.live.replace(/^https?:\/\/[^/]+/, '');
