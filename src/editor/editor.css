@@ -559,3 +559,8 @@ html.ed-drop [data-album]::before { content: 'Drop photos to add'; display: bloc
 /* 12/22 Ann：資料夾前面的 ▶ 很難按 → 看起來不變，可以按的範圍放大到約 44×44（往上下、左右到 ≡ 和名稱之間，不蓋到名稱） */
 .gut .car { position: relative; }
 .gut button.car::after { content: ''; position: absolute; top: -13px; bottom: -13px; left: -10px; right: -6px; }
+/* 相冊新照片：還在傳的灰格＋狀態（Uploading… → Saving… → Saved ✓） */
+[data-album] > .tile.ed-new:not(:has(img)) { aspect-ratio: 4 / 3; background: color-mix(in srgb, var(--text) 10%, transparent); }
+.tile .ed-badge { position: absolute; left: 8px; bottom: 8px; padding: 4px 10px; border-radius: 999px; background: rgba(11, 19, 32, 0.75); color: #fff; font-size: 12px; font-weight: 600; transition: opacity 0.3s; }
+.tile .ed-badge.ok { background: rgba(26, 127, 55, 0.85); }
+.tile .ed-badge.bad { background: rgba(190, 40, 40, 0.9); }
