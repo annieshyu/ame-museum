@@ -314,11 +314,7 @@ function post(blk: HTMLElement, d: Doc): Node[] {
   if (CFG.hallInfo.find((x) => x.key === cur)?.album) return [
     textField('Title', d, 'title'),
     textField('Summary', d, 'summary', 'One line about this album'),
-    C.row('Photos', h('div.ed-photo', {}, h('button.ed-btn.sec.small', { onclick: async () => {
-      const urls = await addPhotos(d.path);
-      const wall = document.querySelector<HTMLElement>('[data-album]');
-      urls.forEach((u) => wall?.append(h('button.tile.ed-new', { type: 'button', 'data-full': u }, h('img', { src: u, alt: '' }))));
-    } }, 'Add photos'))),
+    C.row('Photos', h('div.ed-photo', {}, h('button.ed-btn.sec.small', { onclick: () => addPhotos(d.path) }, 'Add photos'))),
     coverRow(d, '相冊封面'),
     C.toggle('Hidden', getField(d, 'draft') === true, (on) => { set('draft', on); markOff(blk, on, 'Hidden'); }),
     C.dateInput('Date', date ? String(date).slice(0, 10) : '', (v) => set('date', v)),

@@ -51,7 +51,7 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
   const wall = document.querySelector<HTMLElement>('[data-album]');
   const lb = document.querySelector<HTMLElement>('[data-lb]');
   if (wall && lb) {
-    const tiles = () => [...wall.querySelectorAll<HTMLElement>('.tile:not(.ed-gone):not(.ed-addph)')]; // Studio 剛加、剛刪的照片也算（＋ Add photos 那格不算）
+    const tiles = () => [...wall.querySelectorAll<HTMLElement>('.tile[data-full]:not(.ed-gone)')]; // Studio 剛加、剛刪的照片也算（＋ Add photos 那格不算）
     const img = lb.querySelector<HTMLImageElement>('.lb-img')!;
     const cap = lb.querySelector<HTMLElement>('.lb-cap')!;
     const n = lb.querySelector<HTMLElement>('.lb-n')!;
@@ -86,7 +86,7 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
     };
     wall.addEventListener('click', (e) => {
       const t = (e.target as HTMLElement).closest<HTMLElement>('.tile');
-      if (!t || (e.target as HTMLElement).closest('.ed-x') || t.matches('.ed-gone, .ed-addph')) return;
+      if (!t || (e.target as HTMLElement).closest('.ed-x') || t.matches('.ed-gone') || !t.dataset.full) return;
       open(tiles().indexOf(t));
     });
     lb.querySelector('.x')!.addEventListener('click', close);
