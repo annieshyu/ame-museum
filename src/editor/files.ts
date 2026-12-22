@@ -3,6 +3,7 @@
 // 檔案放在 src/assets/uploads/，欄位裡寫 /uploads/檔名（和舊後台一樣）
 import { save } from './store';
 import { toast } from './ui';
+import { readExif, stripExif, stripPng } from './exif';
 
 const MAX = 20 * 1024 * 1024; // 20MB
 const LONG = 3200;
@@ -59,13 +60,15 @@ async function prepareImage(file: File): Promise<{ blob: Blob; ext: string }> {
   const keepPng = type === 'image/png' && file.size < 6 * 1024 * 1024;
   let bmp: ImageBitmap | null = null;
   try { bmp = await createImageBitmap(file); } catch {}
+  // 原檔直接上傳時，也要先拿掉 GPS 等拍攝資料（repo 是公開的）；畫質不變
+  const clean = async () => (/jpe?g/.test(type) ? stripExif(file, (await readExif(file)).orientation) : type === 'image/png' ? stripPng(file) : file);
   if (!bmp) {
-    if (/image\/(jpe?g|png|webp|avif)/.test(type)) return { blob: file, ext: type.split('/')[1].replace('jpeg', 'jpg') };
+    if (/image\/(jpe?g|png)/.test(type)) return { blob: await clean(), ext: type.split('/')[1].replace('jpeg', 'jpg') };
     throw new Error('讀不了這張照片');
   }
   const scale = Math.min(1, LONG / Math.max(bmp.width, bmp.height));
   if (scale === 1 && (keepPng || (/jpe?g/.test(type) && file.size < 8 * 1024 * 1024))) {
-    return { blob: file, ext: keepPng ? 'png' : 'jpg' };
+    return { blob: await clean(), ext: keepPng ? 'png' : 'jpg' };
   }
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * scale);

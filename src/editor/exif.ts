@@ -56,30 +56,62 @@ function parseTiff(v: DataView, t: number, out: Exif) {
 // "2026:12:06 10:22:01" → "2026-12-06"
 const toDate = (s: string) => (/^\d{4}:\d\d:\d\d/.test(s) ? s.slice(0, 10).replace(/:/g, '-') : undefined);
 
-// 把 JPEG 裡的 EXIF（含 GPS）整段拿掉，照片畫質不變（不重新壓縮）
-export async function stripExif(file: Blob): Promise<Blob> {
+// 把 JPEG 裡的拍攝資料（EXIF、GPS、XMP、IPTC）拿掉，照片畫質不變（不重新壓縮）
+// orientation：照片有轉向時只留「方向」這一項，不然會躺著
+export async function stripExif(file: Blob, orientation = 1): Promise<Blob> {
   const b = new Uint8Array(await file.arrayBuffer());
   if (b[0] !== 0xff || b[1] !== 0xd8) return file;
   const parts: Uint8Array[] = [b.subarray(0, 2)];
+  if (orientation > 1) parts.push(new Uint8Array([0xff, 0xe1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, orientation, 0, 0, 0, 0, 0, 0]));
+  const tag = (o: number, t: string) => [...t].every((c, i) => b[o + i] === c.charCodeAt(0));
   let p = 2;
-  while (p + 4 < b.length) {
-    if (b[p] !== 0xff) break;
+  while (p + 4 <= b.length && b[p] === 0xff) {
     const m = b[p + 1];
-    if (m === 0xda) { parts.push(b.subarray(p)); p = b.length; break; } // 影像資料開始：後面全部照留
-    const len = (b[p + 2] << 8) | b[p + 3];
-    const isExif = m === 0xe1 && b[p + 4] === 0x45 && b[p + 5] === 0x78; // APP1 "Ex…"（EXIF；XMP 也可能有地點，一起拿掉）
-    const isXmp = m === 0xe1 && b[p + 4] === 0x68; // "http://ns.adobe.com/xap…"
-    if (!isExif && !isXmp) parts.push(b.subarray(p, p + 2 + len));
-    p += 2 + len;
+    if (m === 0xff) { p++; continue; } // 補位
+    if (m === 0xd9) { parts.push(b.subarray(p, p + 2)); p = b.length; break; } // 照片結束：後面附帶的小圖（可能也有拍攝資料）不要
+    let end = p + 2 + ((b[p + 2] << 8) | b[p + 3]);
+    // 影像資料（SOS 後面）：一直到下一個標記
+    if (m === 0xda) while (end < b.length && !(b[end] === 0xff && b[end + 1] !== 0 && b[end + 1] !== 0xff && !(b[end + 1] >= 0xd0 && b[end + 1] <= 0xd7))) end++;
+    const drop = m === 0xe1 || m === 0xed || (m === 0xe2 && tag(p + 4, 'MPF')); // EXIF 和 XMP、IPTC、附帶小圖的目錄
+    if (!drop) parts.push(b.subarray(p, end));
+    p = end;
   }
   if (p < b.length) parts.push(b.subarray(p));
   return new Blob(parts as BlobPart[], { type: 'image/jpeg' });
 }
 
+// PNG 裡的拍攝資料和文字說明拿掉，畫質不變
+export async function stripPng(file: Blob): Promise<Blob> {
+  const b = new Uint8Array(await file.arrayBuffer());
+  if (b[0] !== 0x89 || b[1] !== 0x50) return file;
+  const v = new DataView(b.buffer);
+  const parts: Uint8Array[] = [b.subarray(0, 8)];
+  for (let p = 8; p + 12 <= b.length;) {
+    const end = p + 12 + v.getUint32(p);
+    if (!['eXIf', 'tEXt', 'zTXt', 'iTXt'].includes(String.fromCharCode(...b.subarray(p + 4, p + 8)))) parts.push(b.subarray(p, end));
+    p = end;
+  }
+  return new Blob(parts as BlobPart[], { type: 'image/png' });
+}
+
 // 地點：座標 → 城市、國家（OpenStreetMap 免費服務；只存名稱，不存座標）
-export async function placeOf(lat: number, lon: number): Promise<{ city: string; country: string } | null> {
+// 它規定每秒最多查 1 次：排隊一個一個查；約 1 公里內算同一個地方，只查一次
+type Place = { city: string; country: string } | null;
+const places = new Map<string, Promise<Place>>();
+let queue: Promise<unknown> = Promise.resolve();
+export function placeOf(lat: number, lon: number): Promise<Place> {
+  const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
+  const had = places.get(key);
+  if (had) return had;
+  const job = queue.then(() => askPlace(lat, lon));
+  queue = job.then(() => new Promise((ok) => setTimeout(ok, 1100)));
+  places.set(key, job);
+  job.then((g) => { if (!g) places.delete(key); }); // 沒查到：下次再試
+  return job;
+}
+async function askPlace(lat: number, lon: number): Promise<Place> {
   try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=en&lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`);
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=en&lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`, { signal: AbortSignal.timeout(8000) });
     if (!r.ok) return null;
     const a = (await r.json()).address || {};
     return { city: a.city || a.town || a.village || a.municipality || a.county || a.state || '', country: a.country || '' };
