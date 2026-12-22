@@ -1,6 +1,6 @@
 {
   "hero": {
-    "style": "mist",
+    "style": "image",
     "color": "#1d1d1f",
     "textColor": "#ffffff",
     "height": 100,
@@ -8,7 +8,7 @@
     "ripple": 165,
     "idle": 35,
     "textPos": "center",
-    "dim": 20,
+    "dim": 25,
     "titleSize": 115,
     "about": true,
     "layout": "c",
