@@ -370,8 +370,9 @@ function coverRow(d: Doc, label: string) {
 }
 
 // 照片：打開發文畫面（Edit）改照片、比例、作品標籤；第一張就是 Cover
-function photosRow(d: Doc) {
-  return C.row('Photos', h('div.ed-photo', {}, h('button.ed-btn.sec.small', { onclick: () => openCompose({ file: d.path }, () => setTimeout(() => location.reload(), 1500)).then((ok) => { if (!ok) toast('This post has text between photos. Edit it on the page'); }) }, 'Edit photos')));
+// 存好後只更新面板；網頁等網站建好才自動整理（main.ts），太早整理會看到舊照片
+function photosRow(d: Doc, blk: HTMLElement) {
+  return C.row('Photos', h('div.ed-photo', {}, h('button.ed-btn.sec.small', { onclick: () => openCompose({ file: d.path }, () => rebuild(blk)).then((ok) => { if (!ok) toast('This post has text between photos. Edit it on the page'); }) }, 'Edit photos')));
 }
 
 // 文章
@@ -387,7 +388,7 @@ function post(blk: HTMLElement, d: Doc): Node[] {
   if (CFG.hallInfo.find((x) => x.key === cur)?.album) return [
     textField('Title', d, 'title'),
     textField('Summary', d, 'summary', 'One line about this album'),
-    photosRow(d), // 照片（含 Cover＝第一張）只在發文畫面改：唯一的上傳入口
+    photosRow(d, blk), // 照片（含 Cover＝第一張）只在發文畫面改：唯一的上傳入口
     C.toggle('Hidden', getField(d, 'draft') === true, (on) => { set('draft', on); markOff(blk, on, 'Hidden'); }),
     C.dateInput('Date', date ? String(date).slice(0, 10) : '', (v) => set('date', v)),
     C.danger('Delete album', async () => {
@@ -399,7 +400,7 @@ function post(blk: HTMLElement, d: Doc): Node[] {
   return [
     textField('Title', d, 'title'),
     textField('Summary', d, 'summary', 'One line about this post'),
-    blk.querySelector('.plabel') || !getField(d, 'cover') && !blk.querySelector('.post-body img') ? photosRow(d) : coverRow(d, '文章封面'), // 用發文畫面發的文章：照片都在發文畫面改
+    blk.querySelector('.plabel') || !getField(d, 'cover') && !blk.querySelector('.post-body img') ? photosRow(d, blk) : coverRow(d, '文章封面'), // 用發文畫面發的文章：照片都在發文畫面改
     C.toggle('Hidden', getField(d, 'draft') === true, (on) => { set('draft', on); markOff(blk, on, 'Hidden'); }),
     C.toggle('Featured', getField(d, 'featured') === true, (on) => set('featured', on)),
     C.dateInput('Date', date ? String(date).slice(0, 10) : '', (v) => set('date', v)),

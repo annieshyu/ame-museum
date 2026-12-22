@@ -28,6 +28,8 @@ type Ph = {
   name?: string; sha?: string; // 先傳好的檔案
   md?: string; // 已經在網站上的照片（/uploads/…）
   job?: Promise<void>;
+  geoJob?: Promise<void>; // 正在查地點
+  raw?: { md: string; snap: string }; // 舊照片原本的寫法：沒改就原樣存回去
   baked?: string; // 上次存的時候已經照這個比例、位置裁好了（再存不用重做）
 };
 const RATIOS: [string, string][] = [['orig', 'Original'], ['1:1', '1:1'], ['4:5', '4:5'], ['3:4', '3:4'], ['16:9', '16:9'], ['1.91:1', '1.91:1']];
@@ -37,7 +39,9 @@ const placeText = (g: Ph['geo'], l: Level) => (!g || l === 'hide' ? '' : l === '
 const today = () => new Date().toLocaleDateString('sv-SE');
 const labelDay = (d: string) => { const t = new Date(d + 'T12:00:00Z'); return d && !isNaN(+t) ? t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : ''; };
 const toB64 = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(b); });
-const rawUrl = (md: string) => `https://raw.githubusercontent.com/${CFG.repo}/${CFG.branch}/src/assets/uploads/${md.replace(/^\/uploads\//, '')}`;
+// 照片在 GitHub 上的網址：/uploads/…＝後台上傳的；./x.jpg＝舊文章，照片和文章放在同一個資料夾
+const rawUrl = (md: string, file = '') => `https://raw.githubusercontent.com/${CFG.repo}/${CFG.branch}/${md.startsWith('/uploads/') ? `src/assets${md}` : `${file.replace(/\/[^/]+$/, '')}/${md.replace(/^\.\//, '')}`}`;
+const labelSnap = (p: Ph) => JSON.stringify([p.title, p.place, p.day, p.about]);
 const isAlbum = (hall: string) => !!CFG.hallInfo.find((x) => x.key === hall)?.album;
 const keyOf = (f: string) => String(f || '').split('/').pop()!.replace(/\.json$/, '');
 
@@ -69,7 +73,7 @@ const cropRect = (p: Ph) => {
 };
 const cropped = (p: Ph) => p.ratio !== 'orig' || p.z > 1.001;
 async function cropBlob(p: Ph): Promise<Blob> {
-  const src = p.src ?? (await (await fetch(rawUrl(p.md!))).blob());
+  const src = p.src ?? (await (await fetch(p.url)).blob());
   const bmp = await createImageBitmap(src);
   const k = bmp.width / p.w; // 原檔和畫面上量的大小不同時（網站上的照片）
   const r = cropRect(p);
@@ -81,18 +85,18 @@ async function cropBlob(p: Ph): Promise<Blob> {
 }
 
 // ---- 讀已經發過的文章（Edit）：只有「Studio 發文的格式」才用這個畫面 ----
-const PHOTO = /^!\[([^\]]*)\]\((\/uploads\/[^)\s]+)(?:\s+"([^"]*)")?\)\s*$/;
+const PHOTO = /^!\[([^\]]*)\]\(((?!https?:|\/(?!uploads\/))[^)\s]+)(?:\s+"([^"]*)")?\)\s*$/;
 function parseBody(body: string) {
   const paras = String(body || '').split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
   const text: string[] = [];
-  const photos: { alt: string; md: string; place: string; day: string; about: string }[] = [];
+  const photos: { alt: string; md: string; place: string; day: string; about: string; raw?: string }[] = [];
   for (let i = 0; i < paras.length; i++) {
     const m = paras[i].match(PHOTO);
     if (!m) { if (photos.length) return null; text.push(paras[i]); continue; } // 照片後面又有文字：舊的寫法，不用這個畫面
     const [place = '', day = ''] = (m[3] ?? '').split('|');
     const nx = paras[i + 1];
     const about = nx && /^\*[^*][\s\S]*\*$/.test(nx) ? (i++, nx.slice(1, -1)) : '';
-    photos.push({ alt: m[1], md: m[2], place, day, about });
+    photos.push({ alt: m[1], md: m[2], place, day, about, raw: m[3]?.includes('|') ? undefined : [paras[about ? i - 1 : i], about && nx].filter(Boolean).join('\n\n') });
   }
   return { text: text.join('\n\n'), photos };
 }
@@ -126,10 +130,16 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
     audio: String(doc?.fm?.audio || ''),
     draft: doc ? doc.fm?.draft === true : false,
   };
+  // 舊內容要留著：相冊內文裡的字（這個畫面不顯示）、跟照片分開的封面
+  const keepText = isAlbum(hall0) ? parsed!.text : '';
+  const cover0 = String(doc?.fm?.cover || '');
+  const ownCover = !!cover0 && !parsed!.photos.some((x) => x.md === cover0);
   const P: Ph[] = parsed!.photos.map((x, i) => ({
-    key: 'm' + i, url: rawUrl(x.md), w: 1, h: 1, ratio: 'orig', z: 1, cx: .5, cy: .5,
+    key: 'm' + i, url: rawUrl(x.md, opt.file), w: 1, h: 1, ratio: 'orig', z: 1, cx: .5, cy: .5,
     title: x.alt, about: x.about, day: x.day, place: x.place, level: 'cc' as Level, state: 'ok' as const, md: x.md,
   }));
+  P.forEach((p, i) => { const raw = parsed!.photos[i].raw; if (raw) p.raw = { md: raw, snap: labelSnap(p) }; });
+  const first0 = P[0]?.key;
   P.forEach((p) => { const i = new Image(); i.onload = () => { p.w = i.naturalWidth; p.h = i.naturalHeight; if (P[st.sel] === p) paint(); }; i.src = p.url; });
 
   // ---- 畫面 ----
@@ -142,7 +152,8 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
   const snap = () => JSON.stringify([st.title, st.text, st.hall, st.date, st.featured, st.audio, P.map((q) => [q.key, q.ratio, q.z, q.cx, q.cy, q.title, q.about, q.day, q.place])]);
   let savedSnap = snap();
   const dirty = () => st.step !== 'done' && snap() !== savedSnap;
-  const shut = () => { root.remove(); document.documentElement.classList.remove('ed-cmp-open'); removeEventListener('keydown', onKey, true); open = false; };
+  const shut = () => { root.remove(); document.documentElement.classList.remove('ed-cmp-open'); removeEventListener('keydown', onKey, true); removeEventListener('resize', onResize); open = false; };
+  const onResize = () => paint();
   // 關閉（✕、往下滑、Esc、點視窗外面）：有還沒存的改動就像 Word 一樣問：Save／Don't Save／Cancel
   let asking: HTMLElement | null = null;
   const close = () => {
@@ -188,7 +199,7 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
       const r = await prepare(f);
       p.src = r.blob; p.w = r.w; p.h = r.h; URL.revokeObjectURL(p.url); p.url = URL.createObjectURL(r.blob);
       if (r.exif.date && !p.day) { p.day = r.exif.date; p.autoDay = true; }
-      if (r.exif.lat != null && r.exif.lon != null) placeOf(r.exif.lat, r.exif.lon).then((g) => { if (g && !p.place) { p.geo = g; p.place = placeText(g, p.level); p.autoPlace = true; if (st.step === 'label' && P[st.sel] === p) render(); } });
+      if (r.exif.lat != null && r.exif.lon != null) p.geoJob = placeOf(r.exif.lat, r.exif.lon).then((g) => { if (g && !p.place) { p.geo = g; p.place = placeText(g, p.level); p.autoPlace = true; if (st.step === 'label' && P[st.sel] === p) render(); } });
       if (st.step !== 'label' && P[st.sel] === p) paint();
       p.name = `${stamp()}-${Math.random().toString(36).slice(2, 6)}.${r.ext}`;
       p.sha = await uploadBlob(await toB64(r.blob));
@@ -421,34 +432,41 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
     try {
       if (P.some((q) => q.state === 'up')) { set('Waiting for photos to finish uploading…'); await Promise.all(P.map((q) => q.job)); }
       if (P.some((q) => q.state === 'bad')) { st.busy = ''; render(); toast('A photo failed to upload. Tap ! to retry'); return false; }
+      if (P.some((q) => q.geoJob && !q.place)) { set('Finding places…'); await Promise.all(P.map((q) => q.geoJob)); } // 地點還在查：等查完，不然會存成空的
       const ops: { path: string; sha: string }[] = [];
-      for (let i = 0; i < P.length; i++) {
-        const q = P[i];
-        const bk = `${q.ratio}|${q.z}|${q.cx}|${q.cy}`;
-        if (cropped(q) && q.baked !== bk) {
-          set(`Preparing photos ${i + 1} / ${P.length}…`);
-          q.baked = bk;
-          q.name = `${stamp()}-${Math.random().toString(36).slice(2, 6)}.jpg`;
-          q.sha = await uploadBlob(await toB64(await cropBlob(q)));
-          q.md = undefined;
+      // 要裁的照片：同時處理 3 張
+      const key = (q: Ph) => `${q.ratio}|${q.z}|${q.cx}|${q.cy}`;
+      const todo = P.filter((q) => cropped(q) && q.baked !== key(q)), total = todo.length;
+      let ready = 0;
+      if (total) set(`Preparing photos 1 / ${total}…`);
+      await Promise.all([0, 1, 2].map(async () => {
+        for (let q = todo.shift(); q; q = todo.shift()) {
+          const bk = key(q);
+          const sha = await uploadBlob(await toB64(await cropBlob(q)));
+          Object.assign(q, { sha, baked: bk, name: `${stamp()}-${Math.random().toString(36).slice(2, 6)}.jpg`, md: undefined, raw: undefined }); // 傳成功才算裁好
+          if (++ready < total) set(`Preparing photos ${ready + 1} / ${total}…`);
         }
+      }));
+      for (const q of P) {
         if (!q.md) { ops.push({ path: `src/assets/uploads/${q.name}`, sha: q.sha! }); q.md = `/uploads/${q.name}`; }
       }
       set(draft ? 'Saving…' : 'Sharing…');
       const clean = (t: string, bad: RegExp) => t.replace(bad, '').replace(/\s+/g, ' ').trim();
-      const photosMd = P.map((q) => `![${clean(q.title, /[[\]]/g)}](${q.md} "${clean(q.place, /["|]/g)}|${q.day}")${q.about.trim() ? `\n\n*${clean(q.about, /\*/g)}*` : ''}`).join('\n\n');
+      const photosMd = P.map((q) => q.raw && q.raw.snap === labelSnap(q) ? q.raw.md : `![${clean(q.title, /[[\]]/g)}](${q.md} "${clean(q.place, /["|]/g)}|${q.day}")${q.about.trim() ? `\n\n*${clean(q.about, /\*/g)}*` : ''}`).join('\n\n');
       const album = isAlbum(st.hall);
       const fill = (d: Doc) => {
         d.fm ||= {};
         d.fm.title = st.title.trim() || P[0]?.title || 'Untitled';
         d.fm.date = st.date || P.find((q) => q.day)?.day || today();
         d.fm.hall = CFG.hallInfo.find((x) => x.key === st.hall)?.file || st.hall;
-        if (P[0]) d.fm.cover = P[0].md; else delete d.fm.cover;
+        // 封面＝第一張照片；舊文章另外放的封面：沒有換第一張就留著
+        const cover = ownCover && P[0]?.key === first0 ? cover0 : P[0]?.md;
+        if (cover) d.fm.cover = cover; else delete d.fm.cover;
         if (album) { if (st.text.trim()) d.fm.summary = st.text.trim(); else delete d.fm.summary; }
         if (st.audio) d.fm.audio = st.audio;
         d.fm.featured = st.featured || undefined; if (!d.fm.featured) delete d.fm.featured;
         d.fm.draft = draft;
-        d.body = `\n${[album ? '' : st.text.trim(), photosMd].filter(Boolean).join('\n\n')}\n`;
+        d.body = `\n${[keepText, album ? '' : st.text.trim(), photosMd].filter(Boolean).join('\n\n')}\n`;
       };
       ops.forEach((o) => save({ kind: 'put', path: o.path, sha: o.sha }, '上傳照片'));
       const id = doc ? doc.path.split('/').slice(-2, -1)[0] : stamp();
@@ -479,7 +497,7 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
   root.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); root.classList.add('drop'); } });
   root.addEventListener('dragleave', (e) => { if (e.target === root || !root.contains(e.relatedTarget as Node)) root.classList.remove('drop'); });
   root.addEventListener('drop', (e) => { if (!e.dataTransfer?.files.length) return; e.preventDefault(); root.classList.remove('drop'); if (st.step === 'edit') add([...e.dataTransfer.files]); });
-  addEventListener('resize', () => { if (open) paint(); });
+  addEventListener('resize', onResize);
 
   render();
   if (first) first.then((fs) => { if (fs.length) add(fs); });

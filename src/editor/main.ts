@@ -71,8 +71,8 @@ function start() {
 
   // ---- 網站重建好了就自動重新整理 ----
   // 自己剛存的修改：建好就馬上整理（每 10 秒看一次）。別的更新：等切回這個分頁時才整理，不會在瀏覽到一半時突然跳掉
-  // 正在打字、⋮ 開著、還有修改沒存完時先不動，免得打斷
-  const busy = () => !!document.querySelector('[contenteditable="true"],[contenteditable="plaintext-only"]') || panelOpen() || hasPending() || document.activeElement?.tagName === 'INPUT';
+  // 正在打字、發文畫面或 ⋮ 開著、還有修改沒存完時先不動，免得打斷
+  const busy = () => document.documentElement.classList.contains('ed-cmp-open') || !!document.querySelector('[contenteditable="true"],[contenteditable="plaintext-only"]') || panelOpen() || hasPending() || document.activeElement?.tagName === 'INPUT';
   async function check(e?: Event) {
     if (document.hidden) return;
     try {
