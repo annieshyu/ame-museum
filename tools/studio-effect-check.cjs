@@ -25,7 +25,7 @@ const SNAP = () => {
     const o = { shown };
     if (shown) {
       for (const p of P) o[p] = c.getPropertyValue(p);
-      if (e.closest('.pics,.hero-mist,.wtrack,.rail')) { delete o.opacity; if (!e.matches('img,video')) delete o.filter; }
+      if (e.closest('.hero-mist,.wtrack,.rail')) { delete o.opacity; if (!e.matches('img,video')) delete o.filter; }
       if (e.offsetWidth !== undefined && r.width * r.height < innerWidth * innerHeight * 0.6) { o.box = [e.offsetLeft, e.matches('.nav') ? 0 : e.offsetTop, e.offsetWidth, e.offsetHeight].join(); /* Header 會跟著捲，不算上下位置 */ }
       o.text = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data.trim()).join('') + (e.placeholder || '') + (e.currentSrc || '');
       for (const ps of ['::before', '::after']) { const q = getComputedStyle(e, ps); if (q.content !== 'none' && q.content !== 'normal') o[ps] = q.backgroundColor + q.backgroundImage + q.color + q.content + q.height; }
