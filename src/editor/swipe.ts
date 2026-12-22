@@ -27,13 +27,13 @@ export function swipeSheet(panel: HTMLElement, o: Opts) {
     }
     return true;
   };
-  const start = (t: HTMLElement, x: number, y: number) => {
+  const start = (t: HTMLElement, x: number, y: number, now: number) => {
     const grab = !!o.grab?.contains(t);
     if (busy || !phone() || !allowed(t, grab)) return;
-    on = { x, y, t: performance.now(), h: panel.offsetHeight, grab, go: false, tall: panel.classList.contains('tall'), pts: [] };
+    on = { x, y, t: now, h: panel.offsetHeight, grab, go: false, tall: panel.classList.contains('tall'), pts: [] };
   };
   // 回傳 true＝這一下由面板接手（網頁不要跟著捲）
-  const move = (x: number, y: number) => {
+  const move = (x: number, y: number, now: number) => { // now＝手指真正動的時間（網頁忙的時候也準）
     if (!on) return false;
     if (!on.go) {
       const dx = Math.abs(x - on.x), dy = y - on.y;
@@ -42,29 +42,29 @@ export function swipeSheet(panel: HTMLElement, o: Opts) {
       if (Math.abs(dy) < 8) return dy > 0;
       on.go = true;
       on.pts.push([on.t, on.y]); // 從手指碰到的那一刻算速度（撥很快時中間沒幾點）
-      on.y = y; // 從這裡開始跟，不會跳一下
+      on.y += Math.sign(dy) * 8; // 扣掉剛開始判斷方向的 8px，不會跳一下
       panel.style.transition = 'none'; panel.style.animation = 'none';
     }
     const d = y - on.y;
-    on.pts.push([performance.now(), y]); if (on.pts.length > 6) on.pts.shift();
+    on.pts.push([now, y]); if (on.pts.length > 6) on.pts.shift();
     if (d < 0 && o.tall && on.grab && !on.tall) { panel.style.transform = ''; panel.style.height = `${Math.min(on.h - d, innerHeight - 44)}px`; }
     else { panel.style.height = ''; panel.style.transform = `translateY(${Math.max(0, d)}px)`; }
     o.follow?.(Math.min(1, Math.max(0, d / on.h)));
     return true;
   };
-  const end = (y: number, cancel = false) => {
+  const end = (y: number, now: number, cancel = false) => {
     if (!on) return;
     const s = on; on = null;
     if (!s.go) { if (s.grab && o.tall && !cancel) panel.classList.toggle('tall'); return; } // 點一下小橫條
     // 滑完手指放開也會算「點一下」：擋掉，不會按到開關
     const stop = (e: Event) => { e.preventDefault(); e.stopPropagation(); };
     addEventListener('click', stop, { capture: true }); setTimeout(() => removeEventListener('click', stop, { capture: true }), 80);
-    const p = s.pts, a = p[0], z = p[p.length - 1], idle = performance.now() - z[0] > 90; // 停住再放開＝沒有速度
+    const p = s.pts, a = p[0], z = p[p.length - 1], idle = now - z[0] > 90; // 停住再放開＝沒有速度
     const v = !idle && z[0] > a[0] ? (z[1] - a[1]) / (z[0] - a[0]) : 0;
     const d = y - s.y, far = d + v * FLING;
     panel.style.transition = '';
     void panel.offsetHeight; // 從手指放開的位置接著動
-    if (!cancel && d > 0 && (far > s.h * (s.tall ? 0.5 : 0.4) || (!s.tall && d > 40 && v > 0.5))) return leave(); // 夠遠，或快速撥一下
+    if (!cancel && d > 0 && (far > s.h * (s.tall ? 0.5 : 0.4) || (!s.tall && d > 40 && v > 0.4))) return leave(); // 夠遠，或快速撥一下
     panel.style.transform = ''; panel.style.height = '';
     o.follow?.(-1);
     if (cancel || !o.tall) return;
@@ -79,12 +79,12 @@ export function swipeSheet(panel: HTMLElement, o: Opts) {
     setTimeout(() => { busy = false; o.close(); panel.style.transition = 'none'; panel.style.transform = ''; panel.style.height = ''; void panel.offsetHeight; panel.style.transition = ''; o.follow?.(-1); }, 220);
   };
 
-  panel.addEventListener('touchstart', (e) => { if (e.touches.length > 1) { end(0, true); return; } start(e.target as HTMLElement, e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-  panel.addEventListener('touchmove', (e) => { if (move(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) e.preventDefault(); }, { passive: false });
-  panel.addEventListener('touchend', (e) => { const was = on?.grab || on?.go; end(e.changedTouches[0].clientY); if (was && e.cancelable) e.preventDefault(); });
-  panel.addEventListener('touchcancel', () => end(0, true));
+  panel.addEventListener('touchstart', (e) => { if (e.touches.length > 1) { end(0, e.timeStamp, true); return; } start(e.target as HTMLElement, e.touches[0].clientX, e.touches[0].clientY, e.timeStamp); }, { passive: true });
+  panel.addEventListener('touchmove', (e) => { if (move(e.touches[0].clientX, e.touches[0].clientY, e.timeStamp) && e.cancelable) e.preventDefault(); }, { passive: false });
+  panel.addEventListener('touchend', (e) => { const was = on?.grab || on?.go; end(e.changedTouches[0].clientY, e.timeStamp); if (was && e.cancelable) e.preventDefault(); });
+  panel.addEventListener('touchcancel', (e) => end(0, e.timeStamp, true));
   // Mac 把視窗縮很窄時：小橫條也能用滑鼠拖
-  o.grab?.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') return; o.grab!.setPointerCapture(e.pointerId); start(e.target as HTMLElement, e.clientX, e.clientY); });
-  o.grab?.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') move(e.clientX, e.clientY); });
-  o.grab?.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') end(e.clientY); });
+  o.grab?.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') return; o.grab!.setPointerCapture(e.pointerId); start(e.target as HTMLElement, e.clientX, e.clientY, e.timeStamp); });
+  o.grab?.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') move(e.clientX, e.clientY, e.timeStamp); });
+  o.grab?.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') end(e.clientY, e.timeStamp); });
 }

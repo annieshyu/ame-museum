@@ -9,11 +9,12 @@ let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log(`${ok ? '✓' 
     const c = await b.newContext({ ...devices['iPhone 13'], viewport: vp }), p = await c.newPage(), s = await c.newCDPSession(p); p.setDefaultTimeout(8000);
     p.on('pageerror', (e) => say(false, '程式錯誤 ' + e.message)); if (login) await require('./studio-mock-login.cjs')(p);
     await p.goto(BASE, { waitUntil: 'load' }); await p.waitForTimeout(1500);
-    const T = (type, x, y) => s.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const T = (type, x, y, timestamp) => s.send('Input.dispatchTouchEvent', { type, ...(timestamp ? { timestamp } : {}), touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
     // 手指從 (x,y) 滑 dy；ms＝花多久；hold＝先按住多久；mid＝放開前做什麼
     const swipe = async (x, y, dy, { ms = 250, dx = 0, hold = 0, rest = 0, mid } = {}) => {
-      const n = ms < 100 ? 3 : 12; await T('touchStart', x, y); if (hold) await p.waitForTimeout(hold);
-      for (let i = 1; i <= n; i++) { await T('touchMove', x + dx * i / n, y + dy * i / n); if (ms >= 100) await p.waitForTimeout(ms / n); }
+      if (ms < 100) { const t = Date.now() / 1000; T('touchStart', x, y, t); for (let i = 1; i <= 4; i++) T('touchMove', x, y + dy * i / 4, t + ms * i / 4000); await T('touchEnd', 0, 0, t + (ms + 8) / 1000); await p.waitForTimeout(700); return; } // 快速撥
+      const n = 12; await T('touchStart', x, y); if (hold) await p.waitForTimeout(hold);
+      for (let i = 1; i <= n; i++) { await T('touchMove', x + dx * i / n, y + dy * i / n); await p.waitForTimeout(ms / n); }
       if (rest) await p.waitForTimeout(rest); if (mid) await mid(); await T('touchEnd'); await p.waitForTimeout(600);
     };
     const mid = async (sel, n = 0) => { const r = await p.locator(sel).nth(n).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
