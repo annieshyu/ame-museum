@@ -13,6 +13,7 @@ import { uploadBlob } from './gh';
 import { pickMany, uploadAudio, stamp, IMAGE_TYPES } from './files';
 import { readExif, stripExif, placeOf } from './exif';
 import { HOLD } from './gesture';
+import { swipeSheet } from './swipe';
 
 type Level = 'city' | 'cc' | 'country' | 'hide';
 type Ph = {
@@ -27,6 +28,7 @@ type Ph = {
   name?: string; sha?: string; // 先傳好的檔案
   md?: string; // 已經在網站上的照片（/uploads/…）
   job?: Promise<void>;
+  baked?: string; // 上次存的時候已經照這個比例、位置裁好了（再存不用重做）
 };
 const RATIOS: [string, string][] = [['orig', 'Original'], ['1:1', '1:1'], ['4:5', '4:5'], ['3:4', '3:4'], ['16:9', '16:9'], ['1.91:1', '1.91:1']];
 const LONG = 3200;
@@ -136,9 +138,38 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
   root.append(box);
   document.body.append(root);
   document.documentElement.classList.add('ed-cmp-open');
-  // ✕：有選照片或寫了字，先問一次（不小心按到不會整篇不見）
-  const dirty = () => st.step !== 'done' && (P.some((q) => !q.md) || (!doc && (!!st.title || !!st.text)));
-  const close = () => { if (dirty() && !confirm(doc ? 'Discard changes?' : 'Discard this post?')) return; root.remove(); document.documentElement.classList.remove('ed-cmp-open'); open = false; };
+  // 有沒有還沒存的改動：跟上次存檔（或剛打開）時的樣子比
+  const snap = () => JSON.stringify([st.title, st.text, st.hall, st.date, st.featured, st.audio, P.map((q) => [q.key, q.ratio, q.z, q.cx, q.cy, q.title, q.about, q.day, q.place])]);
+  let savedSnap = snap();
+  const dirty = () => st.step !== 'done' && snap() !== savedSnap;
+  const shut = () => { root.remove(); document.documentElement.classList.remove('ed-cmp-open'); removeEventListener('keydown', onKey, true); open = false; };
+  // 關閉（✕、往下滑、Esc、點視窗外面）：有還沒存的改動就像 Word 一樣問：Save／Don't Save／Cancel
+  let asking: HTMLElement | null = null;
+  const close = () => {
+    if (asking) return;
+    if (!dirty()) return shut();
+    const msg = h('p', {}, P.some((q) => q.state === 'up') ? 'Photos are still uploading. Save waits until they finish.' : doc && !st.draft ? 'The post stays public. Only your changes are saved.' : 'It is saved as a draft (hidden).');
+    const btns: HTMLButtonElement[] = [];
+    const b = (label: string, cls: string, act: () => void) => { const x = h(`button.${cls}`, { type: 'button', onclick: act }, label) as HTMLButtonElement; btns.push(x); return x; };
+    asking = h('div.ed-cmp-ask', { role: 'alertdialog', 'aria-modal': 'true' }, h('div.ed-cmp-askbox', {},
+      h('b', {}, doc ? 'Save changes?' : 'Save this post?'), msg,
+      b('Save', 'save', async () => {
+        btns.forEach((x) => (x.disabled = true));
+        msg.textContent = P.some((q) => q.state === 'up') ? 'Waiting for photos to finish uploading…' : 'Saving…';
+        if (await persist(doc ? st.draft : true, 'close')) shut();
+        else { asking?.remove(); asking = null; }
+      }),
+      b("Don't Save", 'nosave', () => { asking?.remove(); asking = null; shut(); }),
+      b('Cancel', 'cancel', () => { asking?.remove(); asking = null; })));
+    root.append(asking);
+    btns[0].focus();
+  };
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); if (asking) { asking.remove(); asking = null; } else close(); } };
+  addEventListener('keydown', onKey, true);
+  // Mac：點視窗外面＝關閉（一樣會問）
+  root.addEventListener('click', (e) => { if (e.target === root) close(); });
+  // iPhone：往下滑關閉（跟 Studio 其他面板同一套）；有改動就彈回來問。照片列、裁切框、欄位裡不算
+  swipeSheet(box, { close, keep: dirty });
 
   // 加照片（選好的、拖進來的）：先出現在照片列，背景整理、上傳
   const add = (files: File[]) => {
@@ -170,11 +201,14 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
   }
 
   // 頂端：左（關閉／上一步）、名稱、右（下一步）
+  // 每一步右上都有 Save（存了不關，像 Word 的存檔）
   const head = (left: [string, () => void], title: string, right?: [string, () => void, boolean?]) =>
     h('div.ed-cmp-head', {},
       h('button.l', { type: 'button', onclick: left[1] }, left[0]),
       h('b', {}, title),
-      right ? h('button.r', { type: 'button', onclick: right[1], disabled: right[2] || undefined }, right[0]) : h('span.r'));
+      h('span.rs', {},
+        st.step !== 'done' && (P.length || st.title || st.text) ? h('button.sv', { type: 'button', disabled: !!st.busy || undefined, onclick: () => persist(doc ? st.draft : true, 'stay') }, st.busy ? 'Saving…' : 'Save') : null,
+        right ? h('button.r', { type: 'button', onclick: right[1], disabled: right[2] || undefined }, right[0]) : null));
 
   // ---- 照片列：拖曳排順序、✕ 刪、狀態 ----
   let stripEl: HTMLElement | null = null;
@@ -315,7 +349,7 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
         render();
       } }));
       const upBar = h('div.ed-cmp-up', { hidden: true }, h('span'), h('em', {}, h('i')));
-      stripEl = h('div.ed-cmp-strip');
+      stripEl = h('div.ed-cmp-strip', { 'data-noswipe': '' });
       wireStrip(stripEl);
       box.replaceChildren(
         head(['✕', close], 'Edit', ['Next', () => { st.step = 'label'; st.sel = 0; render(); }]),
@@ -338,7 +372,7 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
       const inp = (v: string, ph: string, set: (v: string) => void, type = 'text') => h('input.v', { type, value: v, placeholder: ph, oninput: (e: Event) => { set((e.target as HTMLInputElement).value); fill(); } });
       const levels = h('div.ed-cmp-seg', {}, ...([['city', 'City'], ['cc', 'City, Country'], ['country', 'Country'], ['hide', 'Hide']] as [Level, string][]).map(([k, n]) =>
         h(`button${p.level === k ? '.on' : ''}`, { type: 'button', onclick: () => { p.level = k; if (p.geo) p.place = placeText(p.geo, k); else if (k === 'hide') p.place = ''; render(); } }, n)));
-      stripEl = h('div.ed-cmp-strip');
+      stripEl = h('div.ed-cmp-strip', { 'data-noswipe': '' });
       wireStrip(stripEl);
       box.replaceChildren(
         head(['‹', () => { st.step = 'edit'; render(); }], `Label · ${st.sel + 1} / ${P.length}`, ['Next', () => { if (st.sel < P.length - 1) { st.sel++; render(); } else { st.step = 'post'; render(); } }]),
@@ -372,24 +406,28 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
         row('♪', 'Music', h('span.v2', {}, audioName, h('button.ed-cmp-link', { type: 'button', onclick: async () => { const a = await uploadAudio(); if (a) { st.audio = a.value; audioName.textContent = '🎵 ' + a.name; } } }, st.audio ? 'Change' : 'Add music'))),
         row('★', 'Featured', h('input', { type: 'checkbox', role: 'switch', checked: st.featured || undefined, onchange: (e: Event) => (st.featured = (e.target as HTMLInputElement).checked) })),
         h('p.ed-cmp-status', {}, st.busy || (bad ? `${bad} photo${bad > 1 ? 's' : ''} failed. Go back and tap ! to retry` : up ? `Uploading ${P.length - up} of ${P.length} photos…` : P.length ? `✓ ${P.length} photo${P.length > 1 ? 's' : ''} uploaded` : '')),
-        h('button.ed-cmp-share', { type: 'button', disabled: !!st.busy || undefined, onclick: () => share(false) }, doc && !st.draft ? 'Save changes' : 'Share'),
-        h('button.ed-cmp-draft', { type: 'button', disabled: !!st.busy || undefined, onclick: () => share(true) }, 'Save draft'),
+        h('button.ed-cmp-share', { type: 'button', disabled: !!st.busy || undefined, onclick: () => persist(false, 'done') }, doc && !st.draft ? 'Save changes' : 'Share'),
+        doc && !st.draft ? null : h('button.ed-cmp-draft', { type: 'button', disabled: !!st.busy || undefined, onclick: () => persist(true, 'done') }, 'Save draft'),
         h('p.ed-cmp-hint.pad.c', {}, 'Save draft keeps it hidden. Share puts it on the preview site; it goes live when you Publish.')));
   }
 
-  // ---- Share／Save draft：等照片傳完 → 裁切 → 一次存好 ----
-  async function share(draft: boolean) {
-    if (st.busy) return;
-    if (!st.title.trim() && !P.length && !st.text.trim()) return toast('Add a photo or write something first');
+  // ---- Share／Save draft／Save：等照片傳完 → 裁切 → 一次存好 ----
+  // how：done＝存好顯示「Shared」畫面；stay＝存好留在原地（右上 Save）；close＝存好就關（關閉時問的 Save）
+  // 已公開的文章按 Save：draft＝st.draft（維持公開），不會變草稿
+  async function persist(draft: boolean, how: 'done' | 'stay' | 'close'): Promise<boolean> {
+    if (st.busy) return false;
+    if (!st.title.trim() && !P.length && !st.text.trim()) { toast('Add a photo or write something first'); return false; }
     const set = (t: string) => { st.busy = t; render(); };
     try {
       if (P.some((q) => q.state === 'up')) { set('Waiting for photos to finish uploading…'); await Promise.all(P.map((q) => q.job)); }
-      if (P.some((q) => q.state === 'bad')) { st.busy = ''; render(); return toast('A photo failed to upload. Tap ! to retry'); }
+      if (P.some((q) => q.state === 'bad')) { st.busy = ''; render(); toast('A photo failed to upload. Tap ! to retry'); return false; }
       const ops: { path: string; sha: string }[] = [];
       for (let i = 0; i < P.length; i++) {
         const q = P[i];
-        if (cropped(q)) {
+        const bk = `${q.ratio}|${q.z}|${q.cx}|${q.cy}`;
+        if (cropped(q) && q.baked !== bk) {
           set(`Preparing photos ${i + 1} / ${P.length}…`);
+          q.baked = bk;
           q.name = `${stamp()}-${Math.random().toString(36).slice(2, 6)}.jpg`;
           q.sha = await uploadBlob(await toB64(await cropBlob(q)));
           q.md = undefined;
@@ -421,14 +459,19 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
       if (getStatus() === 'error' || getStatus() === 'auth') throw new Error('save');
       const href = `${CFG.base}/${album ? 'album' : 'posts'}/${id}/`;
       onDone?.({ id, file: path, title: st.title.trim() || P[0]?.title || 'Untitled', hall: st.hall, draft, href, isNew: !doc });
-      st.step = 'done'; st.busy = '';
+      if (!doc) doc = { path, fm: {}, body: '' }; // 存過一次：之後再存就是改這一篇
+      st.draft = draft; st.busy = ''; savedSnap = snap();
+      if (how !== 'done') { if (how === 'stay') { render(); toast(draft ? 'Saved as draft' : 'Saved. Updates in about a minute'); } return true; }
+      st.step = 'done';
       box.replaceChildren(head(['✕', close], ''), h('div.ed-cmp-done', {},
         h('div.ok', {}, '✓'), h('b', {}, draft ? 'Saved as draft' : doc ? 'Saved' : 'Shared'),
         h('p', {}, 'The site updates in about a minute.'),
         h('a.ed-btn', { href }, 'View post'), h('button.ed-cmp-link', { type: 'button', onclick: close }, 'Close')));
+      return true;
     } catch {
       st.busy = ''; render();
       toast('Not saved. Check the connection and try again');
+      return false;
     }
   }
 

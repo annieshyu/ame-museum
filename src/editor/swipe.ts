@@ -10,6 +10,7 @@ type Opts = {
   grab?: HTMLElement; // 上面的小橫條：往上拉＝放大、點一下＝放大／縮回
   tall?: boolean; // 可以放大到整頁
   follow?: (p: number) => void; // 滑到幾成（0–1），後面的暗色跟著變淡；放手後 -1＝還原
+  keep?: () => boolean; // true＝滑夠了也先彈回來，交給 close 問（發文畫面有還沒存的內容）
 };
 
 export function swipeSheet(panel: HTMLElement, o: Opts) {
@@ -64,7 +65,11 @@ export function swipeSheet(panel: HTMLElement, o: Opts) {
     const d = y - s.y, far = d + v * FLING;
     panel.style.transition = '';
     void panel.offsetHeight; // 從手指放開的位置接著動
-    if (!cancel && d > 0 && (far > s.h * (s.tall ? 0.5 : 0.4) || (!s.tall && d > 40 && v > 0.4))) return leave(); // 夠遠，或快速撥一下
+    if (!cancel && d > 0 && (far > s.h * (s.tall ? 0.5 : 0.4) || (!s.tall && d > 40 && v > 0.4))) { // 夠遠，或快速撥一下
+      if (!o.keep?.()) return leave();
+      panel.style.transform = ''; panel.style.height = ''; o.follow?.(-1);
+      return o.close();
+    }
     panel.style.transform = ''; panel.style.height = '';
     o.follow?.(-1);
     if (cancel || !o.tall) return;

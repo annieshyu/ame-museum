@@ -552,13 +552,24 @@ html.ed-cmp-open { overflow: hidden; }
 .ed-cmp { position: fixed; inset: 0; z-index: 2000; background: rgba(0, 0, 0, .55); display: grid; place-items: center; font-family: var(--ed-font); color: var(--ed-text); -webkit-text-size-adjust: 100%; }
 .ed-cmp.drop .ed-cmp-box { outline: 3px dashed var(--ed-blue); outline-offset: -10px; }
 .ed-cmp-box { width: min(1080px, 94vw); height: min(760px, 90vh); background: var(--ed-panel); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 30px 80px rgba(0, 0, 0, .45); }
-@media (max-width: 833px) and (min-height: 501px) { .ed-cmp { background: var(--ed-panel); } .ed-cmp-box { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; padding-bottom: env(safe-area-inset-bottom); } }
+@media (max-width: 833px) and (min-height: 501px) { .ed-cmp-box { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; padding-bottom: env(safe-area-inset-bottom); } }
 .ed-cmp button { font-family: inherit; cursor: pointer; }
-.ed-cmp-head { flex: none; display: grid; grid-template-columns: 80px 1fr 80px; align-items: center; height: 52px; padding: 0 8px; padding-top: env(safe-area-inset-top); border-bottom: 1px solid var(--ed-line); }
+.ed-cmp-head { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 52px; padding: 0 8px; padding-top: env(safe-area-inset-top); border-bottom: 1px solid var(--ed-line); }
 .ed-cmp-head b { text-align: center; font-size: 16px; font-weight: 600; }
 .ed-cmp-head .l, .ed-cmp-head .r { border: 0; background: none; font-size: 17px; padding: 10px; color: var(--ed-text); justify-self: start; }
-.ed-cmp-head .r { justify-self: end; color: var(--ed-blue); font-weight: 600; }
-.ed-cmp-head .r:disabled { opacity: .4; }
+.ed-cmp-head .rs { justify-self: end; display: flex; align-items: center; }
+.ed-cmp-head .r { color: var(--ed-blue); font-weight: 600; }
+.ed-cmp-head .sv { border: 0; background: none; font-size: 16px; padding: 10px 8px; color: var(--ed-blue); }
+.ed-cmp-head .r:disabled, .ed-cmp-head .sv:disabled { opacity: .4; }
+/* 關閉前問存檔（像 Word） */
+.ed-cmp-ask { position: fixed; inset: 0; z-index: 2001; background: rgba(0, 0, 0, .35); display: grid; place-items: center; }
+.ed-cmp-askbox { width: min(300px, 82vw); background: var(--ed-panel); border-radius: 14px; padding: 20px 16px 12px; display: grid; gap: 8px; text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, .4); }
+.ed-cmp-askbox b { font-size: 17px; }
+.ed-cmp-askbox p { margin: 0 0 6px; font-size: 13px; color: var(--ed-muted); line-height: 1.45; }
+.ed-cmp-askbox button { border: 0; border-radius: 10px; padding: 11px; font-size: 16px; background: var(--ed-field); color: var(--ed-text); }
+.ed-cmp-askbox .save { background: var(--ed-blue); color: #fff; font-weight: 600; }
+.ed-cmp-askbox .nosave { color: var(--ed-red); }
+.ed-cmp-askbox button:disabled { opacity: .5; }
 .ed-cmp-hint { margin: 0; font-size: 12px; color: var(--ed-muted); line-height: 1.5; }
 .ed-cmp-hint.pad { padding: 8px 16px 12px; }
 .ed-cmp-hint.c { text-align: center; }
