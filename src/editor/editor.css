@@ -556,3 +556,6 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
 .tile.ed-new img { width: 100%; display: block; opacity: 0.85; }
 html.ed-drop [data-album] { outline: 2px dashed var(--text); outline-offset: 10px; border-radius: 6px; }
 html.ed-drop [data-album]::before { content: 'Drop photos to add'; display: block; column-span: all; text-align: center; padding: 12px 0 20px; font-size: 15px; color: var(--text); }
+/* 12/22 Ann：資料夾前面的 ▶ 很難按 → 看起來不變，可以按的範圍放大到約 44×44（往上下、左右到 ≡ 和名稱之間，不蓋到名稱） */
+.gut .car { position: relative; }
+.gut button.car::after { content: ''; position: absolute; top: -13px; bottom: -13px; left: -10px; right: -6px; }
