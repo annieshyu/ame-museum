@@ -21,6 +21,13 @@ td.addRule('img', {
   },
 });
 
+// 照片的作品標籤（Studio 發文做的，見 astro.config.mjs）：存回原本的寫法 ![名稱](網址 "地點|日期") 和下一段斜體介紹
+td.addRule('plabel', {
+  filter: (node: any) => node.nodeName === 'DIV' && node.classList.contains('plabel'),
+  replacement: (_c: string, node: any) => `\n\nPL⟦${node.getAttribute('data-label') || '|'}⟧⟦${(node.querySelector('.pl-a')?.textContent || '').replace(/⟧/g, '')}⟧\n\n`,
+});
+const unLabel = (md: string) => md.replace(/(!\[[^\]]*\]\([^)\s]+)\)\s*PL⟦([^⟧]*)⟧⟦([^⟧]*)⟧/g, (_m, img, lab, about) => `${img} "${lab}")${about.trim() ? `\n\n*${about.trim()}*` : ''}`).replace(/PL⟦[^⟧]*⟧⟦[^⟧]*⟧/g, '');
+
 let active: HTMLElement | null = null;
 
 export function editBody(el: HTMLElement, file: string, at?: { x: number; y: number; img?: HTMLImageElement | null }) {
@@ -77,19 +84,22 @@ export function editBody(el: HTMLElement, file: string, at?: { x: number; y: num
     return n instanceof HTMLElement ? n : null;
   };
   const isPhotoP = (n: Element | null): n is HTMLElement => !!n && n.tagName === 'P' && !!n.querySelector(':scope > img');
+  // Studio 發文做的文章（照片有作品標籤）：照片只在 Studio 的 Edit 裡加、刪、排（同一頁不放兩個一樣的功能）
+  const viaStudio = !!el.querySelector('.plabel');
+  el.querySelectorAll('.plabel').forEach((x) => x.setAttribute('contenteditable', 'false')); // 標籤在 Studio 的 Edit 裡改
   const tools = h('div.ed-fmt-tools', {},
     btn('Aa', 'Heading', () => block('h2'), 'Heading'),
     btn('B', 'Bold', () => cmd('bold'), 'Bold'),
     btn('I', 'Italic', () => cmd('italic'), 'Italic'),
     btn('❝', 'Quote', () => block('blockquote'), 'Quote'),
     btn('•≡', 'List', () => cmd('insertUnorderedList'), 'List'),
-    btn('▢', 'Insert photo', async () => {
+    viaStudio ? null : btn('▢', 'Insert photo', async () => {
       keep();
       const up = await uploadImage();
       if (!up) return;
       cmd('insertHTML', `<p>${imgHtml(up)}</p><p><br></p>`);
     }, 'Photo'),
-    btn('▢▢', 'Side by side (up to three)', async () => {
+    viaStudio ? null : btn('▢▢', 'Side by side (up to three)', async () => {
       keep();
       // 選中的照片、游標所在或上一段的照片 → 加在它旁邊；都沒有就新開一段
       const cur = selImg?.closest('p') ?? blockAt();
@@ -146,10 +156,10 @@ export function editBody(el: HTMLElement, file: string, at?: { x: number; y: num
     const t = e.target as HTMLElement;
     if (menu.contains(t)) return;
     const img = t.closest('img');
-    if (img && el.contains(img)) { e.preventDefault(); pickImg(img as HTMLImageElement); } else if (selImg) closeMenu();
+    if (img && el.contains(img) && !viaStudio) { e.preventDefault(); pickImg(img as HTMLImageElement); } else if (selImg) closeMenu();
   };
   document.addEventListener('click', onImg, true);
-  if (at?.img && el.contains(at.img)) pickImg(at.img);
+  if (at?.img && el.contains(at.img) && !viaStudio) pickImg(at.img);
 
   // iPhone：格式列貼在鍵盤正上方
   const vv = window.visualViewport;
@@ -188,7 +198,7 @@ export function editBody(el: HTMLElement, file: string, at?: { x: number; y: num
     await ready;
     // 讀不到原本的照片檔名就不存，免得照片連結壞掉
     if (!mapped && el.querySelector('img:not([data-md])')) { toast('Not saved: could not read the post. Check the connection and try again'); el.innerHTML = original; return; }
-    const md = td.turndown(el.innerHTML).replace(/\n{3,}/g, '\n\n').trim();
+    const md = unLabel(td.turndown(el.innerHTML)).replace(/\n{3,}/g, '\n\n').trim();
     saveField(file, 'body', `\n${md}\n`, '改內文');
   }
 }

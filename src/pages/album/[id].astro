@@ -6,7 +6,7 @@
 import { Image, getImage as astroImage } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import { getHall, settings, url, formatDate, ed, blk, IS_PREVIEW } from '../../site';
-import { getAlbums, getImage, albumPhotos, type Post } from '../../media';
+import { getAlbums, getImage, albumPhotos, labelDay, type Post } from '../../media';
 
 export async function getStaticPaths() {
   return (await getAlbums()).map((post) => ({ params: { id: post.id }, props: { post } }));
@@ -30,7 +30,7 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
 
   <section class="wrap wall" data-album data-file={IS_PREVIEW ? post.filePath : undefined}>
     {photos.map((p, i) => (
-      <button class="tile" type="button" data-i={i} data-full={p.full} data-cap={p.cap} data-md={IS_PREVIEW ? p.src : undefined} aria-label={p.alt || `Photo ${i + 1}`}>
+      <button class="tile" type="button" data-i={i} data-full={p.full} data-title={p.alt || undefined} data-meta={[p.place, labelDay(p.day)].filter(Boolean).join(' · ') || undefined} data-cap={p.cap} aria-label={p.alt || `Photo ${i + 1}`}>
         <Image src={p.img} alt={p.alt} widths={[400, 700, 1000]} sizes="(max-width: 833px) 50vw, 33vw" />
       </button>
     ))}
@@ -38,7 +38,7 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
 
   {/* 全螢幕看照片 */}
   <div class="lb" data-lb hidden>
-    <div class="lb-stage"><img class="lb-img" alt="" /><p class="lb-cap"></p></div>
+    <div class="lb-stage"><img class="lb-img" alt="" /><div class="lb-label"><cite class="lb-t"></cite><span class="lb-m"></span><p class="lb-cap"></p></div></div>
     <button class="rb x" aria-label="Close" set:html={icon('M6 6l12 12M18 6 6 18')} />
     <button class="rb l" aria-label="Previous" set:html={icon('m15 5-7 7 7 7')} />
     <button class="rb r" aria-label="Next" set:html={icon('m9 5 7 7-7 7')} />
@@ -51,9 +51,11 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
   const wall = document.querySelector<HTMLElement>('[data-album]');
   const lb = document.querySelector<HTMLElement>('[data-lb]');
   if (wall && lb) {
-    const tiles = () => [...wall.querySelectorAll<HTMLElement>('.tile[data-full]:not(.ed-gone)')]; // Studio 剛加、剛刪的照片也算（＋ Add photos 那格不算）
+    const tiles = () => [...wall.querySelectorAll<HTMLElement>('.tile[data-full]')];
     const img = lb.querySelector<HTMLImageElement>('.lb-img')!;
     const cap = lb.querySelector<HTMLElement>('.lb-cap')!;
+    const tt = lb.querySelector<HTMLElement>('.lb-t')!;
+    const mm = lb.querySelector<HTMLElement>('.lb-m')!;
     const n = lb.querySelector<HTMLElement>('.lb-n')!;
     let at = 0;
     const show = (i: number) => {
@@ -63,6 +65,8 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
       img.src = t.dataset.full!;
       img.alt = t.getAttribute('aria-label') || '';
       cap.textContent = t.dataset.cap || '';
+      tt.textContent = t.dataset.title || ''; // 作品標籤：名稱／地點 · 日期／介紹
+      mm.textContent = t.dataset.meta || '';
       n.textContent = `${at + 1} / ${ts.length}`;
       [at + 1, at - 1].forEach((k) => { const x = ts[(k + ts.length) % ts.length]; if (x) new Image().src = x.dataset.full!; }); // 前後一張先載好
     };
@@ -86,7 +90,7 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
     };
     wall.addEventListener('click', (e) => {
       const t = (e.target as HTMLElement).closest<HTMLElement>('.tile');
-      if (!t || (e.target as HTMLElement).closest('.ed-x') || t.matches('.ed-gone') || !t.dataset.full) return;
+      if (!t || !t.dataset.full) return;
       open(tiles().indexOf(t));
     });
     lb.querySelector('.x')!.addEventListener('click', close);
@@ -138,8 +142,12 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
   .lb-img.go-r { opacity: 0; transform: translateX(24px); }
   .lb-img.in-r { opacity: 0; transform: translateX(24px); transition: none; }
   .lb-img.in-l { opacity: 0; transform: translateX(-24px); transition: none; }
-  .lb-cap { margin: 0; max-width: 78vw; text-align: center; font-size: 14px; color: var(--muted); }
-  .lb-cap:empty { display: none; }
+  /* 作品標籤（像攝影展的說明牌）：名稱斜體、地點 · 日期小字、介紹 */
+  .lb-label { max-width: min(78vw, 560px); text-align: center; display: grid; gap: 4px; }
+  .lb-t { font-family: Georgia, 'Songti TC', serif; font-style: italic; font-size: 19px; color: #fff; }
+  .lb-m { font-size: 12px; letter-spacing: .04em; color: var(--muted); }
+  .lb-cap { margin: 4px 0 0; font-size: 14px; line-height: 1.55; color: rgba(255, 255, 255, .78); }
+  .lb-t:empty, .lb-m:empty, .lb-cap:empty { display: none; }
   .lb-n { position: absolute; left: 0; right: 0; bottom: calc(28px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.14em; font-weight: 500; color: var(--muted); }
   /* 圓形按鈕：白色 50% 透、後面霧化、海軍藍圖示（全站定案） */
   .rb { position: absolute; width: 44px; height: 44px; border: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #1b2a4a; cursor: pointer; }

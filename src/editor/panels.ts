@@ -4,7 +4,7 @@
 // hall 頁面、post 文章、page 舊式頁面、footer 頁尾
 // 網站本身不放任何後台按鈕：所有入口都在左邊的後台側欄（side.ts）
 import { CFG } from './config';
-import { addPhotos } from './album';
+import { openCompose } from './compose';
 import { h, requireLogin, toast } from './ui';
 import { socialSvg } from '../social';
 import { load, save, saveField, getField, flush, type Doc } from './store';
@@ -301,6 +301,11 @@ function coverRow(d: Doc, label: string) {
     getField(d, 'cover') ? () => { saveField(d.path, 'cover', '', label); box?.querySelector('img')?.remove(); } : null);
 }
 
+// 照片：打開發文畫面（Edit）改照片、比例、作品標籤；第一張就是 Cover
+function photosRow(d: Doc) {
+  return C.row('Photos', h('div.ed-photo', {}, h('button.ed-btn.sec.small', { onclick: () => openCompose({ file: d.path }, () => setTimeout(() => location.reload(), 1500)).then((ok) => { if (!ok) toast('This post has text between photos. Edit it on the page'); }) }, 'Edit photos')));
+}
+
 // 文章
 function post(blk: HTMLElement, d: Doc): Node[] {
   const set = setter(d, '文章');
@@ -314,8 +319,7 @@ function post(blk: HTMLElement, d: Doc): Node[] {
   if (CFG.hallInfo.find((x) => x.key === cur)?.album) return [
     textField('Title', d, 'title'),
     textField('Summary', d, 'summary', 'One line about this album'),
-    C.row('Photos', h('div.ed-photo', {}, h('button.ed-btn.sec.small', { onclick: () => addPhotos(d.path) }, 'Add photos'))),
-    coverRow(d, '相冊封面'),
+    photosRow(d), // 照片（含 Cover＝第一張）只在發文畫面改：唯一的上傳入口
     C.toggle('Hidden', getField(d, 'draft') === true, (on) => { set('draft', on); markOff(blk, on, 'Hidden'); }),
     C.dateInput('Date', date ? String(date).slice(0, 10) : '', (v) => set('date', v)),
     C.danger('Delete album', async () => {
@@ -327,7 +331,7 @@ function post(blk: HTMLElement, d: Doc): Node[] {
   return [
     textField('Title', d, 'title'),
     textField('Summary', d, 'summary', 'One line about this post'),
-    coverRow(d, '文章封面'),
+    blk.querySelector('.plabel') || !getField(d, 'cover') && !blk.querySelector('.post-body img') ? photosRow(d) : coverRow(d, '文章封面'), // 用發文畫面發的文章：照片都在發文畫面改
     C.toggle('Hidden', getField(d, 'draft') === true, (on) => { set('draft', on); markOff(blk, on, 'Hidden'); }),
     C.toggle('Featured', getField(d, 'featured') === true, (on) => set('featured', on)),
     C.dateInput('Date', date ? String(date).slice(0, 10) : '', (v) => set('date', v)),
