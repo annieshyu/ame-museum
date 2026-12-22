@@ -14,7 +14,7 @@ const OPEN_LATER = 'ame-open'; // 換到首頁後要打開哪一項
 const COLLAPSED = 'ame-side-off'; // Mac：側欄收起來了
 const html = document.documentElement;
 const onHome = () => !!document.querySelector('[data-sec], .hero[data-blk]');
-const wide = () => matchMedia('(min-width: 834px)').matches;
+const wide = () => matchMedia('(min-width: 834px) and (min-height: 501px)').matches; // iPhone 橫拿（畫面矮）也用手機的 Studio（下方 Studio 鈕），不出側欄
 
 // 一列：圖示＋名字＋（滑鼠移上去才出現的）按鈕；key＝用來標出「現在打開的是這一項」
 function srow(gut: Node | null, name: string, key: string, act: () => void, extra: Node[] = [], off = false, chev = true) {

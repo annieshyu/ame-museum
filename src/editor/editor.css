@@ -130,7 +130,7 @@ html.ed-dragmode, html.ed-dragmode * { cursor: grabbing !important; -webkit-user
   font: 15px/1.5 var(--ed-font); box-shadow: 0 -10px 40px rgba(0, 0, 0, .25); animation: ed-up .3s cubic-bezier(.2, .7, .2, 1);
 }
 @keyframes ed-up { from { transform: translate(-50%, 40px); opacity: 0; } }
-@media (min-width: 834px) { .ed-sheet { bottom: 50%; translate: 0 50%; border-radius: 22px; } }
+@media (min-width: 834px) and (min-height: 501px) { .ed-sheet { bottom: 50%; translate: 0 50%; border-radius: 22px; } }
 .ed-grab { width: 36px; height: 5px; border-radius: 3px; background: #d1d1d6; margin: 0 auto 14px; }
 .ed-sheet h3 { font-size: 20px; margin-bottom: 4px; }
 .ed-sheet ol { padding-left: 1.3em; margin: 12px 0 6px; display: grid; gap: 8px; }
@@ -203,21 +203,21 @@ html.ed-dragmode, html.ed-dragmode * { cursor: grabbing !important; -webkit-user
   overscroll-behavior: contain; transition: transform .2s;
 }
 .ed-back { display: none; border: 0; background: none; color: var(--ed-blue); font: inherit; font-size: 17px; padding: 4px 16px 0; cursor: pointer; text-align: left; }
-@media (max-width: 833px) { .ed-back { display: block; } .ed-back + .ed-dhead { padding-top: 2px; } }
+@media (max-width: 833px), (max-height: 500px) { .ed-back { display: block; } .ed-back + .ed-dhead { padding-top: 2px; } }
 .ed-dhead { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
 .ed-dhead b { font-size: 20px; font-weight: 700; }
 .ed-close { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--ed-field); color: var(--ed-muted) !important; font-size: 14px !important; display: grid; place-items: center; }
 .ed-dbody { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(90px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling: touch; }
 .ed-grab { width: 40px; height: 5px; border-radius: 3px; background: var(--ed-line); margin: 8px auto 0; flex-shrink: 0; touch-action: none; cursor: grab; position: relative; }
 .ed-grab::after { content: ''; position: absolute; inset: -12px -40px; }
-@media (max-width: 833px) {
+@media (max-width: 833px), (max-height: 500px) {
   .ed-panel.ed-drawer { left: 0; right: 0; bottom: 0; height: 52dvh; border-radius: 18px 18px 0 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, .2); animation: ed-up .28s cubic-bezier(.2, .7, .2, 1); transition: height .25s, transform .2s; }
   .ed-panel.ed-drawer.tall { height: calc(100dvh - 44px - env(safe-area-inset-top)); }
   html.ed-drawer-open body { padding-bottom: 52dvh; } /* 網站可以捲到最下面，不被抽屜擋住 */
   html.ed-drawer-open.snap { scroll-snap-type: none; } /* 設定開著時不吸附：才捲得到被抽屜蓋住的地方（例如頁尾） */
   @keyframes ed-up { from { transform: translateY(40%); opacity: 0; } }
 }
-@media (min-width: 834px) {
+@media (min-width: 834px) and (min-height: 501px) {
   .ed-panel.ed-drawer { top: 0; right: 0; bottom: 0; width: 400px; border-radius: 0; box-shadow: -10px 0 40px rgba(0, 0, 0, .18); animation: ed-left .28s cubic-bezier(.2, .7, .2, 1); }
   @keyframes ed-left { from { transform: translateX(40%); opacity: 0; } }
   .ed-grab { display: none; }
@@ -289,7 +289,7 @@ html.ed-flash-accent :is(main a:not(.card):not(.hall), .more),
 html.ed-flash-card :is(.card, .hall, .footer),
 html.ed-flash-muted :is(.eyebrow, time, .date, .hall-count, .copyright) { outline: 3px solid transparent; outline-offset: 3px; animation: ed-flash 1.2s; }
 .ed-done { width: auto; margin: 0; }
-@media (min-width: 834px) { html.ed-drawer-open body { margin-right: 400px; } } /* 寬螢幕：網站讓出右邊的位置 */
+@media (min-width: 834px) and (min-height: 501px) { html.ed-drawer-open body { margin-right: 400px; } } /* 寬螢幕：網站讓出右邊的位置 */
 .ed-toast { z-index: 1001; }
 .ed-lays { align-items: start; }
 .ed-lays button { align-content: start; height: auto; }
@@ -391,7 +391,7 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
 
 /* Mac：側欄在左邊，網站往右讓位置 */
 .ed-sopen, .ed-mbar, .ed-sdim { display: none; }
-@media (min-width: 834px) {
+@media (min-width: 834px) and (min-height: 501px) {
   .ed-side { top: 0; left: 0; bottom: 0; width: 260px; border-right: .5px solid var(--ed-line); box-shadow: 1px 0 0 rgba(0,0,0,.02); }
   .ed-sclose { display: none; }
   html.ed-side-on body { margin-left: 260px; }
@@ -403,7 +403,7 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
   html.ed-side-off :is(.ed-toast, .ed-fmt) { left: 50%; }
 }
 /* iPhone：最下面一條「後台」，點了整張升起 */
-@media (max-width: 833px) {
+@media (max-width: 833px), (max-height: 500px) {
   .ed-scollapse { display: none; }
   .ed-mbar { display: flex; align-items: center; justify-content: center; gap: 8px; position: fixed; z-index: 1001; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); border: 0; border-radius: 99px; padding: 11px 22px; background: var(--ed-panel); color: var(--ed-text); font: 600 15px var(--ed-font); box-shadow: 0 6px 24px rgba(0,0,0,.22), 0 0 0 .5px var(--ed-line); cursor: pointer; transition: transform .3s, opacity .3s; }
   .ed-mbar span { color: var(--ed-muted); font-size: 12px; }
@@ -448,7 +448,7 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
 .sinside .shead2 { cursor: default; }
 .sinside .shead2:hover { background: none; }
 .sindent { padding-left: 14px; }
-@media (max-width: 833px) { .qrow { min-height: 42px; font-size: 16px; } }
+@media (max-width: 833px), (max-height: 500px) { .qrow { min-height: 42px; font-size: 16px; } }
 
 /* ===== Studio 面板（規則 4.1）：頂列 ‹ Studio｜名稱｜Open ↗；Content／Layout 兩類 ===== */
 .ed-dhead { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; padding: 14px 16px 10px; }
@@ -543,7 +543,7 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
 /* ===== 相冊（Studio 才有）：＋ Add photos、✕ 拿掉、拖照片進來 ===== */
 /* Studio 自己加的格子沒有相冊頁的樣式（Astro 只套用在頁面本來的元素上），這裡補上同樣的格子樣子 */
 [data-album] > .tile.ed-addph, [data-album] > .tile.ed-new { all: unset; position: relative; display: block; box-sizing: border-box; width: 100%; margin-bottom: 16px; break-inside: avoid; border-radius: var(--radius); overflow: hidden; cursor: pointer; }
-@media (max-width: 833px) { [data-album] > .tile.ed-addph, [data-album] > .tile.ed-new { margin-bottom: 8px; } }
+@media (max-width: 833px) and (min-height: 501px) { [data-album] > .tile.ed-addph, [data-album] > .tile.ed-new { margin-bottom: 8px; } }
 [data-album] > .tile.ed-addph { aspect-ratio: 4 / 3; display: grid !important; place-content: center; justify-items: center; gap: 4px; border: 1.5px dashed color-mix(in srgb, var(--text) 35%, transparent); color: var(--text); cursor: pointer; text-align: center; }
 .tile.ed-addph span { font-size: 30px; line-height: 1; }
 .tile.ed-addph b { font-size: 15px; font-weight: 600; }

@@ -90,7 +90,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     {isPreview && <meta name="robots" content="noindex" />}
     {/* 後台：Studio 側欄的位置一開始就留好（Mac），網站不會等側欄載入後才往右跳 */}
     {isPreview && <script is:inline>try{var h=document.documentElement;h.classList.add('ed-side-on');if(localStorage.getItem('ame-side-off'))h.classList.add('ed-side-off')}catch(e){}</script>}
-    {isPreview && <style is:inline>{`@media (min-width:834px){html.ed-side-on:not(.ed-side-off) body{margin-left:260px}}`}</style>}
+    {isPreview && <style is:inline>{`@media (min-width:834px) and (min-height:501px){html.ed-side-on:not(.ed-side-off) body{margin-left:260px}}`}</style>}
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content={image ? 'article' : 'website'} />
