@@ -10,7 +10,7 @@ import homeRaw from './data/home.json';
 import footerRaw from './data/footer.json';
 import labelsRaw from './data/labels.json';
 import navRaw from './data/nav.json';
-import { radiusCss } from './theme-css';
+import { radiusCss, fmtIso } from './theme-css';
 
 // 把後台存的值蓋在預設值上。後台存檔會刪掉空白欄位，沒填的就用預設，網站不會壞掉
 function merge<T>(base: T, over: any): T {
@@ -299,13 +299,11 @@ export function url(path = '') {
 // 正式網站上的路徑（瀏覽數用；後台的網址多了 /preview）
 export const livePath = (path = '') => url(path).replace(/\/preview(?=\/)/, '');
 
-// 日期顯示方式，可在後台「網站：其他文字」選
-export function formatDate(d: Date) {
-  const [y, m, day] = [d.getFullYear(), d.getMonth() + 1, d.getDate()];
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  switch (settings.labels.dateFormat) {
-    case 'dot': return `${y}.${String(m).padStart(2, '0')}.${String(day).padStart(2, '0')}`;
-    case 'en': return `${months[m - 1]} ${day}, ${y}`;
-    default: return `${y} 年 ${m} 月 ${day} 日`;
-  }
+// 日期顯示方式，可在後台「General → Date format」選
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const formatDate = (d: Date) => fmtIso(iso(d), settings.labels.dateFormat);
+// 後台用：這一格放的是哪天、哪個資料夾（Studio 改 Date format、Folders 時馬上重寫這行字）；正式網站沒有
+export function when(d?: Date, hall = '', hideHall = false): Record<string, string> {
+  if (!IS_PREVIEW) return {};
+  return { 'data-when': d ? iso(d) : '', ...(hall ? { 'data-whall': hall } : {}), ...(hideHall ? { 'data-nohall': '' } : {}) };
 }

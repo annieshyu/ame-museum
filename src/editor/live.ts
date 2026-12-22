@@ -1,6 +1,6 @@
 // ===== 改完畫面先立刻變成新樣子（網站約 1 分鐘後才真的重建好）=====
 import { CFG } from './config';
-import { themeCss, radiusCss, menuScale, heroH, navGap, photoFilter, lookCss } from '../theme-css';
+import { themeCss, radiusCss, menuScale, heroH, navGap, photoFilter, lookCss, fmtIso } from '../theme-css';
 
 // 文字改了要通知的地方（例如選單記住新名字）
 export const textHooks: ((key: string, value: string) => void)[] = [];
@@ -34,7 +34,10 @@ export function applyTheme(t: any) {
   const colors = pick(CFG.colorBase, t.dark);
   const radius = radiusCss(t.radius);
   document.getElementById('ed-theme')!.textContent = themeCss(colors, radius);
+  dispatchEvent(new Event('ame:theme')); // All articles 的漸變底色重新記一次
   document.documentElement.style.setProperty('--photo', photoFilter(t.photoColor));
+  document.querySelector<HTMLElement>('.post-page')?.style.setProperty('--post-bg', t.postBg || '#F7F3EC');
+  document.querySelector<HTMLElement>('[data-peek]')?.style.setProperty('--peek-bg', t.postBg || '#F7F3EC');
   // 版型
   const nav = document.querySelector<HTMLElement>('.nav');
   const menu = document.querySelector<HTMLElement>('[data-menu]');
@@ -45,6 +48,7 @@ export function applyTheme(t: any) {
     nav.dataset.align = t.navAlign || 'end';
     nav.style.setProperty('--nav-gap', navGap(t.navGap));
     nav.dataset.search = t.search === false ? 'off' : t.searchPos === 'menu' ? 'menu' : 'nav';
+    document.querySelectorAll<HTMLElement>('.pd-search').forEach((b) => (b.style.display = t.search === false ? 'none' : '')); // iPhone 側欄裡的 Search
   }
   // 點文章先展開預覽
   document.querySelector('[data-peek]')?.toggleAttribute('data-on', t.preview !== false);
@@ -61,7 +65,7 @@ export function applyTheme(t: any) {
   }
   applyLook(t.look || {});
   document.getElementById('ed-font')!.textContent =
-    `:root{--title-font:${tf.css}}body{font-family:${bf.css}}h1,h2,h3,.display,.headline,.brand{font-family:${tf.css}}`;
+    `:root{--title-font:${tf.css}}html body{font-family:${bf.css}}h1,h2,h3,.display,.headline,.brand{font-family:${tf.css}}`;
 }
 
 // ---- 首頁封面、頁尾：把設定套到畫面上（抽屜裡改、重新整理後套用剛存的，都用這兩個）----
@@ -78,6 +82,7 @@ export function applyHero(el: HTMLElement, j: any = {}) {
   el.classList.toggle('solid', j.style === 'color' || j.style === 'mist');
   el.classList.toggle('mist', j.style === 'mist');
   el.dataset.layout = j.layout === 'c' ? 'c' : 'center';
+  el.querySelector('.cover-nav')?.classList.toggle('ed-off', j.about === false); // Menu
   el.style.setProperty('--name-o', '1');
   // 水波：開關、平常的微波 %、波紋大小 %、平靜下來的速度 %
   el.toggleAttribute('data-water', j.water !== false && (j.style || 'image') === 'image');
@@ -126,4 +131,114 @@ export function applyLook(look: any) {
   if (!link) { link = document.createElement('link'); link.rel = 'stylesheet'; link.id = 'ed-looklink'; document.head.append(link); }
   link.onload = () => document.fonts.ready.then(re); // 字型載好再量一次
   link.href = `https://fonts.googleapis.com/css2?${fams.map((f) => `family=${f.replace(/ /g, '+')}${f === 'Huninn' ? '' : ':wght@400;700'}`).join('&')}&display=swap`;
+}
+
+// ---- 日期：每一行重新寫（資料夾 · 日期）----
+let dateFmt = CFG.dateFormat;
+export function applyDates(fmt = dateFmt) {
+  dateFmt = fmt;
+  document.querySelectorAll<HTMLElement>('[data-when]').forEach((el) => {
+    const d = el.dataset.when!;
+    el.textContent = [el.dataset.nohall == null && el.dataset.whall, d && fmtIso(d, fmt)].filter(Boolean).join(' · ');
+  });
+}
+
+// ---- Search 的字：搜尋框、iPhone 側欄裡的 Search ----
+export function applySearch(k: string, v: string) {
+  const box = document.querySelector<HTMLElement>('[data-search-box]');
+  if (!box) return;
+  if (k === 'search') {
+    const t = v || 'Search';
+    box.querySelector('input')!.placeholder = t;
+    document.querySelectorAll('.pd-search span, .msearch span').forEach((e) => (e.textContent = t));
+  } else box.dataset[k === 'noResults' ? 'empty' : 'quick'] = v || (k === 'noResults' ? 'No results' : 'Quick links');
+  dispatchEvent(new Event('ame:search-draw'));
+}
+
+// ---- What's new!：View、Folders、Sort、Max posts…（後台的首頁四種 View、全部文章都先放好了）----
+const albumKeys = () => new Set(CFG.hallInfo.filter((x) => x.album).map((x) => x.key));
+let views: Record<string, number> | null = null; // GoatCounter 的瀏覽數（問過一次就記著）
+async function loadViews() {
+  if (views) return views;
+  const live = CFG.live.replace(/^https?:\/\/[^/]+/, '');
+  const out: Record<string, number> = {};
+  await Promise.all(CFG.posts.map(async (p) => {
+    try {
+      const r = await fetch(`https://${CFG.goatcounter}.goatcounter.com/counter/${encodeURIComponent(`${live}posts/${p.id}/`)}.json`);
+      out[p.id] = r.ok ? Number(String((await r.json()).count).replace(/\D/g, '')) || 0 : 0;
+    } catch { out[p.id] = 0; }
+  }));
+  return (views = out);
+}
+let turn = 0;
+export async function applyLatest(o: any = {}) {
+  const sec = document.querySelector<HTMLElement>('[data-sec="latest"][data-view]');
+  if (!sec) return;
+  const mine = ++turn;
+  const albums = albumKeys(), hs = [o.hall ?? []].flat().filter(Boolean);
+  let list = CFG.posts.filter((p) => !albums.has(p.hall) && (!hs.length || hs.includes(p.hall)));
+  if (o.sort === 'custom') { const c = [o.custom ?? []].flat(), at = (id: string) => { const i = c.indexOf(id); return i < 0 ? 9999 : i; }; list = [...list].sort((a, b) => at(a.id) - at(b.id)); }
+  if (o.sort === 'views' && CFG.goatcounter) { const v = await loadViews(); if (mine !== turn) return; list = [...list].sort((a, b) => (v[b.id] ?? 0) - (v[a.id] ?? 0)); }
+  const ids = list.slice(0, Math.max(1, Number(o.count) || 7)).map((p) => p.id);
+  const view = ['gallery', 'columns', 'grid'].includes(o.layout) ? o.layout : 'wheel';
+  const cls = (c: string, on: boolean) => sec.classList.toggle(c, on);
+  sec.dataset.view = view;
+  cls('is-gallery', view === 'gallery'); cls('is-wheel', view === 'wheel');
+  cls('flat', o.bigFirst === false); cls('no-meta', o.showMeta === false); cls('no-sum', o.showSummary === false);
+  sec.querySelector('.gal')?.classList.toggle('nopic', o.titlePhoto === false);
+  // 只放一個資料夾：日期前面不寫資料夾名稱
+  sec.querySelectorAll<HTMLElement>('[data-when]').forEach((e) => e.toggleAttribute('data-nohall', hs.length === 1));
+  applyDates();
+  // 三欄錯落：重新分到每一欄
+  const shapes = ['4 / 5', '1 / 1', '3 / 4', '4 / 3', '4 / 5', '3 / 4'];
+  sec.querySelectorAll<HTMLElement>('[data-cols]').forEach((box) => {
+    const n = Number(box.dataset.n) || 3, cols = [...box.querySelectorAll<HTMLElement>('.col')], cards = [...box.querySelectorAll<HTMLElement>('.ccard')];
+    cards.forEach((c) => (c.hidden = !ids.includes(c.dataset.i!)));
+    ids.forEach((id, i) => { const c = cards.find((x) => x.dataset.i === id); if (!c) return; cols[i % n].append(c); c.querySelector<HTMLElement>('.cthumb')!.style.aspectRatio = shapes[i % 6]; });
+  });
+  // 格子：第一篇放大
+  const grid = sec.querySelector<HTMLElement>(':scope > .posts'), inner = grid?.querySelector<HTMLElement>('.grid');
+  if (grid && inner) {
+    const cards = [...grid.querySelectorAll<HTMLElement>('.card')];
+    cards.forEach((c) => { c.hidden = !ids.includes(c.dataset.id!); c.classList.remove('large'); inner.append(c); });
+    ids.forEach((id, i) => { const c = cards.find((x) => x.dataset.id === id); if (!c) return; c.classList.add('in'); if (i) inner.append(c); else { c.classList.add('large'); grid.prepend(c); } });
+  }
+  // 輪盤（畫廊下面那一排也是）
+  sec.querySelectorAll<HTMLElement & { _wheel?: { refresh: () => void } }>('[data-wheel]').forEach((w) => {
+    w.dataset.ids = ids.join(' ');
+    w.dataset.visible = String(o.visible ?? 3);
+    w.dataset.speed = String(o.speed ?? 2.5);
+    w.toggleAttribute('data-auto', o.auto === true);
+    w.classList.toggle('novideo', o.video === false);
+    if (w.dataset.look !== 'g') w.classList.toggle('nocover', o.cover === false);
+    w._wheel?.refresh();
+  });
+  requestAnimationFrame(() => dispatchEvent(new Event('resize')));
+}
+
+// ---- All articles：底色、Autoplay、Speed ----
+export function applyAllArt(o: any = {}) {
+  const sec = document.querySelector<HTMLElement>('.section.allart');
+  if (!sec) return;
+  sec.style.setProperty('--aa-bg', o.bg || '#DDCFB5');
+  document.documentElement.style.setProperty('--aa-to', o.bg || '#DDCFB5');
+  sec.querySelectorAll<HTMLElement>('.rail').forEach((r) => { o.auto === false ? (r.dataset.auto = 'off') : delete r.dataset.auto; r.dataset.speed = String(o.speed ?? 3); });
+}
+
+// ---- 封面那一排：每個資料夾要不要出現；article 底下的資料夾全部關掉才不見 ----
+export function applyCoverNav() {
+  document.querySelectorAll<HTMLElement>('.cover-nav a').forEach((a) => {
+    a.hidden = a.dataset.group === 'article' ? !CFG.hallInfo.some((x) => !x.album && !x.book && x.onCover) : CFG.hallInfo.find((x) => x.file === a.dataset.file)?.onCover === false;
+  });
+  dispatchEvent(new Event('ame:remeasure'));
+}
+
+// ---- Site name：Header、封面大字、頁尾 © 一起換；AME museum 而且 Logo 開著才用字樣 ----
+export function applyName(name: string, logo: boolean) {
+  const t = name || 'AME museum', art = logo && t === 'AME museum', old = CFG.siteTitle;
+  document.documentElement.classList.toggle('logo-art', art);
+  document.querySelectorAll<HTMLElement>('.nav .brand, .hero-text h1').forEach((e) => { if (e.matches('h1') && e.textContent !== old) return; e.textContent = t; if (e.dataset.def) e.dataset.def = t; });
+  document.querySelectorAll<HTMLElement>('.copyright').forEach((e) => { if (e.textContent!.endsWith(old)) e.textContent = e.textContent!.slice(0, -old.length) + t; if (e.dataset.def) e.dataset.def = e.dataset.def.slice(0, -old.length) + t; });
+  CFG.siteTitle = t;
+  requestAnimationFrame(() => { dispatchEvent(new Event('resize')); dispatchEvent(new Event('ame:remeasure')); });
 }

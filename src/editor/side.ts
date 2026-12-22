@@ -5,7 +5,7 @@
 // 規則：每一列都是一個東西的名字；每個東西只出現一次；每一組只放同一類東西
 import { CFG } from './config';
 import { h, initBar, canEdit, statusDot, icon } from './ui';
-import { openPanel, openPart, panelBlk, close, secEl, saveSectionOrder, removeBlock, showBlock, blockBase, BLOCK_NAMES } from './panels';
+import { openPanel, openPart, panelBlk, close, secEl, saveSectionOrder, removeBlock, showBlock, blockBase, BLOCK_NAMES, focusField } from './panels';
 import { pageTree, openPage } from './nav';
 import { sortable } from './drag';
 import { toast } from './ui';
@@ -112,8 +112,7 @@ function homeGroup() {
     paint();
   });
   paint();
-  const head = h('div', { 'data-blk': 'head', 'data-name': 'Header', hidden: true });
-  const header = srow(null, 'Header', 'head', () => { sheet(false); openPanel(head); });
+  const header = srow(null, 'Header', 'head', () => openHome('head', () => (onHome() ? homeOnly.head : null)));
   const hero = srow(null, 'Cover', 'hero', () => openHome('hero', () => document.querySelector<HTMLElement>('.hero[data-blk]')));
   // Inside：What's new!、All articles（加在首頁的其他區塊也放在這裡）；▶ 收合，記在這台裝置
   const latest = srow(null, "What's new!", 'sec:latest', () => openHome('sec:latest', () => secEl('latest')));
@@ -130,6 +129,7 @@ const INSIDE_OFF = 'ame-inside-off';
 
 // Home 裡沒有自己一區的設定（All articles 共用設定）：在首頁才打開
 const homeOnly = {
+  head: h('div', { 'data-blk': 'head', 'data-name': 'Header', hidden: true }),
   allart: h('div', { 'data-blk': 'allart', 'data-name': 'All articles', hidden: true }),
 };
 // Folders：標題列右邊「＋」＝新資料夾（放在最上面）
@@ -138,10 +138,10 @@ function foldersGroup() {
   return h('section.sgroup', {}, h('h5.l1.shd', {}, h('span', {}, 'Folders'), add), pageTree());
 }
 // General：跟 Home、Folders 同一層；整列可以點，右邊 ›
+const general = h('div', { 'data-blk': 'general', 'data-name': 'General', hidden: true });
 function generalRow() {
-  const v = h('div', { 'data-blk': 'general', 'data-name': 'General', hidden: true });
   const r = h('div.srow.l1row', { 'data-key': 'general', role: 'button', tabindex: '0' }, h('span.nm', {}, 'General'), h('span.chev', { 'aria-hidden': 'true' }, '›'));
-  const go = () => { sheet(false); openPanel(v); };
+  const go = () => { sheet(false); openPanel(general); };
   r.addEventListener('click', go);
   r.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
   return h('section.sgroup', {}, r);
@@ -204,11 +204,13 @@ export function initSide() {
   const later = sessionStorage.getItem(OPEN_LATER);
   // 從 Sidebar 文章「⋯ → Edit」過來：打開這一篇的設定
   if (later === 'post') { sessionStorage.removeItem(OPEN_LATER); const post = document.querySelector<HTMLElement>('[data-blk="post"]'); if (post) setTimeout(() => openPanel(post), 300); }
+  // General 的某一項要到別頁才看得到（例如 404 的字）：到了那一頁再打開 General，停在同一項
+  if (later?.startsWith('general:')) { sessionStorage.removeItem(OPEN_LATER); setTimeout(() => { focusField(later.slice(8)); openPanel(general); }, 300); return; }
   // 從 Sidebar 點資料夾過來：到了那一頁再打開它的設定
   if (later?.startsWith('page:')) { sessionStorage.removeItem(OPEN_LATER); setTimeout(() => openPage(later.slice(5)), 300); }
   else if (later && later !== 'post' && onHome()) {
     sessionStorage.removeItem(OPEN_LATER);
-    const el = later === 'hero' ? document.querySelector<HTMLElement>('.hero[data-blk]') : later === 'allart' ? homeOnly[later] : secEl(later.slice(4));
+    const el = later === 'hero' ? document.querySelector<HTMLElement>('.hero[data-blk]') : later === 'allart' || later === 'head' ? homeOnly[later] : secEl(later.slice(4));
     if (el) setTimeout(() => openPanel(el), 300);
   }
 }

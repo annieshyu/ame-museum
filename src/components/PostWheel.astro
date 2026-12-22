@@ -3,12 +3,12 @@
 // 設定（data-*）：visible 一次看到幾篇、zoom 滑動時兩旁縮小 %、auto 自動換、speed 幾秒換一篇、
 // video 影片自動播放、sort=views 時用 GoatCounter 的瀏覽數重新排序
 import { Image } from 'astro:assets';
-import { getHall, url, livePath, formatDate, ed, settings } from '../site';
+import { getHall, url, livePath, formatDate, ed, settings, when, IS_PREVIEW } from '../site';
 import { getImage, cardVideo, type Post } from '../media';
 
 // look='gallery'：畫廊下面那一排的卡片樣子（照片、引號標題、細框格子），動法跟輪盤一樣
-interface Props { posts: Post[]; opt: any; count: number; look?: 'gallery'; hideHall?: boolean; sizes?: string; } // hideHall：已經在某個類別裡，日期前面不再寫類別名稱（Ann 12/13，全站規則）
-const { posts, opt, count, look, hideHall = false, sizes } = Astro.props;
+interface Props { posts: Post[]; opt: any; count: number; look?: 'gallery'; hideHall?: boolean; sizes?: string; ids?: string; } // hideHall：已經在某個類別裡，日期前面不再寫類別名稱（Ann 12/13，全站規則）
+const { posts, opt, count, look, hideHall = false, sizes, ids } = Astro.props;
 // 照片實際顯示多寬（讓瀏覽器挑剛好清楚的那一張，不多下載也不糊）：類別頁精選 iPhone 約 74%、Mac 約 56% 寬；首頁另外給
 const gSizes = sizes || '(max-width: 833px) 78vw, 58vw';
 const g = look === 'gallery';
@@ -19,7 +19,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
   data-wheel data-look={g ? 'g' : undefined}
   data-visible={opt.visible} data-zoom={opt.zoom}
   data-auto={opt.auto ? '' : undefined} data-speed={opt.speed}
-  data-sort={opt.sort} data-count={count} data-gc={gc || undefined}
+  data-ids={ids} data-sort={opt.sort} data-count={count} data-gc={gc || undefined}
 >
   <div class="wtrack">
   {posts.map((p, i) => {
@@ -27,7 +27,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
     const vid = cardVideo(p);
     const h = getHall(p.data.hall);
     return (
-      <div class:list={['wcard', { 'ed-off': p.data.draft }]} data-tag={p.data.draft ? 'Hidden' : undefined} data-path={livePath(`posts/${p.id}/`)} data-i={i}>
+      <div class:list={['wcard', { 'ed-off': p.data.draft }]} data-tag={p.data.draft ? 'Hidden' : undefined} data-path={livePath(`posts/${p.id}/`)} data-i={i} data-id={IS_PREVIEW ? p.id : undefined}>
         <a href={url(`posts/${p.id}/`)} draggable="false">
           <div class="thumb" style={`--tint:${h.tint}`}>
             {img && <Image src={img} alt="" widths={g ? [480, 800, 1200, 1600, 2000] : [480, 800, 1200]} sizes={g ? gSizes : '(max-width: 833px) 70vw, 480px'} />}
@@ -35,13 +35,13 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
           </div>
           {g ? (
           <div class="gmeta">
-            <p class="gtop">{[!hideHall && h.name, p.data.date && formatDate(p.data.date)].filter(Boolean).join(' · ')}</p>
+            <p class="gtop" {...when(p.data.date, h.name, hideHall)}>{[!hideHall && h.name, p.data.date && formatDate(p.data.date)].filter(Boolean).join(' · ')}</p>
             <h3 {...ed(p.filePath, 'title')}>{p.data.title}</h3>
             {p.data.summary && <p class="gsum" {...ed(p.filePath, 'summary')}>{p.data.summary}</p>}
           </div>
           ) : (
           <div class="meta">
-            <p class="eyebrow"><span class="when">{[!hideHall && h.name, p.data.date && formatDate(p.data.date)].filter(Boolean).join(' · ')}</span></p>
+            <p class="eyebrow"><span class="when" {...when(p.data.date, h.name, hideHall)}>{[!hideHall && h.name, p.data.date && formatDate(p.data.date)].filter(Boolean).join(' · ')}</span></p>
             <h3 {...ed(p.filePath, 'title')}>{p.data.title}</h3>
             {p.data.summary && <p class="summary" {...ed(p.filePath, 'summary')}>{p.data.summary}</p>}
           </div>
@@ -67,6 +67,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
     const track = el.querySelector<HTMLElement>(':scope > .wtrack')!;
     const originals = [...track.querySelectorAll<HTMLElement>(':scope > .wcard')];
     const G = el.dataset.look === 'g'; // 畫廊下面那一排
+    let rw = el.clientWidth;
     let cw = 1, embla: EmblaCarouselType | null = null, auto: ReturnType<typeof Autoplay> | null = null;
 
     // 一次看到幾篇（手機自動少一點）
@@ -89,6 +90,8 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
       }));
     }
     function order() {
+      // 後台：Studio 直接給要放哪幾篇、什麼順序（What's new! 改 Folders、Sort、Max posts 馬上換）
+      if (el.dataset.ids != null) return el.dataset.ids.split(' ').map((id) => originals.find((c) => c.dataset.id === id)).filter(Boolean) as HTMLElement[];
       let a = [...originals];
       if (el.dataset.sort === 'views' && views) {
         a.sort((x, y) => (views![y.dataset.path!] ?? 0) - (views![x.dataset.path!] ?? 0));
@@ -128,6 +131,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
 
     // 排好：篇數太少、不夠繞一圈時，複製幾份接在後面（Embla 的無限循環要夠長才轉得起來）
     function build() {
+      if (!el.clientWidth) { rw = 0; return; } // 沒顯示（後台切到別種 View）：寬度是 0 量不出來，等顯示了 ResizeObserver 會再叫一次
       track.querySelectorAll('.wclone').forEach((c) => c.remove());
       const list = order();
       originals.forEach((c) => (c.hidden = !list.includes(c)));
@@ -262,8 +266,7 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
     addEventListener('ame:unlock', () => { if (auto && seen) auto.play(); });
 
     // 寬度改變（視窗、側邊欄）、畫廊標題字型載入後：重新量大小
-    let rw = el.clientWidth;
-    const redo = () => { size(); embla?.reInit(); };
+    const redo = () => { if (!el.clientWidth) return; size(); embla?.reInit(); };
     new ResizeObserver(() => { if (el.clientWidth === rw) return; rw = el.clientWidth; build(); }).observe(el);
     if (G) {
       const gal = el.closest<HTMLElement>('.gal');

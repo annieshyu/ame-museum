@@ -75,7 +75,7 @@ a { color: var(--accent); text-decoration: none; }
 .prose iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius); }
 
 /* ===== 搜尋（像 Apple 官網：從上面展開，後面變霧） ===== */
-.search { position: fixed; inset: 0; z-index: 90; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%); overflow-y: auto; overscroll-behavior: contain; animation: s-in 0.28s ease; }
+.search { position: fixed; inset: 0; z-index: 90; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(24px) saturate(160%); overflow-y: auto; overscroll-behavior: contain; animation: s-in 0.28s ease; }
 .search[hidden] { display: none; }
 @keyframes s-in { from { opacity: 0; } }
 .search-in { width: min(100% - 40px, 680px); margin: 0 auto; padding: calc(56px + env(safe-area-inset-top)) 0 60px; animation: s-down 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -109,7 +109,7 @@ html.search-open { overflow: hidden; }
 .peek-slot.cur .peek-hit { display: none; }
 .peek-slot:not(.cur) .peek-frame { pointer-events: none; }
 .peek-tools { position: absolute; z-index: 3; display: flex; gap: 8px; }
-.peek-full, .peek-x, .peek-arrow { width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; background: rgba(255, 255, 255, 0.5); color: #1b2a4a; backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); box-shadow: 0 2px 10px rgba(11, 19, 32, 0.15); cursor: pointer; } /* 按鈕統一：白色 50% 透、海軍藍圖示（Ann 2026-12-14） */
+.peek-full, .peek-x, .peek-arrow { width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; background: rgba(255, 255, 255, 0.5); color: #1b2a4a; backdrop-filter: blur(14px) saturate(1.4); box-shadow: 0 2px 10px rgba(11, 19, 32, 0.15); cursor: pointer; } /* 按鈕統一：白色 50% 透、海軍藍圖示（Ann 2026-12-14） */
 .peek-full:hover { text-decoration: none; }
 .peek-arrow { position: absolute; z-index: 3; top: 50%; width: 48px; height: 48px; margin-top: -24px; }
 .peek-arrow.l { left: 28px; }

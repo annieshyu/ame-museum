@@ -68,7 +68,22 @@ function syncHome() {
 // ---- 畫出導覽列和選單（和 Base.astro 一樣：只有最後的樣子）、側欄（全部，隱藏的變淡）----
 const shown = (x: NavItem) => !x.off && !!x.label && x.kind !== 'latest';
 const finalTree = () => tree.filter(shown).map((x) => ({ ...x, children: x.children.filter(shown) }));
-const siteLink = (x: NavItem) => h('a', { href: x.href }, x.label);
+// 分組：about AME｜article｜photo（跟 site.ts 的 navGroups 同一套）
+type G = NavItem & { group?: 'article' | 'photo' };
+const info = (x: NavItem) => CFG.hallInfo.find((i) => i.file === x.file);
+const isArticles = (x: NavItem) => x.kind === 'hall' && !info(x)?.book && !info(x)?.album;
+function groups(items: NavItem[]): G[] {
+  const out: G[] = [], g = CFG.groups;
+  for (const x of items) {
+    if (isArticles(x)) {
+      if (!out.some((o) => o.group === 'article')) out.push({ href: g.all, label: g.article, file: 'src/data/labels.json', field: 'navArticle', off: false, foot: true, kind: 'page', children: items.filter(isArticles).flatMap((k) => [k, ...k.children]), group: 'article' });
+    } else if (x.kind === 'hall' && info(x)?.album) {
+      if (!out.some((o) => o.group === 'photo')) out.push({ ...x, label: g.photo, field: 'navPhoto', group: 'photo', children: g.albums.map((a) => ({ ...a, file: '', field: '', off: false, foot: true, kind: 'page' as const, children: [] })) });
+    } else out.push(x);
+  }
+  return out;
+}
+const siteLink = (x: G, cls = '') => h(`a${cls}`, { href: x.href, ...(x.group ? { 'data-group': x.group } : {}) }, x.label);
 const meta = (x: NavItem) => ({ 'data-file': x.file, 'data-kind': x.kind });
 
 // 網站樣式只套用在有「樣式記號」（data-astro-cid-…）的元素上：重畫時把記號一起加上
@@ -81,7 +96,7 @@ let side: HTMLElement | null = null; // 側欄裡的清單（打開時才有）
 let collapse: boolean | null = null;
 function render() {
   if (!cid) cid = [...(document.querySelector('.menu a, .links a, .menu .wrap')?.attributes || [])].find((a) => a.name.startsWith('data-astro-cid'))?.name || '';
-  const ft = finalTree();
+  const ft = groups(finalTree());
   const bar = document.querySelector<HTMLElement>('.nav .links');
   bar?.replaceChildren(...ft.map((x) =>
     h(`li${x.children.length ? '.has-kids' : ''}`, {}, siteLink(x),
@@ -100,12 +115,18 @@ function render() {
     }));
     stampCid(mul);
   }
+  // iPhone 的 ≡ 側欄
+  const pd = document.querySelector<HTMLElement>('.pd-list');
+  if (pd) {
+    pd.replaceChildren(...ft.map((x) => h('div.pd-g', {}, siteLink(x, '.pd-t'), ...x.children.map((c) => siteLink(c, '.pd-c')))));
+    stampCid(pd);
+  }
   // 頁尾連結也一起重畫（跟頁首、封面同一份清單）
   const fl = document.querySelector<HTMLElement>('.footer-links');
   if (fl) {
     // 頁尾：資料夾設定裡「頁尾」關掉的不出現；頁首選單關掉不影響頁尾
     const inFoot = (x: NavItem) => x.foot !== false && !!x.label && x.kind !== 'latest' && !(x.kind === 'page' && x.off);
-    fl.replaceChildren(...tree.filter(inFoot).map((x) => {
+    fl.replaceChildren(...groups(tree.filter(inFoot).map((x) => ({ ...x, children: x.children.filter(inFoot) }))).map((x) => {
       const kids = x.children.filter(inFoot);
       return h(`li${kids.length ? '.has-kids' : ''}`, {}, siteLink(x), kids.length ? h('ul.fsub', {}, ...kids.map((c) => h('li', {}, siteLink(c)))) : null);
     }));
