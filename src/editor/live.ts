@@ -1,6 +1,6 @@
 // ===== 改完畫面先立刻變成新樣子（網站約 1 分鐘後才真的重建好）=====
 import { CFG } from './config';
-import { themeCss, radiusCss, menuScale, heroH, navGap, photoFilter, lookCss, fmtIso } from '../theme-css';
+import { themeCss, radiusCss, menuScale, heroH, navGap, photoFilter, lookCss, fmtIso, SECTIONS, viewOf, toneVars } from '../theme-css';
 
 // 文字改了要通知的地方（例如選單記住新名字）
 export const textHooks: ((key: string, value: string) => void)[] = [];
@@ -173,23 +173,42 @@ async function loadViews() {
   }));
   return (views = out);
 }
-let turn = 0;
-export async function applyLatest(o: any = {}) {
-  const sec = document.querySelector<HTMLElement>('[data-sec="latest"][data-view]');
+// 首頁放文章的區塊：What's new!（latest）、All articles（all）用同一支。cur＝這一區現在的全部設定
+export type SecKey = keyof typeof SECTIONS;
+export const secOf = (k: SecKey) => document.querySelector<HTMLElement>(k === 'latest' ? '.sec-latest' : '.section.allart');
+const cur: Record<SecKey, any> = { latest: { ...SECTIONS.latest, ...CFG.sections.latest }, all: { ...SECTIONS.all, ...CFG.sections.all } };
+export const secNow = (k: SecKey) => ({ ...cur[k] });
+// 這一區放哪些資料夾：What's new! 記在它的 hall（空白＝全部）；All articles 看每個資料夾的那一塊開著沒
+export const artHalls = () => CFG.hallInfo.filter((x) => !x.album && !x.book).map((x) => x.key);
+export function secHalls(k: SecKey): string[] {
+  const all = artHalls();
+  if (k === 'all') return CFG.blocks.filter((b) => b.type === 'posts' && b.id !== 'latest' && b.show && all.includes(b.hall)).map((b) => b.hall);
+  const hs = [cur.latest.hall ?? []].flat().filter(Boolean).map(String);
+  return hs.length ? hs.filter((x) => all.includes(x)) : all;
+}
+const turn: Record<SecKey, number> = { latest: 0, all: 0 };
+export async function applySec(k: SecKey, change: any = {}) {
+  const o = cur[k];
+  for (const [f, v] of Object.entries(change)) o[f] = v === '' || v == null ? (SECTIONS[k] as any)[f] ?? v : v; // 空白＝預設值
+  const sec = secOf(k);
   if (!sec) return;
-  const mine = ++turn;
-  const albums = albumKeys(), hs = [o.hall ?? []].flat().filter(Boolean);
-  let list = CFG.posts.filter((p) => !albums.has(p.hall) && (!hs.length || hs.includes(p.hall)));
+  const mine = ++turn[k], hs = secHalls(k);
+  let list = CFG.posts.filter((p) => hs.includes(p.hall));
   if (o.sort === 'custom') { const c = [o.custom ?? []].flat(), at = (id: string) => { const i = c.indexOf(id); return i < 0 ? 9999 : i; }; list = [...list].sort((a, b) => at(a.id) - at(b.id)); }
-  if (o.sort === 'views' && CFG.goatcounter) { const v = await loadViews(); if (mine !== turn) return; list = [...list].sort((a, b) => (v[b.id] ?? 0) - (v[a.id] ?? 0)); }
-  const ids = list.slice(0, Math.max(1, Number(o.count) || 7)).map((p) => p.id);
-  const view = ['gallery', 'columns', 'grid'].includes(o.layout) ? o.layout : 'wheel';
+  if (o.sort === 'views' && CFG.goatcounter) { const v = await loadViews(); if (mine !== turn[k]) return; list = [...list].sort((a, b) => (v[b.id] ?? 0) - (v[a.id] ?? 0)); }
+  const count = Math.max(1, Number(o.count) || 7);
+  const ids = list.slice(0, count).map((p) => p.id);
+  const view = viewOf(o.layout);
   const cls = (c: string, on: boolean) => sec.classList.toggle(c, on);
   sec.dataset.view = view;
-  cls('is-gallery', view === 'gallery'); cls('is-wheel', view === 'wheel');
+  sec.hidden = k === 'all' && !ids.length; // 一個資料夾都沒放：網站上不會有這一區
+  cls('is-gallery', view === 'gallery'); cls('is-wheel', view === 'wheel'); cls('is-strip', view === 'strip');
   cls('flat', o.bigFirst === false); cls('no-meta', o.showMeta === false); cls('no-sum', o.showSummary === false);
+  // 底色
+  cls('toned', !!o.bg);
+  for (const [n, v] of Object.entries(toneVars(o.bg || ''))) o.bg ? sec.style.setProperty(n, v) : sec.style.removeProperty(n);
   // 只放一個資料夾：日期前面不寫資料夾名稱
-  sec.querySelectorAll<HTMLElement>('[data-when]').forEach((e) => e.toggleAttribute('data-nohall', hs.length === 1));
+  sec.querySelectorAll<HTMLElement>('[data-when]').forEach((e) => { if (!e.closest('.aa-win, .cols')) e.toggleAttribute('data-nohall', hs.length === 1); });
   applyDates();
   // 三欄錯落：重新分到每一欄
   const shapes = ['4 / 5', '1 / 1', '3 / 4', '4 / 3', '4 / 5', '3 / 4'];
@@ -205,6 +224,22 @@ export async function applyLatest(o: any = {}) {
     cards.forEach((c) => { c.hidden = !ids.includes(c.dataset.id!); c.classList.remove('large'); inner.append(c); });
     ids.forEach((id, i) => { const c = cards.find((x) => x.dataset.id === id); if (!c) return; c.classList.add('in'); if (i) inner.append(c); else { c.classList.add('large'); grid.prepend(c); } });
   }
+  // 直欄：一個資料夾一欄，每欄各放幾篇
+  const box = sec.querySelector<HTMLElement>(':scope > .strips');
+  if (box) {
+    let n = 0;
+    box.querySelectorAll<HTMLElement>(':scope > .strip').forEach((st) => {
+      const mineIds = list.filter((p) => p.hall === st.dataset.hall).slice(0, count).map((p) => p.id);
+      st.hidden = !mineIds.length; if (mineIds.length) n++;
+      st.querySelectorAll<HTMLElement>('.set').forEach((set) => {
+        const cards = [...set.querySelectorAll<HTMLElement>('.ccard')];
+        cards.forEach((c) => (c.hidden = !mineIds.includes(c.dataset.k!)));
+        mineIds.forEach((id) => { const c = cards.find((x) => x.dataset.k === id); if (c) set.append(c); });
+      });
+    });
+    box.style.setProperty('--n', String(Math.max(1, n)));
+    box.querySelectorAll<HTMLElement>('.rail').forEach((r) => { o.auto === false ? (r.dataset.auto = 'off') : delete r.dataset.auto; r.dataset.speed = String(o.speed ?? 3); });
+  }
   // 輪盤（畫廊下面那一排也是）
   sec.querySelectorAll<HTMLElement & { _wheel?: { refresh: () => void } }>('[data-wheel]').forEach((w) => {
     w.dataset.ids = ids.join(' ');
@@ -215,16 +250,9 @@ export async function applyLatest(o: any = {}) {
     if (w.dataset.look !== 'g') w.classList.toggle('nocover', o.cover === false);
     w._wheel?.refresh();
   });
-  requestAnimationFrame(() => dispatchEvent(new Event('resize')));
-}
-
-// ---- All articles：底色、Autoplay、Speed ----
-export function applyAllArt(o: any = {}) {
-  const sec = document.querySelector<HTMLElement>('.section.allart');
-  if (!sec) return;
-  sec.style.setProperty('--aa-bg', o.bg || '#DDCFB5');
-  document.documentElement.style.setProperty('--aa-to', o.bg || '#DDCFB5');
-  sec.querySelectorAll<HTMLElement>('.rail').forEach((r) => { o.auto === false ? (r.dataset.auto = 'off') : delete r.dataset.auto; r.dataset.speed = String(o.speed ?? 3); });
+  // 只改秒數、自動換、底色：直欄留在現在看到的那一篇；其他（換文章、換排法）才從頭排
+  const calm = Object.keys(change).length > 0 && Object.keys(change).every((f) => ['bg', 'auto', 'speed', 'video', 'title'].includes(f));
+  requestAnimationFrame(() => { dispatchEvent(new Event('resize')); if (!calm) dispatchEvent(new Event('ame:strip')); dispatchEvent(new Event('ame:tone')); });
 }
 
 // ---- 封面那一排：每個資料夾要不要出現；article 底下的資料夾全部關掉才不見 ----

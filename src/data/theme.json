@@ -1,7 +1,7 @@
 {
   "titleFont": "noto-sans",
   "bodyFont": "noto-sans",
-  "radius": 15,
+  "radius": 10,
   "dark": {
     "bg": "#0b1320"
   },
@@ -20,9 +20,6 @@
     "head": {
       "height": 100,
       "opacity": 90
-    },
-    "corners": {
-      "latest": 10
     }
   },
   "snap": true

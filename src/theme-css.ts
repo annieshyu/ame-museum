@@ -20,7 +20,7 @@ export function themeCss(colors: Colors, radius: string) {
 // ===== 大小、程度類的設定：一律存成百分比（後台用滑桿，每 5% 一格）=====
 // 舊的文字選項（例如 large、full）自動換成對應的百分比，舊資料不會壞
 export const LEVELS: Record<string, { def: number; min: number; max: number; old: Record<string, number> }> = {
-  radius: { def: 100, min: 0, max: 200, old: { large: 100, medium: 55, none: 0 } }, // 卡片圓角：100% = 22px
+  radius: { def: 10, min: 0, max: 200, old: { large: 100, medium: 55, none: 0 } }, // 卡片圓角：100% = 22px
   menuSize: { def: 100, min: 50, max: 150, old: { l: 100, m: 82, s: 68 } }, // 選單文字：100% = 28px
   navGap: { def: 100, min: 0, max: 300, old: {} }, // 頁首資料夾之間的距離：100% = 電腦約 32px、手機 16px
   photoColor: { def: 100, min: 30, max: 100, old: {} }, // 照片顏色：100% 原色，越小越淡
@@ -39,6 +39,26 @@ export const navGap = (v: unknown) => String(pct('navGap', v) / 100);
 // 照片變淡：降低彩度、同時稍微提亮（才不會變灰、變暗）
 export const photoFilter = (v: unknown) => { const s = pct('photoColor', v) / 100; return s >= 1 ? 'none' : `saturate(${s}) brightness(${(1 + (1 - s) * 0.15).toFixed(3)})`; };
 export const heroH = (v: unknown) => `${pct('heroHeight', v)}svh`;
+
+// ===== 首頁放文章的區塊（What's new!、All articles…）：同一套設定、同一份預設值（網站和 Studio 共用）=====
+const POSTS = {
+  layout: 'wheel', // gallery 畫廊｜columns 三欄錯落｜wheel 輪盤｜grid 格子｜strip 直欄（Studio 叫 Columns）
+  bg: '', // 底色（空白＝全站底色）
+  hall: '' as string | string[], sort: 'date', custom: [] as string[], count: 7, // 放哪些資料夾（空白＝全部）、排序、最多幾篇（直欄＝每個資料夾各幾篇）
+  visible: 3, bigFirst: true, cover: true, showMeta: true, showSummary: true, auto: false, speed: 2.5, video: true,
+};
+export const SECTIONS = {
+  latest: { ...POSTS, title: "What's new!" },
+  all: { ...POSTS, title: 'All articles', layout: 'strip', bg: '#DDCFB5', auto: true, speed: 3 },
+};
+export const viewOf = (v: unknown) => (['gallery', 'columns', 'grid', 'strip'].includes(String(v)) ? String(v) : 'wheel');
+// 一區自己的底色：底色淺就配深色字、底色深就配淺色字（怎麼選都看得清楚）
+export function toneVars(bg: string): Record<string, string> {
+  const x = parseInt((bg || '').replace('#', '').slice(0, 6), 16) || 0;
+  const light = (0.299 * (x >> 16) + 0.587 * ((x >> 8) & 255) + 0.114 * (x & 255)) / 255 > 0.5;
+  const text = light ? '#1c2430' : '#f5f5f7';
+  return { '--aa-bg': bg, '--aa-text': text, '--aa-muted': /^#ddcfb5$/i.test(bg) ? '#5d5444' : `color-mix(in srgb, ${text} 68%, ${bg})` };
+}
 
 // 日期顯示方式（網站和 Studio 共用）：iso＝2026-12-09
 export function fmtIso(iso: string, fmt: string) {
@@ -62,7 +82,7 @@ export const TYPE: Record<string, string> = {
   copy: '.footer .copyright', // Copyright
 };
 export const CORNERS: Record<string, string> = {
-  latest: '[data-sec="latest"]', allart: '.section.allart', featured: '.hfx', stories: '[data-list]',
+  latest: '.sec-latest', allart: '.section.allart', album: '.aw', featured: '.hfx', stories: '[data-list]',
 };
 type Look = Record<string, any>;
 const n = (v: any, d: number) => (v === '' || v == null || !Number.isFinite(Number(v)) ? d : Number(v));

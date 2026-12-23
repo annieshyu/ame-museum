@@ -14,7 +14,7 @@ import { stamp } from './files';
 import { openCompose } from './compose';
 import { nameInput } from './add';
 import { token } from './gh';
-import { textHooks, applyText } from './live';
+import { textHooks, applyText, applySec } from './live';
 import { HOLD, MOVE, undoToast, commitPending } from './gesture';
 
 const NAV = 'src/data/nav.json';
@@ -397,7 +397,7 @@ function hide(x: NavItem) {
     save({ kind: 'edit', path: x.file, fn: (d) => { d.json.nav = on; d.json.footer = on; d.json.onCover = on; } }, on ? '顯示資料夾' : '隱藏資料夾');
     const ca = document.querySelector<HTMLElement>(`.cover-nav a[data-href="${x.href}"]`);
     if (ca) { ca.hidden = !on; dispatchEvent(new Event('ame:remeasure')); }
-    if (t && t.show !== on) { t.show = on; showBlock(t.id, blockBase(t.id), on); }
+    if (t && t.show !== on) { t.show = on; showBlock(t.id, blockBase(t.id), on); applySec('all'); }
     sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree }));
     render();
     refresh();

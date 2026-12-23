@@ -6,7 +6,7 @@ import { panelOpen, blockBase, secEl, markOff } from './panels';
 import { initNav } from './nav';
 import { initSide } from './side';
 import { hasPending, myShas, recentDocsList, getField } from './store';
-import { applyTheme, applyText, applyHero, applyFooter, applyLatest, applyAllArt, applyDates, applySearch, applyName, applyCoverNav } from './live';
+import { applyTheme, applyText, applyHero, applyFooter, applySec, applyDates, applySearch, applyName, applyCoverNav } from './live';
 import css from './editor.css?inline';
 
 // 文章預覽（iframe）裡面不載入編輯功能：要改文章請按 ↗ 打開完整頁面
@@ -24,8 +24,6 @@ function start() {
     if (d.path === 'src/data/footer.json' && footer) applyFooter(footer, j);
     const hero = document.querySelector<HTMLElement>('.hero');
     if (d.path === 'src/data/home.json' && hero && j.hero) applyHero(hero, j.hero);
-    if (d.path === 'src/data/home.json' && j.latest) applyLatest(j.latest);
-    if (d.path === 'src/data/home.json' && j.all) applyAllArt(j.all);
     if (d.path === 'src/data/labels.json') {
       if (j.dateFormat) applyDates(j.dateFormat);
       for (const k of ['search', 'quickLinks', 'noResults']) if (typeof j[k] === 'string') applySearch(k, j[k]);
@@ -38,6 +36,11 @@ function start() {
       const on = getField(d, `${blockBase(b.id)}.show`) !== false, el = secEl(b.id);
       b.show = on;
       if (el) markOff(el, !on, 'Hidden');
+    }
+    // What's new!、All articles（資料夾開關先更新好才重排）；剛加進 All articles 的資料夾也算
+    if (d.path === 'src/data/home.json') {
+      for (const b of (Array.isArray(j.blocks) ? j.blocks : [])) if (b?.type === 'posts' && b.hall && !CFG.blocks.some((x) => x.id === b.id)) CFG.blocks.push({ id: b.id, type: 'posts', name: '', show: b.show !== false, hall: b.hall });
+      applySec('latest', j.latest || {}); applySec('all', j.all || {});
     }
     if (d.path === 'src/data/labels.json') for (const [k, g] of [['navArticle', 'article'], ['navPhoto', 'photo']] as const) if (k in j) {
       CFG.groups[g] = j[k] || g;

@@ -3,6 +3,7 @@
 //   site.json 基本資料｜theme.json 外觀｜home.json 首頁｜footer.json 頁尾｜labels.json 其他文字｜nav.json 選單順序和子分頁
 // 分類存在 src/content/halls/，文章在 src/content/posts/
 
+import { SECTIONS } from './theme-css';
 import { getCollection } from 'astro:content';
 import siteRaw from './data/site.json';
 import themeRaw from './data/theme.json';
@@ -88,9 +89,9 @@ export const settings = {
       // 分類區：showCount 顯示幾篇、cardSize 卡片大小 %
       halls: { ...BLOCK_DEFAULTS.halls },
       // What's new!
-      latest: { ...BLOCK_DEFAULTS.posts },
+      latest: { ...BLOCK_DEFAULTS.posts, ...SECTIONS.latest },
       // All articles（資料夾樣子選「直欄輪播」的併成這一區）：標題、停在這區時的底色／字色／淡字色
-      all: { title: 'All articles', bg: '#DDCFB5', text: '#1c2430', muted: '#5d5444', speed: 3, auto: true }, // speed：All articles 自己的秒數，比精選慢（Ann 12/13：文章量是兩倍，要慢一點）
+      all: { ...SECTIONS.all }, // 設定跟 What's new! 同一套（預設值在 theme-css.ts）；speed：All articles 自己的秒數，比精選慢（Ann 12/13：文章量是兩倍，要慢一點）
     },
     homeRaw,
   ),
