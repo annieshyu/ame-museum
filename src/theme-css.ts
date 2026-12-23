@@ -127,8 +127,28 @@ export function lookCss(look: Look = {}, fontCss: (k: string) => string = () => 
 // ===== Google Fonts 的網址（網站和 Studio 共用）=====
 // 英文字型沒有中文字：一起載 Noto Sans TC 補中文（iPhone、Mac、別台電腦看到的才一樣）
 const LATIN = ['Outfit', 'Sora', 'Archivo', 'Plus Jakarta Sans'];
-const WEIGHTS: Record<string, string> = { Huninn: '', 'LXGW WenKai TC': ':wght@400;700' }; // 其他都是可變粗細
+const WEIGHTS: Record<string, string> = {
+  Huninn: '', 'Chocolate Classical Sans': '', 'Cactus Classical Serif': '', Iansui: '', // 只有一種粗細
+  'LXGW WenKai TC': ':wght@400;700', Newsreader: ':ital,opsz,wght@0,6..72,400..700;1,6..72,400..700',
+}; // 其他都是可變粗細
 export function googleFonts(names: string[]) {
   const all = [...new Set([...names, ...(names.some((f) => LATIN.includes(f)) ? ['Noto Sans TC'] : [])])];
   return `https://fonts.googleapis.com/css2?${all.map((f) => `family=${f.replace(/ /g, '+')}${WEIGHTS[f] ?? ':wght@400..700'}`).join('&')}&display=swap`;
+}
+
+// ===== 文章內文的字、照片說明的樣子（General › Theme；網站和 Studio 共用）=====
+// 照片說明三種（Ann 12/24 選）：全站的照片說明（文章、相簿、點開照片、首頁照片區塊）都讀這一組變數
+export const PHOTO_TEXT: Record<string, { label: string; fonts: string[]; font: string; css: string }> = {
+  serif: { label: 'Serif', fonts: ['Newsreader', 'Noto Serif TC'], font: "Newsreader, 'Noto Serif TC', serif", css: '--pt-title:16px;--pt-meta:14px;--pt-about:15px;--pt-ls:.01em;--pt-style:italic' }, // 英文名稱斜體，中文不斜（中文沒有斜體字）
+  geometric: { label: 'Geometric', fonts: ['Jost', 'Noto Sans TC'], font: "Jost, 'Noto Sans TC', 'PingFang TC', sans-serif", css: '--pt-title:15px;--pt-meta:13px;--pt-about:14px;--pt-ls:.01em;--pt-align:center;--pt-ml:0px;--pt-max:none;--pt-soft:currentColor' },
+  article: { label: 'Same as article', fonts: [], font: 'var(--article-font)', css: '--pt-title:14px;--pt-meta:13px;--pt-about:13px;--pt-ls:.03em' },
+};
+type FontInfo = { name: string; css: string };
+export function readingCss(t: { articleFont?: string; photoText?: string }, body: FontInfo, get: (k: string) => FontInfo | undefined) {
+  const own = t.articleFont === 'body' ? undefined : get(t.articleFont || 'chocolate');
+  const p = PHOTO_TEXT[t.photoText || ''] ?? PHOTO_TEXT.serif;
+  return {
+    css: `:root{--article-font:${(own ?? body).css};${own ? '--article-ls:.03em;--article-lh:1.9;' : ''}--pt-font:${p.font};${p.css}}`,
+    fonts: [(own ?? body).name, ...p.fonts].filter(Boolean),
+  };
 }

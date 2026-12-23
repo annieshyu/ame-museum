@@ -44,6 +44,7 @@
 | 顏色：整頁背景、文字、連結和按鈕、卡片背景、說明小字（只有一組，固定深色，不跟著裝置切換） | 外觀 → 配色：點右邊色塊選色，網站上用到的地方會閃橘色 | [`src/data/theme.json`](src/data/theme.json) `dark`；沒選的用 `src/site.ts` 的 `BASE_COLORS` |
 | 照片顏色：網站上的照片、影片一起變淡（封面不變）（降低彩度、稍微提亮，不會變灰） | 外觀 → 配色 → 照片顏色 | [`src/data/theme.json`](src/data/theme.json) `photoColor`（`src/theme-css.ts` 的 `photoFilter`） |
 | 標題字型、內文字型 | 外觀 → 字型 | [`src/data/theme.json`](src/data/theme.json) `titleFont`、`bodyFont` |
+| 文章內文的字、照片說明的樣子（文章、相簿、點開照片、首頁照片） | General → Theme → Article font、Photo text | [`src/data/theme.json`](src/data/theme.json) `articleFont`、`photoText`（選項和樣子在 `src/theme-css.ts` 的 `readingCss`、`PHOTO_TEXT`） |
 | 頁首：排法（名稱左連結右／置中兩行／只有選單鈕／只有 Logo）、連結位置、資料夾間距 %（`navGap`）、毛玻璃、在封面上透明。每一種排法：首頁往下捲時封面大標題都會縮成左上的網站名稱（`src/logo-nav.ts`） | 頁首 → 頁首樣式（iPhone 名稱左連結右排法是兩排：上排名稱置中、搜尋在右，下排資料夾平均分開；`src/layouts/Base.astro`） | [`src/data/theme.json`](src/data/theme.json) `navLayout`、`navAlign`、`brandAlign`、`navBg`、`navClear` |
 | 選單：打開的樣子、文字大小（%）、子分頁先收起來 | 頁首 → 選單（排法是「只有選單鈕」時才有） | [`src/data/theme.json`](src/data/theme.json) `menuStyle`、`menuSize`、`menuCollapse` |
 | 選單按鈕的朗讀文字（畫面上看不到） | 頁首 → 選單（排法是「只有選單鈕」時才有） | [`src/data/labels.json`](src/data/labels.json) `menu` |
@@ -158,7 +159,7 @@
 | `src/snap.ts` | 首頁一區一個畫面（電腦滾輪換區；手機用 `index.astro` 裡的吸附樣式：每區剛好一個畫面高、頁面不會被拉過頭彈回） |
 | `src/site.ts` | 讀設定、補預設值、原本的顏色 |
 | `src/tone.ts` | 首頁有底色的區塊：往下捲時整個畫面慢慢換成那一區的顏色 |
-| `src/styles/global.css` 最上面的字級表（`--fs-*`、`--fw-*`） | 全站每一種字的大小和粗細只寫在這裡（頁面標題、區塊標題、文章標題、簡介、日期、小標、內文、照片說明）；字型是 Outfit＋中文 Noto Sans TC，載入網址在 `src/theme-css.ts` 的 `googleFonts` |
+| `src/styles/global.css` 最上面的字級表（`--fs-*`、`--fw-*`） | 全站每一種字的大小和粗細只寫在這裡（頁面標題、區塊標題、文章標題、簡介、日期、小標、內文）；照片說明是 `src/theme-css.ts` 的 `--pt-*`；字型是 Outfit＋中文 Noto Sans TC，載入網址在 `src/theme-css.ts` 的 `googleFonts` |
 | `src/editor/editor.css` 最上面（`--es-*`） | Studio 的字級，一共五種 |
 | `src/theme-css.ts` | 把顏色設定變成網頁的 CSS；滑桿 % 的範圍和換算（網站和後台共用） |
 | `src/social.ts` | 頁尾小圖示（照網址認出 Instagram、YouTube…） |

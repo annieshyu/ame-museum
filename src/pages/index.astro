@@ -521,7 +521,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .mblock.wrap .mb-media { border-radius: var(--radius); }
   .mb-media :global(img) { width: 100%; height: auto; display: block; }
   .mb-media.ed-addimg, .mb-empty { min-height: 240px; display: grid; place-items: center; background: var(--bg-alt); color: var(--muted); border-radius: var(--radius); }
-  .mb-cap { color: var(--muted); font-size: var(--fs-cap); margin-top: 12px; }
+  .mb-cap { color: var(--pt-soft, var(--muted)); font-family: var(--pt-font); font-size: var(--pt-about); letter-spacing: var(--pt-ls); text-align: var(--pt-align, start); margin-top: 12px; }
   /* iPhone 橫拿（Ann 12/22）：電腦版的排法，畫面矮，上下留白和間距縮小，一區還是剛好一個畫面 */
   @media (max-height: 500px) {
     :global(html.snap) .section.is-gallery, :global(html.snap) .section.is-strip, :global(html.snap) .section.allphoto { --vpad: 20px; }

@@ -17,7 +17,7 @@ import { undoToast } from './gesture';
 import * as C from './controls';
 import { isPhone } from '../phone';
 import { swipeSheet } from './swipe';
-import { TYPE, SECTIONS, googleFonts } from '../theme-css';
+import { TYPE, SECTIONS, googleFonts, PHOTO_TEXT } from '../theme-css';
 
 const FILES = {
   site: 'src/data/site.json',
@@ -492,18 +492,23 @@ function fontTab(theme: Doc): Node[] {
   const t = theme.json;
   const setT = themeSetter(theme);
   const opts = Object.entries(FONT_NAMES);
+  const article = CFG.posts.find((p) => p.href?.includes('/posts/') && !p.draft) ?? CFG.posts.find((p) => p.href?.includes('/posts/'));
   return [
     seeOn('titleFont', '.sections h2, h1.title, [data-head] .display, h1.line, .headline', undefined, fontCards('Heading font', opts, t.titleFont || 'system', (v) => setT('titleFont', v))),
-    seeOn('bodyFont', '.sections .gmeta, .sections .cap, .post-body p, .hlist .tx, .footer-in', undefined, fontCards('Body font', opts, t.bodyFont || 'system', (v) => setT('bodyFont', v))),
+    seeOn('bodyFont', '.sections .gmeta, .sections .cap, .hlist .tx, .footer-in, .meta', undefined, fontCards('Body font', opts, t.bodyFont || 'system', (v) => setT('bodyFont', v))),
+    // 文章內文：像金萱的免費中文字，第一個是 Ann 選的
+    seeOn('articleFont', '.post-body > p:not(:has(> img)):not(:has(> em:only-child))', article?.href, fontCards('Article font', Object.entries(ARTICLE_NAMES), t.articleFont || 'chocolate', (v) => setT('articleFont', v), (v) => (CFG.fonts[v] ?? CFG.fonts[t.bodyFont] ?? CFG.fonts.system).css, '文')),
+    // 照片說明：三種樣子
+    seeOn('photoText', PHOTO_TEXT_AT, (CFG.posts.find((p) => p.cap && p.href) ?? article)?.href, fontCards('Photo text', Object.entries(PHOTO_TEXT).map(([k, x]) => [k, x.label]), t.photoText || 'serif', (v) => setT('photoText', v), (v) => PHOTO_TEXT[v].font)),
   ];
 }
 // 字型：一排可以左右滑的字卡，每張用那個字型寫「Aa」（Default＝跟 General 一樣）
-function fontCards(label: string, opts: [string, string][], value: string, change: (v: string) => void) {
+function fontCards(label: string, opts: [string, string][], value: string, change: (v: string) => void, css = (v: string) => (v ? CFG.fonts[v]?.css : ''), word = 'Aa') {
   loadAllFonts();
   const box = h('div.ed-fontcards', { role: 'radiogroup', 'aria-label': label });
   for (const [v, n] of opts) {
     const b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(value === v) },
-      h('span', { style: v ? `font-family:${CFG.fonts[v]?.css}` : '' }, 'Aa'), h('small', {}, n));
+      h('span', { style: css(v) ? `font-family:${css(v)}` : '' }, word), h('small', {}, n));
     b.addEventListener('click', () => { box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); change(v); });
     box.append(b);
   }
@@ -512,7 +517,7 @@ function fontCards(label: string, opts: [string, string][], value: string, chang
 }
 function loadAllFonts() {
   if (document.getElementById('ed-allfonts')) return;
-  const fams = Object.values(CFG.fonts).map((f) => f.name).filter(Boolean);
+  const fams = [...Object.values(CFG.fonts).map((f) => f.name), ...Object.values(PHOTO_TEXT).flatMap((x) => x.fonts)].filter(Boolean);
   document.head.append(h('link', { id: 'ed-allfonts', rel: 'stylesheet', href: googleFonts(fams) }));
 }
 
@@ -549,6 +554,9 @@ function lookIO(theme: Doc) {
 }
 type LookIO = ReturnType<typeof lookIO>;
 const FONT_NAMES: Record<string, string> = { system: 'System', 'noto-sans': 'Noto Sans TC', 'noto-serif': 'Noto Serif TC', wenkai: 'LXGW WenKai', huninn: 'Huninn', outfit: 'Outfit', sora: 'Sora', archivo: 'Archivo', 'plus-jakarta': 'Plus Jakarta Sans' };
+// 文章內文的選項：FONTS 裡內文專用的那幾個；body＝跟 Body font 一樣
+const ARTICLE_NAMES: Record<string, string> = { chocolate: 'Chocolate', 'chiron-sung': 'Chiron Sung', cactus: 'Cactus', iansui: 'Iansui', goround: 'GoRound', body: 'Same as Body' };
+const PHOTO_TEXT_AT = '.lb:not([hidden]) .lb-label, .post-body .plabel, .post-body p:has(> img) + p:has(> em:only-child), .wall.large .cap, .mb-cap:not(.ed-empty)'; // 看得到照片說明的地方
 const FONT_OPTS: [string, string][] = [['', 'Default'], ...Object.entries(FONT_NAMES)];
 // Font、Size、Color 三個細項（同一種設定在哪裡都長一樣）
 // 還沒選顏色時：網站上現在是什麼顏色（調 Opacity 時從這個顏色開始）

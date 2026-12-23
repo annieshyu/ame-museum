@@ -2,10 +2,10 @@
 // 每一頁共用的外框：導覽列（手機版是選單按鈕）、頁尾、配色、字型、淡入動畫
 import '../styles/global.css';
 import { getImage } from 'astro:assets';
-import { postBg, SITE, COLORS, RADIUS, settings, font, url, getNavTree, footNav, footGroups, navGroups, IS_PREVIEW, LOGO_ART, LOGO_TEXT, FILES, ed, ph, blk } from '../site';
+import { postBg, SITE, COLORS, RADIUS, settings, font, url, getNavTree, footNav, footGroups, navGroups, IS_PREVIEW, LOGO_ART, LOGO_TEXT, FILES, ed, ph, blk, FONTS } from '../site';
 import { getUpload, getReadingOrder, getAlbums } from '../media';
 import Editor from '../components/Editor.astro';
-import { themeCss as themeCssOf, menuScale, navGap, photoFilter, lookCss, toneVars, googleFonts } from '../theme-css';
+import { themeCss as themeCssOf, menuScale, navGap, photoFilter, lookCss, toneVars, googleFonts, readingCss } from '../theme-css';
 import { socialSvg } from '../social';
 import defaultHero from '../assets/hero.jpg';
 
@@ -42,6 +42,8 @@ const bodyFont = font(settings.theme.bodyFont);
 const look = settings.theme.look || {};
 const lookFonts = Object.values(look).map((x: any) => x?.font).filter(Boolean).map((k: string) => font(k).name);
 const families = [...new Set([titleFont.name, bodyFont.name, ...lookFonts, ...(IS_PREVIEW ? ['Outfit'] : [])].filter(Boolean))]; // 後台的 Studio 自己也用 Outfit
+const readText = readingCss(settings.theme, bodyFont, (k) => FONTS[k]); // 文章內文、照片說明
+const readFonts = readText.fonts.filter((f) => !families.includes(f)); // 不擋畫面：另外一個 link 載
 const lookStyle = lookCss(look, (k) => font(k).css); // Studio 各區的字型、大小、顏色、圓角、Header／Footer 底色
 const fontLink = families.length
   ? googleFonts(families)
@@ -126,7 +128,8 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
       html.logo-art .nav[data-layout='logo'] .brand { --logo-pt: 12px; }
       html.logo-art .hero.name-back:not([data-layout='c']) h1::before { left: calc(50% - 3.141em); }
     </style>
-    <style is:inline id={isPreview ? 'ed-font' : undefined} set:html={fontCss}></style>
+    {readFonts.length > 0 && <link rel="stylesheet" href={googleFonts(readFonts)} media="print" onload="this.media='all'" />}
+    <style is:inline id={isPreview ? 'ed-font' : undefined} set:html={fontCss + readText.css}></style>
     <style is:inline id={isPreview ? 'ed-look' : undefined} set:html={lookStyle}></style>
     <link rel="icon" href={icon} />
     <link rel="apple-touch-icon" href={icon} />
