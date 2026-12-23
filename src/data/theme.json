@@ -20,6 +20,9 @@
     "head": {
       "height": 100,
       "opacity": 90
+    },
+    "hallName": {
+      "font": "outfit"
     }
   },
   "snap": true
