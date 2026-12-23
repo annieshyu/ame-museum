@@ -1,6 +1,6 @@
 {
-  "titleFont": "noto-sans",
-  "bodyFont": "noto-sans",
+  "titleFont": "outfit",
+  "bodyFont": "outfit",
   "radius": 10,
   "dark": {
     "bg": "#0b1320"
@@ -20,9 +20,6 @@
     "head": {
       "height": 100,
       "opacity": 90
-    },
-    "hallName": {
-      "font": "plus-jakarta"
     }
   },
   "snap": true

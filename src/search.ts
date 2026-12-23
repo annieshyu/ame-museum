@@ -32,7 +32,7 @@ export function initSearch() {
   };
   const row = (p: Item, k: string) => {
     const sub = k && !p.s.toLowerCase().includes(k) && !p.t.toLowerCase().includes(k) ? around(p.x, k) : p.s;
-    return `<a class="res" href="${p.u}">${p.i ? `<img src="${p.i}" alt="" loading="lazy">` : '<span class="res-ph"></span>'}<span><b>${mark(p.t, k)}</b><small>${esc([p.h, p.d].filter(Boolean).join(' · '))}</small>${sub ? `<small>${mark(sub, k)}</small>` : ''}</span></a>`;
+    return `<a class="res" href="${p.u}">${p.i ? `<img src="${p.i}" alt="" loading="lazy">` : '<span class="res-ph"></span>'}<span><b>${mark(p.t, k)}</b><small class="lc">${esc([p.h, p.d].filter(Boolean).join(' · '))}</small>${sub ? `<small>${mark(sub, k)}</small>` : ''}</span></a>`;
   };
   async function show() {
     const d = await load();

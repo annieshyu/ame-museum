@@ -139,7 +139,7 @@ const { title, titleAttrs, strips, speed, auto = true, ids } = Astro.props;
   .strips { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: clamp(16px, 3.4vw, 48px); }
   @media (max-width: 833px) and (min-height: 501px) { .strips { grid-template-columns: repeat(min(var(--n), 2), minmax(0, 1fr)); } }
   .strip { display: flex; flex-direction: column; min-height: 0; }
-  .sname { display: block; margin: 0 0 24px; font-size: 13px; font-weight: 500; letter-spacing: 0.04em; text-transform: none; color: var(--muted); } /* 類別名照原樣大小寫（Ann 12/14） */
+  .sname { display: block; margin: 0 0 24px; font-size: var(--fs-date); font-weight: 500; letter-spacing: 0.02em; text-transform: none; color: var(--muted); } /* 類別名照原樣大小寫（Ann 12/14） */
   .sname:hover { text-decoration: none; color: var(--text); }
   /* 看得到的窗：上下邊緣淡出 */
   /* 看得到的窗：邊緣切齊（不淡出）；可以上下滑，捲軸藏起來 */
@@ -154,20 +154,19 @@ const { title, titleAttrs, strips, speed, auto = true, ids } = Astro.props;
   .cthumb { overflow: hidden; border-radius: var(--radius); aspect-ratio: 4 / 3; background: linear-gradient(135deg, var(--tint), #000); }
   @media (max-width: 833px) and (min-height: 501px) { .cthumb { aspect-ratio: 3 / 4; } }
   .win[style*='--ph'] .cthumb { aspect-ratio: auto; height: var(--ph); } /* 照片高度由上面的 fit() 算 */
-  .ccard { --h3fs: clamp(16px, 1.6vw, 20px); }
-  .cap { overflow: hidden; height: calc(12px + 18px + 4px + 2.5 * var(--h3fs) + 6px + 39px); }
+  .ccard { --h3fs: var(--fs-card); }
+  .cap { overflow: hidden; height: calc(12px + 18px + 4px + 2.5 * var(--h3fs) + 6px + 3 * var(--fs-sum)); }
   .cthumb :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .ccard:hover .cthumb :global(img) { transform: scale(1.035); }
-  .cdate { margin: 0; padding-top: 12px; font-size: 12px; line-height: 1.5; min-height: 18px; color: var(--muted); }
-  .ccard h3 { margin: 4px 0 0; font-size: var(--h3fs); font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .csum { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .cdate { margin: 0; padding-top: 12px; font-size: var(--fs-date); letter-spacing: 0.02em; line-height: 1.5; min-height: 18px; color: var(--muted); }
+  .ccard h3 { margin: 4px 0 0; font-size: var(--h3fs); font-weight: var(--fw-card); letter-spacing: -0.01em; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .csum { margin: 6px 0 0; font-size: var(--fs-sum); line-height: 1.5; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   /* iPhone 橫拿（Ann 12/22）：照片在上、字在下（跟電腦一樣），整張卡片縮小放進一個畫面；標題、簡介各一行 */
   @media (max-height: 500px) {
     .aa-head { margin-bottom: 14px; }
-    .aa-head .headline { font-size: 36px; }
     .sname { margin-bottom: 8px; }
     .win[style*='--ph'] .cthumb { width: calc(var(--ph) * 4 / 3); max-width: 100%; }
-    .ccard h3 { font-size: 15px; -webkit-line-clamp: 1; }
+    .ccard h3 { -webkit-line-clamp: 1; }
     .csum { -webkit-line-clamp: 1; }
     .cdate { padding-top: 8px; }
   }

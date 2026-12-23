@@ -68,7 +68,7 @@ const { posts, title, titleAttrs = {}, opt, hideHall = false, ids } = Astro.prop
   .gal { display: flex; flex-direction: column; gap: clamp(18px, 2.4vw, 28px); width: 100%; }
   .stage { position: relative; display: grid; place-items: center; padding: 8px 20px; }
   .gtitle { position: relative; pointer-events: none; margin: 0; text-align: center; color: var(--text);
-    font-size: clamp(64px, 13vw, 200px); font-weight: 700; line-height: 0.9; letter-spacing: -0.03em; /* 大標題全站 700、字距 -0.03em */ white-space: nowrap; }
+    font-size: clamp(64px, 13vw, 200px); font-weight: var(--fw-title); line-height: 0.9; letter-spacing: var(--ls-title); white-space: nowrap; }
   @media (max-width: 833px) and (min-height: 501px) {
     .gal { gap: 18px; }
   }

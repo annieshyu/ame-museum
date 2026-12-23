@@ -163,12 +163,12 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
   .ap-body { display: flex; justify-content: space-between; gap: clamp(24px, 4vw, 60px); }
   .ap-list { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
   .ap-list::-webkit-scrollbar { display: none; }
-  .ap-name { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 17px; line-height: 1.4; color: var(--muted); text-decoration: none; transition: color 0.3s ease; }
+  .ap-name { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 20px; font-weight: var(--fw-card); letter-spacing: -0.01em; line-height: 1.35; color: var(--muted); text-decoration: none; transition: color 0.3s ease; }
   .ap-list li:first-child .ap-name { padding-top: 0; }
   .ap-name:hover { text-decoration: none; }
   .ap-name.on { color: var(--text); }
   .ap-name span { min-width: 0; overflow-wrap: anywhere; }
-  .ap-name[data-tag]::after { content: attr(data-tag); order: 1; font-size: 11px; opacity: 0.7; } /* 後台：還沒公開的相簿 */
+  .ap-name[data-tag]::after { content: attr(data-tag); order: 1; font-size: var(--fs-label); opacity: 0.7; } /* 後台：還沒公開的相簿 */
   .ap-name svg { display: none; }
   /* 大封面：每本都裁成一樣的正方形 */
   .ap-stage { position: relative; isolation: isolate; flex: none; width: min(62%, 640px); aspect-ratio: 1; overflow: hidden; border-radius: var(--radius); -webkit-touch-callout: none; }
@@ -183,7 +183,7 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
   .ap-stage :global(.ap-old) { position: absolute; inset: 0; pointer-events: none; }
 
   /* 一區一個畫面：標題以外的高度全給大封面 */
-  :global(html.snap) .ap-body { --side: calc(100dvh - var(--nav-h, 49px) - 2 * var(--vpad) - var(--headh)); --headh: calc(clamp(32px, 5.5vw, 56px) * 0.74 + clamp(20px, 3vw, 36px)); max-height: var(--side); }
+  :global(html.snap) .ap-body { --side: calc(100dvh - var(--nav-h, 49px) - 2 * var(--vpad) - var(--headh)); --headh: calc(var(--fs-sec) * 0.74 + clamp(20px, 3vw, 36px)); max-height: var(--side); }
   :global(html.snap) .ap-stage { width: min(var(--side), 66%); align-self: flex-start; }
 
   @media (max-width: 833px) and (min-height: 501px) {
@@ -191,15 +191,14 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
     .ap-body { flex-direction: column-reverse; justify-content: flex-end; gap: 20px; }
     .ap-stage, :global(html.snap) .ap-stage { width: 100%; }
     .ap-list { flex: 0 1 auto; min-height: 0; }
-    .ap-name { justify-content: space-between; padding: 9px 0; }
+    .ap-name { justify-content: space-between; padding: 9px 0; font-size: var(--fs-card); }
     .ap-name svg { display: block; flex: none; order: 2; width: 18px; height: 18px; opacity: 0; transition: opacity 0.3s ease; } /* 選到的名字：箭頭＝再點一下進去 */
     .ap-name[data-tag]::after { margin-right: auto; }
     .ap-name.on svg { opacity: 1; }
   }
   @media (max-height: 500px) {
     .ap-head { margin-bottom: 14px; }
-    .ap-head .headline { font-size: 36px; }
-    .ap-name { font-size: 15px; padding: 5px 0; }
-    :global(html.snap) .ap-body { --headh: calc(36px * 0.74 + 14px); }
+    .ap-name { font-size: 16px; padding: 5px 0; }
+    :global(html.snap) .ap-body { --headh: calc(var(--fs-sec) * 0.74 + 14px); }
   }
 </style>

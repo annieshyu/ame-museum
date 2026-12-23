@@ -102,7 +102,7 @@ const pool = (picked.length ? picked : posts).slice(0, 6); // 最多 6 篇候選
   .nf { min-height: calc(100svh - var(--nav-h)); display: flex; align-items: center; justify-content: center; padding: 24px 22px; box-sizing: border-box; }
   .col { width: min(760px, 100%); min-width: 0; }
   .line { --fs: 64px; margin: 0 0 clamp(20px, 3vw, 32px); white-space: nowrap; line-height: 0.98; visibility: hidden; }
-  .line span { display: table; font-family: var(--title-font); font-size: var(--fs); font-weight: 700; letter-spacing: -0.03em; } /* table＝寬度剛好包住字，才量得準 */
+  .line span { display: table; font-family: var(--title-font); font-size: var(--fs); font-weight: var(--fw-title); letter-spacing: var(--ls-title); } /* table＝寬度剛好包住字，才量得準 */
   .line.ok { visibility: visible; }
   /* 推薦的文章：照首頁 What's new!（沒有框、圓角照後台；照片電腦 16:9、手機 4:3（同類別頁）） */
   .pick { display: block; color: var(--text); }
@@ -112,9 +112,8 @@ const pool = (picked.length ? picked : posts).slice(0, 6); // 最多 6 篇候選
   @media (max-width: 833px) and (min-height: 501px) {
     .ph { aspect-ratio: 4 / 3; } /* 跟類別頁 iPhone 格子卡片同比例 */
   }
-  .top { margin: 12px 0 0; font-size: 12px; letter-spacing: 0.04em; color: var(--muted); }
-  .t { margin: 4px 0 0; font-size: clamp(16px, 1.6vw, 20px); font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
-  .sum { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
-  @media (min-width: 834px), (max-height: 500px) { .sum { font-size: 15px; } }
+  .top { margin: 12px 0 0; font-size: var(--fs-date); letter-spacing: 0.02em; text-transform: lowercase; color: var(--muted); }
+  .t { margin: 4px 0 0; font-size: var(--fs-card); font-weight: var(--fw-card); letter-spacing: -0.01em; line-height: 1.25; }
+  .sum { margin: 6px 0 0; font-size: var(--fs-sum); line-height: 1.5; color: var(--muted); }
   .top, .t, .sum { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>

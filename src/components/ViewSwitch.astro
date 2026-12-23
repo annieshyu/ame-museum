@@ -43,9 +43,9 @@ const ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-
 <style>
   /* 樣子照 HallPosts 的 All stories 那一列 */
   .vs { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 24px; }
-  .lab { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 500; color: var(--muted); }
+  .lab { margin: 0; font-size: var(--fs-label); letter-spacing: 0.14em; text-transform: uppercase; font-weight: 500; color: var(--muted); }
   .inl { display: flex; align-items: center; margin-left: auto; position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  .row { position: absolute; right: 30px; top: 50%; translate: 0 -50%; display: flex; align-items: center; gap: 14px; padding-right: 12px; font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; clip-path: inset(0 0 0 100%); visibility: hidden; transition: clip-path 0.55s cubic-bezier(0.6, 0, 0.2, 1), visibility 0s 0.55s; }
+  .row { position: absolute; right: 30px; top: 50%; translate: 0 -50%; display: flex; align-items: center; gap: 14px; padding-right: 12px; font-size: var(--fs-label); font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; clip-path: inset(0 0 0 100%); visibility: hidden; transition: clip-path 0.55s cubic-bezier(0.6, 0, 0.2, 1), visibility 0s 0.55s; }
   .open .row { clip-path: inset(0 0 0 0); visibility: visible; transition: clip-path 0.55s cubic-bezier(0.6, 0, 0.2, 1); }
   .w { cursor: pointer; padding: 6px 0; color: color-mix(in srgb, var(--text) 38%, transparent); transition: color 0.3s ease; }
   .w :global(svg) { width: 20px; height: 20px; display: block; }
