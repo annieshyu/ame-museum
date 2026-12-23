@@ -158,6 +158,8 @@
 | `src/snap.ts` | 首頁一區一個畫面（電腦滾輪換區；手機用 `index.astro` 裡的吸附樣式：每區剛好一個畫面高、頁面不會被拉過頭彈回） |
 | `src/site.ts` | 讀設定、補預設值、原本的顏色 |
 | `src/tone.ts` | 首頁有底色的區塊：往下捲時整個畫面慢慢換成那一區的顏色 |
+| `src/styles/global.css` 最上面的字級表（`--fs-*`、`--fw-*`） | 全站每一種字的大小和粗細只寫在這裡（頁面標題、區塊標題、文章標題、簡介、日期、小標、內文、照片說明）；字型是 Outfit＋中文 Noto Sans TC，載入網址在 `src/theme-css.ts` 的 `googleFonts` |
+| `src/editor/editor.css` 最上面（`--es-*`） | Studio 的字級，一共五種 |
 | `src/theme-css.ts` | 把顏色設定變成網頁的 CSS；滑桿 % 的範圍和換算（網站和後台共用） |
 | `src/social.ts` | 頁尾小圖示（照網址認出 Instagram、YouTube…） |
 | `src/colors.ts` | 100 種常用色（選色時的「常用色」） |

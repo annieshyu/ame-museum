@@ -309,9 +309,8 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
   .novideo video { display: none; }
   .nocover .thumb { display: none; }
   .meta { padding: 12px 0 0; }
-  .meta h3 { font-size: 21px; line-height: 1.25; margin-top: 4px; }
+  .meta h3 { font-size: var(--fs-card); font-weight: var(--fw-card); letter-spacing: -0.01em; line-height: 1.25; margin-top: 4px; }
   .nocover .meta { padding: 0; }
-  .nocover .meta h3 { font-size: 24px; }
   /* 畫廊那一排：沒有卡片底色和陰影 */
   .look-g .wcard a { background: none; box-shadow: none; border-radius: 0; } /* 照片圓角在 .thumb：全站照片一律照後台「圓角」（Ann 12/14） */
   /* 照片比例：電腦橫的 16:9、手機直的 3:4（和輪盤 size() 裡的 R 一樣） */
@@ -320,9 +319,8 @@ const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0
   /* 說明（跟 All articles 米色區同一種）：主題 · 日期／標題／一行簡介，各一行、太長結尾 …；高度固定 → 每張卡固定大小 */
   .gmeta { padding-top: 12px; text-align: left; }
   .gmeta > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gtop { margin: 0; font-size: 12px; letter-spacing: 0.04em; color: var(--muted); }
-  .gmeta h3 { margin: 4px 0 0; font-size: clamp(16px, 1.6vw, 20px); font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
-  .gsum { margin: 6px 0 0; font-size: 13px; color: var(--muted); min-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 輪播：簡介 1 行 */
-  @media (min-width: 834px), (max-height: 500px) { .gsum { font-size: 15px; } } /* 電腦簡介大一點 */
-  .summary { color: var(--muted); margin-top: 6px; font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .gtop { margin: 0; font-size: var(--fs-date); letter-spacing: 0.02em; color: var(--muted); }
+  .gmeta h3 { margin: 4px 0 0; font-size: var(--fs-card); font-weight: var(--fw-card); letter-spacing: -0.01em; line-height: 1.25; }
+  .gsum { margin: 6px 0 0; font-size: var(--fs-sum); line-height: 1.5; color: var(--muted); min-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 輪播：簡介 1 行 */
+  .summary { color: var(--muted); margin-top: 6px; font-size: var(--fs-sum); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 </style>

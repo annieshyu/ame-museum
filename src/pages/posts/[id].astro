@@ -190,23 +190,23 @@ const tone = { '--post-bg': postBg(hall), ...toneVars(postBg(hall)) }; // 底色
   /* ---- 版面：照片跟頁首同寬；文字往內縮、窄一欄、靠左 ---- */
   .pw { --in: 72px; --gap: 100px; width: min(100% - 44px, var(--max)); margin-inline: auto; padding-bottom: 140px; }
   .head { padding: 68px var(--in) 69px; } /* 頁首→第一行字 ＝ 最後一行字→封面照片（跟類別頁一樣：電腦約 72、手機約 44） */
-  .eyebrow { font-size: 12px; letter-spacing: .04em; color: var(--muted); font-weight: 500; margin-bottom: 18px; }
+  .eyebrow { margin-bottom: 18px; }
   .eyebrow a { color: var(--muted); }
-  .title { font-family: var(--title-font); font-size: clamp(44px, 9vw, 96px); font-weight: 700; line-height: 1.05; letter-spacing: -.03em; /* 跟類別頁大標題一樣大 */ max-width: 16ch; }
-  .lead { font-size: 18px; color: var(--muted); margin-top: 20px; max-width: 36em; }
+  .title { font-family: var(--title-font); font-size: var(--fs-page); font-weight: var(--fw-title); line-height: 1.05; letter-spacing: var(--ls-title); /* 跟類別頁大標題一樣大 */ max-width: 16ch; }
+  .lead { margin-top: 20px; max-width: 36em; }
   .cover { margin: 0; }
   .cover :global(img) { width: 100%; height: auto; border-radius: var(--radius); }
   .media { margin-top: var(--gap); }
   .text-col { padding-inline: var(--in); max-width: calc(720px + var(--in) * 2); }
 
   /* ---- 內文（Markdown 轉出來的） ---- */
-  .post-body { margin-top: var(--gap); font-size: 17px; line-height: 1.95; }
+  .post-body { margin-top: var(--gap); font-size: var(--fs-body); line-height: 1.8; }
   .post-body > :global(*) { margin-left: var(--in); max-width: 720px; }
   .post-body > :global(* + *) { margin-top: 1.2em; }
-  .post-body :global(h2) { font-family: var(--title-font); font-size: 20px; font-weight: 700; line-height: 1.4; letter-spacing: .01em; margin-top: var(--gap); }
+  .post-body :global(h2) { font-family: var(--title-font); font-size: var(--fs-h2); font-weight: 600; line-height: 1.3; letter-spacing: -.01em; margin-top: var(--gap); }
   .post-body :global(h2 + *) { margin-top: 20px; }
-  .post-body :global(h3) { font-size: 17px; font-weight: 700; margin-top: 2em; }
-  .post-body :global(blockquote) { font-family: var(--title-font); font-size: clamp(22px, 2.6vw, 28px); line-height: 1.45; font-weight: 600; margin-top: calc(var(--gap) * .7); margin-bottom: calc(var(--gap) * .7); }
+  .post-body :global(h3) { font-size: var(--fs-body); font-weight: 600; margin-top: 2em; }
+  .post-body :global(blockquote) { font-family: var(--title-font); font-size: var(--fs-quote); line-height: 1.35; letter-spacing: -.015em; font-weight: 600; margin-top: calc(var(--gap) * .7); margin-bottom: calc(var(--gap) * .7); }
   .post-body :global(blockquote p) { margin: 0; }
   .post-body :global(ul), .post-body :global(ol) { padding-left: 1.3em; }
   .post-body :global(hr) { border: 0; height: 1px; background: var(--line); margin-top: var(--gap); margin-bottom: var(--gap); }
@@ -218,15 +218,15 @@ const tone = { '--post-bg': postBg(hall), ...toneVars(postBg(hall)) }; // 底色
   .post-body > :global(p:has(> img + img) > img) { aspect-ratio: 4 / 5; object-fit: cover; }
   .post-body > :global(p:has(> img + img + img)) { grid-template-columns: repeat(3, 1fr); }
   /* 照片下一行只有斜體字＝圖說：小字、靠左、貼著照片 */
-  .post-body > :global(p:has(> img) + p:has(> em:only-child)) { margin-left: 0; margin-top: 12px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+  .post-body > :global(p:has(> img) + p:has(> em:only-child)) { margin-left: 0; margin-top: 12px; font-size: var(--fs-cap); line-height: 1.5; color: var(--muted); }
   .post-body :global(p:has(> img) + p:has(> em:only-child) em) { font-style: normal; }
-  /* 照片的作品標籤（Studio 發文做的，像攝影展的說明牌）：名稱斜體／地點 · 日期／介紹 */
+  /* 照片的作品標籤（Studio 發文做的，像攝影展的說明牌）：名稱粗體（跟相簿一樣）／地點 · 日期／介紹 */
   .post-body > :global(p:has(> img) + .plabel.plabel.plabel) { margin-top: 14px; }
   .post-body > :global(.plabel) { display: grid; gap: 3px; max-width: 36em; }
   .post-body > :global(.plabel + *) { margin-top: var(--gap); }
-  .post-body :global(.plabel cite) { font-family: Georgia, 'Songti TC', serif; font-style: italic; font-size: 17px; line-height: 1.4; }
-  .post-body :global(.plabel .pl-m) { font-size: 12px; letter-spacing: .04em; color: var(--muted); }
-  .post-body :global(.plabel .pl-a) { font-size: 14px; line-height: 1.6; color: var(--muted); margin-top: 4px; }
+  .post-body :global(.plabel cite) { font-style: normal; font-weight: 600; font-size: var(--fs-cap); line-height: 1.5; }
+  .post-body :global(.plabel .pl-m) { font-size: var(--fs-date); letter-spacing: .02em; color: var(--muted); }
+  .post-body :global(.plabel .pl-a) { font-size: var(--fs-cap); line-height: 1.5; color: var(--muted); margin-top: 4px; }
   /* 照片後面接的文字，跟照片拉開一大段 */
   .post-body > :global(p:has(> img) + :not(p:has(> img)):not(p:has(> em:only-child))), .post-body > :global(p:has(> em:only-child) + :not(p:has(> img))) { margin-top: var(--gap); }
   .post-body :global(iframe) { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius); }
@@ -235,18 +235,18 @@ const tone = { '--post-bg': postBg(hall), ...toneVars(postBg(hall)) }; // 底色
   .endband { background: var(--end-bg); color: #f5f5f7; --zh: 132px; } /* 跟原本一樣高（Ann），只是上下兩塊空白分一樣多 */
   .pn { width: min(100% - 44px, var(--max)); margin-inline: auto; }
   .pn a, .pn a:hover { color: #f5f5f7; display: block; text-decoration: none; } /* Next 不要底線 */
-  .lab { font-size: 12px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; } /* 全站小標同一種 */
+  .lab { font-size: var(--fs-label); font-weight: 500; letter-spacing: .14em; text-transform: uppercase; } /* 全站小標同一種 */
   .next { text-align: center; }
   /* 上下兩塊空白一樣高 → 標題＋照片上下置中；NEXT、圓圈各在自己那塊的正中間 */
   .zt, .zb { display: flex; align-items: center; justify-content: center; height: var(--zh); }
   .mid { display: block; }
-  .next-title { display: block; font-family: var(--title-font); font-size: clamp(36px, 5vw, 72px); line-height: 1.05; letter-spacing: -.03em; margin: -.13em 0 12px; } /* 往上拉掉字上方的空白，看起來才真的置中 */
-  .next-ex { font-size: 16px; line-height: 1.7; max-width: 40em; margin: 0 auto 24px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .next-title { display: block; font-family: var(--title-font); font-size: var(--fs-sec); font-weight: var(--fw-title); line-height: 1.05; letter-spacing: var(--ls-title); margin: -.13em 0 12px; } /* 往上拉掉字上方的空白，看起來才真的置中 */
+  .next-ex { font-size: var(--fs-sum); line-height: 1.6; max-width: 40em; margin: 0 auto 24px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .next :global(.next-img) { width: 100%; height: auto; aspect-ratio: 3 / 1; max-height: 32vh; object-fit: cover; border-radius: var(--radius); }
-  /* ---- 上一篇（文章最上面）：置中；小標照全站，上一篇標題是特別規定（22px、粗）（Ann 定案） ---- */
+  /* ---- 上一篇（文章最上面）：置中；小標照全站，上一篇標題跟列表的文章標題一樣（Ann 定案） ---- */
   .pv { display: block; text-align: center; color: var(--text); text-decoration: none; padding-top: 72px; padding-bottom: 72px; border-bottom: 1px solid var(--line); }
   .pv:hover { color: var(--text); text-decoration: none; }
-  .pv b { display: block; font-family: var(--title-font); font-weight: 700; font-size: 22px; line-height: 1.3; margin-top: 12px; }
+  .pv b { display: block; font-family: var(--title-font); font-weight: var(--fw-card); font-size: var(--fs-card); letter-spacing: -.01em; line-height: 1.3; margin-top: 12px; }
   .pv .lab, .next .lab { display: block; text-indent: .14em; }
   /* ---- 拉的圓圈：上下一樣（線粗 1.6），平常看不到，拉的時候出現、跟著畫滿 ---- */
   .ring { display: block; position: relative; width: 60px; height: 60px; margin: 0 auto 16px; opacity: 0; transition: opacity .2s; }
@@ -261,8 +261,8 @@ const tone = { '--post-bg': postBg(hall), ...toneVars(postBg(hall)) }; // 底色
   :global(body:has(.post-page) .footer) { position: relative; z-index: 2; } /* 頁尾固定不動，文章被拉時從它後面經過 */
 
   /* ---- Top 鈕：深色小圓、白色細箭頭；捲過一個畫面才出現，到尾頁收起來 ---- */
-  .totop { position: fixed; right: 28px; bottom: calc(28px + env(safe-area-inset-bottom)); z-index: 60; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .5); backdrop-filter: blur(14px) saturate(1.4); box-shadow: 0 2px 10px rgba(11, 19, 32, .15); color: #1b2a4a; cursor: pointer; display: grid; place-items: center; opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .3s, transform .3s, background .3s, color .3s; }
-  .totop .tl { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 500; letter-spacing: .14em; text-indent: .14em; text-transform: uppercase; color: #1c2430; } /* 圓上方的 TOP */
+  .totop { font-family: inherit; position: fixed; right: 28px; bottom: calc(28px + env(safe-area-inset-bottom)); z-index: 60; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .5); backdrop-filter: blur(14px) saturate(1.4); box-shadow: 0 2px 10px rgba(11, 19, 32, .15); color: #1b2a4a; cursor: pointer; display: grid; place-items: center; opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .3s, transform .3s, background .3s, color .3s; }
+  .totop .tl { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); font-size: var(--fs-label); font-weight: 500; letter-spacing: .14em; text-indent: .14em; text-transform: uppercase; color: #1c2430; } /* 圓上方的 TOP */
   .totop.lit .tl { color: #f5f5f7; }
   /* 按鈕統一白色 50% 透（Ann 2026-12-14）：深色區上只把上面的 TOP 字改淺色 */
   .totop.on { opacity: 1; transform: none; pointer-events: auto; }
@@ -271,15 +271,10 @@ const tone = { '--post-bg': postBg(hall), ...toneVars(postBg(hall)) }; // 底色
   @media (max-width: 833px) and (min-height: 501px) {
     .pw { --in: 0px; --gap: 56px; width: calc(100% - 44px); padding-bottom: 80px; } /* iPhone 左右 22px，跟全站一樣 */
     .head { padding: 40px 0 42px; }
-    .title { font-size: 44px; }
-    .lead { font-size: 16px; }
-    .post-body { font-size: 16px; line-height: 1.9; }
     .post-body > :global(p:has(> img + img)), .post-body > :global(p:has(> img + img + img)) { grid-template-columns: 1fr; gap: 16px; }
     .endband { --zh: 104px; }
     .pv { padding-top: 44px; padding-bottom: 44px; }
     .pn { width: calc(100% - 44px); } /* 左右 22px */
-    .next-title { font-size: 30px; }
-    .next-ex { font-size: 15px; }
     .next :global(.next-img) { aspect-ratio: 2 / 1; }
     .totop { right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); }
   }

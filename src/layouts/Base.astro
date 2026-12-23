@@ -5,7 +5,7 @@ import { getImage } from 'astro:assets';
 import { postBg, SITE, COLORS, RADIUS, settings, font, url, getNavTree, footNav, footGroups, navGroups, IS_PREVIEW, LOGO_ART, LOGO_TEXT, FILES, ed, ph, blk } from '../site';
 import { getUpload, getReadingOrder, getAlbums } from '../media';
 import Editor from '../components/Editor.astro';
-import { themeCss as themeCssOf, menuScale, navGap, photoFilter, lookCss, toneVars } from '../theme-css';
+import { themeCss as themeCssOf, menuScale, navGap, photoFilter, lookCss, toneVars, googleFonts } from '../theme-css';
 import { socialSvg } from '../social';
 import defaultHero from '../assets/hero.jpg';
 
@@ -41,10 +41,10 @@ const titleFont = font(settings.theme.titleFont);
 const bodyFont = font(settings.theme.bodyFont);
 const look = settings.theme.look || {};
 const lookFonts = Object.values(look).map((x: any) => x?.font).filter(Boolean).map((k: string) => font(k).name);
-const families = [...new Set([titleFont.name, bodyFont.name, ...lookFonts].filter(Boolean))];
+const families = [...new Set([titleFont.name, bodyFont.name, ...lookFonts, ...(IS_PREVIEW ? ['Outfit'] : [])].filter(Boolean))]; // 後台的 Studio 自己也用 Outfit
 const lookStyle = lookCss(look, (k) => font(k).css); // Studio 各區的字型、大小、顏色、圓角、Header／Footer 底色
 const fontLink = families.length
-  ? `https://fonts.googleapis.com/css2?${families.map((f) => `family=${f.replace(/ /g, '+')}${f === 'Huninn' ? '' : ':wght@400;700'}`).join('&')}&display=swap`
+  ? googleFonts(families)
   : '';
 // AME museum 字樣（public/img/ame-logo.svg＝Outfit ExtraBold 原字形、A 的空格換成星芒）：字照樣打，再用字樣當遮罩蓋上同樣大小的顏色
 const logoArt = LOGO_ART;
@@ -397,7 +397,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     padding-top: env(safe-area-inset-top);
   }
   .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 48px; }
-  .brand { flex-shrink: 0; white-space: nowrap; color: var(--text); font-weight: 700; font-size: calc(17px * var(--fs-k, 1)); letter-spacing: -0.01em; }
+  .brand { flex-shrink: 0; white-space: nowrap; color: var(--text); font-weight: 600; font-size: calc(17px * var(--fs-k, 1)); letter-spacing: -0.01em; }
   .brand:hover { text-decoration: none; }
   .links { display: flex; gap: calc(clamp(16px, 2.4vw, 32px) * var(--nav-gap, 1)); list-style: none; min-width: 0; }
   .links > li { position: relative; }
@@ -462,7 +462,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
   .pd-search :global(svg) { width: 18px; height: 18px; color: var(--text); }
   .pd-g { margin-bottom: 30px; }
   .pd-t, .pd-c { display: block; color: var(--text); opacity: 0; transform: translateX(12px); transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .pd-t { font-size: 24px; margin-bottom: 8px; }
+  .pd-t { font-size: 24px; font-weight: var(--fw-card); letter-spacing: -0.01em; margin-bottom: 8px; }
   .pd-c { font-size: 17px; padding: 6px 0; }
   .pdraw.on .pd-t { opacity: 1; transform: none; transition-delay: 0.2s; }
   .pdraw.on .pd-c { opacity: 0.55; transform: none; transition-delay: 0.26s; }
@@ -568,8 +568,8 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
   .footer-links > li { display: flex; flex-direction: column; align-items: center; }
   .footer-links > li:not(:last-child) { flex: none; white-space: nowrap; } /* 手機：前兩欄的名字不斷行，只有相簿名可以 */
   .footer[data-layout='center'] .footer-links { justify-content: center; }
-  /* 最下面的 © 網站名稱：跟網站名稱同一種字（標題字型） */
-  .copyright { font-family: var(--title-font, inherit); font-weight: 700; letter-spacing: -0.01em; }
+  /* 最下面的 © 網站名稱：跟網站名稱（AME museum 字樣）同一種字 */
+  .copyright { font-family: 'Outfit', var(--title-font, inherit); font-weight: 800; letter-spacing: 0; }
   .fsub { list-style: none; display: grid; gap: 8px; margin-top: 8px; justify-items: center; } /* 子頁面：排在母頁下面，小一點、淡一點 */
   .fsub a { font-size: calc(12px * var(--footer-size, 1)); opacity: .7; }
   .footer-extra :global(.ico) { display: none; width: calc(22px * var(--footer-size, 1)); height: auto; }

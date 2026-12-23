@@ -123,3 +123,12 @@ export function lookCss(look: Look = {}, fontCss: (k: string) => string = () => 
   // 每條規則前面加 html:root，蓋過各元件自己的樣式
   return out.join('').replace(/(^|})([^@{}][^{}]*?)\{/g, (_, a, sel) => `${a}${sel.split(',').map((x: string) => `html:root ${x.trim()}`).join(',')}{`);
 }
+
+// ===== Google Fonts 的網址（網站和 Studio 共用）=====
+// 英文字型沒有中文字：一起載 Noto Sans TC 補中文（iPhone、Mac、別台電腦看到的才一樣）
+const LATIN = ['Outfit', 'Sora', 'Archivo', 'Plus Jakarta Sans'];
+const WEIGHTS: Record<string, string> = { Huninn: '', 'LXGW WenKai TC': ':wght@400;700' }; // 其他都是可變粗細
+export function googleFonts(names: string[]) {
+  const all = [...new Set([...names, ...(names.some((f) => LATIN.includes(f)) ? ['Noto Sans TC'] : [])])];
+  return `https://fonts.googleapis.com/css2?${all.map((f) => `family=${f.replace(/ /g, '+')}${WEIGHTS[f] ?? ':wght@400..700'}`).join('&')}&display=swap`;
+}

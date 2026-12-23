@@ -19,6 +19,19 @@ html { touch-action: pan-x pan-y; }
   color-scheme: dark;
 }
 
+/* ===== 字：全站只用這一張表（Ann 12/23 選 Outfit）；要改大小、粗細改這裡，每一頁一起變 =====
+   page 頁面和文章大標題｜sec 首頁區塊大標題、Next 標題｜card 文章和相簿標題｜lead 大標題下的簡介｜sum 列表簡介
+   date 日期、分類｜label 全大寫小標｜body 內文｜h2 內文標題｜quote 引言｜cap 照片說明 */
+:root {
+  --fs-page: 44px; --fs-sec: 36px; --fs-card: 18px; --fs-lead: 16px; --fs-sum: 14px; --fs-date: 12px; --fs-label: 11px;
+  --fs-body: 16px; --fs-h2: 22px; --fs-quote: 23px; --fs-cap: 14px;
+  --fw-title: 600; --fw-card: 500; --ls-title: -0.03em;
+}
+@media (min-width: 834px) and (min-height: 501px) {
+  :root { --fs-page: clamp(64px, 6.2vw, 88px); --fs-sec: clamp(44px, 3.9vw, 56px); --fs-card: 23px; --fs-lead: 19px; --fs-sum: 15px; --fs-body: 17px; --fs-h2: 26px; --fs-quote: 32px; }
+}
+@media (max-height: 500px) { :root { --fs-page: 64px; --fs-card: 16px; } } /* iPhone 橫拿：畫面矮 */
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
@@ -30,8 +43,10 @@ body {
   font-size: 17px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
 }
+h1, h2, h3 { font-weight: var(--fw-title); }
+b, strong { font-weight: 600; }
 
 img, video, iframe { display: block; max-width: 100%; }
 /* 圖片、影片、連結不能被滑鼠或手指拖走（只拖出一個半透明的影子很怪） */
@@ -44,10 +59,10 @@ a { color: var(--accent); text-decoration: none; }
 .wrap { width: min(100% - 44px - env(safe-area-inset-left) - env(safe-area-inset-right), var(--max)); margin-inline: auto; } /* iPhone 橫拿：左右再讓出瀏海的位置 */
 
 /* 大標題字級，跟著螢幕大小縮放 */
-.display { font-size: clamp(44px, 9vw, 96px); font-weight: 700; line-height: 1.04; letter-spacing: -0.03em; }
-.headline { font-size: clamp(32px, 5.5vw, 56px); font-weight: 700; line-height: 1.08; letter-spacing: -0.03em; }
-.eyebrow { font-size: 14px; font-weight: 600; color: var(--muted); letter-spacing: 0.04em; } /* 類別名、日期照原樣大小寫 */
-.lead { font-size: clamp(19px, 2.4vw, 24px); color: var(--muted); line-height: 1.45; }
+.display { font-size: var(--fs-page); font-weight: var(--fw-title); line-height: 1.04; letter-spacing: var(--ls-title); }
+.headline { font-size: var(--fs-sec); font-weight: var(--fw-title); line-height: 1.08; letter-spacing: var(--ls-title); }
+.eyebrow { font-size: var(--fs-date); font-weight: 400; color: var(--muted); letter-spacing: 0.02em; } /* 類別名、日期照原樣大小寫 */
+.lead { font-size: var(--fs-lead); color: var(--muted); line-height: 1.5; }
 
 /* 滑動時淡入的動畫 */
 .js .reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
@@ -81,16 +96,17 @@ a { color: var(--accent); text-decoration: none; }
 .search-in { width: min(100% - 40px, 680px); margin: 0 auto; padding: calc(56px + env(safe-area-inset-top)) 0 60px; animation: s-down 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @keyframes s-down { from { transform: translateY(-16px); opacity: 0; } }
 .sbox { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 12px; color: var(--muted); }
-.sbox input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: 600 clamp(22px, 4vw, 28px) / 1.2 inherit; outline: none; -webkit-appearance: none; appearance: none; }
+.sbox input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font-family: inherit; font-size: clamp(22px, 4vw, 28px); font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; outline: none; -webkit-appearance: none; appearance: none; }
 .sbox input::-webkit-search-cancel-button { display: none; }
 .sclose { width: 34px; height: 34px; border-radius: 50%; border: 0; background: none; color: var(--text); cursor: pointer; flex: none; }
-.search h4 { margin: 24px 0 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.search h4 { margin: 24px 0 6px; font-size: var(--fs-label); font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .res { display: flex; gap: 14px; align-items: center; padding: 10px 8px; margin: 0 -8px; color: var(--text); border-radius: 12px; }
 .res:hover { text-decoration: none; opacity: 0.75; } /* 不用灰底，滑過淡一點 */
 .res img, .res-ph { width: 64px; height: 48px; border-radius: var(--radius); object-fit: cover; flex: none; background: var(--bg-alt); }
-.res.link { padding-block: 6px; font-weight: 600; }
-.res b { display: block; font-weight: 600; }
-.res small { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.res.link { padding-block: 6px; font-weight: var(--fw-card); }
+.res b { display: block; font-weight: var(--fw-card); line-height: 1.4; }
+.res small { display: block; color: var(--muted); font-size: var(--fs-sum); line-height: 1.45; }
+.res small.lc { font-size: var(--fs-date); letter-spacing: 0.02em; }
 .res mark { background: none; color: var(--accent); }
 .snone { margin-top: 28px; color: var(--muted); }
 html.search-open { overflow: hidden; }
@@ -164,7 +180,7 @@ a, button, summary, [role="button"] { -webkit-tap-highlight-color: transparent; 
 
 /* 大小寫規則（Ann 12/14 定案）：日期、區塊大標題一律小寫；文章標題和 Ann 取的名字照原樣；
    全大寫只給功能小標（Next、Previous、Featured…） */
-.lc, .gtop, .cdate, .hc .d, .eyebrow, .res small, .headline, .gtitle, .footer a[href$="/posts/"] { text-transform: lowercase; }
+.lc, .gtop, .cdate, .hc .d, .eyebrow, .headline, .gtitle, .footer a[href$="/posts/"] { text-transform: lowercase; }
 
 /* 有自己底色的頁面（資料夾、相簿：Studio 的 Background › Color）：頁首、頁尾不變，中間整塊換色，字自動配深色或淺色 */
 main.page-toned { --bg: var(--aa-bg); --text: var(--aa-text); --muted: var(--aa-muted); --accent: var(--aa-text); --bg-alt: color-mix(in srgb, var(--aa-text) 8%, transparent); --line: color-mix(in srgb, var(--aa-text) 14%, transparent); background: var(--aa-bg); color: var(--aa-text); min-height: 70vh; }

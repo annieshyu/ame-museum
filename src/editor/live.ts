@@ -1,6 +1,6 @@
 // ===== 改完畫面先立刻變成新樣子（網站約 1 分鐘後才真的重建好）=====
 import { CFG } from './config';
-import { themeCss, radiusCss, menuScale, heroH, navGap, photoFilter, lookCss, fmtIso, SECTIONS, viewOf, toneVars } from '../theme-css';
+import { themeCss, radiusCss, menuScale, heroH, navGap, photoFilter, lookCss, fmtIso, SECTIONS, viewOf, toneVars, googleFonts } from '../theme-css';
 
 // 文字改了要通知的地方（例如選單記住新名字）
 export const textHooks: ((key: string, value: string) => void)[] = [];
@@ -56,12 +56,12 @@ export function applyTheme(t: any) {
   // 字型：選了 Google 字型就載入
   const tf = CFG.fonts[t.titleFont] ?? CFG.fonts.system;
   const bf = CFG.fonts[t.bodyFont] ?? CFG.fonts.system;
-  const fams = [...new Set([tf.name, bf.name].filter(Boolean))];
+  const fams = [...new Set([tf.name, bf.name, 'Outfit'].filter(Boolean))];
   let link = document.getElementById('ed-fontlink') as HTMLLinkElement | null;
   if (fams.length) {
     if (!link) { link = document.createElement('link'); link.rel = 'stylesheet'; link.id = 'ed-fontlink'; document.head.append(link); }
     link.onload = () => document.fonts.ready.then(() => dispatchEvent(new Event('ame:remeasure'))); // 字型載好：封面大字重新量
-    link.href = `https://fonts.googleapis.com/css2?${fams.map((f) => `family=${f.replace(/ /g, '+')}${f === 'Huninn' ? '' : ':wght@400;700'}`).join('&')}&display=swap`;
+    link.href = googleFonts(fams);
   }
   applyLook(t.look || {});
   document.getElementById('ed-font')!.textContent =
@@ -125,7 +125,7 @@ export function applyLook(look: any) {
   if (!fams.length) { link?.remove(); return; }
   if (!link) { link = document.createElement('link'); link.rel = 'stylesheet'; link.id = 'ed-looklink'; document.head.append(link); }
   link.onload = () => document.fonts.ready.then(re); // 字型載好再量一次
-  link.href = `https://fonts.googleapis.com/css2?${fams.map((f) => `family=${f.replace(/ /g, '+')}${f === 'Huninn' ? '' : ':wght@400;700'}`).join('&')}&display=swap`;
+  link.href = googleFonts(fams);
 }
 
 // ---- 日期：每一行重新寫（資料夾 · 日期）----

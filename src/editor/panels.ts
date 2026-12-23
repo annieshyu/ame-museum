@@ -17,7 +17,7 @@ import { undoToast } from './gesture';
 import * as C from './controls';
 import { isPhone } from '../phone';
 import { swipeSheet } from './swipe';
-import { TYPE, SECTIONS } from '../theme-css';
+import { TYPE, SECTIONS, googleFonts } from '../theme-css';
 
 const FILES = {
   site: 'src/data/site.json',
@@ -513,7 +513,7 @@ function fontCards(label: string, opts: [string, string][], value: string, chang
 function loadAllFonts() {
   if (document.getElementById('ed-allfonts')) return;
   const fams = Object.values(CFG.fonts).map((f) => f.name).filter(Boolean);
-  document.head.append(h('link', { id: 'ed-allfonts', rel: 'stylesheet', href: `https://fonts.googleapis.com/css2?${fams.map((f) => `family=${f.replace(/ /g, '+')}${f === 'Huninn' ? '' : ':wght@400;700'}`).join('&')}&display=swap` }));
+  document.head.append(h('link', { id: 'ed-allfonts', rel: 'stylesheet', href: googleFonts(fams) }));
 }
 
 // 側欄改了某個東西的顯示：開著的設定跟著更新

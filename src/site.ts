@@ -213,11 +213,11 @@ export const FONTS: Record<string, { name: string; css: string }> = {
   'noto-serif': { name: 'Noto Serif TC', css: "'Noto Serif TC', serif" },
   wenkai: { name: 'LXGW WenKai TC', css: "'LXGW WenKai TC', serif" },
   huninn: { name: 'Huninn', css: "'Huninn', sans-serif" },
-  // 英文字型（Ann 12/21 指定）；中文字仍由系統字補上
-  outfit: { name: 'Outfit', css: "'Outfit', -apple-system, 'PingFang TC', sans-serif" },
-  sora: { name: 'Sora', css: "'Sora', -apple-system, 'PingFang TC', sans-serif" },
-  archivo: { name: 'Archivo', css: "'Archivo', -apple-system, 'PingFang TC', sans-serif" },
-  'plus-jakarta': { name: 'Plus Jakarta Sans', css: "'Plus Jakarta Sans', -apple-system, 'PingFang TC', sans-serif" },
+  // 英文字型（Ann 12/21 指定）；中文字由 Noto Sans TC 補上（theme-css.ts 的 googleFonts 會一起載）
+  outfit: { name: 'Outfit', css: "'Outfit', 'Noto Sans TC', 'PingFang TC', sans-serif" },
+  sora: { name: 'Sora', css: "'Sora', 'Noto Sans TC', 'PingFang TC', sans-serif" },
+  archivo: { name: 'Archivo', css: "'Archivo', 'Noto Sans TC', 'PingFang TC', sans-serif" },
+  'plus-jakarta': { name: 'Plus Jakarta Sans', css: "'Plus Jakarta Sans', 'Noto Sans TC', 'PingFang TC', sans-serif" },
 };
 // Site name 用 AME museum 字樣（public/img/ame-logo.svg，A 是星芒）：Studio Header 的 Logo 開著、而且名稱是 AME museum 時
 export const LOGO_ART = settings.theme.logo !== false && settings.site.title.trim() === 'AME museum';
