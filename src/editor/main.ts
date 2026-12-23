@@ -6,7 +6,7 @@ import { panelOpen, blockBase, secEl, markOff } from './panels';
 import { initNav } from './nav';
 import { initSide } from './side';
 import { hasPending, myShas, recentDocsList, getField } from './store';
-import { applyTheme, applyText, applyHero, applyFooter, applySec, applyDates, applySearch, applyName, applyCoverNav, applyHall } from './live';
+import { applyTheme, applyText, applyHero, applyFooter, applySec, applyDates, applySearch, applyName, applyCoverNav, applyHall, applyPageBg } from './live';
 import css from './editor.css?inline';
 
 // 文章預覽（iframe）裡面不載入編輯功能：要改文章請按 ↗ 打開完整頁面
@@ -31,7 +31,7 @@ function start() {
     if (d.path === 'src/data/site.json' && typeof j.title === 'string') applyName(j.title, document.documentElement.classList.contains('logo-art') || CFG.logo);
     // 資料夾的 Show in（Cover、All articles）和 Header 分組名稱
     const hall = CFG.hallInfo.find((x) => x.file === d.path);
-    if (hall) { hall.onCover = (j.onCover ?? j.nav) !== false; applyCoverNav(); }
+    if (hall) { applyPageBg(hall.file, j.bg || ''); hall.onCover = (j.onCover ?? j.nav) !== false; applyCoverNav(); }
     if (hall && (location.pathname.includes(`/hall/${hall.key}/`) || (hall.album && location.pathname.includes('/album/')))) applyHall(j);
     if (d.path === 'src/data/home.json') for (const b of CFG.blocks) {
       const on = getField(d, `${blockBase(b.id)}.show`) !== false, el = secEl(b.id);

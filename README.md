@@ -68,7 +68,7 @@
 | 全站按鈕的點擊效果（按下去瞬間往下沉一點、變暗一點，放開平順回來不彈；「啵」一聲＋iPhone 輕震）。文章卡片、照片、內文連結、後台不套用；名稱和分類在 iPhone 點或長按不反白、不跳複製選單 | 沒有設定 | `src/press.ts`，聲音 `public/sounds/press.mp3`（Mixkit 免費音效 Liquid bubble 剪 0.075 秒） |
 | 滑過換色（只有 Mac）：頁首、封面、頁尾的分類和搜尋平常 55%，滑到的那個 0.3 秒亮到全亮；iPhone 維持原本 | 沒有設定 | `src/layouts/Base.astro` 最後的「滑過換色」、首頁在 `src/pages/index.astro`（`--nav-dim`） |
 | 封面：顯示封面、水波互動、平常的水滴 %、波紋大小 %、平靜下來的速度 %（水波程式 `src/water.ts`） | 側欄「首頁 → 封面」→ 版面、水波 | [`src/data/home.json`](src/data/home.json) `hero.show`、`hero.water`、`hero.idle`、`hero.ripple`、`hero.calm` |
-| 文章頁：標題靠左、照片和頁首同寬、兩張照片放同一段＝並排（iPhone 上下排）、照片後面只有斜體的一段＝圖說；米白底，頁首頁尾不變 | 側欄「外觀 → 配色」→ 文章頁底色；文章內容在後台點一下就能打字（下方工具列：標題 粗體 斜體 引言 清單 照片 並排 連結；點照片：換照片 圖說 上下移 刪除） | `src/pages/posts/[id].astro`（底色 [`src/data/theme.json`](src/data/theme.json) `postBg`）；編輯在 `src/editor/body.ts`、`src/editor/text.ts` |
+| 文章頁：標題靠左、照片和頁首同寬、兩張照片放同一段＝並排（iPhone 上下排）、照片後面只有斜體的一段＝圖說；底色跟它的資料夾一樣（米色），頁首頁尾不變 | Studio → General → Post background（選了＝全部文章頁另外用這個顏色，空白＝跟資料夾一樣）；文章內容在後台點一下就能打字（下方工具列：標題 粗體 斜體 引言 清單 照片 並排 連結；點照片：換照片 圖說 上下移 刪除） | `src/pages/posts/[id].astro`（底色 [`src/data/theme.json`](src/data/theme.json) `postBg`）；編輯在 `src/editor/body.ts`、`src/editor/text.ts` |
 | 文章最後：頁尾顏色的一整塊，Previous 上一篇＋大大的 Next 下一篇（標題、兩行內文、封面）；到底再往下拉＝下一篇、到頂再往下拉＝上一篇（整頁被拉動，圓圈畫滿就換篇，放開彈回）；右下角 Top 鈕 | Previous、Next 字樣在後台長按就能改 | `src/pages/posts/[id].astro` 的 `.endband`；拉和 Top 鈕在 `src/pull.ts` |
 | 封面下面有哪些區、上下順序、隱藏 | 側欄「資料夾」：拖曳、眼睛；資料夾設定 → 顯示 → 首頁 | [`src/data/home.json`](src/data/home.json) `blocks`（`latest`＝What's new!；`hall` 有填的 posts 區＝那個資料夾的一區，標題＝資料夾的名字） |
 | What's new! 標題 | 側欄「資料夾 → What's new!」 | [`src/data/home.json`](src/data/home.json) `latest.title` |
@@ -147,7 +147,7 @@
 | `src/search.ts`、`src/pages/search.json.ts` | 搜尋（放大鏡）和它用的資料 |
 | All articles 標題、停在這一區時的底色（淺暖米 #DDCFB5，往下滑時跟著捲動從海軍藍漸變過來〔oklch 色相混色，像天亮〕；頁首維持海軍藍，`html.aa-lit` 在 `src/layouts/Base.astro`） | 側欄「資料夾」點 dear diary 或 reviews → 樣子選「直欄輪播」後下面的「All articles」 | [`src/data/home.json`](src/data/home.json) `all.title`、`all.bg`（字色 `all.text`、淡字 `all.muted`） |
 | What's new!、All articles、All photograph 的設定（同一套：View、Color、Title、Sort、Max、Card shows、Corners、Autoplay；預設值在 `src/theme-css.ts` 的 `SECTIONS`） | Studio → Home → 各區 | [`src/data/home.json`](src/data/home.json) `latest`、`all`、`photos` |
-| 資料夾頁的底色、卡片顯示什麼、Featured 自動換幾秒 | Studio → Folders → 資料夾 | `src/content/halls/*.json` 的 `bg`、`showDate`、`showSummary`、`showCount`、`auto`、`speed` |
+| 資料夾頁的底色（沒選＝跟首頁那一區一樣：文章用 All articles、相冊和相簿頁用 All photograph，`src/site.ts` 的 `pageBg`）、卡片顯示什麼、Featured 自動換幾秒 | Studio → Folders → 資料夾 | `src/content/halls/*.json` 的 `bg`、`showDate`、`showSummary`、`showCount`、`auto`、`speed` |
 | All photograph：所有相簿的名單＋一張正方形大封面，滑鼠移到名字就換封面（iPhone 點名字或左右滑）；`src/components/AllPhoto.astro` | Studio → Home → All photograph | [`src/data/home.json`](src/data/home.json) 的 `photos`（title、bg、auto、speed） |
 | `src/pages/index.astro` 標題列 | 首頁樣子是三欄錯落／輪盤／格子的資料夾名稱列：右邊固定圓形箭頭、下面一條細線，點名稱或圓圈進到那個類別（點名稱的程式在 `src/layouts/Base.astro`）；換頁動畫照 Möbius 錄影：舊頁微微縮小淡出、新頁從稍大淡入，點文章和按上一頁都一樣（`src/styles/global.css` 的 `@view-transition`）；三欄的中間欄捲動時走得比兩邊快（`src/components/PostColumns.astro`） |
 | `src/phone.ts` | 手機版面的判斷：iPhone 直拿＝手機版面；iPhone 橫拿（畫面高 500 以下）＝電腦版面，但頁首用 ≡ 側欄（Ann 12/22）。CSS 寫成 `(max-width: 833px) and (min-height: 501px)` |

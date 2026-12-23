@@ -74,7 +74,7 @@ export const settings = {
       searchPos: 'nav', // 放大鏡放哪：nav 導覽列｜menu 選單裡（電腦上沒有選單鈕時還是在導覽列）
       smooth: true, // 電腦上用滑鼠、觸控板捲動時更滑順
       preview: true, // 點文章先展開成大張預覽（點旁邊縮回）；關掉＝直接換頁
-      postBg: '#F7F3EC', // 文章頁的底色（Ann 選的米白 4 號）；頁首、頁尾不跟著變
+      postBg: '', // 全部文章頁另外用一個底色（空白＝跟它的資料夾一樣）；頁首、頁尾不跟著變
     },
     themeRaw,
   ),
@@ -234,6 +234,9 @@ export const HALL_LIST: Hall[] = (await getCollection('halls'))
   .sort((a, b) => rank(a.file) - rank(b.file) || a.order - b.order);
 
 // 用檔名找分類；找不到（例如分類被刪掉）時回傳空名字，網站不會壞掉
+// 內頁的底色（Ann 12/23：內頁用各自的主題色）：資料夾自己選的 → 沒選就跟首頁那一區一樣（文章＝All articles、相冊＝All photograph）；about AME 用全站底色
+export const pageBg = (h?: { bg?: string; album?: boolean; book?: boolean }): string => h?.bg || (h?.book ? '' : h?.album ? settings.home.photos.bg : settings.home.all.bg);
+export const postBg = (hall: string): string => settings.theme.postBg || pageBg(getHall(hall)); // 文章頁
 export function getHall(key: string): Hall {
   return HALL_LIST.find((h) => h.key === key) ?? { key, file: '', name: '', en: '', tint: '#8a7a66', order: 99, nav: false, footer: false, home: false, posts: true, intro: '', bg: '', showDate: true, showSummary: true, showCount: true, auto: true, speed: 2.5 };
 }

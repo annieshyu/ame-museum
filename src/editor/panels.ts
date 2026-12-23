@@ -9,7 +9,7 @@ import { h, requireLogin, toast } from './ui';
 import { socialSvg } from '../social';
 import { load, save, saveField, getField, flush, type Doc } from './store';
 import { uploadImage, uploadAudio, uploadVideo, stamp } from './files';
-import { applyTheme, applyText, showImage, applyHero, applyFooter, applyLook, applyDates, applySearch, applySec, secOf, secHalls, artHalls, canReadViews, applyCoverNav, applyName, applyPageBg } from './live';
+import { applyTheme, applyText, showImage, applyHero, applyFooter, applyLook, applyDates, applySearch, applySec, secOf, secHalls, artHalls, canReadViews, applyCoverNav, applyName, applyPageBg, baseBg, pageBg } from './live';
 import type { SecKey } from './live';
 import { sortable } from './drag';
 import { token } from './gh';
@@ -473,7 +473,7 @@ function colorTab(theme: Doc): Node[] {
       if (k === 'card') at('.footer', row); // Cards＝頁尾的底色
       return k === 'accent' ? demo(sampleWord(), row)[0] : row; // Accent＝搜尋時標出來的字
     })),
-    seeOn('postBg', '.post-page', CFG.posts.find((p) => p.href?.includes('/posts/'))?.href, C.swatches('Post background', t.postBg || '', (c) => setT('postBg', c), '', '#F7F3EC')),
+    seeOn('postBg', '.post-page', CFG.posts.find((p) => p.href?.includes('/posts/'))?.href, C.swatches('Post background', t.postBg || '', (c) => setT('postBg', c), '', pageBg(CFG.hallInfo.find((x) => x.key === CFG.posts.find((p) => p.href && new URL(p.href, location.href).pathname === location.pathname)?.hall)))),
   ];
 }
 
@@ -863,7 +863,7 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
   const label = (k: string, def: string) => { const now = (v: string) => applyText(`${labels.path}#${k}`, v || def); return C.textInput('Title', String(getField(labels, k) || ''), def, (v) => { now(v); saveField(labels.path, k, v, '資料夾'); }, '', now); };
   return [
     D('', showIn),
-    D('Background', C.swatches('Color', String(getField(d, 'bg') || ''), (c) => { applyPageBg(c); set('bg', c); }, '', siteBg())),
+    D('Background', C.swatches('Color', String(getField(d, 'bg') || ''), (c) => { applyPageBg(d.path, c); set('bg', c); }, '', baseBg(CFG.hallInfo.find((x) => x.file === d.path)) || siteBg())),
     D('Content',
       name,
       ...eye('Subtitle', 'en', 'showEn', '[data-head] .eyebrow'),
