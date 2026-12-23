@@ -50,7 +50,8 @@ function paint() {
   }
   // 寫在 body 上（不是 html）：寫在 html 上每一格都要重算整頁每個元素的樣式，捲動會卡
   document.body.style.setProperty('--aa-p', at.toFixed(3));
-  root.classList.toggle('aa-lit', at > 0.01 && !!now && now.bg.toLowerCase() !== site); // 頁首維持實心海軍藍
+  // 從有底色的一區接到下一區：一開始（at 接近 0）也要亮著，不然會閃一下深藍
+  root.classList.toggle('aa-lit', !!now && ((at > 0.01 && now.bg.toLowerCase() !== site) || now.from.trim().toLowerCase() !== site)); // 頁首維持實心海軍藍
 }
 if (all.length) {
   read();

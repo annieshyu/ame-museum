@@ -177,7 +177,7 @@ function belowCover() {
 }
 // General 的字、顏色有些在別頁：點那一項時，畫面先到看得到的那一頁，再回到同一項
 let wantField = '';
-export const focusField = (k: string) => { wantField = k; if (['prev', 'next', 'allPosts', 'emptyHall', 'backHome', 'notFound', 'notFoundText'].includes(k)) C.openGroup('general:text'); };
+export const focusField = (k: string) => { wantField = k; if (['prev', 'next', 'allPosts', 'allPhotos', 'emptyHall', 'backHome', 'notFound', 'notFoundText'].includes(k)) C.openGroup('general:text'); };
 function seeOn(key: string, sel: string, href: string | undefined, node: HTMLElement) {
   node.dataset.see = key;
   const go = (e: Event) => {
@@ -895,7 +895,7 @@ async function generalPanel(): Promise<Node[]> {
   const setT = themeSetter(theme);
   const live = (k: string, v: any) => { setDeep(t, k, v); applyTheme(t); };
   const reading = CFG.posts.filter((p) => p.href?.includes('/posts/') && !p.draft);
-  const page: Record<string, string | undefined> = { prev: reading[1]?.href, next: reading[1]?.href, allPosts: `${CFG.base}/posts/`, notFound: `${CFG.base}/404.html`, notFoundText: `${CFG.base}/404.html` };
+  const page: Record<string, string | undefined> = { prev: reading[1]?.href, next: reading[1]?.href, allPosts: `${CFG.base}/posts/`, allPhotos: CFG.posts.find((p) => p.href?.includes('/album/'))?.href, notFound: `${CFG.base}/404.html`, notFoundText: `${CFG.base}/404.html` };
   // 空的資料夾：目前沒有的話，這兩句不會出現在網站上 → 不顯示
   const empty = CFG.hallInfo.find((x) => !x.book && !CFG.posts.some((p) => p.hall === x.key));
   page.emptyHall = page.backHome = empty && `${CFG.base}/hall/${empty.key}/`;
@@ -933,6 +933,7 @@ async function generalPanel(): Promise<Node[]> {
         label('prev', 'Previous', 'Previous'),
         label('next', 'Next', 'Next'),
         label('allPosts', 'All articles page', 'All articles'),
+        label('allPhotos', 'Album page', 'All photos'),
         label('emptyHall', 'Empty folder', 'Nothing here yet.'),
         label('backHome', 'Back to Home', 'Home'),
         label('notFound', '404 title', 'page not found,'),

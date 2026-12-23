@@ -570,10 +570,11 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
           for (const a of ['srcset', 'sizes', 'width', 'height', 'loading', 'style']) im.removeAttribute(a);
           im.src = urls[i]; return t;
         });
-        t.dataset.i = String(i); t.dataset.full = urls[i]; t.dataset.title = l.title; t.dataset.meta = l.meta; t.dataset.cap = l.about;
+        t.dataset.i = String(i); t.dataset.full = urls[i]; t.dataset.title = l.title; t.dataset.meta = l.meta; t.dataset.cap = l.about; t.dataset.day = p.day || postDay(); // 排新舊用
         return t;
       });
       wall.replaceChildren(...tiles);
+      wall.dispatchEvent(new (d.defaultView as any).Event('ame:photos')); // 相冊頁照現在選的看法重排
       return tiles;
     }
     if (lead) { const s = String(doc?.fm?.summary || ''); lead.textContent = s; lead.hidden = !s; }
