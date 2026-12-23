@@ -402,6 +402,7 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
   html.ed-side-on body { margin-left: 260px; }
   html.ed-side-on.ed-side-off body { margin-left: 0; }
   html.ed-side-on:not(.ed-side-off) .peek { left: 260px; } /* 預覽只蓋網站那一塊，不蓋後台側欄 */
+  html.ed-side-on:not(.ed-side-off) .lb { left: 260px; --w: calc(100vw - 260px); } /* 相簿點開照片也只蓋網站那一塊 */
   html.ed-side-off .ed-side { display: none; }
   html.ed-side-off .ed-sopen { display: block; position: fixed; z-index: 1002; left: 10px; bottom: 14px; border: 0; border-radius: 8px; padding: 8px 12px; background: var(--ed-blue); color: #fff; font: 600 13px var(--ed-font); cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
   .ed-toast, .ed-fmt:not(.kb) { left: calc(260px + (100vw - 260px) / 2); }
