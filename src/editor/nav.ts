@@ -334,7 +334,7 @@ function removePost(p: P) {
   renderSide();
   undoToast(`Deleted “${p.title || 'Untitled'}”`, () => { CFG.posts.splice(i, 0, p); renderSide(); }, () => save({ kind: 'removeDir', dir: p.file!.replace(/\/index\.md$/, '') }, '刪除文章'));
 }
-// 資料夾那一列的「＋」：打開發文畫面（像 IG：選照片 → Edit → Label → Share）；發好的文章放在清單最上面
+// 資料夾那一列的「＋」：打開發文畫面（compose.ts：選照片後一頁完成）；發好的文章放在清單最上面
 function newPost(x: NavItem) {
   if (!canEdit()) return;
   openCompose({ hall: hallKey(x) }, (d) => {
