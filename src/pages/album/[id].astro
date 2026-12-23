@@ -264,9 +264,11 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
   /* Large：一大張一大張，下面左邊標籤 */
   .wall.large { grid-template-columns: 1fr; gap: 88px; }
   .wall.large .tile :global(img) { max-height: 80vh; }
-  .wall.large .tile :global(.cap) { display: grid; gap: 3px; margin-top: 14px; font-size: var(--fs-cap); line-height: 1.5; }
-  .tile :global(.c-title) { font-weight: 600; }
-  .tile :global(.c-meta), .tile :global(.c-cap) { color: var(--muted); }
+  .wall.large .tile :global(.cap) { display: grid; gap: 3px; margin-top: 14px; font-family: var(--pt-font); line-height: 1.5; letter-spacing: var(--pt-ls); text-align: var(--pt-align, start); }
+  .tile :global(.c-title) { font-size: var(--pt-title); font-style: var(--pt-style, normal); font-synthesis-style: none; }
+  .tile :global(.c-meta), .tile :global(.c-cap) { color: var(--pt-soft, var(--muted)); }
+  .tile :global(.c-meta) { font-size: var(--pt-meta); }
+  .tile :global(.c-cap) { font-size: var(--pt-about); }
   @media (max-width: 833px) and (min-height: 501px) {
     .wall { grid-template-columns: repeat(2, 1fr); gap: 28px 16px; padding-top: 0; }
     .wall.small { grid-template-columns: repeat(3, 1fr); gap: 16px 12px; }
@@ -289,14 +291,16 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
   .lb-img.in-l { opacity: 0.25; transform: translateX(-24px); transition: none; }
   /* 標籤：照片正下方置中，像展場的說明牌 */
   .lb-label[hidden] { display: none; }
-  .lb-label { margin-bottom: -2px; width: max-content; max-width: min(560px, 100vw - 44px); padding-top: 16px; display: grid; gap: 2px; justify-items: center; text-align: center; text-wrap: balance; font-size: var(--fs-cap); line-height: 1.5; color: var(--text); }
+  .lb-label { margin-bottom: -2px; width: max-content; max-width: min(560px, 100vw - 44px); padding-top: 16px; display: grid; gap: 2px; justify-items: center; text-align: center; text-wrap: balance; font-family: var(--pt-font); line-height: 1.5; letter-spacing: var(--pt-ls); color: var(--text); }
   /* 沈浸：只剩照片和標籤 */
   .lb-back, .lb-n, .lb-strip, .rb { transition: opacity 0.5s ease; }
   .lb.quiet :is(.lb-back, .lb-n, .lb-strip) { opacity: 0; pointer-events: none; }
   .lb.quiet .rb { opacity: 0; }
   @media (hover: hover) { .lb.quiet, .lb.quiet .rb { cursor: none; } }
-  .lb-t { font-weight: 600; }
-  .lb-m, .lb-cap { color: var(--muted); }
+  .lb-t { font-size: var(--pt-title); font-style: var(--pt-style, normal); font-synthesis-style: none; }
+  .lb-m, .lb-cap { color: var(--pt-soft, var(--muted)); }
+  .lb-m { font-size: var(--pt-meta); }
+  .lb-cap { font-size: var(--pt-about); }
   .lb-n { position: absolute; z-index: 1; right: var(--x); top: calc(var(--m) - 6px + env(safe-area-inset-top)); margin: 0; font-size: var(--fs-date); line-height: 21px; letter-spacing: 0.1em; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--muted); }
   /* 小照片列：照原比例不裁切，沒在看的淡一點，兩端淡出 */
   .lb-strip { position: absolute; z-index: 1; display: flex; gap: 10px; overflow: auto; scrollbar-width: none; overscroll-behavior: contain; }

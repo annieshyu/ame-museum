@@ -1,6 +1,6 @@
 // ===== 改完畫面先立刻變成新樣子（網站約 1 分鐘後才真的重建好）=====
 import { CFG } from './config';
-import { themeCss, radiusCss, menuScale, heroH, navGap, photoFilter, lookCss, fmtIso, SECTIONS, viewOf, toneVars, googleFonts } from '../theme-css';
+import { themeCss, radiusCss, menuScale, heroH, navGap, photoFilter, lookCss, fmtIso, SECTIONS, viewOf, toneVars, googleFonts, readingCss } from '../theme-css';
 
 // 文字改了要通知的地方（例如選單記住新名字）
 export const textHooks: ((key: string, value: string) => void)[] = [];
@@ -56,7 +56,8 @@ export function applyTheme(t: any) {
   // 字型：選了 Google 字型就載入
   const tf = CFG.fonts[t.titleFont] ?? CFG.fonts.system;
   const bf = CFG.fonts[t.bodyFont] ?? CFG.fonts.system;
-  const fams = [...new Set([tf.name, bf.name, 'Outfit'].filter(Boolean))];
+  const rd = readingCss(t, bf, (k) => CFG.fonts[k]); // 文章內文、照片說明
+  const fams = [...new Set([tf.name, bf.name, 'Outfit', ...rd.fonts].filter(Boolean))];
   let link = document.getElementById('ed-fontlink') as HTMLLinkElement | null;
   if (fams.length) {
     if (!link) { link = document.createElement('link'); link.rel = 'stylesheet'; link.id = 'ed-fontlink'; document.head.append(link); }
@@ -65,7 +66,7 @@ export function applyTheme(t: any) {
   }
   applyLook(t.look || {});
   document.getElementById('ed-font')!.textContent =
-    `:root{--title-font:${tf.css}}html body{font-family:${bf.css}}h1,h2,h3,.display,.headline,.brand{font-family:${tf.css}}`;
+    `:root{--title-font:${tf.css}}html body{font-family:${bf.css}}h1,h2,h3,.display,.headline,.brand{font-family:${tf.css}}` + rd.css;
 }
 
 // ---- 首頁封面、頁尾：把設定套到畫面上（抽屜裡改、重新整理後套用剛存的，都用這兩個）----

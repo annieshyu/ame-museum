@@ -21,10 +21,11 @@ html { touch-action: pan-x pan-y; }
 
 /* ===== 字：全站只用這一張表（Ann 12/23 選 Outfit）；要改大小、粗細改這裡，每一頁一起變 =====
    page 頁面和文章大標題｜sec 首頁區塊大標題、Next 標題｜card 文章和相簿標題｜lead 大標題下的簡介｜sum 列表簡介
-   date 日期、分類｜label 全大寫小標｜body 內文｜h2 內文標題｜quote 引言｜cap 照片說明 */
+   date 日期、分類｜label 全大寫小標｜body 內文｜h2 內文標題｜quote 引言
+   照片說明另外一組 --pt-*、內文字體 --article-font：在 theme-css.ts 的 readingCss（Studio › General › Theme 選） */
 :root {
   --fs-page: 44px; --fs-sec: 36px; --fs-card: 18px; --fs-lead: 16px; --fs-sum: 14px; --fs-date: 12px; --fs-label: 11px;
-  --fs-body: 16px; --fs-h2: 22px; --fs-quote: 23px; --fs-cap: 14px;
+  --fs-body: 16px; --fs-h2: 22px; --fs-quote: 23px;
   --fw-title: 600; --fw-card: 500; --ls-title: -0.03em;
 }
 @media (min-width: 834px) and (min-height: 501px) {

@@ -59,6 +59,8 @@ export const settings = {
   theme: merge(
     {
       titleFont: 'system', bodyFont: 'system',
+      articleFont: 'chocolate', // 文章內文和文章簡介的字（FONTS 的 key；body＝跟 Body font 一樣）
+      photoText: 'serif', // 照片說明的樣子（theme-css.ts 的 PHOTO_TEXT）：serif 明體｜geometric 幾何細字置中｜article 跟內文同字
       logo: true, // Site name 用 AME museum 字樣（Outfit、A 是星芒；只在名稱是 AME museum 時）
       look: {} as Record<string, any>, // 各區的 Font、Size、Color、Corners，Header／Footer 的 Background、Opacity、Height（Studio 的 Content／Layout）
       radius: 10 as number | string, // 照片圓角（%，100＝22px；Ann 12/23：全站 10）
@@ -213,6 +215,12 @@ export const FONTS: Record<string, { name: string; css: string }> = {
   'noto-serif': { name: 'Noto Serif TC', css: "'Noto Serif TC', serif" },
   wenkai: { name: 'LXGW WenKai TC', css: "'LXGW WenKai TC', serif" },
   huninn: { name: 'Huninn', css: "'Huninn', sans-serif" },
+  // 內文專用（Ann 12/24：像金萱、帶一點筆畫感的免費中文字），只出現在 Studio 的 Article font
+  chocolate: { name: 'Chocolate Classical Sans', css: "'Chocolate Classical Sans', 'Noto Sans TC', 'PingFang TC', sans-serif" },
+  'chiron-sung': { name: 'Chiron Sung HK', css: "'Chiron Sung HK', 'Noto Serif TC', serif" },
+  cactus: { name: 'Cactus Classical Serif', css: "'Cactus Classical Serif', 'Noto Serif TC', serif" },
+  iansui: { name: 'Iansui', css: "'Iansui', 'Noto Sans TC', 'PingFang TC', sans-serif" },
+  goround: { name: 'Chiron GoRound TC', css: "'Chiron GoRound TC', 'Noto Sans TC', 'PingFang TC', sans-serif" },
   // 英文字型（Ann 12/21 指定）；中文字由 Noto Sans TC 補上（theme-css.ts 的 googleFonts 會一起載）
   outfit: { name: 'Outfit', css: "'Outfit', 'Noto Sans TC', 'PingFang TC', sans-serif" },
   sora: { name: 'Sora', css: "'Sora', 'Noto Sans TC', 'PingFang TC', sans-serif" },
