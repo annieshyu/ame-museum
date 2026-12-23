@@ -92,7 +92,7 @@ const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stro
       else if (!moved && wasOpen) open(false); // 已經打開時再點一下圖示＝收起來
     });
     ic.addEventListener('click', () => { if (!matchMedia('(hover: none)').matches) open(!hp.classList.contains('ilopen')); }); // Mac：點圖示打開／收起
-    document.addEventListener('click', (e) => { if (!hp.querySelector('.inl')!.contains(e.target as Node)) open(false); }); // 點別的地方就收起來
+    document.addEventListener('click', (e) => { if (e.isTrusted && !hp.querySelector('.inl')!.contains(e.target as Node)) open(false); }); // 點別的地方就收起來（iPhone 輕震是程式觸發的點擊，不算）
     ic.addEventListener('contextmenu', (e) => e.preventDefault());
     ws.forEach((w) => w.addEventListener('click', () => pick(w)));
   });
