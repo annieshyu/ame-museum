@@ -137,13 +137,13 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
   .lb[hidden] { display: none; }
   .lb.on { opacity: 1; }
   .lb-stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
-  .lb-img { max-width: 78vw; max-height: 76vh; border-radius: var(--radius); display: block; transition: opacity 0.18s ease, transform 0.18s ease; -webkit-user-select: none; user-select: none; }
+  .lb-img { max-width: calc(var(--w, 100vw) * 0.78); max-height: 76vh; border-radius: var(--radius); display: block; transition: opacity 0.18s ease, transform 0.18s ease; -webkit-user-select: none; user-select: none; }
   .lb-img.go-l { opacity: 0; transform: translateX(-24px); }
   .lb-img.go-r { opacity: 0; transform: translateX(24px); }
   .lb-img.in-r { opacity: 0; transform: translateX(24px); transition: none; }
   .lb-img.in-l { opacity: 0; transform: translateX(-24px); transition: none; }
   /* 作品標籤（像攝影展的說明牌）：名稱斜體、地點 · 日期小字、介紹 */
-  .lb-label { max-width: min(78vw, 560px); text-align: center; display: grid; gap: 4px; }
+  .lb-label { max-width: min(calc(var(--w, 100vw) * 0.78), 560px); text-align: center; display: grid; gap: 4px; }
   .lb-t { font-family: Georgia, 'Songti TC', serif; font-style: italic; font-size: 19px; color: var(--text); }
   .lb-m { font-size: 12px; letter-spacing: .04em; color: var(--muted); }
   .lb-cap { margin: 4px 0 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
