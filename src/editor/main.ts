@@ -6,7 +6,7 @@ import { panelOpen, blockBase, secEl, markOff } from './panels';
 import { initNav } from './nav';
 import { initSide } from './side';
 import { hasPending, myShas, recentDocsList, getField } from './store';
-import { applyTheme, applyText, applyHero, applyFooter, applyLatest, applyAllArt, applyDates, applySearch, applyName, applyCoverNav } from './live';
+import { applyTheme, applyText, applyHero, applyFooter, applyLatest, applyAllArt, applyAllPhoto, applyDates, applySearch, applyName, applyCoverNav } from './live';
 import css from './editor.css?inline';
 
 // 文章預覽（iframe）裡面不載入編輯功能：要改文章請按 ↗ 打開完整頁面
@@ -26,6 +26,7 @@ function start() {
     if (d.path === 'src/data/home.json' && hero && j.hero) applyHero(hero, j.hero);
     if (d.path === 'src/data/home.json' && j.latest) applyLatest(j.latest);
     if (d.path === 'src/data/home.json' && j.all) applyAllArt(j.all);
+    if (d.path === 'src/data/home.json' && j.photos) applyAllPhoto(j.photos);
     if (d.path === 'src/data/labels.json') {
       if (j.dateFormat) applyDates(j.dateFormat);
       for (const k of ['search', 'quickLinks', 'noResults']) if (typeof j[k] === 'string') applySearch(k, j[k]);

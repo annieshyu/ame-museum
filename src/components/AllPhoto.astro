@@ -1,0 +1,158 @@
+---
+// 首頁「All photograph」：左邊列出所有相簿，右邊一張正方形大封面（照 Ann 選的 Rinko Kawauchi 網站）
+//   Mac：滑鼠移到名字上，大圖流暢換成那本的封面；點名字或大圖＝進那本相簿
+//   iPhone：大圖在上、名單在下；點名字或在大圖上左右滑＝換封面，點大圖或已選的名字＝進那本相簿
+import { Image } from 'astro:assets';
+import { url, ed } from '../site';
+import { getImage, albumPhotos, type Post } from '../media';
+
+interface Props { title: string; titleAttrs: Record<string, string>; albums: Post[]; hall: string; }
+const { title, titleAttrs, albums, hall } = Astro.props;
+const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(p, p.data.cover) ?? albumPhotos(p)[0]?.img })); // 沒選封面＝第一張照片
+---
+<div class="wrap ap-head">
+  <h2 class="headline reveal" {...titleAttrs}>{title}</h2>
+  <a class="longgo reveal" href={url(`hall/${hall}/`)} aria-label={`${title} — all`}>
+    <span class="ln"></span>
+    <svg viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l16 10-16 10" /></svg>
+  </a>
+</div>
+<div class="wrap ap-body">
+  <ul class="ap-list">
+    {list.map(({ p, href }, i) => (
+      <li><a class:list={['ap-name', { on: i === 0 }]} href={href} data-tag={p.data.draft ? 'Hidden' : undefined} draggable="false">
+        <span {...ed(p.filePath, 'title')}>{p.data.title}</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+      </a></li>
+    ))}
+  </ul>
+  {/* 每本的封面疊在同一個位置，換的時候新的那張在上面淡入 */}
+  <a class="ap-stage" href={list[0]?.href} aria-label={list[0]?.p.data.title} draggable="false">
+    {list.map(({ img }, i) => (
+      <div class="ap-img" style={i ? 'opacity:0' : 'z-index:1'}>{img && <Image src={img} alt="" widths={[500, 900, 1400]} sizes="(max-width: 833px) 100vw, 680px" draggable="false" />}</div>
+    ))}
+  </a>
+</div>
+
+<script>
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll<HTMLElement>('.allphoto').forEach((sec) => {
+    const names = [...sec.querySelectorAll<HTMLAnchorElement>('.ap-name')], imgs = [...sec.querySelectorAll<HTMLElement>('.ap-img')];
+    const stage = sec.querySelector<HTMLAnchorElement>('.ap-stage')!, box = sec.querySelector<HTMLElement>('.ap-list')!;
+    let cur = 0, before = -1, z = 1, touched = 0;
+    // 換到第 i 本：新封面從目前的透明度接著淡入，滑很快也不會閃
+    const show = (i: number) => {
+      if (i === cur || !imgs[i]) return;
+      const top = imgs[cur], next = imgs[i], t = Number(getComputedStyle(top).opacity);
+      const from = i === before ? 1 - t : 0; // 換到一半又移回來：從看到的樣子接下去
+      if (i === before) { top.getAnimations().forEach((a) => a.cancel()); }
+      next.getAnimations().forEach((a) => a.cancel());
+      next.style.zIndex = String(++z); next.style.opacity = '1';
+      if (!reduce) next.animate([{ opacity: from }, { opacity: 1 }], { duration: 700 * (1 - from), easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+      names[cur].classList.remove('on'); names[i].classList.add('on');
+      stage.href = names[i].href; stage.setAttribute('aria-label', names[i].textContent!.trim());
+      before = cur; cur = i;
+      // 名單比畫面長：選到的名字捲進看得到的地方（只捲名單，不動整頁）
+      const n = names[i], top0 = n.offsetTop - box.offsetTop;
+      if (top0 < box.scrollTop) box.scrollTo({ top: top0, behavior: 'smooth' });
+      else if (top0 + n.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTo({ top: top0 + n.offsetHeight - box.clientHeight, behavior: 'smooth' });
+    };
+    let type = 'mouse'; // 這一下是滑鼠還是手指
+    addEventListener('pointerdown', (e) => { type = e.pointerType; }, { capture: true, passive: true });
+    names.forEach((n, i) => {
+      n.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { touched = performance.now(); show(i); } });
+      n.addEventListener('focus', () => { if (n.matches(':focus-visible')) show(i); }); // 鍵盤 Tab 也會換
+      n.addEventListener('click', (e) => { touched = performance.now(); if (type !== 'mouse' && i !== cur) { e.preventDefault(); show(i); } });
+    });
+    // 手指在大圖上左右滑＝換下一本／上一本，頭尾相接
+    let x = 0, y = 0;
+    stage.addEventListener('touchstart', (e) => { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
+    stage.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      e.preventDefault(); touched = performance.now();
+      show((cur + (dx < 0 ? 1 : names.length - 1)) % names.length);
+    });
+    // Autoplay（Studio 可開，預設關）：滑鼠停在這一區、手剛碰過時先不換
+    let last = performance.now();
+    setInterval(() => {
+      const now = performance.now(), every = Math.max(1, Number(sec.dataset.speed) || 3) * 1000, r = sec.getBoundingClientRect();
+      if (sec.dataset.auto !== 'on' || reduce || document.hidden || names.length < 2 || now - touched < every || sec.querySelector('.ap-body:hover') || r.top > innerHeight / 2 || r.bottom < innerHeight / 2) { last = now; return; }
+      if (now - last >= every) { last = now; show((cur + 1) % names.length); }
+    }, 200);
+
+    // 底色跟著捲動變（做法同 All articles）：從上一區的顏色慢慢混成這一區的
+    const root = document.documentElement;
+    const base = () => {
+      const css = getComputedStyle(root), prev = [...document.querySelectorAll<HTMLElement>('.section.allart')].find((s) => s.offsetParent);
+      const p = prev && getComputedStyle(prev);
+      sec.style.setProperty('--t0', p ? p.getPropertyValue('--aa-text') : css.getPropertyValue('--text'));
+      sec.style.setProperty('--m0', p ? p.getPropertyValue('--aa-muted') : css.getPropertyValue('--muted'));
+      root.style.setProperty('--aa-from', css.getPropertyValue('--bg'));
+      root.style.setProperty('--ap-to', getComputedStyle(sec).getPropertyValue('--ap-bg'));
+    };
+    base(); addEventListener('ame:theme', base);
+    let raf = 0, lastP = '';
+    const paint = () => {
+      const r = sec.getBoundingClientRect();
+      let p = r.top > 0 ? 1 - r.top / innerHeight : r.bottom > innerHeight * 0.2 ? 1 : 0;
+      p = Math.min(1, Math.max(0, p));
+      if (reduce) p = p > 0.5 ? 1 : 0;
+      const ps = (p * p * (3 - 2 * p)).toFixed(3);
+      if (ps === lastP) return;
+      lastP = ps;
+      sec.style.setProperty('--p', ps);
+      document.body.style.setProperty('--ap-p', ps); // 寫在 body：只重算 body 一個
+      root.classList.toggle('ap-lit', Number(ps) > 0.01);
+    };
+    addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); }, { passive: true });
+    addEventListener('resize', paint);
+    paint();
+  });
+</script>
+
+<style>
+  .ap-head { display: flex; align-items: center; gap: clamp(20px, 3vw, 40px); margin-bottom: clamp(20px, 3vw, 36px); }
+  .ap-head .headline { margin: 0; white-space: nowrap; }
+  /* 長箭頭：跟 All articles 同一個 */
+  .longgo { flex: 1; display: flex; align-items: center; color: var(--text); min-width: 40px; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+  .longgo:hover { text-decoration: none; transform: translateX(6px); }
+  .longgo .ln { flex: 1; height: 1.5px; background: currentColor; }
+  .longgo svg { flex: none; width: 20px; height: 24px; margin-left: -19px; }
+
+  .ap-body { display: flex; justify-content: space-between; gap: clamp(24px, 4vw, 60px); }
+  .ap-list { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .ap-list::-webkit-scrollbar { display: none; }
+  .ap-name { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 17px; line-height: 1.4; color: var(--muted); text-decoration: none; transition: color 0.3s ease; }
+  .ap-list li:first-child .ap-name { padding-top: 0; }
+  .ap-name:hover { text-decoration: none; }
+  .ap-name.on { color: var(--text); }
+  .ap-name span { min-width: 0; overflow-wrap: anywhere; }
+  .ap-name[data-tag]::after { content: attr(data-tag); order: 1; font-size: 11px; opacity: 0.7; } /* 後台：還沒公開的相簿 */
+  .ap-name svg { display: none; }
+  /* 大封面：每本都裁成一樣的正方形 */
+  .ap-stage { position: relative; isolation: isolate; display: block; flex: none; width: min(62%, 640px); aspect-ratio: 1; overflow: hidden; border-radius: var(--radius); touch-action: pan-y; -webkit-touch-callout: none; }
+  .ap-img { position: absolute; inset: 0; }
+  .ap-img :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  /* 一區一個畫面：標題以外的高度全給大封面 */
+  :global(html.snap) .ap-body { --side: calc(100dvh - var(--nav-h, 49px) - 2 * var(--vpad) - var(--headh)); --headh: calc(clamp(32px, 5.5vw, 56px) * 0.74 + clamp(20px, 3vw, 36px)); max-height: var(--side); }
+  :global(html.snap) .ap-stage { width: min(var(--side), 66%); align-self: flex-start; }
+
+  @media (max-width: 833px) and (min-height: 501px) {
+    .longgo svg { width: 14px; height: 18px; margin-left: -13px; }
+    .ap-body { flex-direction: column-reverse; justify-content: flex-end; gap: 20px; }
+    .ap-stage, :global(html.snap) .ap-stage { width: 100%; }
+    .ap-list { flex: 0 1 auto; min-height: 0; }
+    .ap-name { justify-content: space-between; padding: 9px 0; }
+    .ap-name svg { display: block; flex: none; order: 2; width: 18px; height: 18px; opacity: 0; transition: opacity 0.3s ease; } /* 選到的名字：箭頭＝再點一下進去 */
+    .ap-name[data-tag]::after { margin-right: auto; }
+    .ap-name.on svg { opacity: 1; }
+  }
+  @media (max-height: 500px) {
+    .ap-head { margin-bottom: 14px; }
+    .ap-head .headline { font-size: 36px; }
+    .ap-name { font-size: 15px; padding: 5px 0; }
+    :global(html.snap) .ap-body { --headh: calc(36px * 0.74 + 14px); }
+  }
+</style>

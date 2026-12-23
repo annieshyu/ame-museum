@@ -146,6 +146,7 @@
 | `src/water.ts` | 首頁封面的水波（一區一畫面時只鋪第一個畫面，整張照片都看得到；像 jQuery Ripples：平常隔幾秒落下一滴水、滑鼠滑過隔一段距離留一圈水波、點一下一圈水波） |
 | `src/search.ts`、`src/pages/search.json.ts` | 搜尋（放大鏡）和它用的資料 |
 | All articles 標題、停在這一區時的底色（淺暖米 #DDCFB5，往下滑時跟著捲動從海軍藍漸變過來〔oklch 色相混色，像天亮〕；頁首維持海軍藍，`html.aa-lit` 在 `src/layouts/Base.astro`） | 側欄「資料夾」點 dear diary 或 reviews → 樣子選「直欄輪播」後下面的「All articles」 | [`src/data/home.json`](src/data/home.json) `all.title`、`all.bg`（字色 `all.text`、淡字 `all.muted`） |
+| All photograph：所有相簿的名單＋一張正方形大封面，滑鼠移到名字就換封面（iPhone 點名字或左右滑）；`src/components/AllPhoto.astro` | Studio → Home → All photograph | [`src/data/home.json`](src/data/home.json) 的 `photos`（title、bg、auto、speed） |
 | `src/pages/index.astro` 標題列 | 首頁樣子是三欄錯落／輪盤／格子的資料夾名稱列：右邊固定圓形箭頭、下面一條細線，點名稱或圓圈進到那個類別（點名稱的程式在 `src/layouts/Base.astro`）；換頁動畫照 Möbius 錄影：舊頁微微縮小淡出、新頁從稍大淡入，點文章和按上一頁都一樣（`src/styles/global.css` 的 `@view-transition`）；三欄的中間欄捲動時走得比兩邊快（`src/components/PostColumns.astro`） |
 | `src/phone.ts` | 手機版面的判斷：iPhone 直拿＝手機版面；iPhone 橫拿（畫面高 500 以下）＝電腦版面，但頁首用 ≡ 側欄（Ann 12/22）。CSS 寫成 `(max-width: 833px) and (min-height: 501px)` |
 | `src/peek.ts` | 點文章時展開的大張預覽（只有在首頁點文章才會出現；設定→瀏覽方式可關）（✕、點旁邊、往右滑、在最上面往下拉、上一頁 都能關） |

@@ -9,7 +9,7 @@ import { h, requireLogin, toast } from './ui';
 import { socialSvg } from '../social';
 import { load, save, saveField, getField, flush, type Doc } from './store';
 import { uploadImage, uploadAudio, uploadVideo, stamp } from './files';
-import { applyTheme, applyText, showImage, applyHero, applyFooter, applyLook, applyDates, applySearch, applyLatest, canReadViews, applyAllArt, applyCoverNav, applyName } from './live';
+import { applyTheme, applyText, showImage, applyHero, applyFooter, applyLook, applyDates, applySearch, applyLatest, canReadViews, applyAllArt, applyAllPhoto, applyCoverNav, applyName } from './live';
 import { sortable } from './drag';
 import { token } from './gh';
 import { undoToast } from './gesture';
@@ -84,8 +84,8 @@ export function createBlock(type: 'topic', hall: string): string {
 export const topicBlock = (key: string) => CFG.blocks.find((b) => b.type === 'posts' && b.id !== 'latest' && b.hall === key) ?? null;
 
 // 抽屜的標題
-const TITLE: Record<string, string> = { hero: 'Cover', posts: "What's new!", hall: 'Folder', post: 'Post', page: 'Folder', footer: 'Footer', head: 'Header', general: 'General', allart: 'All articles' };
-const FIXED_NAME = ['hero', 'footer', 'head', 'general', 'allart']; // 這幾個一律用 Studio 的名稱
+const TITLE: Record<string, string> = { hero: 'Cover', posts: "What's new!", hall: 'Folder', post: 'Post', page: 'Folder', footer: 'Footer', head: 'Header', general: 'General', allart: 'All articles', allphoto: 'All photograph' };
+const FIXED_NAME = ['hero', 'footer', 'head', 'general', 'allart', 'allphoto']; // 這幾個一律用 Studio 的名稱
 const titleOf = (blk: HTMLElement) => (FIXED_NAME.includes(blk.dataset.blk!) ? TITLE[blk.dataset.blk!] : blk.dataset.name) || TITLE[blk.dataset.blk!] || 'Studio';
 
 // 打開設定：寬螢幕從右邊滑出、窄螢幕從下面升起一半；網站露在旁邊／上面，改了馬上看得到
@@ -152,7 +152,7 @@ async function show(blk: HTMLElement) {
 
 // ---- 改的東西要看得到 ----
 // at('.footer', 列…)＝這幾列改的是網站上的 .footer；沒寫的用整個面板的 PLACE
-const PLACE: Record<string, string> = { hero: 'top', head: 'below', posts: '[data-sec="latest"]', allart: '.section.allart', footer: '.footer', hall: '[data-head]' };
+const PLACE: Record<string, string> = { hero: 'top', head: 'below', posts: '[data-sec="latest"]', allart: '.section.allart', allphoto: '.section.allphoto', footer: '.footer', hall: '[data-head]' };
 const at = <T extends Node | null>(sel: string, ...rows: T[]) => { rows.forEach((r) => r instanceof HTMLElement && (r.dataset.at = sel)); return rows; };
 function lookAt(sel: string) {
   // iPhone：連結和 Search 都在右上 ≡ 側欄裡 → 打開側欄才看得到；碰到別的設定就收起來
@@ -208,13 +208,14 @@ function targetOf(blk: HTMLElement): HTMLElement | null {
   const b = blk.dataset.blk;
   if (b === 'head') return document.querySelector('.nav');
   if (b === 'allart') return document.querySelector('.section.allart');
+  if (b === 'allphoto') return document.querySelector('.section.allphoto');
   if (b === 'hall') return document.querySelector('[data-head]');
   if (b === 'hero' || b === 'footer' || b === 'posts') return blk.isConnected ? blk : null;
   return null;
 }
 function hrefOf(blk: HTMLElement): string {
   const b = blk.dataset.blk;
-  if (b === 'hero' || b === 'posts' || b === 'allart') return CFG.base + '/';
+  if (b === 'hero' || b === 'posts' || b === 'allart' || b === 'allphoto') return CFG.base + '/';
   if (b === 'hall') return `${CFG.base}/hall/${(blk.dataset.file || '').split('/').pop()!.replace(/\.json$/, '')}/`;
   if (b === 'post') return CFG.posts.find((p) => p.file === blk.dataset.file)?.href || '';
   return '';
@@ -254,6 +255,7 @@ async function build(blk: HTMLElement): Promise<Node[]> {
     case 'head': return headPanel();
     case 'general': return generalPanel();
     case 'allart': return allArtPanel(await load(FILES.home), await load(FILES.theme));
+    case 'allphoto': return allPhotoPanel(await load(FILES.home), await load(FILES.theme));
   }
   return [];
 }
@@ -754,6 +756,25 @@ function allArtPanel(d: Doc, theme: Doc): Node[] {
     D('Style',
       corners(L, 'allart'),
       ...toggleWith('Autoplay', o.auto !== false, (on) => put('auto', on),
+        C.slider('Speed', o.speed, { min: 1, max: 6, def: 3, step: 0.5, unit: 's' }, (n) => put('speed', n, false), (n) => put('speed', n))),
+    ),
+  ];
+}
+
+// Home → Inside → All photograph（跟 All articles 同一套設定）
+function allPhotoPanel(d: Doc, theme: Doc): Node[] {
+  const get = (k: string, def: any) => getField(d, `photos.${k}`) ?? def;
+  const set = (k: string, v: any) => saveField(d.path, `photos.${k}`, v, 'All photograph');
+  const L = lookIO(theme);
+  const o: Record<string, any> = { bg: get('bg', ''), auto: get('auto', false), speed: Number(get('speed', 3)) || 3 };
+  const put = (k: string, v: any, saveIt = true) => { o[k] = v; applyAllPhoto(o); if (saveIt) set(k, v); };
+  const title = (v: string) => applyText(`${d.path}#photos.title`, v || 'All photograph');
+  return [
+    D('Background', C.swatches('Color', String(o.bg), (c) => put('bg', c), '', '#EAEEEE')),
+    D('Content', C.textInput('Title', String(get('title', 'All photograph')), 'All photograph', (v) => { title(v); set('title', v); }, '', title)),
+    D('Style',
+      corners(L, 'photos'),
+      ...toggleWith('Autoplay', o.auto === true, (on) => put('auto', on),
         C.slider('Speed', o.speed, { min: 1, max: 6, def: 3, step: 0.5, unit: 's' }, (n) => put('speed', n, false), (n) => put('speed', n))),
     ),
   ];

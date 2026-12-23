@@ -227,6 +227,15 @@ export function applyAllArt(o: any = {}) {
   sec.querySelectorAll<HTMLElement>('.rail').forEach((r) => { o.auto === false ? (r.dataset.auto = 'off') : delete r.dataset.auto; r.dataset.speed = String(o.speed ?? 3); });
 }
 
+// ---- All photograph：底色、Autoplay、Speed ----
+export function applyAllPhoto(o: any = {}) {
+  const sec = document.querySelector<HTMLElement>('.section.allphoto');
+  if (!sec) return;
+  sec.style.setProperty('--ap-bg', o.bg || '#EAEEEE');
+  document.documentElement.style.setProperty('--ap-to', o.bg || '#EAEEEE');
+  sec.dataset.auto = o.auto === true ? 'on' : 'off'; sec.dataset.speed = String(o.speed ?? 3);
+}
+
 // ---- 封面那一排：每個資料夾要不要出現；article 底下的資料夾全部關掉才不見 ----
 export function applyCoverNav() {
   document.querySelectorAll<HTMLElement>('.cover-nav a').forEach((a) => {
