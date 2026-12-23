@@ -163,7 +163,7 @@ function row(x: NavItem, top: boolean): HTMLElement {
 }
 // ---- 資料夾裡的文章（新加的、置頂的在最上面）----
 type P = (typeof CFG.posts)[number] & { pin?: boolean };
-const hasPosts = (x: NavItem) => x.kind === 'hall' && CFG.hallInfo.find((i) => i.file === x.file)?.posts !== false;
+const hasPosts = (x: NavItem) => x.kind === 'hall';
 function postsOf(x: NavItem): P[] {
   if (!hasPosts(x)) return [];
   const list = (CFG.posts as P[]).filter((p) => p.hall === hallKey(x));
@@ -452,7 +452,7 @@ function addRow(parent: NavItem | null) {
   const li = h('li.pnew', {}, h('div.prow', {}, h('span.gut')));
   const input = nameInput('Folder name', (name) => {
     const path = `src/content/halls/${stamp()}.json`;
-    save({ kind: 'put', path, text: JSON.stringify({ name, en: '', order: 99, nav: true, home: true, posts: true }, null, 2) + '\n' }, '新增資料夾');
+    save({ kind: 'put', path, text: JSON.stringify({ name, en: '', order: 99, nav: true, home: true }, null, 2) + '\n' }, '新增資料夾');
     const item: NavItem = { href: `${CFG.base}/hall/${path.split('/').pop()!.replace('.json', '')}/`, label: name, file: path, field: 'name', off: false, foot: true, kind: 'hall', children: [] };
     parent ? parent.children.unshift(item) : tree.unshift(item); // 新加的放最上面
     CFG.allHalls.push({ file: path, key: path.split('/').pop()!.replace('.json', ''), name });

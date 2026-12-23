@@ -869,18 +869,17 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
       ...eye('Subtitle', 'en', 'showEn', '[data-head] .eyebrow'),
       ...eye('Intro', 'intro', 'showIntro', '[data-head] .intro', true),
     ),
+    // 文章／相冊固定顯示（Ann 12/23：關掉整頁就沒有意義，所以沒有這個開關；不想給人看用 ⋯ › Hide）
     album ? D('Albums',
-      ...at('section.list', ...toggleWith('Show albums', getField(d, 'posts') !== false, (on) => { set('posts', on); document.querySelector('section.list')?.classList.toggle('ed-off', !on); },
-        label('allAlbums', 'All albums'), ...at('.aw', cards([['showDate', 'Date'], ['showCount', 'Photo count']]), corners(L, 'album', theme)))),
+      ...at('section.list', label('allAlbums', 'All albums'), ...at('.aw', cards([['showDate', 'Date'], ['showCount', 'Photo count']]), corners(L, 'album', theme))),
     ) : D('Posts',
-      ...at('section.list', ...toggleWith('Show posts', getField(d, 'posts') !== false, (on) => { set('posts', on); document.querySelector('section.list')?.classList.toggle('ed-off', !on); },
-        ...at('[data-list]', cards([['showDate', 'Date'], ['showSummary', 'Summary']])),
-        ...at('.hfwrap .hlab', ...toggleWith('Featured', getField(d, 'showFeatured') !== false, (on) => { set('showFeatured', on); document.querySelector('[data-featured]')?.classList.toggle('ed-off', !on); },
-          label('featured', 'Featured'),
-          corners(L, 'featured', theme),
-          ...toggleWith('Autoplay', getField(d, 'auto') !== false, (on) => { set('auto', on); wheel((w) => w.toggleAttribute('data-auto', on)); },
-            C.slider('Speed', getField(d, 'speed') ?? 2.5, { min: 1, max: 6, def: 2.5, step: 0.5, unit: 's' }, speed, (n) => { speed(n); set('speed', n); })))),
-        ...at('.hbar', C.group('hall:stories', 'All stories', label('allStories', 'All stories'), ...at('[data-list]', corners(L, 'stories', theme)))))),
+      ...at('[data-list]', cards([['showDate', 'Date'], ['showSummary', 'Summary']])),
+      ...at('.hfwrap .hlab', ...toggleWith('Featured', getField(d, 'showFeatured') !== false, (on) => { set('showFeatured', on); document.querySelector('[data-featured]')?.classList.toggle('ed-off', !on); },
+        label('featured', 'Featured'),
+        corners(L, 'featured', theme),
+        ...toggleWith('Autoplay', getField(d, 'auto') !== false, (on) => { set('auto', on); wheel((w) => w.toggleAttribute('data-auto', on)); },
+          C.slider('Speed', getField(d, 'speed') ?? 2.5, { min: 1, max: 6, def: 2.5, step: 0.5, unit: 's' }, speed, (n) => { speed(n); set('speed', n); })))),
+      ...at('.hbar', C.group('hall:stories', 'All stories', label('allStories', 'All stories'), ...at('[data-list]', corners(L, 'stories', theme)))),
     ),
     D('Style',
       typeGroup(L, 'hallName', 'Name'),
@@ -898,7 +897,7 @@ async function generalPanel(): Promise<Node[]> {
   const reading = CFG.posts.filter((p) => p.href?.includes('/posts/') && !p.draft);
   const page: Record<string, string | undefined> = { prev: reading[1]?.href, next: reading[1]?.href, allPosts: `${CFG.base}/posts/`, allPhotos: CFG.posts.find((p) => p.href?.includes('/album/'))?.href, notFound: `${CFG.base}/404.html`, notFoundText: `${CFG.base}/404.html` };
   // 空的資料夾：目前沒有的話，這兩句不會出現在網站上 → 不顯示
-  const empty = CFG.hallInfo.find((x) => !x.book && x.posts && !CFG.posts.some((p) => p.hall === x.key));
+  const empty = CFG.hallInfo.find((x) => !x.book && !CFG.posts.some((p) => p.hall === x.key));
   page.emptyHall = page.backHome = empty && `${CFG.base}/hall/${empty.key}/`;
   const label = (k: string, name: string, def: string) => {
     if (!page[k]) return null;

@@ -2,6 +2,6 @@
 import { getCollection } from 'astro:content';
 
 export async function GET() {
-  const halls = (await getCollection('halls')).map((h) => h.data).filter((d) => d.posts && !d.book && d.name);
+  const halls = (await getCollection('halls')).map((h) => h.data).filter((d) => !d.book && d.name);
   return new Response(halls.sort((a, b) => a.order - b.order).map((d) => d.name).join('\n'));
 }

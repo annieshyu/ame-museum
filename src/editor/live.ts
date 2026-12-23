@@ -324,6 +324,5 @@ export function paintPage() {
 export function applyHall(j: any) {
   const l = document.querySelector<HTMLElement>('section.list');
   l?.classList.toggle('no-date', j.showDate === false); l?.classList.toggle('no-sum', j.showSummary === false); l?.classList.toggle('no-count', j.showCount === false);
-  l?.classList.toggle('ed-off', j.posts === false);
   document.querySelectorAll<HTMLElement & { _wheel?: { refresh: () => void } }>('.hfx [data-wheel]').forEach((w) => { w.toggleAttribute('data-auto', j.auto !== false); w.dataset.speed = String(j.speed ?? 2.5); w._wheel?.refresh(); });
 }

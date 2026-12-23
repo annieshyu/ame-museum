@@ -44,12 +44,12 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
     Promise.race([document.fonts.load(f).then(function () { return document.fonts.ready; }), new Promise(function (r) { setTimeout(r, 800); })])
       .then(function () { h.style.visibility = ''; });
   })();</script>
-  {(hall.posts || IS_PREVIEW) && <section class:list={["list", { "ed-off": !hall.posts, 'no-date': !hall.showDate, 'no-sum': !hall.showSummary, 'no-count': !hall.showCount }]}>
+  <section class:list={["list", { 'no-date': !hall.showDate, 'no-sum': !hall.showSummary, 'no-count': !hall.showCount }]}>
     {posts.length > 0 && (hall.album ? <AlbumWall albums={posts} /> : <HallPosts posts={posts} featured={hall.showFeatured !== false} auto={hall.auto} speed={hall.speed} />)}
     {!posts.length && (
       <p class="wrap lead empty"><span {...ed(FILES.labels, 'emptyHall', 'Nothing here yet.')}>{settings.labels.emptyHall}</span><a href={url()} {...ed(FILES.labels, 'backHome', 'Home')}>{settings.labels.backHome}</a></p>
     )}
-  </section>}
+  </section>
   </>}
 </Base>
 

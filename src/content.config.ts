@@ -35,7 +35,6 @@ const halls = defineCollection({
     footer: z.boolean().default(true), // 是否顯示在頁尾的連結
     onCover: z.boolean().optional(), // 是否顯示在封面名稱下面那一排（沒設定＝跟頁首一樣）
     home: z.boolean().default(true), // 是否顯示在首頁的分類卡
-    posts: z.boolean().default(true), // 這一頁放文章（像分類）；關掉＝只有文字的頁面（像「關於」）
     intro: z.string().default(''), // 頁面上的文字（標題下面）
     showEn: z.boolean().default(true), // Subtitle 的眼睛
     showIntro: z.boolean().default(true), // Intro 的眼睛

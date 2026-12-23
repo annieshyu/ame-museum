@@ -16,6 +16,8 @@ import { radiusCss, fmtIso } from './theme-css';
 // 把後台存的值蓋在預設值上。後台存檔會刪掉空白欄位，沒填的就用預設，網站不會壞掉
 function merge<T>(base: T, over: any): T {
   if (!over || typeof over !== 'object') return base;
+  // 預設是空的 {}（例如 look：各區的 Font、Size、Color…）＝有什麼就收什麼；不然存檔重建後會被丟掉
+  if (!Object.keys(base as any).length) return { ...over };
   const out: any = { ...base };
   for (const k of Object.keys(base as any)) {
     const v = over[k];
@@ -224,7 +226,7 @@ export const font = (key: string) => FONTS[key] ?? FONTS.system;
 
 // ===== 分類，依 order 排序 =====
 export type HallKey = string;
-export type Hall = { key: string; file: string; name: string; en: string; tint: string; cover?: string; order: number; nav: boolean; footer: boolean; onCover?: boolean; home: boolean; posts: boolean; intro: string; bg: string; showDate: boolean; showSummary: boolean; showCount: boolean; auto: boolean; speed: number; book?: boolean; album?: boolean; tabs?: string[]; showEn?: boolean; showIntro?: boolean; showFeatured?: boolean };
+export type Hall = { key: string; file: string; name: string; en: string; tint: string; cover?: string; order: number; nav: boolean; footer: boolean; onCover?: boolean; home: boolean; intro: string; bg: string; showDate: boolean; showSummary: boolean; showCount: boolean; auto: boolean; speed: number; book?: boolean; album?: boolean; tabs?: string[]; showEn?: boolean; showIntro?: boolean; showFeatured?: boolean };
 // 順序＝後台「頁面」清單的順序（nav.json，一個順序全站共用）；清單裡沒有的照 order 排在後面
 const navOrder = (settings.nav.items || []).flatMap((it: any) => [it?.file, ...(it?.children || [])]).filter(Boolean) as string[];
 const rank = (f: string) => { const i = navOrder.indexOf(f); return i < 0 ? 1e6 : i; };
@@ -238,7 +240,7 @@ export const HALL_LIST: Hall[] = (await getCollection('halls'))
 export const pageBg = (h?: { bg?: string; album?: boolean; book?: boolean }): string => h?.bg || (h?.book ? '' : h?.album ? settings.home.photos.bg : settings.home.all.bg);
 export const postBg = (hall: string): string => settings.theme.postBg || pageBg(getHall(hall)); // 文章頁
 export function getHall(key: string): Hall {
-  return HALL_LIST.find((h) => h.key === key) ?? { key, file: '', name: '', en: '', tint: '#8a7a66', order: 99, nav: false, footer: false, home: false, posts: true, intro: '', bg: '', showDate: true, showSummary: true, showCount: true, auto: true, speed: 2.5 };
+  return HALL_LIST.find((h) => h.key === key) ?? { key, file: '', name: '', en: '', tint: '#8a7a66', order: 99, nav: false, footer: false, home: false, intro: '', bg: '', showDate: true, showSummary: true, showCount: true, auto: true, speed: 2.5 };
 }
 
 // 導覽列、選單、頁尾共用的連結：分類 + 分頁，照 nav.json 排順序、分層
