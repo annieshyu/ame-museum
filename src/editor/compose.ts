@@ -234,7 +234,7 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
   const head = () => h('div.ed-cmp-head', {},
     h('button.l', { type: 'button', 'aria-label': 'Close', onclick: close }, '✕'),
     st.step === 'done' ? h('b') : template() ? h('div.ed-cmp-tabs', { role: 'group' },
-      h(`button${st.view === 'edit' ? '.on' : ''}`, { type: 'button', onclick: () => { if (st.view !== 'edit') render(); } }, 'Edit'),
+      h(`button${st.view === 'edit' ? '.on' : ''}`, { type: 'button', 'aria-pressed': String(st.view === 'edit'), onclick: () => { if (st.view !== 'edit') render(); } }, 'Edit'),
       h(`button${st.view === 'preview' ? '.on' : ''}`, { type: 'button', onclick: () => { if (st.view !== 'preview') preview(); } }, 'Preview')) : h('b', {}, doc ? 'Edit post' : 'New post'),
     h('span.rs', {}, st.step === 'done' ? null : h('button.sv', { type: 'button', disabled: !!st.busy || undefined, onclick: () => persist(doc ? st.draft : true, 'stay') }, st.busy ? 'Saving…' : 'Save')));
 

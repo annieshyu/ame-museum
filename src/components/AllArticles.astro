@@ -1,13 +1,13 @@
 ---
-// 首頁「All articles」：大標題＋長箭頭（點了到全部文章），下面一個資料夾一直欄，文章自己慢慢往上輪播、頭尾相接
+// 首頁文章區塊的「Columns」排法（All articles 用這個；What's new! 也能選）：大標題＋長箭頭（點了到全部文章），下面一個資料夾一直欄，文章自己慢慢往上輪播、頭尾相接
 // 照 Ann 給的 Möbius 截圖；一直欄＝首頁「樣子」選「直欄輪播」的資料夾，連在一起的會併成同一區
 import { Image } from 'astro:assets';
-import { url, formatDate, getHall, ed, when } from '../site';
+import { url, formatDate, getHall, ed, when, IS_PREVIEW } from '../site';
 import { getImage, type Post } from '../media';
 
-interface Strip { name: string; nameAttrs: Record<string, string>; hall: string; posts: Post[]; attrs: Record<string, any>; off: boolean; }
-interface Props { title: string; titleAttrs: Record<string, string>; strips: Strip[]; speed: number; auto?: boolean; }
-const { title, titleAttrs, strips, speed, auto = true } = Astro.props;
+interface Strip { name: string; nameAttrs: Record<string, string>; hall: string; posts: Post[]; attrs: Record<string, any>; off: boolean; hide?: boolean; }
+interface Props { title: string; titleAttrs: Record<string, string>; strips: Strip[]; speed: number; auto?: boolean; ids?: string[]; } // ids：後台把全部文章都放好，只顯示這幾篇
+const { title, titleAttrs, strips, speed, auto = true, ids } = Astro.props;
 ---
 <div class="wrap aa-head">
   <h2 class="headline reveal" {...titleAttrs}>{title}</h2>
@@ -16,9 +16,9 @@ const { title, titleAttrs, strips, speed, auto = true } = Astro.props;
     <svg viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l16 10-16 10" /></svg>
   </a>
 </div>
-<div class="wrap strips" style={`--n:${strips.length}`}>
+<div class="wrap strips" style={`--n:${Math.max(1, strips.filter((s) => !s.hide).length)}`}>
   {strips.map((s, si) => (
-    <div class:list={['strip', { 'ed-off': s.off }]} {...s.attrs}>
+    <div class:list={['strip', { 'ed-off': s.off }]} {...s.attrs} hidden={s.hide} data-hall={IS_PREVIEW ? s.hall : undefined}>
       <a class="sname" href={url(`hall/${s.hall}/`)}><span {...s.nameAttrs}>{s.name}</span></a>
       <div class="win aa-win">
         {/* 同一組文章放兩次，往上捲到一半時剛好接回開頭（看起來無限循環）；第二組只是畫面，讀螢幕和 Tab 都跳過 */}
@@ -28,7 +28,7 @@ const { title, titleAttrs, strips, speed, auto = true } = Astro.props;
               {s.posts.map((p, i) => {
                 const img = getImage(p, p.data.cover);
                 return (
-                  <a class:list={['ccard', { 'ed-off': p.data.draft }]} href={url(`posts/${p.id}/`)} tabindex={copy ? -1 : undefined} data-i={copy ? undefined : p.id} draggable="false">
+                  <a class:list={['ccard', { 'ed-off': p.data.draft }]} href={url(`posts/${p.id}/`)} tabindex={copy ? -1 : undefined} data-i={copy ? undefined : p.id} data-k={IS_PREVIEW ? p.id : undefined} hidden={ids && !ids.includes(p.id)} draggable="false">
                     <div class="cthumb" style={`--tint:${getHall(p.data.hall).tint}`}>{img && <Image src={img} alt="" widths={[400, 700, 1000]} sizes="(max-width: 833px) 46vw, 40vw" />}</div>
                     <div class="cap">
                       <p class="cdate" {...when(p.data.date)}>{p.data.date ? formatDate(p.data.date) : ''}</p>
@@ -59,7 +59,7 @@ const { title, titleAttrs, strips, speed, auto = true } = Astro.props;
     const off = () => rail.dataset.auto === 'off'; // Autoplay 關掉＝不自動換
     const every = () => Math.max(1, Number(rail.dataset.speed) || 4) * 1000;
     const half = () => sets[1].offsetTop - sets[0].offsetTop;
-    const cards = () => [...rail.querySelectorAll<HTMLElement>('.ccard')];
+    const cards = () => [...rail.querySelectorAll<HTMLElement>('.ccard:not([hidden])')];
     let held = 0; // 手在滑：到這個時間之前不自動換
     const hold = () => { held = performance.now() + every(); };
     // 停下來之後才把位置挪回同一段（滑動中不動它，才不會閃）
@@ -74,10 +74,10 @@ const { title, titleAttrs, strips, speed, auto = true } = Astro.props;
     // 卡片大小：直欄的高度剛好放下整數張卡片（不切到文字），照片高度跟著調，選最接近好看比例的張數
     // （電腦照片約 4:3 橫）；照片不管原本橫的直的，都裁中間填滿
     const fit = () => {
-      const sec = win.closest('.allart'); sec?.classList.remove('fitted'); // 先撐滿量可用高度，量完再整組置中
+      const sec = win.closest('.psec'); sec?.classList.remove('fitted'); // 先撐滿量可用高度，量完再整組置中
       win.style.height = ''; win.style.flex = ''; win.style.removeProperty('--ph');
       // 說明區的高度＝最長那篇的字剛好放得下（不預留空行）→ 停著時最後一行字下面不會多一截空白
-      const caps = [...(sec || win).querySelectorAll<HTMLElement>('.cap')]; // 整區一起量，兩欄卡片一樣大
+      const caps = [...(sec || win).querySelectorAll<HTMLElement>('.aa-win .cap')].filter((c) => c.offsetParent); // 整區一起量，兩欄卡片一樣大
       caps.forEach((cap) => { cap.style.height = 'auto'; });
       const capMax = Math.max(0, ...caps.map((cap) => cap.offsetHeight));
       if (capMax) caps.forEach((cap) => { cap.style.height = `${capMax}px`; });
@@ -106,12 +106,15 @@ const { title, titleAttrs, strips, speed, auto = true } = Astro.props;
       win.style.height = `${best.k * (Math.floor(best.ph) + capH) + (best.k - 1) * gap}px`; win.style.flex = 'none';
       sec?.classList.add('fitted');
     };
-    fit(); addEventListener('resize', () => { fit(); settle(); });
     // 起點：第二組的開頭（上下都滑得動）；兩欄錯開半篇
     const start = () => { const c = cards(); const k = Math.floor(c.length / 2); win.scrollTop = c[k]?.offsetTop ?? half(); };
-    start(); addEventListener('load', () => { fit(); start(); });
+    // 沒顯示（Studio 選了別的 View）：量不到大小，等顯示了再排
+    let ready = false;
+    const redo = (again = false) => { if (!win.clientWidth) { ready = false; return; } fit(); if (!ready || again) { ready = true; start(); } else settle(); };
+    redo(); addEventListener('resize', () => redo()); addEventListener('load', () => redo(true)); addEventListener('ame:strip', () => redo(true));
     const step = () => {
       if (reduce || performance.now() < held) return;
+      if (!win.clientWidth) return;
       const r = win.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
       const next = cards().find((c) => c.offsetTop > win.scrollTop + 4); // 下一篇的上緣對齊窗的上緣
       if (next) win.scrollTo({ top: next.offsetTop, behavior: 'smooth' });
@@ -119,38 +122,6 @@ const { title, titleAttrs, strips, speed, auto = true } = Astro.props;
     // 兩欄錯開一點時間換，不會同時動
     let last = performance.now() + si * (every() / 2);
     setInterval(() => { const now = performance.now(); if (off()) last = now; else if (now - last >= every()) { last = now; step(); } }, 200); // 0.2 秒看一次：Studio 改秒數馬上照新的算
-  });
-
-  document.querySelectorAll<HTMLElement>('.allart').forEach((sec) => {
-    // 原本（深藍）的顏色先記下來，混色從這裡開始；後台改 Palette 時重新記一次（ame:theme）
-    const base = () => {
-      const root = getComputedStyle(document.documentElement);
-      sec.style.setProperty('--t0', root.getPropertyValue('--text'));
-      sec.style.setProperty('--m0', root.getPropertyValue('--muted'));
-      sec.style.setProperty('--b0', root.getPropertyValue('--bg'));
-      document.documentElement.style.setProperty('--aa-from', root.getPropertyValue('--bg'));
-      document.documentElement.style.setProperty('--aa-to', getComputedStyle(sec).getPropertyValue('--aa-bg'));
-    };
-    base(); addEventListener('ame:theme', base);
-    let raf = 0, lastP = '';
-    const paint = () => {
-      const r = sec.getBoundingClientRect();
-      let p = r.top > 0 ? 1 - r.top / innerHeight : r.bottom > innerHeight * 0.2 || sec.parentElement?.querySelector('.allphoto') ? 1 : 0; // 後面還有 All photograph：顏色交給它接著變
-      p = Math.min(1, Math.max(0, p));
-      if (reduce) p = p > 0.5 ? 1 : 0;
-      p = p * p * (3 - 2 * p); // 頭尾放慢，中間順順過去
-      const ps = p.toFixed(3);
-      if (ps === lastP) return; // 沒變就不寫（停在藍色或米色時，捲動完全不重算樣式）
-      lastP = ps;
-      sec.style.setProperty('--p', ps);
-      // 整個畫面的底色一起變（上一區也跟著），沒有一條藍米交界線
-      // 寫在 body 上（不是 html）：寫在 html 上每一格都要重算整頁每個元素的樣式，捲動會卡
-      document.body.style.setProperty('--aa-p', ps);
-      document.documentElement.classList.toggle('aa-lit', p > 0.01); // 頁首維持實心海軍藍
-    };
-    addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); }, { passive: true });
-    addEventListener('resize', paint);
-    paint();
   });
 </script>
 

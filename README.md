@@ -146,6 +146,8 @@
 | `src/water.ts` | 首頁封面的水波（一區一畫面時只鋪第一個畫面，整張照片都看得到；像 jQuery Ripples：平常隔幾秒落下一滴水、滑鼠滑過隔一段距離留一圈水波、點一下一圈水波） |
 | `src/search.ts`、`src/pages/search.json.ts` | 搜尋（放大鏡）和它用的資料 |
 | All articles 標題、停在這一區時的底色（淺暖米 #DDCFB5，往下滑時跟著捲動從海軍藍漸變過來〔oklch 色相混色，像天亮〕；頁首維持海軍藍，`html.aa-lit` 在 `src/layouts/Base.astro`） | 側欄「資料夾」點 dear diary 或 reviews → 樣子選「直欄輪播」後下面的「All articles」 | [`src/data/home.json`](src/data/home.json) `all.title`、`all.bg`（字色 `all.text`、淡字 `all.muted`） |
+| What's new!、All articles、All photograph 的設定（同一套：View、Color、Title、Sort、Max、Card shows、Corners、Autoplay；預設值在 `src/theme-css.ts` 的 `SECTIONS`） | Studio → Home → 各區 | [`src/data/home.json`](src/data/home.json) `latest`、`all`、`photos` |
+| 資料夾頁的底色、卡片顯示什麼、Featured 自動換幾秒 | Studio → Folders → 資料夾 | `src/content/halls/*.json` 的 `bg`、`showDate`、`showSummary`、`showCount`、`auto`、`speed` |
 | All photograph：所有相簿的名單＋一張正方形大封面，滑鼠移到名字就換封面（iPhone 點名字或左右滑）；`src/components/AllPhoto.astro` | Studio → Home → All photograph | [`src/data/home.json`](src/data/home.json) 的 `photos`（title、bg、auto、speed） |
 | `src/pages/index.astro` 標題列 | 首頁樣子是三欄錯落／輪盤／格子的資料夾名稱列：右邊固定圓形箭頭、下面一條細線，點名稱或圓圈進到那個類別（點名稱的程式在 `src/layouts/Base.astro`）；換頁動畫照 Möbius 錄影：舊頁微微縮小淡出、新頁從稍大淡入，點文章和按上一頁都一樣（`src/styles/global.css` 的 `@view-transition`）；三欄的中間欄捲動時走得比兩邊快（`src/components/PostColumns.astro`） |
 | `src/phone.ts` | 手機版面的判斷：iPhone 直拿＝手機版面；iPhone 橫拿（畫面高 500 以下）＝電腦版面，但頁首用 ≡ 側欄（Ann 12/22）。CSS 寫成 `(max-width: 833px) and (min-height: 501px)` |
@@ -154,6 +156,7 @@
 | `src/smooth.ts` | 電腦上的平滑捲動 |
 | `src/snap.ts` | 首頁一區一個畫面（電腦滾輪換區；手機用 `index.astro` 裡的吸附樣式：每區剛好一個畫面高、頁面不會被拉過頭彈回） |
 | `src/site.ts` | 讀設定、補預設值、原本的顏色 |
+| `src/tone.ts` | 首頁有底色的區塊：往下捲時整個畫面慢慢換成那一區的顏色 |
 | `src/theme-css.ts` | 把顏色設定變成網頁的 CSS；滑桿 % 的範圍和換算（網站和後台共用） |
 | `src/social.ts` | 頁尾小圖示（照網址認出 Instagram、YouTube…） |
 | `src/colors.ts` | 100 種常用色（選色時的「常用色」） |

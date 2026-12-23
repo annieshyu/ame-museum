@@ -9,14 +9,15 @@ import { h, requireLogin, toast } from './ui';
 import { socialSvg } from '../social';
 import { load, save, saveField, getField, flush, type Doc } from './store';
 import { uploadImage, uploadAudio, uploadVideo, stamp } from './files';
-import { applyTheme, applyText, showImage, applyHero, applyFooter, applyLook, applyDates, applySearch, applyLatest, canReadViews, applyAllArt, applyAllPhoto, applyCoverNav, applyName } from './live';
+import { applyTheme, applyText, showImage, applyHero, applyFooter, applyLook, applyDates, applySearch, applySec, secOf, secHalls, artHalls, canReadViews, applyCoverNav, applyName, applyPageBg } from './live';
+import type { SecKey } from './live';
 import { sortable } from './drag';
 import { token } from './gh';
 import { undoToast } from './gesture';
 import * as C from './controls';
 import { isPhone } from '../phone';
 import { swipeSheet } from './swipe';
-import { TYPE } from '../theme-css';
+import { TYPE, SECTIONS } from '../theme-css';
 
 const FILES = {
   site: 'src/data/site.json',
@@ -71,12 +72,12 @@ export const blockBase = (id: string) => (id === 'latest' || id === 'halls' ? id
 // 首頁區塊的預設名稱
 export const BLOCK_NAMES: Record<string, string> = { posts: "What's new!" };
 // 資料夾在首頁開一區（hall＝哪個資料夾）；回傳新區塊的 id
-export function createBlock(type: 'topic', hall: string): string {
+export function createBlock(hall: string): string {
   const have = CFG.blocks.map((b) => b.id);
   const id = have.includes(`s-${hall}`) ? `s-${hall}-${stamp().slice(-4)}` : `s-${hall}`;
   save({ kind: 'edit', path: FILES.home, fn: (d) => {
     const bl = ensureBlocks(d.json).filter((b) => b.id !== id);
-    d.json.blocks = [...bl, { id, type: 'posts', hall, show: true }];
+    d.json.blocks = [...bl, { id, type: 'posts', hall, show: true, layout: 'strip' }];
   } }, '新增首頁區塊');
   return id;
 }
@@ -247,15 +248,15 @@ async function build(blk: HTMLElement): Promise<Node[]> {
   const file = blk.dataset.file || '';
   switch (blk.dataset.blk) {
     case 'hero': return coverPanel(blk, await load(FILES.home));
-    case 'posts': return blk.dataset.sec === 'latest' ? latestPanel(blk, await load(FILES.home), await load(FILES.theme)) : postsSec(blk, await load(FILES.home));
+    case 'posts': return blk.dataset.sec === 'latest' ? sectionPanel('latest', await load(FILES.home), await load(FILES.theme)) : postsSec(blk, await load(FILES.home));
     case 'hall': return hallPanel(blk, await load(file));
     case 'post': return post(blk, await load(file));
     case 'page': return page(await load(file));
     case 'footer': return footerPanel(blk, await load(FILES.footer));
     case 'head': return headPanel();
     case 'general': return generalPanel();
-    case 'allart': return allArtPanel(await load(FILES.home), await load(FILES.theme));
-    case 'allphoto': return allPhotoPanel(await load(FILES.home), await load(FILES.theme));
+    case 'allart': return sectionPanel('all', await load(FILES.home), await load(FILES.theme));
+    case 'allphoto': return sectionPanel('photos', await load(FILES.home), await load(FILES.theme));
   }
   return [];
 }
@@ -347,7 +348,7 @@ function postsSec(blk: HTMLElement, d: Doc): Node[] {
 // 自訂順序：按住一列上下拖
 function customOrder(saved: string[], hall: string | string[], change: (ids: string[]) => void) {
   const hs = [hall ?? []].flat().filter(Boolean);
-  const albums = new Set(CFG.hallInfo.filter((x) => x.album).map((x) => x.key)); // 相冊不會出現在 What's new!，不列
+  const albums = new Set(hs.length ? [] : CFG.hallInfo.filter((x) => x.album).map((x) => x.key)); // 沒指定資料夾：相冊不列
   const posts = CFG.posts.filter((p) => !albums.has(p.hall) && (!hs.length || hs.includes(p.hall)));
   const at = (id: string) => { const i = [saved ?? []].flat().indexOf(id); return i < 0 ? 9999 : i; };
   const ul = h('div.ed-list');
@@ -540,6 +541,7 @@ async function rebuild(blk: HTMLElement) {
 // ===== Studio 面板（Ann 12/22 新排版）：每一區固定照 Layout → Background → Content → Style 四個抽屜排，沒有的省略 =====
 // 條件選項收在觸發它的那一列底下（沒選就不出現），開關、換選項時在原位展開／收起，不重畫整個面板
 const D = C.drawer;
+const siteBg = () => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); // 全站底色現在的顏色
 // theme.json 的 look：各區的 Font、Size、Color、Corners、Header／Footer 的底色
 function lookIO(theme: Doc) {
   const get = (k: string) => getField(theme, `look.${k}`);
@@ -560,13 +562,14 @@ function typeCtl(L: LookIO, key: string, font = true): Node[] {
   return [
     font ? fontCards('Font', FONT_OPTS, String(L.get(`${key}.font`) || ''), (v) => L.set(`${key}.font`, v)) : null,
     C.slider('Size', L.get(`${key}.size`) ?? 100, { min: 50, max: 200, def: 100 }, (n) => L.live(`${key}.size`, n), (n) => L.set(`${key}.size`, n)),
-    C.swatches('Color', String(L.get(`${key}.color`) || ''), (c) => L.set(`${key}.color`, c), '', '', undefined, () => colorNow(TYPE[key])),
+    C.swatches('Color', String(L.get(`${key}.color`) || ''), (c) => L.set(`${key}.color`, c), '', '', undefined, () => (key === 'name' || key === 'links' ? getComputedStyle(document.documentElement).getPropertyValue('--text').trim() : colorNow(TYPE[key]))), // Header 的字在封面上會借用封面的顏色，這裡看它自己的
   ].filter(Boolean) as Node[];
 }
 // Style 抽屜裡的一個小組（可收合）
 const typeGroup = (L: LookIO, key: string, title: string, font = true) => C.group(`look:${key}`, title, ...typeCtl(L, key, font));
-const corners = (L: LookIO, key: string, label = 'Corners') =>
-  C.slider(label, L.get(`corners.${key}`) ?? '', 'radius', (n) => L.live(`corners.${key}`, n), (n) => L.set(`corners.${key}`, n));
+// 還沒自己調過＝跟著 General 的 Photo corners
+const corners = (L: LookIO, key: string, theme: Doc, label = 'Corners') =>
+  C.slider(label, L.get(`corners.${key}`) ?? theme.json.radius ?? '', 'radius', (n) => L.live(`corners.${key}`, n), (n) => L.set(`corners.${key}`, n));
 const hallName = (d: Doc) => String(getField(d, 'name') || 'Untitled');
 // 一個開關＋它底下的條件選項：開著才出現
 function toggleWith(label: string, on: boolean, change: (v: boolean) => void, ...kids: (Node | null | false)[]): Node[] {
@@ -615,7 +618,7 @@ async function headPanel(): Promise<Node[]> {
       ...at('top', C.toggle('Fade in', t.navClear === true || t.navBg === 'clear', (on) => { if (t.navBg === 'clear') setT('navBg', 'blur'); setT('navClear', on); scrollTo({ top: 0, behavior: 'smooth' }); })),
     ),
     D('Background',
-      C.swatches('Color', String(L.get('head.bg') || ''), (c) => L.set('head.bg', c)),
+      C.swatches('Color', String(L.get('head.bg') || ''), (c) => L.set('head.bg', c), '', siteBg()),
       C.slider('Opacity', op, { min: 0, max: 100, def: 90 }, (n) => { L.live('head.opacity', n); blur.hidden = n >= 100; }, (n) => { L.set('head.opacity', n); blur.hidden = n >= 100; }),
       blur,
     ),
@@ -683,101 +686,75 @@ function coverPanel(blk: HTMLElement, d: Doc): Node[] {
 }
 
 // Home → Inside → What's new!
-function latestPanel(blk: HTMLElement, d: Doc, theme: Doc): Node[] {
-  const { get, set } = blockIO(blk, d, "What's new!");
-  const L = lookIO(theme);
-  const DEF: Record<string, any> = { layout: 'wheel', visible: 3, bigFirst: true, cover: true, showMeta: true, showSummary: true, auto: false, speed: 2.5, video: true, hall: '', sort: 'date', custom: [], count: 7 };
-  // 網站上馬上變：目前全部的設定（o）改一個就整區重排一次；saveIt＝false 是拖到一半，還不存
-  const o: Record<string, any> = Object.fromEntries(Object.entries(DEF).map(([k, v]) => [k, get(k, v)]));
-  const put = (k: string, v: any, saveIt = true) => { o[k] = v; applyLatest({ ...o }); if (saveIt) set(k, v); sync(); };
-  // Folders：複選；沒選＝全部；選一個存字、選幾個存陣列。相冊不放在 What's new!，所以不列
-  const halls = () => [o.hall ?? []].flat().filter(Boolean).map(String);
-  const folders = CFG.allHalls.filter((x) => { const i = CFG.hallInfo.find((k) => k.key === x.key); return !i?.album && !i?.book; });
-  const inUse = () => CFG.posts.filter((p) => folders.some((f) => f.key === p.hall) && (!halls().length || halls().includes(p.hall)));
-  const subWheel = C.sub(o.layout === 'wheel' && !isPhone(), C.slider('Cards per view', o.visible, { min: 1, max: 7, def: 3, step: 1, unit: '' }, (n) => put('visible', n, false), (n) => put('visible', n)));
-  const subGrid = C.sub(o.layout === 'grid', C.toggle('Big first card', o.bigFirst !== false, (on) => put('bigFirst', on)));
-  // Most viewed：GoatCounter 開放讀次數才排得出來，沒開就不顯示
+// 首頁放文章的區塊共用這一個面板：What's new!（latest）、All articles（all）→ 設定項目、順序完全一樣
+//   放哪些資料夾在 Folders › 資料夾 › Show in 選（同一件事只有一個地方）
+function sectionPanel(k: SecKey, d: Doc, theme: Doc): Node[] {
+  const name = SECTIONS[k].title, L = lookIO(theme), photos = k === 'photos'; // All photograph：名單＋大封面，只有一種排法；其他設定都一樣
+  const set = (f: string, v: any) => saveField(d.path, `${k}.${f}`, v, name);
+  // 網站上馬上變：改一個就整區重排一次；saveIt＝false 是拖到一半，還不存
+  const o: Record<string, any> = { ...SECTIONS[k], ...Object.fromEntries(Object.keys(SECTIONS[k]).map((f) => [f, getField(d, `${k}.${f}`)]).filter(([, v]) => v !== undefined && v !== null && v !== '')) };
+  const put = (f: string, v: any, saveIt = true) => { o[f] = v; applySec(k, { [f]: v }); if (saveIt) set(f, v); sync(); };
+  const inUse = () => { const hs = secHalls(k); return CFG.posts.filter((p) => hs.includes(p.hall)); };
+  const subWheel = C.sub(false, C.slider('Cards per view', o.visible, { min: 1, max: 7, def: 3, step: 1, unit: '' }, (n) => put('visible', n, false), (n) => put('visible', n)));
+  const subGrid = C.sub(false, C.toggle('Big first card', o.bigFirst !== false, (on) => put('bigFirst', on)));
+  // Most viewed：GoatCounter 開放讀次數才排得出來，沒開就不顯示；正式網站的 Grid、Columns 也排不了
   const sortRow = C.seg('Sort', [['date', 'Newest'], ['views', 'Most viewed'], ['custom', 'Custom']], o.sort, (v) => put('sort', v));
   const viewsBtn = sortRow.querySelectorAll<HTMLElement>('[role="radio"]')[1];
-  viewsBtn.hidden = o.sort !== 'views';
-  canReadViews().then((ok) => { if (ok) viewsBtn.hidden = false; });
-  const orderBox = h('div', {});
-  const drawOrder = () => orderBox.replaceChildren(customOrder(o.custom, halls(), (ids) => put('custom', ids)));
-  drawOrder();
-  const subCustom = C.sub(o.sort === 'custom', orderBox);
-  const videos = C.toggle('Autoplay videos', o.video !== false, (on) => put('video', on));
-  const subAuto = C.sub(true, ...toggleWith('Autoplay', o.auto === true, (on) => put('auto', on),
-    C.slider('Speed', o.speed, { min: 1, max: 6, def: 2.5, step: 0.5, unit: 's' }, (n) => put('speed', n, false), (n) => put('speed', n))), videos);
-  subAuto.classList.add('flat'); // 這一組不再往內縮（Autoplay 跟 Corners 同一層）
+  let canViews = false;
+  canReadViews().then((ok) => { canViews = ok; sync(); });
+  const subCustom = C.sub(o.sort === 'custom', customOrder(o.custom, secHalls(k), (ids) => put('custom', ids)));
+  // Columns 是一個資料夾一欄：數字是每一欄各幾篇
+  const countBox = h('div', {});
+  let countFor = '';
+  const drawCount = () => {
+    const each = o.layout === 'strip' ? 'each' : '', use = inUse();
+    // 現在真的有幾篇：設定比它多就顯示 All（不會寫 7 但只有 3 篇，按了也沒變）
+    const have = Math.max(1, each ? Math.max(0, ...secHalls(k).map((x) => use.filter((p) => p.hall === x).length)) : use.length);
+    if (countBox.firstChild && countFor === each + have) return;
+    countFor = each + have;
+    countBox.replaceChildren(C.stepper(photos ? 'Max albums' : 'Max posts', Math.min(Number(o.count) || 7, have), 1, have, each, (n) => {
+      put('count', n >= have ? 50 : n); // All＝以後新的也會放進來
+      secOf(k)?.querySelectorAll<HTMLElement & { _wheel?: { last: () => void } }>('[data-wheel]').forEach((w) => w.offsetParent && w._wheel?.last());
+    }));
+  };
   // Card shows 的 Cover photo：只有 Wheel 可以不放照片，其他 View 一定有照片 → 不列
   const cards = h('div', {});
-  const drawCards = () => cards.replaceChildren(C.multi('Card shows', [...(o.layout === 'wheel' ? [['cover', 'Cover photo'] as [string, string]] : []), ['showMeta', 'Category & date'], ['showSummary', 'Summary']], ['cover', 'showMeta', 'showSummary'].filter((k) => o[k] !== false), () => {}, (k, on) => put(k, on)));
-  drawCards();
-  const cornerRow = corners(L, 'latest');
+  let cardsFor = '';
+  const drawCards = () => {
+    const w = o.layout === 'wheel' ? 'w' : '-';
+    if (cardsFor === w) return;
+    cardsFor = w;
+    cards.replaceChildren(C.multi('Card shows', [...(w === 'w' ? [['cover', 'Cover photo'] as [string, string]] : []), ['showMeta', 'Category & date'], ['showSummary', 'Summary']], ['cover', 'showMeta', 'showSummary'].filter((f) => o[f] !== false), () => {}, (f, on) => put(f, on)));
+  };
+  const cornerRow = corners(L, { latest: 'latest', all: 'allart', photos: 'photos' }[k], theme);
+  const videos = C.toggle('Autoplay videos', o.video !== false, (on) => put('video', on));
+  const subAuto = C.sub(true, ...toggleWith('Autoplay', o.auto === true, (on) => put('auto', on),
+    C.slider('Speed', o.speed, { min: 1, max: 6, def: SECTIONS[k].speed, step: 0.5, unit: 's' }, (n) => put('speed', n, false), (n) => put('speed', n))), videos);
+  subAuto.classList.add('flat'); // 這一組不再往內縮（Autoplay 跟 Corners 同一層）
   // 目前的設定下沒有作用的先不顯示
   function sync() {
-    const moving = o.layout === 'gallery' || o.layout === 'wheel';
-    C.reveal(subWheel, o.layout === 'wheel' && !isPhone()); C.reveal(subGrid, o.layout === 'grid'); C.reveal(subCustom, o.sort === 'custom');
-    C.reveal(subAuto, moving);
-    videos.hidden = !inUse().some((p) => p.vid); // 沒有放影片的文章：這個開關沒有作用
-    cornerRow.hidden = o.layout === 'wheel' && o.cover === false;
+    const v = o.layout;
+    C.reveal(subWheel, v === 'wheel' && !isPhone()); C.reveal(subGrid, v === 'grid'); C.reveal(subCustom, o.sort === 'custom');
+    C.reveal(subAuto, photos || ['gallery', 'wheel', 'strip'].includes(v));
+    viewsBtn.hidden = o.sort !== 'views' && !(canViews && !photos && !['grid', 'strip'].includes(v));
+    videos.hidden = photos || v === 'strip' || !inUse().some((p) => p.vid); // 沒有放影片的文章：這個開關沒有作用
+    cornerRow.hidden = v === 'wheel' && o.cover === false;
+    drawCount(); drawCards();
   }
   sync();
+  const title = (v: string) => applyText(`${d.path}#${k}.title`, v || name);
   return [
-    D('Layout',
-      pics('View', o.layout, [['gallery', 'Gallery', 'gallery'], ['columns', 'Staggered', 'columns'], ['wheel', 'Wheel', 'wheel'], ['grid', 'Grid', 'grid']], (v) => { put('layout', v); drawCards(); }),
+    photos ? null : D('Layout',
+      pics('View', o.layout, [['gallery', 'Gallery', 'gallery'], ['columns', 'Staggered', 'columns'], ['wheel', 'Wheel', 'wheel'], ['grid', 'Grid', 'grid'], ['strip', 'Columns', 'strip']], (v) => put('layout', v)),
       subWheel, subGrid,
     ),
+    D('Background', C.swatches('Color', String(o.bg || ''), (c) => put('bg', c), '', SECTIONS[k].bg || siteBg())),
     D('Content',
-      ((now: (v: string) => void) => C.textInput('Title', String(get('title', '')), BLOCK_NAMES.posts, (v) => { now(v); set('title', v); }, '', now))((v) => applyText(`${d.path}#${blockBase(blk.dataset.sec!)}.title`, v)),
-      C.multi('Folders', folders.map((x) => [x.key, x.name || 'Untitled'] as [string, string]), halls(), (vs) => { put('hall', vs.length > 1 ? vs : vs[0] || ''); drawOrder(); }),
-      sortRow,
-      subCustom,
-      C.stepper('Max posts', Number(o.count) || 7, 1, 50, '', (n) => {
-        put('count', n);
-        document.querySelectorAll<HTMLElement & { _wheel?: { last: () => void } }>('[data-sec="latest"] [data-wheel]').forEach((w) => w.offsetParent && w._wheel?.last());
-      }),
+      C.textInput('Title', String(o.title), name, (v) => { title(v); set('title', v); }, '', title),
+      sortRow, subCustom, countBox,
     ),
-    D('Style', cards, cornerRow, subAuto),
-  ];
-}
-
-// Home → Inside → All articles（哪些資料夾放進來：在每個資料夾的 Show in）
-function allArtPanel(d: Doc, theme: Doc): Node[] {
-  const get = (k: string, def: any) => getField(d, `all.${k}`) ?? def;
-  const set = (k: string, v: any) => saveField(d.path, `all.${k}`, v, 'All articles');
-  const L = lookIO(theme);
-  const o: Record<string, any> = { bg: get('bg', ''), auto: get('auto', true), speed: Number(get('speed', 3)) || 3 };
-  const put = (k: string, v: any, saveIt = true) => { o[k] = v; applyAllArt(o); if (saveIt) set(k, v); };
-  const title = (v: string) => applyText(`${d.path}#all.title`, v || 'All articles');
-  return [
-    D('Background', C.swatches('Color', String(o.bg), (c) => put('bg', c), '', '#DDCFB5')),
-    D('Content', C.textInput('Title', String(get('title', 'All articles')), 'All articles', (v) => { title(v); set('title', v); }, '', title)),
-    D('Style',
-      corners(L, 'allart'),
-      ...toggleWith('Autoplay', o.auto !== false, (on) => put('auto', on),
-        C.slider('Speed', o.speed, { min: 1, max: 6, def: 3, step: 0.5, unit: 's' }, (n) => put('speed', n, false), (n) => put('speed', n))),
-    ),
-  ];
-}
-
-// Home → Inside → All photograph（跟 All articles 同一套設定）
-function allPhotoPanel(d: Doc, theme: Doc): Node[] {
-  const get = (k: string, def: any) => getField(d, `photos.${k}`) ?? def;
-  const set = (k: string, v: any) => saveField(d.path, `photos.${k}`, v, 'All photograph');
-  const L = lookIO(theme);
-  const o: Record<string, any> = { bg: get('bg', ''), auto: get('auto', false), speed: Number(get('speed', 3)) || 3 };
-  const put = (k: string, v: any, saveIt = true) => { o[k] = v; applyAllPhoto(o); if (saveIt) set(k, v); };
-  const title = (v: string) => applyText(`${d.path}#photos.title`, v || 'All photograph');
-  return [
-    D('Background', C.swatches('Color', String(o.bg), (c) => put('bg', c), '', '#EAEEEE')),
-    D('Content', C.textInput('Title', String(get('title', 'All photograph')), 'All photograph', (v) => { title(v); set('title', v); }, '', title)),
-    D('Style',
-      corners(L, 'photos'),
-      ...toggleWith('Autoplay', o.auto === true, (on) => put('auto', on),
-        C.slider('Speed', o.speed, { min: 1, max: 6, def: 3, step: 0.5, unit: 's' }, (n) => put('speed', n, false), (n) => put('speed', n))),
-    ),
-  ];
+    D('Style', photos ? null : cards, cornerRow, subAuto),
+  ].filter(Boolean) as Node[];
 }
 
 // Footer
@@ -803,7 +780,7 @@ async function footerPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
       C.toggle('Divider', v('line', true) !== false, (on) => put('line', on)),
     ),
     D('Background',
-      C.swatches('Color', v('color', ''), (c) => put('color', c)),
+      C.swatches('Color', v('color', ''), (c) => put('color', c), '', getComputedStyle(document.documentElement).getPropertyValue('--bg-alt').trim()),
       C.photo('Photo', v('image', '') ? (getComputedStyle(blk).backgroundImage.match(/url\("?(.*?)"?\)/)?.[1] ?? '') : '', photoPicker(d, 'image', 'Footer', (u) => { blk.style.backgroundImage = `url("${u}")`; blk.classList.add('has-img'); C.reveal(subDim, true); }),
         () => { set('image', ''); blk.style.backgroundImage = ''; blk.classList.remove('has-img'); C.reveal(subDim, false); }),
       subDim,
@@ -833,10 +810,11 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
   const key = d.path.split('/').pop()!.replace(/\.json$/, '');
   const book = !!getField(d, 'book');
   // Show in：這個資料夾出現在哪裡（一個地方一顆，可以複選）
-  const strip = CFG.blocks.find((b) => b.type === 'posts' && b.hall === key && (getField(home, `${blockBase(b.id)}.layout`) ?? '') === 'strip') ?? null;
+  const art = !book && !getField(d, 'album'); // 放文章的資料夾：可以放進 What's new!、All articles
+  const strip = () => topicBlock(key); // 在 All articles 的那一塊
   const navOn = getField(d, 'nav') !== false;
-  const places: [string, string][] = [['nav', 'Header'], ['onCover', 'Cover'], ['footer', 'Footer'], ...(strip && !book ? [['all', 'All articles'] as [string, string]] : [])];
-  const cur = { nav: navOn, onCover: (getField(d, 'onCover') ?? navOn) !== false, footer: getField(d, 'footer') !== false, all: !!strip?.show } as Record<string, boolean>;
+  const places: [string, string][] = [['nav', 'Header'], ['onCover', 'Cover'], ...(art ? [['latest', "What's new!"], ['all', 'All articles']] as [string, string][] : []), ['footer', 'Footer']];
+  const cur = { nav: navOn, onCover: (getField(d, 'onCover') ?? navOn) !== false, footer: getField(d, 'footer') !== false, latest: secHalls('latest').includes(key), all: !!strip()?.show } as Record<string, boolean>;
   const showIn = C.multi('Show in', places, places.map((p) => p[0]).filter((k) => cur[k]), () => {}, (k, on) => {
     if (k === 'nav') { set('nav', on); dispatchEvent(new CustomEvent('ame:hide', { detail: { file: d.path, off: !on } })); requestAnimationFrame(() => lookAt('menu')); }
     if (k === 'footer') { set('footer', on); dispatchEvent(new CustomEvent('ame:foot', { detail: { file: d.path, on } })); requestAnimationFrame(() => lookAt('.footer')); }
@@ -849,7 +827,20 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
       const rest = me && !me.album && !me.book ? CFG.hallInfo.filter((x) => x !== me && !x.album && !x.book && x.onCover).map((x) => CFG.allHalls.find((k) => k.key === x.key)?.name || x.key) : [];
       seeHome(rest.length ? `Cover still shows “${CFG.groups.article}” because ${rest.join(', ')} is on it.` : on ? 'On the Cover now.' : 'Off the Cover now.');
     }
-    if (k === 'all' && strip) { strip.show = on; showBlock(strip.id, blockBase(strip.id), on); dispatchEvent(new CustomEvent('ame:blocks', { detail: { id: strip.id, show: on } })); seeHome(on ? 'In All articles now.' : 'Out of All articles now.'); }
+    if (k === 'latest') {
+      const all = artHalls(), now = secHalls('latest'), next = on ? all.filter((x) => x === key || now.includes(x)) : now.filter((x) => x !== key);
+      if (!next.length) { toast("What's new! needs at least one folder."); refresh(); return; }
+      const v = next.length === all.length ? '' : next.length > 1 ? next : next[0]; // 全部都放＝空白（以後新的資料夾也會放進來）
+      applySec('latest', { hall: v }); saveField(home.path, 'latest.hall', v, "What's new!");
+      seeHome(on ? "In What's new! now." : "Out of What's new! now.");
+    }
+    if (k === 'all') {
+      const st = strip();
+      if (st) { st.show = on; showBlock(st.id, blockBase(st.id), on); dispatchEvent(new CustomEvent('ame:blocks', { detail: { id: st.id, show: on } })); }
+      else if (on) CFG.blocks.push({ id: createBlock(key), type: 'posts', name: '', show: true, hall: key }); // 新的資料夾：第一次放進來
+      applySec('all');
+      seeHome(on ? 'In All articles now.' : 'Out of All articles now.');
+    }
   });
   let was = String(getField(d, 'name') || '');
   const name = textField('Name', d, 'name', 'e.g. dear diary', false, '', (v) => {
@@ -857,6 +848,13 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
     was = v; applyDates();
   });
   if (book) return [D('', showIn), D('Content', name)];
+  // 放在一起的一組：名稱、順序跟首頁的 What's new!、All articles 一樣（Title、Card shows、Corners、Autoplay、Speed）
+  const list = (c: string, on: boolean) => document.querySelector('section.list')?.classList.toggle(c, on);
+  const CLS: Record<string, string> = { showDate: 'no-date', showSummary: 'no-sum', showCount: 'no-count' };
+  const cards = (opts: [string, string][]) => C.multi('Card shows', opts, opts.map((x) => x[0]).filter((f) => getField(d, f) !== false), () => {}, (f, on) => { set(f, on); list(CLS[f], !on); });
+  type W = HTMLElement & { _wheel?: { refresh: () => void } };
+  const wheel = (f: (w: W) => void) => document.querySelectorAll<W>('.hfx [data-wheel]').forEach((w) => { f(w); w._wheel?.refresh(); });
+  const speed = (v: number) => wheel((w) => (w.dataset.speed = String(v)));
   const album = !!getField(d, 'album'); // 相冊集：Posts 那段換成相冊（沒有 Featured）
   // 沒有字：開關和樣子都沒有作用 → 不顯示
   const styles = { en: typeGroup(L, 'hallSub', 'Subtitle'), intro: typeGroup(L, 'hallIntro', 'Intro') } as Record<string, HTMLElement>;
@@ -865,20 +863,24 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
   const label = (k: string, def: string) => { const now = (v: string) => applyText(`${labels.path}#${k}`, v || def); return C.textInput('Title', String(getField(labels, k) || ''), def, (v) => { now(v); saveField(labels.path, k, v, '資料夾'); }, '', now); };
   return [
     D('', showIn),
-    D('Page header',
+    D('Background', C.swatches('Color', String(getField(d, 'bg') || ''), (c) => { applyPageBg(c); set('bg', c); }, '', siteBg())),
+    D('Content',
       name,
       ...eye('Subtitle', 'en', 'showEn', '[data-head] .eyebrow'),
       ...eye('Intro', 'intro', 'showIntro', '[data-head] .intro', true),
     ),
     album ? D('Albums',
       ...at('section.list', ...toggleWith('Show albums', getField(d, 'posts') !== false, (on) => { set('posts', on); document.querySelector('section.list')?.classList.toggle('ed-off', !on); },
-        label('allAlbums', 'All albums'))),
+        label('allAlbums', 'All albums'), ...at('.aw', cards([['showDate', 'Date'], ['showCount', 'Photo count']]), corners(L, 'album', theme)))),
     ) : D('Posts',
       ...at('section.list', ...toggleWith('Show posts', getField(d, 'posts') !== false, (on) => { set('posts', on); document.querySelector('section.list')?.classList.toggle('ed-off', !on); },
-        ...at('[data-featured]', ...toggleWith('Featured', getField(d, 'showFeatured') !== false, (on) => { set('showFeatured', on); document.querySelector('[data-featured]')?.classList.toggle('ed-off', !on); },
+        ...at('[data-list]', cards([['showDate', 'Date'], ['showSummary', 'Summary']])),
+        ...at('.hfwrap .hlab', ...toggleWith('Featured', getField(d, 'showFeatured') !== false, (on) => { set('showFeatured', on); document.querySelector('[data-featured]')?.classList.toggle('ed-off', !on); },
           label('featured', 'Featured'),
-          corners(L, 'featured'))),
-        ...at('.hbar', C.group('hall:stories', 'All stories', label('allStories', 'All stories'), ...at('[data-list]', corners(L, 'stories')))))),
+          corners(L, 'featured', theme),
+          ...toggleWith('Autoplay', getField(d, 'auto') !== false, (on) => { set('auto', on); wheel((w) => w.toggleAttribute('data-auto', on)); },
+            C.slider('Speed', getField(d, 'speed') ?? 2.5, { min: 1, max: 6, def: 2.5, step: 0.5, unit: 's' }, speed, (n) => { speed(n); set('speed', n); })))),
+        ...at('.hbar', C.group('hall:stories', 'All stories', label('allStories', 'All stories'), ...at('[data-list]', corners(L, 'stories', theme)))))),
     ),
     D('Style',
       typeGroup(L, 'hallName', 'Name'),
@@ -948,6 +950,7 @@ const VIEW_PIC: Record<string, { title: number[]; photos: number[][] }> = {
   gallery: { title: [12, 5, 64, 8], photos: [[12, 18, 46, 25], [62, 18, 14, 25]] }, // 大標題＋一張大的，露出下一張
   columns: { title: [], photos: [[12, 5, 19, 20], [12, 28, 19, 15], [34.5, 13, 19, 17], [34.5, 33, 19, 10], [57, 5, 19, 24], [57, 32, 19, 11]] }, // 三欄高高低低
   wheel: { title: [12, 6, 26, 5], photos: [[12, 17, 19, 24], [34.5, 17, 19, 24], [57, 17, 19, 24]] }, // 一排一樣大
+  strip: { title: [12, 5, 40, 6], photos: [[12, 16, 30, 13], [12, 32, 30, 13], [46, 16, 30, 13], [46, 32, 30, 13]] }, // 一個資料夾一欄
   grid: { title: [], photos: [[12, 5, 64, 20], [12, 28, 30.5, 15], [45.5, 28, 30.5, 15]] }, // 第一張大的＋兩個一排
 };
 function viewPic(k: string) {

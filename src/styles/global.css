@@ -162,4 +162,9 @@ a, button, summary, [role="button"] { -webkit-tap-highlight-color: transparent; 
 
 /* 大小寫規則（Ann 12/14 定案）：日期、區塊大標題一律小寫；文章標題和 Ann 取的名字照原樣；
    全大寫只給功能小標（Next、Previous、Featured…） */
-.lc, .gtop, .cdate, .hc .d, .eyebrow, .res small, .headline, .footer a[href$="/posts/"] { text-transform: lowercase; }
+.lc, .gtop, .cdate, .hc .d, .eyebrow, .res small, .headline, .gtitle, .footer a[href$="/posts/"] { text-transform: lowercase; }
+
+/* 有自己底色的頁面（資料夾、相簿：Studio 的 Background › Color）：頁首、頁尾不變，中間整塊換色，字自動配深色或淺色 */
+main.page-toned { --bg: var(--aa-bg); --text: var(--aa-text); --muted: var(--aa-muted); --accent: var(--aa-text); --bg-alt: color-mix(in srgb, var(--aa-text) 8%, transparent); --line: color-mix(in srgb, var(--aa-text) 14%, transparent); background: var(--aa-bg); color: var(--aa-text); min-height: 70vh; }
+main.page-toned + .footer { margin-top: 0; }
+body:has(main.page-toned) .nav.nav { background: var(--bg); backdrop-filter: none; } /* 頁首維持實心，跟首頁一樣 */

@@ -2,6 +2,7 @@
 // 用法：先 SITE_BASE=/preview npm run build，dist 放在 http://localhost:8765/preview/，再
 //   node tools/studio-effect-check.cjs [面板,面板…|all] [mac|iphone] [從哪一頁打開，例如 hall/photo/]
 // BASE=網址 可以改成檢查真網址（一樣用假登入，不會存到 GitHub）
+// ≠＝顯示的值跟畫面不一致：把每個設定改掉、再設回它原本顯示的值，畫面要跟一開始一模一樣（沒存過的預設值也查得到）
 // ✓＝馬上變而且畫面上看得到；✗＝沒變，或變的地方不在畫面上；○＝只有動作才看得出來（要另外試）
 // 只照網站現在真的看得到的設定檢查：選項打開後才出現的，會在那個選項開著的時候一起試
 const { chromium, devices } = require('playwright');
@@ -100,6 +101,7 @@ async function run(browser, name) {
     try { await go(); } catch (e) { return say('✗', `${c.key} ${what}：點不到（${e.message.split('\n')[0].slice(0, 80)}）`); }
     for (const w of [120, 250, 500, 900, 1200]) { await p.waitForTimeout(w); link ||= await p.locator('.ed-toastlink').count(); last = await p.evaluate(SNAP); r = diff(a, last, noisy); if (r.seen.length) break; }
     if (MOTION.test(c.lab)) return say('○', `${c.key} ${what}（動作，另外試）`);
+    if (/→ Custom/.test(what) && !r.seen.length) return say('○', `${c.key} ${what}（打開 Order 清單；拖曳後才換順序，另外試）`);
     if (UNSEEN.test(c.lab)) return say('○', `${c.key} ${what}（不會顯示在頁面上）`);
     const bad = Object.values(last).filter((x) => x.o.nav === 'out').map((x) => x.n);
     const atCover = await p.evaluate(() => { const c = document.documentElement.classList; return c.contains('brand-one') && !c.contains('brand-past'); }); // 在封面上：名稱本來就放大在封面的位置
@@ -108,15 +110,41 @@ async function run(browser, name) {
   }
   // 這個選項開著時才出現的設定，也一起試
   async function fresh(depth) { const seen = before; if (depth < 3) for (const c of await list()) if (!done.has(c.key) && !seen.includes(c.key)) await test(c, depth + 1); }
+  // 這一刻看得到的東西長什麼樣子（顏色、字、大小、圓角；不管位置）
+  const LOOK = () => p.evaluate((hdr) => {
+    const P = ['color', 'background-color', 'font-family', 'font-size', 'zoom', 'border-radius', 'backdrop-filter', 'filter', 'aspect-ratio', 'justify-content', 'display'], o = {};
+    const cv = (window.__cv ||= Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true }));
+    const col = (v) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = v; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data].map((x) => Math.round(x / 4)).join(); }; // 同一個顏色的不同寫法算一樣
+    for (const e of document.querySelectorAll('body, .nav, .nav *, main, main *, .footer, .footer *')) {
+      if (e.closest('.ap-list, .hero-mist, .rail .set ~ .set, [class^="ed-"]:not(.ed-off):not(.ed-empty)') || !e.offsetWidth) continue;
+      if (e.matches('.nav .links a') && !hdr) continue; // 首頁的連結跟著捲動變大變小：只在 Header 面板比
+      const c = getComputedStyle(e), k = (e.matches('.nav, .nav *') && document.documentElement.classList.contains('brand-past') ? 'past ' : '') + e.tagName.toLowerCase() + '.' + [...e.classList].filter((x) => !/^(in|on|is-|ed-)/.test(x)).slice(0, 2).join('.') + '#' + (e.dataset.id || e.dataset.k || e.closest('[data-id],[data-k]')?.dataset.id || '');
+      (o[k] ||= []).push(P.map((x) => (e.closest('.wtrack,.rail') && x === 'filter' ? '' : /color/.test(x) ? col(c.getPropertyValue(x)) : c.getPropertyValue(x))).join('|') + (e.matches('.nav,.footer,.hero') ? '|' + e.offsetHeight : ''));
+    }
+    for (const k in o) o[k] = [...new Set(o[k])].sort().join('\n');
+    return o;
+  }, name === 'Header');
   async function test(c, depth = 0) {
     if (done.has(c.key)) return; done.add(c.key);
+    await touch(c);
+    let l0 = await LOOK(), l1; // 等捲動停好
+    for (let i = 0; i < 8; i++) { await p.waitForTimeout(300); l1 = await LOOK(); if (JSON.stringify(l0) === JSON.stringify(l1)) break; l0 = l1; }
+    const url0 = p.url();
+    if (c.kind === 'color' && (await row(c.key).locator('.ed-chip').evaluate((e) => e.classList.contains('none')))) say('≠', `${c.key}：色塊是空的，看不出現在的顏色`);
+    if ((await tryAll(c, depth)) || c.kind === 'order') return; // 這一項做完就回不到原本（清單、照片）
+    if (p.url() !== url0) return;
+    let bad; // 動畫要一點時間
+    for (const w of [500, 900, 1500]) { await p.waitForTimeout(w); const l2 = await LOOK(); bad = Object.keys(l0).filter((k) => l0[k] === l1[k] && k in l2 && l2[k] !== l0[k]); if (!bad.length) return; bad = bad.map((k) => { const a = l0[k].split('\n'), b = l2[k].split('\n'); return `${k}：${a.find((x) => !b.includes(x)) || '-'} → ${b.find((x) => !a.includes(x)) || '-'}`; }); }
+    say('≠', `${c.key}：設回顯示的值，畫面跟一開始不一樣（${bad.length} 處，例 ${bad[0].slice(0, 260)}）`);
+  }
+  async function tryAll(c, depth) {
     const R = row(c.key);
     if (c.kind === 'sw') { const s = R.locator('.ed-sw'), was = await s.getAttribute('aria-checked'); for (const n of [was === 'true' ? 'off' : 'on', was === 'true' ? 'on' : 'off']) { await act(c, n, () => s.click({ timeout: 4000 })); await groups(); await fresh(depth); } }
     else if (c.kind === 'radio') {
       const n = await R.locator('[role=radio]').count(), cur = await R.locator('[role=radio]').evaluateAll((x) => x.findIndex((b) => b.getAttribute('aria-checked') === 'true'));
       for (const i of [...Array(n).keys()].filter((i) => i !== cur).concat(cur < 0 ? [] : [cur])) { const b = R.locator('[role=radio]').nth(i); if (!(await b.isVisible())) continue; await act(c, '→ ' + (await b.textContent()).replace(/^Aa/, ''), () => b.click({ timeout: 4000 })); if (i !== cur) { await groups(); await fresh(depth); } }
     } else if (c.kind === 'multi') { const n = await R.locator('.ed-multi button').count(); for (let i = 0; i < n; i++) for (let z = 0; z < 2; z++) { const b = R.locator('.ed-multi button').nth(i); await act(c, `${(await b.textContent()).replace('✓', '')} ${(await b.getAttribute('aria-pressed')) === 'true' ? '拿掉' : '選'}`, () => b.click({ timeout: 4000 })); } }
-    else if (c.kind === 'step') for (const [i, t] of [[0, '－'], [1, '＋']]) await act(c, t, () => R.locator('.ed-step button').nth(i).click({ timeout: 4000 }));
+    else if (c.kind === 'step') { const top = await R.locator('.ed-step button').nth(1).isDisabled(); for (const [i, t] of top ? [[0, '－'], [1, '＋']] : [[1, '＋'], [0, '－']]) if (!(await R.locator('.ed-step button').nth(i).isDisabled())) await act(c, t, () => R.locator('.ed-step button').nth(i).click({ timeout: 4000 })); }
     else if (c.kind === 'range') {
       const r = R.locator('.ed-range'), v = await r.evaluate((e) => [+e.value, +e.min, +e.max]);
       for (const x of [v[1], v[2], v[0]].filter((x, i, a) => a[(i + 2) % 3] !== x || i === 1)) await act(c, `拖到 ${x}`, () => r.evaluate((e, x) => { e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); }, x));
@@ -130,10 +158,10 @@ async function run(browser, name) {
       await act(c, '#ff00aa', hex('#ff00aa'));
       if (await pk.locator('.ed-range').count()) await act(c, 'Opacity 40%', () => pk.locator('.ed-range').evaluate((e) => { e.value = 40; e.dispatchEvent(new Event('input', { bubbles: true })); }));
       await act(c, 'Reset', () => pk.locator('.ed-link').click());
-      if (!def && was) await hex(was)(); await pk.locator('.ed-done').click();
+      if (was) await hex(was)(); await pk.locator('.ed-done').click();
     } else if (c.kind === 'list') {
       await act(c, '加一個', async () => { await R.locator('input').fill('Instagram https://instagram.com/x'); await R.locator('input').press('Enter'); }); await fresh(depth);
-      await act(c, '刪掉', () => R.locator('.ed-item-del').first().click());
+      await act(c, '刪掉', () => R.locator('.ed-item-del').first().click()); return true;
     } else if (c.kind === 'order') await act(c, '拖曳換順序', async () => { const it = R.locator('.ed-item'), a = await it.nth(0).boundingBox(), b = await it.nth(1).boundingBox(); await p.mouse.move(a.x + 12, a.y + a.height / 2); await p.mouse.down(); await p.waitForTimeout(500); await p.mouse.move(b.x + 12, b.y + b.height, { steps: 8 }); await p.waitForTimeout(200); await p.mouse.up(); });
     else if (c.kind === 'photo') say('○', `${c.key}（上傳照片，另外試）`);
   }
@@ -144,7 +172,7 @@ async function run(browser, name) {
   if (only) for (const c of await list()) if (!only.test(c.key)) done.add(c.key);
   try { for (let c; (c = (await list()).find((x) => !done.has(x.key))); ) await test(c); } catch (e) { say('✗', `檢查中斷：${e.message.split('\n')[0]}`); }
   await ctx.close();
-  return `== ${name}：✓ ${ok.length}　✗ ${lines.filter((x) => x[0] === '✗').length}　○ ${lines.filter((x) => x[0] === '○').length}　設定 ${done.size} 個${errs.length ? '\n程式錯誤：' + [...new Set(errs)].join(' | ') : ''}\n${lines.join('\n')}${process.env.FULL ? '\n' + ok.join('\n') : ''}`;
+  return `== ${name}：✓ ${ok.length}　✗ ${lines.filter((x) => x[0] === '✗').length}　≠ ${lines.filter((x) => x[0] === '≠').length}　○ ${lines.filter((x) => x[0] === '○').length}　設定 ${done.size} 個${errs.length ? '\n程式錯誤：' + [...new Set(errs)].join(' | ') : ''}\n${lines.join('\n')}${process.env.FULL ? '\n' + ok.join('\n') : ''}`;
 }
 (async () => {
   const b = await chromium.launch(); const q = [...PANELS];

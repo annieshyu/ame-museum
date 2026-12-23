@@ -131,6 +131,8 @@ async function checkUnpublished() {
 }
 
 function paint(s: Status) {
+  const st = stEl.parentElement as HTMLButtonElement | null;
+  if (st) st.disabled = !(s === 'error' || s === 'auth'); // 平常只是文字；存檔失敗、要重新登入時才按得下去
   if (pubState === 'running') return;
   if (s === 'idle' && unpublished) return setBarText('Changes not published', 'new');
   setBarText(TEXT[s], s === 'idle' ? 'ok' : s === 'error' || s === 'auth' ? 'bad' : 'busy');
@@ -149,7 +151,7 @@ export function initBar(): HTMLElement {
   }, dotEl, stEl);
   pubBtn = h('button.ed-pub', { onclick: onPublish }, 'Publish') as HTMLButtonElement;
   const bar = h('div.ed-bar', {}, st, h('div.ed-barbtns', {}, pubBtn, h('a.ed-live', { href: CFG.live, target: '_blank', rel: 'noopener' }, 'View site ↗')));
-  onStatus(paint);
+  onStatus(paint); paint(getStatus());
   checkUnpublished();
   document.addEventListener('visibilitychange', checkUnpublished);
   resumePublish();

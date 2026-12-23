@@ -10,11 +10,11 @@ import { formatDate, ed, url, livePath, settings, getHall, FILES, IS_PREVIEW, wh
 import { getImage, type Post } from '../media';
 import PostWheel from './PostWheel.astro';
 
-interface Props { posts: Post[]; featured?: boolean; }
-const { posts, featured: showFeatured = true } = Astro.props; // showFeatured：資料夾 Featured 的眼睛
+interface Props { posts: Post[]; featured?: boolean; auto?: boolean; speed?: number; }
+const { posts, featured: showFeatured = true, auto = true, speed = 2.5 } = Astro.props; // showFeatured：資料夾 Featured 的眼睛
 const picked = posts.filter((p) => p.data.featured);
 const featured = picked.length ? picked : posts.slice(0, 5); // 沒有勾精選：放最新 5 篇
-const wheelOpt = { auto: true, speed: Number(settings.home.latest?.speed) || 2.5, video: true, cover: true, visible: 1 }; // 秒數跟 What's new! 同一個（後台：What's new! →「多久換一篇」）
+const wheelOpt = { auto, speed, video: true, cover: true, visible: 1 }; // 自動換、秒數：這個資料夾自己的（Studio：Featured › Autoplay、Speed）
 const ICON_SL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 5h12M2 11h12"/><circle cx="6" cy="5" r="1.8" fill="var(--bg)"/><circle cx="10" cy="11" r="1.8" fill="var(--bg)"/></svg>';
 ---
 <div class="hp" data-hp>

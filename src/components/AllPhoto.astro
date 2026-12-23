@@ -6,8 +6,8 @@ import { Image } from 'astro:assets';
 import { url, ed } from '../site';
 import { getImage, albumPhotos, type Post } from '../media';
 
-interface Props { title: string; titleAttrs: Record<string, string>; albums: Post[]; hall: string; }
-const { title, titleAttrs, albums, hall } = Astro.props;
+interface Props { title: string; titleAttrs: Record<string, string>; albums: Post[]; hall: string; count?: number; }
+const { title, titleAttrs, albums, hall, count = 50 } = Astro.props; // count：Studio 的 Max albums（後台全部都放著，超過的先藏起來）
 const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(p, p.data.cover) ?? albumPhotos(p)[0]?.img })); // 沒選封面＝第一張照片
 ---
 <div class="wrap ap-head">
@@ -20,7 +20,7 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
 <div class="wrap ap-body">
   <ul class="ap-list">
     {list.map(({ p, href }, i) => (
-      <li><a class:list={['ap-name', { on: i === 0 }]} href={href} data-tag={p.data.draft ? 'Hidden' : undefined} draggable="false">
+      <li data-id={p.id} hidden={i >= count}><a class:list={['ap-name', { on: i === 0 }]} href={href} data-tag={p.data.draft ? 'Hidden' : undefined} draggable="false">
         <span {...ed(p.filePath, 'title')}>{p.data.title}</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
       </a></li>
@@ -28,8 +28,8 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
   </ul>
   {/* 每本的封面疊在同一個位置，換的時候新的那張在上面淡入 */}
   <a class="ap-stage" href={list[0]?.href} aria-label={list[0]?.p.data.title} draggable="false">
-    {list.map(({ img }, i) => (
-      <div class="ap-img" style={i ? 'opacity:0' : 'z-index:1'}>{img && <Image src={img} alt="" widths={[500, 900, 1400]} sizes="(max-width: 833px) 100vw, 680px" draggable="false" />}</div>
+    {list.map(({ p, img }, i) => (
+      <div class="ap-img" data-id={p.id} style={i ? 'opacity:0' : 'z-index:1'}>{img && <Image src={img} alt="" widths={[500, 900, 1400]} sizes="(max-width: 833px) 100vw, 680px" draggable="false" />}</div>
     ))}
   </a>
 </div>
@@ -37,7 +37,8 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
 <script>
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.querySelectorAll<HTMLElement>('.allphoto').forEach((sec) => {
-    const names = [...sec.querySelectorAll<HTMLAnchorElement>('.ap-name')], imgs = [...sec.querySelectorAll<HTMLElement>('.ap-img')];
+    const allNames = [...sec.querySelectorAll<HTMLAnchorElement>('.ap-name')], allImgs = [...sec.querySelectorAll<HTMLElement>('.ap-img')];
+    let names = allNames, imgs = allImgs;
     const stage = sec.querySelector<HTMLAnchorElement>('.ap-stage')!, box = sec.querySelector<HTMLElement>('.ap-list')!;
     let cur = 0, before = -1, z = 1, touched = 0;
     // 換到第 i 本：新封面從目前的透明度接著淡入，滑很快也不會閃
@@ -59,11 +60,24 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
     };
     let type = 'mouse'; // 這一下是滑鼠還是手指
     addEventListener('pointerdown', (e) => { type = e.pointerType; }, { capture: true, passive: true });
-    names.forEach((n, i) => {
-      n.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { touched = performance.now(); show(i); } });
-      n.addEventListener('focus', () => { if (n.matches(':focus-visible')) show(i); }); // 鍵盤 Tab 也會換
-      n.addEventListener('click', (e) => { touched = performance.now(); if (type !== 'mouse' && i !== cur) { e.preventDefault(); show(i); } });
+    allNames.forEach((n) => {
+      const i = () => names.indexOf(n);
+      n.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { touched = performance.now(); show(i()); } });
+      n.addEventListener('focus', () => { if (n.matches(':focus-visible')) show(i()); }); // 鍵盤 Tab 也會換
+      n.addEventListener('click', (e) => { touched = performance.now(); if (type !== 'mouse' && i() !== cur) { e.preventDefault(); show(i()); } });
     });
+    // Studio 改了順序、最多幾本（live.ts 排好名單後發出 ame:photos）：從第一本重新開始
+    const redo = () => {
+      const row = [...box.children].filter((l) => !(l as HTMLElement).hidden) as HTMLElement[];
+      if (!row.length) return;
+      names = row.map((l) => allNames.find((n) => l.contains(n))!); imgs = row.map((l) => allImgs.find((m) => m.dataset.id === l.dataset.id)!);
+      allImgs.forEach((m) => { m.getAnimations().forEach((a) => a.cancel()); m.style.opacity = m === imgs[0] ? '1' : '0'; m.style.zIndex = m === imgs[0] ? '1' : ''; });
+      allNames.forEach((n) => n.classList.toggle('on', n === names[0]));
+      stage.href = names[0].href; stage.setAttribute('aria-label', names[0].textContent!.trim());
+      cur = 0; before = -1; z = 1; box.scrollTop = 0;
+    };
+    sec.addEventListener('ame:photos', redo);
+    if ([...box.children].some((l) => (l as HTMLElement).hidden)) redo();
     // 手指在大圖上左右滑＝換下一本／上一本，頭尾相接
     let x = 0, y = 0;
     stage.addEventListener('touchstart', (e) => { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
@@ -81,33 +95,6 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
       if (now - last >= every) { last = now; show((cur + 1) % names.length); }
     }, 200);
 
-    // 底色跟著捲動變（做法同 All articles）：從上一區的顏色慢慢混成這一區的
-    const root = document.documentElement;
-    const base = () => {
-      const css = getComputedStyle(root), prev = [...document.querySelectorAll<HTMLElement>('.section.allart')].find((s) => s.offsetParent);
-      const p = prev && getComputedStyle(prev);
-      sec.style.setProperty('--t0', p ? p.getPropertyValue('--aa-text') : css.getPropertyValue('--text'));
-      sec.style.setProperty('--m0', p ? p.getPropertyValue('--aa-muted') : css.getPropertyValue('--muted'));
-      root.style.setProperty('--aa-from', css.getPropertyValue('--bg'));
-      root.style.setProperty('--ap-to', getComputedStyle(sec).getPropertyValue('--ap-bg'));
-    };
-    base(); addEventListener('ame:theme', base);
-    let raf = 0, lastP = '';
-    const paint = () => {
-      const r = sec.getBoundingClientRect();
-      let p = r.top > 0 ? 1 - r.top / innerHeight : r.bottom > innerHeight * 0.2 ? 1 : 0;
-      p = Math.min(1, Math.max(0, p));
-      if (reduce) p = p > 0.5 ? 1 : 0;
-      const ps = (p * p * (3 - 2 * p)).toFixed(3);
-      if (ps === lastP) return;
-      lastP = ps;
-      sec.style.setProperty('--p', ps);
-      document.body.style.setProperty('--ap-p', ps); // 寫在 body：只重算 body 一個
-      root.classList.toggle('ap-lit', Number(ps) > 0.01);
-    };
-    addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(paint); }, { passive: true });
-    addEventListener('resize', paint);
-    paint();
   });
 </script>
 

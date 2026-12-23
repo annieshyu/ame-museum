@@ -20,7 +20,7 @@ const share = getImage(post, cover) ?? photos[0]?.img;
 const L = settings.labels;
 const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 ---
-<Base title={title} description={summary} image={share}>
+<Base title={title} description={summary} image={share} bg={h.bg}>
   <section class:list={['wrap head', { 'ed-off': post.data.draft }]} data-tag={post.data.draft ? 'Hidden' : undefined} {...blk('post', post.filePath)}>
     <a class="back" href={url(`hall/${h.key}/`)}>‹ {h.name}</a>
     <h1 class="display"><span {...ed(post.filePath, 'title')}>{title}</span></h1>

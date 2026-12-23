@@ -92,7 +92,7 @@ const pool = (picked.length ? picked : posts).slice(0, 6); // 最多 6 篇候選
       });
       line.classList.add('ok');
     }
-    fit(); if (document.fonts) document.fonts.ready.then(fit); addEventListener('resize', fit);
+    fit(); if (document.fonts) document.fonts.ready.then(fit); addEventListener('resize', fit); if ('ResizeObserver' in window) { var rw = 0; new ResizeObserver(function (es) { var n = Math.round(es[0].contentRect.width); if (n && n !== rw) { rw = n; fit(); } }).observe(document.querySelector('.nf')); }
   })();
 </script>
 

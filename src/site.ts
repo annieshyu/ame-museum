@@ -3,6 +3,7 @@
 //   site.json 基本資料｜theme.json 外觀｜home.json 首頁｜footer.json 頁尾｜labels.json 其他文字｜nav.json 選單順序和子分頁
 // 分類存在 src/content/halls/，文章在 src/content/posts/
 
+import { SECTIONS } from './theme-css';
 import { getCollection } from 'astro:content';
 import siteRaw from './data/site.json';
 import themeRaw from './data/theme.json';
@@ -58,7 +59,7 @@ export const settings = {
       titleFont: 'system', bodyFont: 'system',
       logo: true, // Site name 用 AME museum 字樣（Outfit、A 是星芒；只在名稱是 AME museum 時）
       look: {} as Record<string, any>, // 各區的 Font、Size、Color、Corners，Header／Footer 的 Background、Opacity、Height（Studio 的 Content／Layout）
-      radius: 100 as number | string, // 卡片圓角（%，100＝22px）
+      radius: 10 as number | string, // 照片圓角（%，100＝22px；Ann 12/23：全站 10）
       dark: blankColors, // 每一格顏色，沒選就用 BASE_COLORS
       navLayout: 'split', // 導覽列排法：split 名稱左、連結右｜center 置中兩行｜menu 只有選單鈕
       navGap: 100, // 頁首資料夾之間的距離（%）
@@ -88,11 +89,10 @@ export const settings = {
       // 分類區：showCount 顯示幾篇、cardSize 卡片大小 %
       halls: { ...BLOCK_DEFAULTS.halls },
       // What's new!
-      latest: { ...BLOCK_DEFAULTS.posts },
+      latest: { ...BLOCK_DEFAULTS.posts, ...SECTIONS.latest },
       // All articles（資料夾樣子選「直欄輪播」的併成這一區）：標題、停在這區時的底色／字色／淡字色
-      all: { title: 'All articles', bg: '#DDCFB5', text: '#1c2430', muted: '#5d5444', speed: 3, auto: true }, // speed：All articles 自己的秒數，比精選慢（Ann 12/13：文章量是兩倍，要慢一點）
-      // All photograph（所有相簿）：標題、底色／字色／淡字色、自動換封面
-      photos: { title: 'All photograph', bg: '#EAEEEE', text: '#1c2430', muted: '#66727c', speed: 3, auto: false },
+      all: { ...SECTIONS.all }, // 設定跟 What's new! 同一套（預設值在 theme-css.ts）；speed：All articles 自己的秒數，比精選慢（Ann 12/13：文章量是兩倍，要慢一點）
+      photos: { ...SECTIONS.photos }, // All photograph（所有相簿）
     },
     homeRaw,
   ),
@@ -126,7 +126,7 @@ export function homeBlocks() {
     .filter((b) => b && b.id && b.type in BLOCK_DEFAULTS)
     .map((b) => {
       const builtin = b.id === 'latest' || b.id === 'halls';
-      const opt: any = merge((BLOCK_DEFAULTS as any)[b.type], builtin ? h[b.id] : b);
+      const opt: any = merge({ ...(BLOCK_DEFAULTS as any)[b.type], ...(b.id === 'latest' ? SECTIONS.latest : {}) }, builtin ? h[b.id] : b);
       // 某一頁的文章區（首頁按主題分區）：沒另外取標題＝用那一頁的名字（改頁名，這裡跟著變）
       if (b.type === 'posts' && !builtin && opt.hall && !b.title) {
         const hl = getHall(opt.hall);
@@ -224,7 +224,7 @@ export const font = (key: string) => FONTS[key] ?? FONTS.system;
 
 // ===== 分類，依 order 排序 =====
 export type HallKey = string;
-export type Hall = { key: string; file: string; name: string; en: string; tint: string; cover?: string; order: number; nav: boolean; footer: boolean; onCover?: boolean; home: boolean; posts: boolean; intro: string; book?: boolean; album?: boolean; tabs?: string[]; showEn?: boolean; showIntro?: boolean; showFeatured?: boolean };
+export type Hall = { key: string; file: string; name: string; en: string; tint: string; cover?: string; order: number; nav: boolean; footer: boolean; onCover?: boolean; home: boolean; posts: boolean; intro: string; bg: string; showDate: boolean; showSummary: boolean; showCount: boolean; auto: boolean; speed: number; book?: boolean; album?: boolean; tabs?: string[]; showEn?: boolean; showIntro?: boolean; showFeatured?: boolean };
 // 順序＝後台「頁面」清單的順序（nav.json，一個順序全站共用）；清單裡沒有的照 order 排在後面
 const navOrder = (settings.nav.items || []).flatMap((it: any) => [it?.file, ...(it?.children || [])]).filter(Boolean) as string[];
 const rank = (f: string) => { const i = navOrder.indexOf(f); return i < 0 ? 1e6 : i; };
@@ -235,7 +235,7 @@ export const HALL_LIST: Hall[] = (await getCollection('halls'))
 
 // 用檔名找分類；找不到（例如分類被刪掉）時回傳空名字，網站不會壞掉
 export function getHall(key: string): Hall {
-  return HALL_LIST.find((h) => h.key === key) ?? { key, file: '', name: '', en: '', tint: '#8a7a66', order: 99, nav: false, footer: false, home: false, posts: true, intro: '' };
+  return HALL_LIST.find((h) => h.key === key) ?? { key, file: '', name: '', en: '', tint: '#8a7a66', order: 99, nav: false, footer: false, home: false, posts: true, intro: '', bg: '', showDate: true, showSummary: true, showCount: true, auto: true, speed: 2.5 };
 }
 
 // 導覽列、選單、頁尾共用的連結：分類 + 分頁，照 nav.json 排順序、分層
