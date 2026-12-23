@@ -149,7 +149,7 @@
 | All articles 標題、停在這一區時的底色（淺暖米 #DDCFB5，往下滑時跟著捲動從海軍藍漸變過來〔oklch 色相混色，像天亮〕；頁首維持海軍藍，`html.aa-lit` 在 `src/layouts/Base.astro`） | 側欄「資料夾」點 dear diary 或 reviews → 樣子選「直欄輪播」後下面的「All articles」 | [`src/data/home.json`](src/data/home.json) `all.title`、`all.bg`（字色 `all.text`、淡字 `all.muted`） |
 | What's new!、All articles、All photograph 的設定（同一套：View、Color、Title、Sort、Max、Card shows、Corners、Autoplay；預設值在 `src/theme-css.ts` 的 `SECTIONS`） | Studio → Home → 各區 | [`src/data/home.json`](src/data/home.json) `latest`、`all`、`photos` |
 | 資料夾頁的底色（沒選＝跟首頁那一區一樣：文章用 All articles、相冊和相簿頁用 All photograph，`src/site.ts` 的 `pageBg`）、卡片顯示什麼、Featured 自動換幾秒 | Studio → Folders → 資料夾 | `src/content/halls/*.json` 的 `bg`、`showDate`、`showSummary`、`showCount`、`auto`、`speed` |
-| All photograph：所有相簿的名單＋一張正方形大封面，滑鼠移到名字就換封面（iPhone 點名字或左右滑）；`src/components/AllPhoto.astro` | Studio → Home → All photograph | [`src/data/home.json`](src/data/home.json) 的 `photos`（title、bg、auto、speed） |
+| All photograph：所有相簿的名單＋一張正方形大封面，滑鼠移到名字就淡入那本封面（iPhone 點名字或左右滑）；自動往上換、上下滑、滑過放大跟 All articles 同一套（`AllArticles.astro`，改一邊要一起改）；`src/components/AllPhoto.astro` | Studio → Home → All photograph | [`src/data/home.json`](src/data/home.json) 的 `photos`（title、bg、auto、speed） |
 | `src/pages/index.astro` 標題列 | 首頁樣子是三欄錯落／輪盤／格子的資料夾名稱列：右邊固定圓形箭頭、下面一條細線，點名稱或圓圈進到那個類別（點名稱的程式在 `src/layouts/Base.astro`）；換頁動畫照 Möbius 錄影：舊頁微微縮小淡出、新頁從稍大淡入，點文章和按上一頁都一樣（`src/styles/global.css` 的 `@view-transition`）；三欄的中間欄捲動時走得比兩邊快（`src/components/PostColumns.astro`） |
 | `src/phone.ts` | 手機版面的判斷：iPhone 直拿＝手機版面；iPhone 橫拿（畫面高 500 以下）＝電腦版面，但頁首用 ≡ 側欄（Ann 12/22）。CSS 寫成 `(max-width: 833px) and (min-height: 501px)` |
 | `src/peek.ts` | 點文章時展開的大張預覽（只有在首頁點文章才會出現；設定→瀏覽方式可關）（✕、點旁邊、往右滑、在最上面往下拉、上一頁 都能關） |
