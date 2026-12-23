@@ -1,6 +1,6 @@
 // ===== 畫面共用的小東西：發佈列（放在後台側欄最上面）、第一次登入卡、提示訊息 =====
 import { CFG } from './config';
-import { token, checkToken, publish } from './gh';
+import { token, checkToken, publish, headSha } from './gh';
 import { onStatus, flush, getStatus, type Status } from './store';
 import { swipeSheet } from './swipe';
 
@@ -108,13 +108,31 @@ const TEXT: Record<Status, string> = {
 let stEl: HTMLElement, dotEl: HTMLElement, pubBtn: HTMLButtonElement;
 let pubState: '' | 'confirm' | 'running' = '';
 
-export function setBarText(text: string, color: 'ok' | 'busy' | 'bad' = 'ok') {
+export function setBarText(text: string, color: 'ok' | 'busy' | 'bad' | 'new' = 'ok') {
   stEl.textContent = text;
   dotEl.className = 'ed-dot ' + color;
 }
 
+// 有沒有「已經在預覽、還沒發佈到正式網站」的修改：兩個網站是用哪一版內容建的（version.txt 第二行），不一樣就是有
+let unpublished = false;
+const versionOf = async (base: string) => {
+  try {
+    const r = await fetch(base + 'version.txt?t=' + Date.now(), { cache: 'no-store' });
+    return r.ok ? (await r.text()).trim() : '';
+  } catch { return ''; }
+};
+const shaOf = (v: string) => v.split('\n')[1] || '';
+async function checkUnpublished() {
+  if (document.hidden) return;
+  const [live, here] = (await Promise.all([liveVersion(), versionOf(CFG.base + '/')])).map(shaOf);
+  if (!live || !here) return; // 讀不到就維持原樣，不亂提示
+  unpublished = live !== here;
+  if (!pubState && getStatus() === 'idle') paint('idle');
+}
+
 function paint(s: Status) {
   if (pubState === 'running') return;
+  if (s === 'idle' && unpublished) return setBarText('Changes not published', 'new');
   setBarText(TEXT[s], s === 'idle' ? 'ok' : s === 'error' || s === 'auth' ? 'bad' : 'busy');
 }
 
@@ -132,6 +150,8 @@ export function initBar(): HTMLElement {
   pubBtn = h('button.ed-pub', { onclick: onPublish }, 'Publish') as HTMLButtonElement;
   const bar = h('div.ed-bar', {}, st, h('div.ed-barbtns', {}, pubBtn, h('a.ed-live', { href: CFG.live, target: '_blank', rel: 'noopener' }, 'View site ↗')));
   onStatus(paint);
+  checkUnpublished();
+  document.addEventListener('visibilitychange', checkUnpublished);
   resumePublish();
   return bar;
 }
@@ -159,6 +179,8 @@ async function onPublish() {
     await flush(); // 還沒存的先存好（發佈會把 GitHub 上最新的內容複製到正式網站）
     if (getStatus() === 'error' || getStatus() === 'auth') throw new Error('存檔失敗');
     const before = await liveVersion();
+    // 正式網站已經是最新的：不用再發佈（不然會一直等不到新版本）
+    if (before && shaOf(before) === (await headSha())) { unpublished = false; return pubDone('Already up to date', 'ok'); }
     await publish();
     sessionStorage.setItem('ame-pub', JSON.stringify({ before, at: Date.now() }));
     watchLive(before, Date.now());
@@ -167,9 +189,7 @@ async function onPublish() {
   }
 }
 
-const liveVersion = async () => {
-  try { return (await (await fetch(CFG.live + 'version.txt?t=' + Date.now(), { cache: 'no-store' })).text()).trim(); } catch { return ''; }
-};
+const liveVersion = () => versionOf(CFG.live);
 
 function watchLive(before: string, at: number) {
   pubState = 'running';
@@ -191,7 +211,7 @@ function pubDone(text: string, color: 'ok' | 'bad') {
   pubBtn.disabled = false;
   pubBtn.textContent = 'Publish';
   setBarText(text, color);
-  setTimeout(() => paint(getStatus()), 6000);
+  setTimeout(() => { paint(getStatus()); checkUnpublished(); }, 6000);
 }
 
 // 發佈到一半重新整理頁面：繼續等

@@ -323,6 +323,7 @@ html.ed-flash-muted :is(.eyebrow, time, .date, .hall-count, .copyright) { outlin
 .ed-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ed-green); flex-shrink: 0; display: inline-block; }
 .ed-dot.busy { background: #ff9f0a; animation: ed-pulse 1s ease-in-out infinite alternate; }
 .ed-dot.bad { background: var(--ed-red); }
+.ed-dot.new { background: var(--ed-blue); } /* 有修改還沒發佈 */
 @keyframes ed-pulse { to { opacity: .35; } }
 .ed-barbtns { display: flex; align-items: center; gap: 10px; }
 .ed-live { color: var(--ed-blue) !important; font-size: 13px; text-decoration: none !important; white-space: nowrap; }

@@ -274,7 +274,7 @@ function menu(x: NavItem, at: { x: number; y: number }) {
 }
 
 
-// 文章的「⋯」（規則 3.3）：Edit、Open page、Hide、Pin、Post、Duplicate、Delete
+// 文章的「⋯」（規則 3.3）：Edit、Open page、Hide（隱藏的是 Show）、Pin、Duplicate、Delete
 function postMenu(p: P, at: { x: number; y: number }) {
   closeMenu();
   const item = (label: string, act: () => void, cls = '') => {
@@ -287,7 +287,6 @@ function postMenu(p: P, at: { x: number; y: number }) {
     item('Open page', () => (location.href = p.href!)),
     item(p.draft ? 'Show' : 'Hide', () => setDraft(p, !p.draft)),
     item(p.pin ? 'Unpin' : 'Pin', () => setPin(p, !p.pin)),
-    p.draft ? item('Post', () => setDraft(p, false)) : null,
     item('Duplicate', () => copyPost(p)),
     h('hr'),
     item('Delete', () => removePost(p), '.red'),
@@ -309,7 +308,7 @@ function setDraft(p: P, on: boolean) {
   p.draft = on;
   saveField(p.file, 'draft', on, on ? '隱藏文章' : '公開文章');
   renderSide();
-  toast(on ? 'Hidden on the live site' : 'Posted. It goes live when you Publish');
+  toast(on ? 'Hidden on the live site' : 'Shown. It goes live when you Publish');
 }
 function setPin(p: P, on: boolean) {
   if (!canEdit() || !p.file) return;
