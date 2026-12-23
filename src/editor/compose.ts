@@ -1,7 +1,7 @@
 // ===== 發文（像 IG）：Studio 資料夾旁的 ＋，或文章「⋯」→ Edit =====
 // Ann 12/22：上傳照片只有這一個入口；網站頁面上不放上傳。文章和相冊用同一套。
 // 選照片（iPhone 打開「照片」複選；Mac 也可以拖進來）→ 全部在一頁完成（Ann 12/23，取代 Edit → Label → New post 三步）：
-//   上面像相簿：深藍底的大圖、‹ › 換張、照片下面是作品標籤（點了就能改；日期、地點從照片自動帶）
+//   上面像相簿：深藍底的大圖、‹ › 換張、照片下面是作品標籤（直接在上面打字，只有這一個地方；日期、地點從照片自動帶）
 //   比例只有一組（Original、1:1、5:4、4:3、16:9），右邊橫／直按鈕決定方向；Same ratio for all 時各張維持自己的方向
 //   照片列：拖曳排順序、✕ 刪掉、看得到傳好沒（✓ 好了、轉圈 傳送中、! 失敗點一下重傳）；第一張＝Cover
 //   標題、文字、資料夾、日期、音樂、Featured；只有一張照片時只放一組欄位
@@ -134,7 +134,6 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
   const hall0 = keyOf(doc?.fm?.hall || opt.hall || '');
   const st = {
     step: 'edit' as 'edit' | 'done', view: 'edit' as 'edit' | 'preview',
-    lab: false, // 照片標籤的欄位打開了沒
     sel: 0, same: false, busy: '',
     title: String(doc?.fm?.title || ''),
     text: isAlbum(hall0) ? String(doc?.fm?.summary || '') : parsed!.text,
@@ -353,40 +352,43 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
   // 只有一張、照片沒有自己另外的標題或介紹：只放一組欄位（不用填兩次）
   const solo = () => P.length === 1 && !P[0].own;
   let phone = isPhone();
-  let ui: { card?: HTMLElement; place?: HTMLElement; day?: HTMLInputElement; pday?: HTMLInputElement; status?: HTMLElement; share?: HTMLButtonElement } = {};
+  let ui: { meta?: HTMLElement; place?: HTMLElement; pday?: HTMLInputElement; status?: HTMLElement; share?: HTMLButtonElement } = {};
   const typing = (el?: HTMLElement) => !!el && el.contains(document.activeElement);
 
-  // 照片下面的標籤：跟訪客看到的一樣，點了就能改
-  const fillCard = () => {
-    const p = P[st.sel];
-    if (!ui.card || !p) return;
-    const meta = [p.place, labelDay(p.day)].filter(Boolean).join(' · ');
-    ui.card.replaceChildren(h(p.title ? 'cite' : 'cite.ph', {}, p.title || 'Add title'), h(meta ? 'span' : 'span.ph', {}, meta || 'Place · Date'), ...(p.about ? [h('p', {}, p.about)] : []));
+  // 照片下面的標籤：跟訪客看到的一樣，直接在上面打字（同一個字只放一個地方，Ann 12/23「不要重複」）
+  // 格子跟著字的長度變寬變高（.g 的 ::after 放同樣的字撐開）
+  const grow = (tag: 'input' | 'textarea', cls: string, v: string, ph: string, set: (v: string) => void) => {
+    const g = h(`span.g.${cls}`, { 'data-v': v || ph });
+    g.append(h(tag, { ...(tag === 'input' ? { value: v } : { rows: '1' }), placeholder: ph, 'aria-label': ph, oninput: (e: Event) => { const x = (e.target as HTMLInputElement).value; set(x); g.dataset.v = x || ph; paint(); } }, ...(tag === 'input' ? [] : [v])));
+    return g;
   };
+  const levels = (p: Ph, redo: () => void) => p.geo ? h('select.lv', { 'aria-label': 'Place format', onchange: (e: Event) => { p.level = (e.target as HTMLSelectElement).value as Level; p.place = placeText(p.geo, p.level); redo(); } },
+    ...LEVELS.map(([k, n]) => h('option', { value: k, selected: k === p.level || undefined }, n))) : null;
+  const setPlace = (p: Ph) => (v: string) => { p.place = v; p.autoPlace = false; };
+  // 地點 · 日期：日期平常顯示 Dec 23, 2026，點了出現日曆
+  const metaRow = (p: Ph): HTMLElement => {
+    const show = h('span.ds', {}, labelDay(p.day) || 'Date');
+    const d = h('input', { type: 'date', value: p.day, 'aria-label': 'Date',
+      onclick: (e: Event) => { try { (e.target as HTMLInputElement).showPicker(); } catch { /* 沒有這個功能的瀏覽器：直接打 */ } },
+      oninput: (e: Event) => { p.day = (e.target as HTMLInputElement).value; show.textContent = labelDay(p.day) || 'Date'; show.classList.toggle('ph', !p.day); } });
+    show.classList.toggle('ph', !p.day);
+    return (ui.meta = h('div.m', {}, grow('input', 'pl', p.place, 'Place', setPlace(p)), levels(p, () => ui.meta!.replaceWith(metaRow(p))), h('i', {}, '·'), h('span.d', {}, show, d)));
+  };
+  const label = (p: Ph) => h('div.ed-cmp-label', { 'data-noswipe': '' },
+    grow('input', 'tt', p.title, 'Add title', (v) => (p.title = v)),
+    metaRow(p),
+    grow('textarea', 'ab', p.about, 'Add description', (v) => (p.about = v)));
   const field = (k: string, ...right: (Node | null)[]) => h('label.ed-cmp-f', {}, h('span.k', {}, k), ...right);
-  const input = (v: string, ph: string, set: (v: string) => void, type = 'text') => h('input.v', { type, value: v, placeholder: ph, oninput: (e: Event) => { set((e.target as HTMLInputElement).value); fillCard(); } }) as HTMLInputElement;
-  const placeRow = (p: Ph): HTMLElement => (ui.place = field('Place',
-    input(p.place, 'City', (v) => { p.place = v; p.autoPlace = false; }),
-    p.geo ? h('select.lv', { 'aria-label': 'Place format', onchange: (e: Event) => { p.level = (e.target as HTMLSelectElement).value as Level; p.place = placeText(p.geo, p.level); ui.place!.replaceWith(placeRow(p)); fillCard(); } },
-      ...LEVELS.map(([k, n]) => h('option', { value: k, selected: k === p.level || undefined }, n))) : null));
+  const input = (v: string, ph: string, set: (v: string) => void, type = 'text') => h('input.v', { type, value: v, placeholder: ph, oninput: (e: Event) => { set((e.target as HTMLInputElement).value); } }) as HTMLInputElement;
+  const placeRow = (p: Ph): HTMLElement => (ui.place = field('Place', input(p.place, 'City', setPlace(p)), levels(p, () => ui.place!.replaceWith(placeRow(p)))));
   // 照片的日期、地點晚一點才讀到：只換那兩格，不動正在打的字
   function refresh() {
     const p = P[st.sel];
-    fillCard();
+    if (p && ui.meta?.isConnected && !typing(ui.meta)) ui.meta.replaceWith(metaRow(p));
     if (p && ui.place?.isConnected && !typing(ui.place)) ui.place.replaceWith(placeRow(p));
-    if (ui.day?.isConnected && !typing(ui.day)) ui.day.value = p?.day || '';
     if (ui.pday?.isConnected && !typing(ui.pday)) ui.pday.value = postDay();
   }
   const postDay = () => st.date || P.find((q) => q.day)?.day || today();
-
-  function labelForm(p: Ph) {
-    return h('div.ed-cmp-card', {},
-      h('div.t', {}, h('span', {}, `Photo ${st.sel + 1} of ${P.length}`), h('button.ed-cmp-link', { type: 'button', onclick: () => { st.lab = false; render(); } }, 'Done')),
-      field('Title', input(p.title, 'Name of this photo', (v) => (p.title = v))),
-      placeRow(p),
-      field('Date', (ui.day = input(p.day, '', (v) => (p.day = v), 'date'))),
-      field('About', h('textarea.v', { rows: '2', placeholder: 'A few words about this photo', oninput: (e: Event) => { p.about = (e.target as HTMLTextAreaElement).value; fillCard(); } }, p.about)));
-  }
 
   function postForm() {
     const one = solo(), p = P[0];
@@ -395,6 +397,7 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
     const date = input(postDay(), '', (v) => { st.date = v; if (one && p && (p.day || !p.raw)) p.day = v; }, 'date');
     ui.pday = date;
     return h('div.ed-cmp-form', {},
+      P.length && !one ? h('p.of', {}, isAlbum(st.hall) ? 'Album' : 'Post') : null, // 右邊＝整本／整篇的資訊；每張照片的字在照片下面
       h('input.t', { value: st.title, placeholder: isAlbum(st.hall) && !one ? 'Album title' : 'Title', oninput: (e: Event) => (st.title = (e.target as HTMLInputElement).value) }),
       h('textarea.cap', { rows: '2', placeholder: 'Write a caption…', oninput: (e: Event) => (st.text = (e.target as HTMLTextAreaElement).value) }, st.text),
       one ? placeRow(p) : null,
@@ -427,7 +430,6 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
     const area = h('div.ed-cmp-area', {}, frame = h('div.ed-cmp-frame', {}, img = h('img', { alt: '', draggable: 'false' }) as HTMLImageElement, h('i.grid')),
       many ? arrow(-1) : null, many ? arrow(1) : null, many ? h('span.n', {}, `${st.sel + 1} / ${P.length}`) : null);
     wireStage(area);
-    if (!solo()) { ui.card = h('button.ed-cmp-label', { type: 'button', 'aria-label': 'Edit photo label', onclick: () => { st.lab = !st.lab; render(); } }); fillCard(); }
     const reset = (q: Ph) => { q.z = 1; q.cx = .5; q.cy = .5; };
     const chips = h('div.ed-cmp-chips', {},
       ...RATIOS.map(([k, n]) => h(`button${p.ratio === k ? '.on' : ''}`, { type: 'button', onclick: () => { (st.same ? P : [p]).forEach((q) => { q.ratio = k; reset(q); }); render(); } }, n)),
@@ -440,8 +442,7 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
     stripEl = h('div.ed-cmp-strip', { 'data-noswipe': '' });
     wireStrip(stripEl);
     return h('div.ed-cmp-photo', {},
-      h('div.ed-cmp-stage', {}, area, ui.card),
-      phone && st.lab && !solo() ? labelForm(p) : null,
+      h('div.ed-cmp-stage', {}, area, solo() ? null : label(p)),
       chips, same, h('div.ed-cmp-up', { hidden: true }, h('span'), h('em', {}, h('i'))), stripEl);
   }
 
@@ -452,11 +453,10 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
     phone = isPhone();
     if (st.view === 'preview') { st.view = 'edit'; }
     const left = photoSide();
-    const lab = !phone && st.lab && P.length && !solo() ? labelForm(P[st.sel]) : null;
     const form = postForm();
     // 已公開的文章：右上 Save 就是存，下面不再放第二個存檔鈕
     if (!doc || st.draft) ui.share = h('button.ed-cmp-share', { type: 'button', onclick: () => persist(false, 'done') }, 'Share') as HTMLButtonElement;
-    box.replaceChildren(head(), h('div.ed-cmp-one', {}, left, h('div.ed-cmp-right', {}, lab, form)), ui.share ? h('div.ed-cmp-foot', {}, ui.share) : '');
+    box.replaceChildren(head(), h('div.ed-cmp-one', {}, left, h('div.ed-cmp-right', {}, form)), ui.share ? h('div.ed-cmp-foot', {}, ui.share) : '');
     strip(); sync(); paint();
     for (const [c, y, x] of at) { const e = box.querySelector<HTMLElement>('.' + c); if (e) { e.scrollTop = y; e.scrollLeft = x; } }
     box.querySelector('.ed-cmp-th.sel')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
