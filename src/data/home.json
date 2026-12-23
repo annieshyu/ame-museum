@@ -25,7 +25,7 @@
     "show": true,
     "title": "what's new!",
     "count": 4,
-    "showMeta": true,
+    "showMeta": false,
     "layout": "gallery",
     "titlePhoto": true,
     "auto": true,
