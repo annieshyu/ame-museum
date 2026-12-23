@@ -28,7 +28,8 @@
     "showMeta": true,
     "layout": "gallery",
     "titlePhoto": true,
-    "auto": true
+    "auto": true,
+    "showSummary": false
   },
   "blocks": [
     {
