@@ -25,6 +25,7 @@ export type Cfg = {
   posts: { id: string; title: string; hall: string; draft?: boolean; pin?: boolean; vid?: boolean; href?: string; file?: string }[];
   sections: { latest: Record<string, any>; all: Record<string, any>; photos: Record<string, any> }; // What's new!、All articles 現在的設定
   blocks: { id: string; type: string; name: string; show: boolean; hall: string }[]; // 首頁區塊
-  hallInfo: { file: string; key: string; posts: boolean; album?: boolean; book?: boolean; onCover: boolean }[]; // 每一頁放不放文章 // 首頁What's new!「自訂順序」用
+  postBg: string;
+  hallInfo: { file: string; key: string; posts: boolean; album?: boolean; book?: boolean; bg: string; onCover: boolean }[]; // 每一頁放不放文章 // 首頁What's new!「自訂順序」用
 };
 export const CFG: Cfg = JSON.parse(document.getElementById('ed-config')!.textContent!);

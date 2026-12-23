@@ -1,13 +1,14 @@
 ---
 // 文章頁＝圖文部落格（參考 Studio Doe journal，Ann 2026-12-13 定）
-//   米白底、大標題靠左、照片跟頁首同寬（兩張並排）、內文窄一欄靠左
+//   底色跟資料夾頁一樣（米色）、大標題靠左、照片跟頁首同寬（兩張並排）、內文窄一欄靠左
 //   最後是頁尾顏色的「上一篇／下一篇」區；到底再往下拉換下一篇、到頂往下拉回上一篇（src/pull.ts）
 import { Image } from 'astro:assets';
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import VideoBlock from '../../components/VideoBlock.astro';
 import AudioPlayer from '../../components/AudioPlayer.astro';
-import { getHall, settings, url, formatDate, IS_PREVIEW, FILES, ed, ph, blk, edImg, when } from '../../site';
+import { getHall, postBg, settings, url, formatDate, IS_PREVIEW, FILES, ed, ph, blk, edImg, when } from '../../site';
+import { toneVars } from '../../theme-css';
 import { getReadingOrder, getImage, getFile, embedUrl, type Post } from '../../media';
 
 export async function getStaticPaths() {
@@ -37,10 +38,10 @@ const pvJump = `(function(){var t=performance.getEntriesByType('navigation')[0];
 const nextImg = nextPost ? getImage(nextPost, nextPost.data.cover) : undefined;
 // 尾頁區（NEXT 那區）＝網站深藍底，只有頁尾是深灰（Ann 2026-12-14）
 const endBg = 'var(--bg)';
-const postBg = settings.theme.postBg || '#F7F3EC';
+const tone = { '--post-bg': postBg(hall), ...toneVars(postBg(hall)) }; // 底色跟它的資料夾一樣；底色淺配深色字、底色深配淺色字
 ---
 <Base title={title} description={summary} image={img}>
-  <div class="post-page" style={`--post-bg:${postBg};--end-bg:${endBg}`}>
+  <div class="post-page" style={{ ...tone, '--end-bg': endBg }}>
     {/* 拉換篇過來的：一開始就擋掉剛才拉的餘力，停在最上面（要在頁面讀進來時馬上跑） */}
     <script is:inline>
       if (sessionStorage.getItem('ame-pull')) {
@@ -178,13 +179,13 @@ const postBg = settings.theme.postBg || '#F7F3EC';
 </script>
 
 <style>
-  /* ---- 整頁：米白底、深色字；頁首維持實心深藍（跟 All articles 一樣），頁尾不動 ---- */
+  /* ---- 整頁：米色底、深色字；頁首維持實心深藍（跟 All articles 一樣），頁尾不動 ---- */
   :global(html:has(.post-page)) { overscroll-behavior-y: none; }
   :global(body:has(.post-page)) { background: transparent; }
   :global(body:has(.post-page) main) { background: var(--post-bg); }
-  :global(body:has(.post-page) .nav[data-clear]:not(.scrolled)) { background: var(--nav); border-bottom-color: var(--line); backdrop-filter: saturate(180%) blur(20px); } /* 米白頁：頁首一開始就是半透明深藍（跟全站一樣），不會整個透明看不到字 */
+  :global(body:has(.post-page) .nav.nav) { background: var(--bg); backdrop-filter: none; } /* 頁首維持實心，跟首頁、資料夾頁一樣 */
   :global(body:has(.endband) .footer) { margin-top: 0; }
-  .post-page { --text: #1c2430; --muted: #5d5444; --line: rgba(28, 36, 48, .14); --accent: #1c2430; color: var(--text); background: var(--post-bg); }
+  .post-page { --text: var(--aa-text); --muted: var(--aa-muted); --line: color-mix(in srgb, var(--aa-text) 14%, transparent); --accent: var(--aa-text); color: var(--text); background: var(--post-bg); }
 
   /* ---- 版面：照片跟頁首同寬；文字往內縮、窄一欄、靠左 ---- */
   .pw { --in: 72px; --gap: 100px; width: min(100% - 44px, var(--max)); margin-inline: auto; padding-bottom: 140px; }

@@ -36,8 +36,8 @@ export function applyTheme(t: any) {
   document.getElementById('ed-theme')!.textContent = themeCss(colors, radius);
   dispatchEvent(new Event('ame:theme')); // All articles 的漸變底色重新記一次
   document.documentElement.style.setProperty('--photo', photoFilter(t.photoColor));
-  document.querySelector<HTMLElement>('.post-page')?.style.setProperty('--post-bg', t.postBg || '#F7F3EC');
-  document.querySelector<HTMLElement>('[data-peek]')?.style.setProperty('--peek-bg', t.postBg || '#F7F3EC');
+  CFG.postBg = t.postBg || '';
+  paintPage();
   // 版型
   const nav = document.querySelector<HTMLElement>('.nav');
   const menu = document.querySelector<HTMLElement>('[data-menu]');
@@ -191,6 +191,7 @@ const turn: Record<SecKey, number> = { latest: 0, all: 0, photos: 0 };
 export async function applySec(k: SecKey, change: any = {}) {
   const o = cur[k];
   for (const [f, v] of Object.entries(change)) o[f] = v === '' || v == null ? (SECTIONS[k] as any)[f] ?? v : v; // 空白＝預設值
+  if ('bg' in change) paintPage(); // 內頁沒自己選底色時跟著這一區
   const sec = secOf(k);
   if (!sec) return;
   const mine = ++turn[k], hs = secHalls(k);
@@ -287,16 +288,38 @@ export function applyName(name: string, logo: boolean) {
 }
 
 // ---- 資料夾頁、相簿頁自己的底色（Studio：Folders › 資料夾 › Background）----
-export function applyPageBg(bg: string) {
-  const m = document.querySelector<HTMLElement>('main');
-  if (!m) return;
+type Info = (typeof CFG.hallInfo)[number];
+const infoOf = (key?: string) => CFG.hallInfo.find((x) => x.key === key);
+// 沒自己選底色時：相冊＝All photograph 的底色、about AME＝全站底色、其他＝All articles 的底色（跟 site.ts 的 pageBg 同一套）
+export const baseBg = (h?: Info) => (h?.book ? '' : String((h?.album ? cur.photos : cur.all).bg || ''));
+export const pageBg = (h?: Info) => h?.bg || baseBg(h);
+export const postBg = (hall?: string) => CFG.postBg || pageBg(infoOf(hall));
+export function applyPageBg(file: string, bg: string) { // Studio 改了一個資料夾的底色
+  const h = CFG.hallInfo.find((x) => x.file === file);
+  if (h) h.bg = bg;
+  paintPage();
+}
+// 照現在的設定，把這一頁（資料夾、相簿、文章）的底色重新套一次
+export function paintPage() {
+  const here = location.pathname, same = (href?: string) => !!href && new URL(href, location.href).pathname === here;
+  const peek = document.querySelector<HTMLElement>('[data-peek]');
+  if (peek) peek.dataset.bgs = JSON.stringify((JSON.parse(peek.dataset.order || '[]') as string[]).map((u) => postBg(CFG.posts.find((p) => p.href && new URL(p.href, location.href).pathname === new URL(u, location.href).pathname)?.hall)));
+  const post = document.querySelector<HTMLElement>('.post-page');
+  if (post) {
+    const bg = postBg(CFG.posts.find((p) => same(p.href))?.hall);
+    for (const [n, v] of Object.entries({ '--post-bg': bg, ...toneVars(bg) })) post.style.setProperty(n, v);
+    return;
+  }
+  const m = document.querySelector<HTMLElement>('main'), key = here.match(/\/hall\/([^/]+)\//)?.[1];
+  const h = infoOf(key && decodeURIComponent(key)) ?? infoOf(CFG.posts.find((p) => same(p.href))?.hall);
+  if (!m || (!h && !here.startsWith(`${CFG.base}/posts/`))) return; // 首頁、404 不換
+  let bg = pageBg(h);
   if (bg.toLowerCase() === getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().toLowerCase()) bg = ''; // 跟全站底色一樣＝不用另外換
   m.classList.toggle('page-toned', !!bg);
   for (const [n, v] of Object.entries(toneVars(bg))) bg ? m.style.setProperty(n, v) : m.style.removeProperty(n);
 }
 // 資料夾頁：剛存的設定重新整理後先套回來（網站要一兩分鐘才重建好）
 export function applyHall(j: any) {
-  applyPageBg(j.bg || '');
   const l = document.querySelector<HTMLElement>('section.list');
   l?.classList.toggle('no-date', j.showDate === false); l?.classList.toggle('no-sum', j.showSummary === false); l?.classList.toggle('no-count', j.showCount === false);
   l?.classList.toggle('ed-off', j.posts === false);

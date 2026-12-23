@@ -2,7 +2,7 @@
 // 所有文章：依日期由新到舊，上方可以點分類
 import Base from '../../layouts/Base.astro';
 import PostCard from '../../components/PostCard.astro';
-import { HALL_LIST, settings, url, FILES, ed, IS_PREVIEW } from '../../site';
+import { HALL_LIST, pageBg, settings, url, FILES, ed, IS_PREVIEW } from '../../site';
 import { getPosts } from '../../media';
 
 const posts = await getPosts();
@@ -10,7 +10,7 @@ const title = settings.labels.allPosts;
 // 只列出有文章的分類
 const halls = HALL_LIST.filter((h) => posts.some((p) => p.data.hall === h.key));
 ---
-<Base title={title}>
+<Base title={title} bg={pageBg()}>
   <section class="wrap head">
     <h1 class="display reveal lc"><span {...ed(FILES.labels, 'allPosts', 'All articles')}>{title}</span></h1>
     {halls.length > 0 && (
@@ -27,6 +27,7 @@ const halls = HALL_LIST.filter((h) => posts.some((p) => p.data.hall === h.key));
 <style>
   .head { padding: 60px 0 69px; text-align: center; display: grid; gap: 28px; justify-items: center; }
   @media (max-width: 833px) and (min-height: 501px) { .head { padding: 40px 0 41px; } } /* 頁首→大標題 ＝ 分類連結→文章（跟類別頁一樣：電腦約 72、手機約 44） */
+  .head + .wrap { padding-bottom: clamp(60px, 10vw, 140px); } /* 最後一排跟頁尾的距離，跟相簿頁一樣 */
   /* 分類連結：只有字、沒有灰色圓鈕（Ann 12/14）；滑過字變亮 */
   .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; }
   .chips a { color: var(--muted); font-size: 14px; transition: color 0.2s ease; }
