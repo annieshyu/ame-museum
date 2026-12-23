@@ -683,8 +683,6 @@ html.ed-cmp-open { overflow: hidden; }
 .ed-cmp-done b { font-size: 22px; }
 .ed-cmp-done p { margin: 0; color: var(--ed-muted); }
 .ed-cmp-done .ed-btn { width: auto; padding: 12px 28px; }
-/* 資料夾的 Show posts／Show albums 關掉：馬上不見（跟正式網站一樣） */
-section.list.ed-off { display: none; }
 .ed-toastlink { color: inherit; font-weight: 600; text-decoration: underline; margin-left: 6px; pointer-events: auto; }
 /* 沒有作用而藏起來的列：一定要真的不見（.ed-row 自己的 display 會蓋過 hidden） */
 .ed-panel [hidden] { display: none !important; }

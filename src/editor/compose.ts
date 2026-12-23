@@ -401,7 +401,7 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
 
   function postForm() {
     const one = solo(), p = P[0];
-    const folders = CFG.hallInfo.filter((x) => x.posts !== false).map((x) => CFG.allHalls.find((a) => a.key === x.key) || { key: x.key, name: x.key, file: x.file });
+    const folders = CFG.hallInfo.map((x) => CFG.allHalls.find((a) => a.key === x.key) || { key: x.key, name: x.key, file: x.file });
     const audioName = h('span.v', {}, st.audio ? st.audio.split('/').pop()! : '');
     const date = input(postDay(), '', (v) => { st.date = v; if (one && p && (p.day || !p.raw)) p.day = v; }, 'date');
     ui.pday = date;
