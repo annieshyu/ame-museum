@@ -85,6 +85,7 @@ export function initPeek() {
   function load(s: Slot, url: string) {
     if (s.url === url) return;
     s.url = url; s.base = 0; s.ready = false;
+    s.el.style.setProperty('--peek-bg', JSON.parse(peek.dataset.bgs || '[]')[order.indexOf(url)] || ''); // 讀好之前先墊這篇的底色
     s.frame.style.opacity = '0';
     const src = url === 'about:blank' ? url : url + (url.includes('?') ? '&' : '?') + 'peek';
     try { s.frame.contentWindow!.location.replace(src); } catch { s.frame.src = src; }

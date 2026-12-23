@@ -3,7 +3,7 @@
 import Base from '../../layouts/Base.astro';
 import HallPosts from '../../components/HallPosts.astro'; // 精選輪播＋All stories（格子／清單、排序）
 import AlbumWall from '../../components/AlbumWall.astro'; // 相冊集：封面牆
-import { HALL_LIST, getHall, settings, url, IS_PREVIEW, FILES, ed, ph } from '../../site';
+import { HALL_LIST, getHall, pageBg, settings, url, IS_PREVIEW, FILES, ed, ph } from '../../site';
 import { getPosts, getAlbums } from '../../media';
 import { getEntry } from 'astro:content';
 
@@ -19,7 +19,7 @@ const posts = [...all.filter((p) => p.data.pin), ...all.filter((p) => !p.data.pi
 const SHEETS = 14; // 小書：封面＋14 張內頁＝15 張紙、30 面（Ann 定的）
 const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 1}`, `b${i + 1}`]).flat()].map((n) => url(`img/book/${n}.webp`) + '?v=2');
 ---
-<Base title={hall.name} bg={hall.bg}>
+<Base title={hall.name} bg={pageBg(hall)}>
   {hall.book ? (
     /* 小書：DearFlip 3D 翻頁（真的一張一張翻，翻過去的紙落在左邊）。手撕紙、中間暗紅縫線；封面用原本 Canva 封面的縫線和小線頭
        紙的圖在 public/img/book/（c＝封面，f＝每張紙正面，b＝背面）；DearFlip 在 public/dflip/（有改過，見 README） */

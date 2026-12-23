@@ -1,11 +1,11 @@
 ---
 // 一本相冊（Ann 12/22 選「封面牆 → 相冊頁」）：
 //   上面 ‹ 相冊集名稱、相冊名大標、日期 · 幾張；下面照片照原本比例交錯排（電腦 3 欄、手機 2 欄）
-//   點照片＝全螢幕看：深藍霧化底、✕ ‹ › 圓鈕（跟 Home 預覽同一種）、下面 3 / 36；手機左右滑換張、沒有箭頭
+//   點照片＝全螢幕看：底色跟頁面一樣（冰藍灰）、✕ ‹ › 圓鈕（跟 Home 預覽同一種）、下面 3 / 36；手機左右滑換張、沒有箭頭
 //   照片＝這本相冊內文裡的照片（Studio 在相冊裡加照片）；照片下一行的斜體字是圖說
 import { Image, getImage as astroImage } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
-import { getHall, settings, url, formatDate, ed, blk, IS_PREVIEW, when } from '../../site';
+import { getHall, pageBg, settings, url, formatDate, ed, blk, IS_PREVIEW, when } from '../../site';
 import { getAlbums, getImage, albumPhotos, labelDay, type Post } from '../../media';
 
 export async function getStaticPaths() {
@@ -20,7 +20,7 @@ const share = getImage(post, cover) ?? photos[0]?.img;
 const L = settings.labels;
 const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 ---
-<Base title={title} description={summary} image={share} bg={h.bg}>
+<Base title={title} description={summary} image={share} bg={pageBg(h)}>
   <section class:list={['wrap head', { 'ed-off': post.data.draft }]} data-tag={post.data.draft ? 'Hidden' : undefined} {...blk('post', post.filePath)}>
     <a class="back" href={url(`hall/${h.key}/`)}>‹ {h.name}</a>
     <h1 class="display"><span {...ed(post.filePath, 'title')}>{title}</span></h1>
@@ -133,7 +133,7 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
   @media (max-width: 833px) and (min-height: 501px) { .wall { columns: 2; column-gap: 8px; } .tile { margin-bottom: 8px; } }
 
   /* 全螢幕 */
-  .lb { position: fixed; inset: 0; z-index: 95; background: rgba(11, 19, 32, 0.94); backdrop-filter: blur(20px); opacity: 0; transition: opacity 0.35s ease; touch-action: none; }
+  .lb { position: fixed; inset: 0; z-index: 95; background: color-mix(in srgb, var(--bg) 97%, transparent); color: var(--text); backdrop-filter: blur(20px); opacity: 0; transition: opacity 0.35s ease; touch-action: none; }
   .lb[hidden] { display: none; }
   .lb.on { opacity: 1; }
   .lb-stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
@@ -144,9 +144,9 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
   .lb-img.in-l { opacity: 0; transform: translateX(-24px); transition: none; }
   /* 作品標籤（像攝影展的說明牌）：名稱斜體、地點 · 日期小字、介紹 */
   .lb-label { max-width: min(78vw, 560px); text-align: center; display: grid; gap: 4px; }
-  .lb-t { font-family: Georgia, 'Songti TC', serif; font-style: italic; font-size: 19px; color: #fff; }
+  .lb-t { font-family: Georgia, 'Songti TC', serif; font-style: italic; font-size: 19px; color: var(--text); }
   .lb-m { font-size: 12px; letter-spacing: .04em; color: var(--muted); }
-  .lb-cap { margin: 4px 0 0; font-size: 14px; line-height: 1.55; color: rgba(255, 255, 255, .78); }
+  .lb-cap { margin: 4px 0 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
   .lb-t:empty, .lb-m:empty, .lb-cap:empty { display: none; }
   .lb-n { position: absolute; left: 0; right: 0; bottom: calc(28px + env(safe-area-inset-bottom)); margin: 0; text-align: center; font-size: 12px; letter-spacing: 0.14em; font-weight: 500; color: var(--muted); }
   /* 圓形按鈕：白色 50% 透、後面霧化、海軍藍圖示（全站定案） */

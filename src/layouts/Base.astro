@@ -2,7 +2,7 @@
 // 每一頁共用的外框：導覽列（手機版是選單按鈕）、頁尾、配色、字型、淡入動畫
 import '../styles/global.css';
 import { getImage } from 'astro:assets';
-import { SITE, COLORS, RADIUS, settings, font, url, getNavTree, footNav, footGroups, navGroups, IS_PREVIEW, LOGO_ART, LOGO_TEXT, FILES, ed, ph, blk } from '../site';
+import { postBg, SITE, COLORS, RADIUS, settings, font, url, getNavTree, footNav, footGroups, navGroups, IS_PREVIEW, LOGO_ART, LOGO_TEXT, FILES, ed, ph, blk } from '../site';
 import { getUpload, getReadingOrder, getAlbums } from '../media';
 import Editor from '../components/Editor.astro';
 import { themeCss as themeCssOf, menuScale, navGap, photoFilter, lookCss, toneVars } from '../theme-css';
@@ -72,8 +72,9 @@ const extras = footer.extraLinks.filter((x) => x?.url);
 // ===== 搜尋、點文章預覽、平滑捲動、瀏覽數（後台「設計 → 版型」）=====
 const { search, searchPos, smooth, preview } = settings.theme;
 // 預覽左右換篇的順序＝首頁 What's new! 輪播的順序（跟文章頁的 PREVIOUS／NEXT 一樣）
-const peekOrder = JSON.stringify((await getReadingOrder()).map((p) => url(`posts/${p.id}/`)));
-const peekBg = settings.theme.postBg || '#F7F3EC';
+const reading = await getReadingOrder();
+const peekOrder = JSON.stringify(reading.map((p) => url(`posts/${p.id}/`)));
+const peekBgs = JSON.stringify(reading.map((p) => postBg(p.data.hall))); // 每篇的底色：文章還沒讀好時先墊著
 const searchAt = search === false ? 'off' : searchPos === 'menu' ? 'menu' : 'nav';
 const gc = String(settings.site.goatcounter || '').toLowerCase().replace(/[^a-z0-9-]/g, ''); // 只在正式網站算瀏覽數
 const L = settings.labels;
@@ -247,7 +248,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     </div>
 
     <!-- 點文章：卡片放大成預覽，點旁邊縮回原位 -->
-    <div class="peek" data-peek data-on={preview !== false ? '' : undefined} data-order={peekOrder} style={`--peek-bg:${peekBg}`} hidden>
+    <div class="peek" data-peek data-on={preview !== false ? '' : undefined} data-order={peekOrder} data-bgs={peekBgs} hidden>
       <div class="peek-dim"></div>
       <div class="peek-track" role="dialog" aria-modal="true">
         {[0, 1, 2, 3, 4].map(() => (
