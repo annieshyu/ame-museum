@@ -1,0 +1,60 @@
+---
+// 看法切換（跟 Folders 頁的 GRID｜LIST 同一款）：一個圖示，點開滑出一行（字，或有 icon 的話是小圖示），點了就換；iPhone 也可按住往左拖著選
+// sort：前面多 NEWEST OLDEST；一開始都不亮（照 Ann 排的順序），再按一次亮著的就回到原本順序，丟出 ame:sort（new／old／空）
+// 換的時候丟出 ame:view 事件（detail＝選到的 key），頁面自己決定怎麼排
+interface Props { label: string; labelAttrs?: Record<string, any>; items: { key: string; name: string; icon?: string }[]; start?: string; sort?: boolean; }
+const { label, labelAttrs = {}, items, start = items[0].key, sort = false } = Astro.props;
+const ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 5h12M2 11h12"/><circle cx="6" cy="5" r="1.8" fill="var(--bg)"/><circle cx="10" cy="11" r="1.8" fill="var(--bg)"/></svg>';
+---
+<div class="wrap vs" data-vs>
+  <p class="lab" {...labelAttrs}>{label}</p>
+  <div class="inl">
+    <div class="row">{sort && <><span class="w s" role="button" tabindex="0" data-s="new">Newest</span><span class="w s" role="button" tabindex="0" data-s="old">Oldest</span><i class="sep"></i></>}{items.map((x) => <span class:list={['w', { on: x.key === start }]} role="button" tabindex="0" data-o={x.key} title={x.name} aria-label={x.name}>{x.icon ? <Fragment set:html={x.icon} /> : x.name}</span>)}</div>
+    <button type="button" class="ic" aria-label="View" set:html={ICON} />
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-vs]').forEach((vs) => {
+    const ws = [...vs.querySelectorAll<HTMLElement>('.w')], ic = vs.querySelector<HTMLElement>('.ic')!;
+    let shut = 0; // 選好後自動收起來的計時；又打開時要取消，才不會剛打開就被收掉
+    const open = (v: boolean) => { clearTimeout(shut); vs.classList.toggle('open', v); };
+    const pick = (w: HTMLElement) => {
+      if (w.dataset.s) {
+        const on = !w.classList.contains('on');
+        ws.forEach((x) => { if (x.dataset.s) x.classList.toggle('on', x === w && on); });
+        vs.dispatchEvent(new CustomEvent('ame:sort', { detail: on ? w.dataset.s : '', bubbles: true }));
+      } else if (!w.classList.contains('on')) { ws.forEach((x) => { if (x.dataset.o) x.classList.toggle('on', x === w); }); vs.dispatchEvent(new CustomEvent('ame:view', { detail: w.dataset.o, bubbles: true })); }
+      clearTimeout(shut); shut = window.setTimeout(() => open(false), 500);
+    };
+    let hot: HTMLElement | null = null, moved = false, was = false;
+    const hit = (x: number, y: number) => ws.find((w) => { const r = w.getBoundingClientRect(); return x >= r.left - 7 && x <= r.right + 7 && y >= r.top - 30 && y <= r.bottom + 30; });
+    const setHot = (w?: HTMLElement | null) => { hot?.classList.remove('hot'); hot = w || null; hot?.classList.add('hot'); };
+    ic.addEventListener('touchstart', (e) => { e.preventDefault(); was = vs.classList.contains('open'); moved = false; open(true); }, { passive: false });
+    ic.addEventListener('touchmove', (e) => { e.preventDefault(); moved = true; setHot(hit(e.touches[0].clientX, e.touches[0].clientY)); }, { passive: false });
+    ic.addEventListener('touchend', () => { const w = hot; setHot(null); if (w && moved) pick(w); else if (!moved && was) open(false); });
+    ic.addEventListener('click', () => { if (!matchMedia('(hover: none)').matches) open(!vs.classList.contains('open')); }); // Mac：點圖示打開／收起
+    ic.addEventListener('contextmenu', (e) => e.preventDefault());
+    document.addEventListener('click', (e) => { if (e.isTrusted && !vs.querySelector('.inl')!.contains(e.target as Node)) open(false); });
+    ws.forEach((w) => { w.addEventListener('click', () => pick(w)); w.addEventListener('keydown', (e) => { if (e.key === 'Enter') pick(w); }); });
+  });
+</script>
+
+<style>
+  /* 樣子照 HallPosts 的 All stories 那一列 */
+  .vs { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 24px; }
+  .lab { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 500; color: var(--muted); }
+  .inl { display: flex; align-items: center; margin-left: auto; position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .row { position: absolute; right: 30px; top: 50%; translate: 0 -50%; display: flex; align-items: center; gap: 14px; padding-right: 12px; font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; clip-path: inset(0 0 0 100%); visibility: hidden; transition: clip-path 0.55s cubic-bezier(0.6, 0, 0.2, 1), visibility 0s 0.55s; }
+  .open .row { clip-path: inset(0 0 0 0); visibility: visible; transition: clip-path 0.55s cubic-bezier(0.6, 0, 0.2, 1); }
+  .w { cursor: pointer; padding: 6px 0; color: color-mix(in srgb, var(--text) 38%, transparent); transition: color 0.3s ease; }
+  .w :global(svg) { width: 20px; height: 20px; display: block; }
+  .sep { width: 1px; height: 12px; background: color-mix(in srgb, var(--text) 25%, transparent); }
+  .lab { transition: opacity 0.3s; }
+  .open .lab { opacity: 0; } /* 打開時左邊小標淡掉（跟 All stories 一樣） */
+  .w.on, .w.hot { color: var(--text); }
+  @media (hover: hover) { .w:hover { color: var(--text); } }
+  .ic { all: unset; cursor: pointer; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; color: var(--text); touch-action: none; transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .ic :global(svg) { width: 16px; height: 16px; }
+  .open .ic { transform: rotate(90deg); }
+</style>
