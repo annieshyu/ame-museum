@@ -558,6 +558,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
   /* 大項橫排（about AME、All articles），小項排在 All articles 下面（Ann 定案） */
   .footer-links { flex-direction: row; flex-wrap: nowrap; gap: 0 64px; align-items: flex-start; }
   .footer-links > li { display: flex; flex-direction: column; align-items: center; }
+  .footer-links > li:not(:last-child) { flex: none; white-space: nowrap; } /* 手機：前兩欄的名字不斷行，只有相簿名可以 */
   .footer[data-layout='center'] .footer-links { justify-content: center; }
   /* 最下面的 © 網站名稱：跟網站名稱同一種字（標題字型） */
   .copyright { font-family: var(--title-font, inherit); font-weight: 700; letter-spacing: -0.01em; }
