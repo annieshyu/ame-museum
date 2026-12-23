@@ -129,6 +129,8 @@ html.in-peek.peek-max .footer { display: block; }
 html.in-peek main { padding-top: 12px; }
 
 /* ===== 換頁動畫 ===== */
+/* 淺色頁：換頁時後面墊的是這一頁的底色，不是深藍（Base.astro） */
+html.page-lit, html.page-lit body { background: var(--page); }
 @view-transition { navigation: auto; }
 /* 點文章、按上一頁：舊的那頁微微縮小、淡進底色；新的那頁從稍微放大、淡淡的慢慢收回原本大小（Ann 不要夢幻換頁，12/13） */
 ::view-transition-old(root) { animation: 0.38s cubic-bezier(0.4, 0, 0.2, 1) both vt-out; }

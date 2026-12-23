@@ -308,6 +308,7 @@ export function paintPage() {
   if (post) {
     const bg = postBg(CFG.posts.find((p) => same(p.href))?.hall);
     for (const [n, v] of Object.entries({ '--post-bg': bg, ...toneVars(bg) })) post.style.setProperty(n, v);
+    document.documentElement.style.setProperty('--page', bg);
     return;
   }
   const m = document.querySelector<HTMLElement>('main'), key = here.match(/\/hall\/([^/]+)\//)?.[1];
@@ -316,6 +317,7 @@ export function paintPage() {
   let bg = pageBg(h);
   if (bg.toLowerCase() === getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().toLowerCase()) bg = ''; // 跟全站底色一樣＝不用另外換
   m.classList.toggle('page-toned', !!bg);
+  document.documentElement.style.setProperty('--page', bg || 'var(--bg)'); // 換頁時墊的底色
   for (const [n, v] of Object.entries(toneVars(bg))) bg ? m.style.setProperty(n, v) : m.style.removeProperty(n);
 }
 // 資料夾頁：剛存的設定重新整理後先套回來（網站要一兩分鐘才重建好）

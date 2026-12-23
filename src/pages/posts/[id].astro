@@ -40,7 +40,7 @@ const nextImg = nextPost ? getImage(nextPost, nextPost.data.cover) : undefined;
 const endBg = 'var(--bg)';
 const tone = { '--post-bg': postBg(hall), ...toneVars(postBg(hall)) }; // 底色跟它的資料夾一樣；底色淺配深色字、底色深配淺色字
 ---
-<Base title={title} description={summary} image={img}>
+<Base title={title} description={summary} image={img} page={postBg(hall)}>
   <div class="post-page" style={{ ...tone, '--end-bg': endBg }}>
     {/* 拉換篇過來的：一開始就擋掉剛才拉的餘力，停在最上面（要在頁面讀進來時馬上跑） */}
     <script is:inline>

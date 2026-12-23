@@ -9,8 +9,8 @@ import { themeCss as themeCssOf, menuScale, navGap, photoFilter, lookCss, toneVa
 import { socialSvg } from '../social';
 import defaultHero from '../assets/hero.jpg';
 
-interface Props { title?: string; description?: string; image?: ImageMetadata; bg?: string; } // bg：這一頁自己的底色（資料夾的 Background）
-const { title, description = SITE.intro, image, bg: ownBg } = Astro.props;
+interface Props { title?: string; description?: string; image?: ImageMetadata; bg?: string; page?: string; } // bg：這一頁自己的底色（資料夾的 Background）；page：只用在換頁時墊底（文章頁自己畫底色）
+const { title, description = SITE.intro, image, bg: ownBg, page = ownBg } = Astro.props;
 const bg = ownBg && ownBg.toLowerCase() !== COLORS.bg.toLowerCase() ? ownBg : ''; // 跟全站底色一樣＝不用另外換
 // 後台（預覽網站，網址有 /preview）：載入編輯程式、不讓搜尋引擎收錄
 const isPreview = IS_PREVIEW;
@@ -82,7 +82,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
 ---
 <!doctype html>
 <!-- 前台是英文，標成英文：Chrome 不會跳「翻譯中文網頁」；文章裡的中文照樣用 Noto Sans TC 顯示 -->
-<html lang="en" class:list={[{ "logo-art": logoArt }]} style={`--photo:${photoFilter(settings.theme.photoColor)}`}>
+<html lang="en" class:list={[{ "logo-art": logoArt, "page-lit": !!page }]} style={`--photo:${photoFilter(settings.theme.photoColor)}${page ? `;--page:${page}` : ''}`}>
   <head>
     <meta charset="utf-8" />
     <!-- 手機不能放大縮小（Ann 2026-12-13）：maximum-scale=1 讓 iPhone 點輸入框不會自動放大；user-scalable=no 給 Android；iPhone 的雙指縮放由 global.css 的 touch-action 擋 -->
@@ -132,6 +132,14 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     <link rel="apple-touch-icon" href={icon} />
     <!-- 有 JavaScript 才啟用淡入效果 -->
     <script is:inline>document.documentElement.classList.add('js')</script>
+    {/* 換頁時整個畫面先墊這一頁的底色（page-lit），淺色頁之間才不會閃一下深藍；進場動畫播完就拿掉，離開前再放回來 */}
+    {page && <script is:inline>
+      (function () {
+        var c = document.documentElement.classList;
+        addEventListener('pageshow', function () { setTimeout(function () { c.remove('page-lit'); }, 1200); });
+        addEventListener('pagehide', function () { c.add('page-lit'); });
+      })();
+    </script>}
     {brandWait && <script is:inline>document.documentElement.classList.add('brand-wait'); setTimeout(function () { document.documentElement.classList.remove('brand-wait'); }, 3000);</script>}
     <!-- 文章在「預覽」裡打開時（網址有 ?peek），不顯示導覽列和頁尾 -->
     <script is:inline>if (window.self !== window.top && /[?&]peek\b/.test(location.search)) document.documentElement.classList.add('in-peek')</script>
