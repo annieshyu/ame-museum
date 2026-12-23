@@ -119,7 +119,7 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
   /* 開頭：跟資料夾頁同一種大標題和上下空白 */
   .head { padding: 59px 0 72px; text-align: center; display: grid; gap: 10px; justify-items: center; }
   @media (max-width: 833px) and (min-height: 501px) { .head { padding: 39px 0 40px; } }
-  .back { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 500; color: var(--muted); }
+  .back { position: relative; z-index: 1; padding: 8px; margin: -8px; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 500; color: var(--muted); }
   .back:hover { color: var(--text); text-decoration: none; }
   .head h1 { margin: 0; }
   .meta { margin: 0; font-size: 12px; letter-spacing: 0.04em; color: var(--muted); }

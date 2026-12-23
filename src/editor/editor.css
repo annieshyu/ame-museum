@@ -29,6 +29,8 @@
   background: rgba(0, 0, 0, .65); color: #fff; font: 600 12px/1 var(--ed-font); padding: 6px 9px; border-radius: 99px; letter-spacing: 0;
 }
 .head.ed-off[data-tag]::before { left: 50%; transform: translateX(-50%); top: 28px; }
+.head.ed-off[data-tag]::before { pointer-events: none; } /* Hidden 牌子不擋住下面的連結 */
+@media (max-width: 833px) { .head.ed-off:has(.back)::before { top: 6px; } } /* iPhone 相冊頁：不蓋住 ‹ album */
 /* 文章、頁面還沒有封面：網站上不出現（在設定裡加） */
 figure.cover.ed-addimg:not(:has(img)) { display: none; }
 
