@@ -54,13 +54,28 @@ def send_blob(v):  # 傳一個檔案，回傳編號；登入失效就說明並�
     end(g)
     return out(sha, 'Dictionary Value')
 
+# 0. 內容從哪裡來：從 Share 進來就用分享的內容；直接點「AME」就問要選照片還是貼上複製的筆記
+g = when(INPUT, 100)
+act('setvariable', WFVariableName='Items', WFInput=tok(INPUT))
+act('conditional', GroupingIdentifier=g, WFControlFlowMode=1)
+m = new()
+act('choosefrommenu', GroupingIdentifier=m, WFControlFlowMode=0, WFMenuPrompt='Add from', WFMenuItems=['Photos', 'Copied note'])
+act('choosefrommenu', GroupingIdentifier=m, WFControlFlowMode=1, WFMenuItemTitle='Photos')
+pick = act('selectphoto', WFSelectMultiplePhotos=True)
+act('setvariable', WFVariableName='Items', WFInput=tok(out(pick, 'Photos')))
+act('choosefrommenu', GroupingIdentifier=m, WFControlFlowMode=1, WFMenuItemTitle='Copied note')
+clip = act('getclipboard')
+act('setvariable', WFVariableName='Items', WFInput=tok(out(clip, 'Clipboard')))
+act('choosefrommenu', GroupingIdentifier=m, WFControlFlowMode=2)
+end(g)
+
 # 1. 選資料夾（名單跟 Studio 一樣）
 names = act('downloadurl', WFURL=FOLDERS, WFHTTPMethod='GET')
 lines = act('text.split', text=txt(out(names, 'Contents of URL')), WFTextSeparator='New Lines')
 folder = act('choosefromlist', WFInput=tok(out(lines, 'Split Text')), WFChooseFromListActionPrompt='Save to')
 
 # 2. 文字：不是照片的項目轉成 HTML
-g = each(INPUT)
+g = each(var('Items'))
 kind = act('getitemtype', WFInput=tok(var('Repeat Item')))
 a = when(out(kind, 'Type'), 999, 'hoto')
 b = when(out(kind, 'Type'), 999, 'mage')
@@ -69,7 +84,7 @@ act('appendvariable', WFVariableName='Html', WFInput=tok(out(h, 'HTML from Rich 
 end(b); end(a); done(g)
 
 # 3. 照片：記下拍攝日期 → 轉 JPG、拿掉 GPS 等資料 → 傳上去
-imgs = act('detect.images', WFInput=tok(INPUT))
+imgs = act('detect.images', WFInput=tok(var('Items')))
 g = each(out(imgs, 'Images'))
 taken = act('properties.images', WFContentItemPropertyName='Date Taken', WFInput=tok(var('Repeat Item')))
 date = act('format.date', WFDateFormatStyle='Custom', WFDateFormat='yyyy-MM-dd', WFDate=txt(out(taken, 'Date Taken')))
@@ -103,8 +118,8 @@ plist = {
     'WFWorkflowIcon': {'WFWorkflowIconGlyphNumber': 59836, 'WFWorkflowIconStartColor': 946986751},
     'WFWorkflowName': 'AME', 'WFWorkflowHasOutputFallback': False, 'WFWorkflowHasShortcutInputVariables': True,
     'WFWorkflowImportQuestions': [{'ActionIndex': 0, 'Category': 'Parameter', 'ParameterKey': 'WFTextActionText', 'DefaultValue': '', 'Text': 'Paste your GitHub token'}],
-    'WFWorkflowInputContentItemClasses': ['WFImageContentItem', 'WFRichTextContentItem', 'WFStringContentItem'],
-    'WFWorkflowOutputContentItemClasses': [], 'WFWorkflowTypes': ['ActionExtension'],
+    'WFWorkflowInputContentItemClasses': ['WFImageContentItem', 'WFRichTextContentItem', 'WFStringContentItem', 'WFGenericFileContentItem', 'WFURLContentItem'],
+    'WFQuickActionSurfaces': [], 'WFWorkflowOutputContentItemClasses': [], 'WFWorkflowTypes': ['ActionExtension'],
 }
 with open(sys.argv[1], 'wb') as f: plistlib.dump(plist, f, fmt=plistlib.FMT_XML)
 print('動作', len(A), '個')
