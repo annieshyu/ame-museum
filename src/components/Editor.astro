@@ -29,7 +29,7 @@ const config = {
   logo: settings.theme.logo !== false,
   // Header、Footer 的分組：名字、photo 底下的相冊（重畫連結時照同一套分組）
   groups: {
-    article: settings.labels.navArticle || 'article', photo: settings.labels.navPhoto || 'photo', all: url('posts/'),
+    article: settings.labels.navArticle || 'article', photo: settings.labels.navPhoto || 'photograph', all: url('posts/'),
     albums: (await getAlbums()).slice(0, 3).map((p) => ({ href: url(`album/${p.id}/`), label: p.data.title })),
   },
   dateFormat: String(settings.labels.dateFormat || ''),
