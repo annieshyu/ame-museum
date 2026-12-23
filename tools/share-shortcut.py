@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # 產生 iPhone 捷徑「AME」（還沒簽名）：python3 tools/share-shortcut.py 輸出檔.shortcut
+# 產生好的檔案放在 tools/AME-unsigned.shortcut（Ann 的 Mac 沒有 Python，直接下載這份），改了這支程式要重新產生
 # 簽名要在 Mac：shortcuts sign --mode anyone --input 輸出檔 --output AME.shortcut
 # 捷徑做的事：選資料夾 → 照片轉 JPG（不帶 GPS）逐張傳到 GitHub → 文字轉 HTML 傳上去 → 叫 share.yml 做成草稿
 # 登入金鑰不寫在這裡：加入捷徑時會問一次，只存在 Ann 的裝置
