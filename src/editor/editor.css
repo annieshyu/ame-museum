@@ -724,3 +724,4 @@ section.list.ed-off { display: none; }
 .ed-step button:disabled { opacity: .3; cursor: default; }
 /* iPhone 後台：頁尾最下面多留一塊，浮著的 Studio 鈕才不會蓋住連結（正式網站沒有這塊） */
 @media (max-width: 833px) and (min-height: 501px) { html:has(.ed-mbar) .footer { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; } }
+.ed-st:disabled { cursor: default; opacity: 1; color: inherit; }

@@ -111,18 +111,19 @@ async function run(browser, name) {
   // 這個選項開著時才出現的設定，也一起試
   async function fresh(depth) { const seen = before; if (depth < 3) for (const c of await list()) if (!done.has(c.key) && !seen.includes(c.key)) await test(c, depth + 1); }
   // 這一刻看得到的東西長什麼樣子（顏色、字、大小、圓角；不管位置）
-  const LOOK = () => p.evaluate(() => {
+  const LOOK = () => p.evaluate((hdr) => {
     const P = ['color', 'background-color', 'font-family', 'font-size', 'zoom', 'border-radius', 'backdrop-filter', 'filter', 'aspect-ratio', 'justify-content', 'display'], o = {};
     const cv = (window.__cv ||= Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true }));
     const col = (v) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = v; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data].map((x) => Math.round(x / 4)).join(); }; // 同一個顏色的不同寫法算一樣
     for (const e of document.querySelectorAll('body, .nav, .nav *, main, main *, .footer, .footer *')) {
       if (e.closest('.ap-list, .hero-mist, .rail .set ~ .set, [class^="ed-"]:not(.ed-off):not(.ed-empty)') || !e.offsetWidth) continue;
+      if (e.matches('.nav .links a') && !hdr) continue; // 首頁的連結跟著捲動變大變小：只在 Header 面板比
       const c = getComputedStyle(e), k = (e.matches('.nav, .nav *') && document.documentElement.classList.contains('brand-past') ? 'past ' : '') + e.tagName.toLowerCase() + '.' + [...e.classList].filter((x) => !/^(in|on|is-|ed-)/.test(x)).slice(0, 2).join('.') + '#' + (e.dataset.id || e.dataset.k || e.closest('[data-id],[data-k]')?.dataset.id || '');
       (o[k] ||= []).push(P.map((x) => (e.closest('.wtrack,.rail') && x === 'filter' ? '' : /color/.test(x) ? col(c.getPropertyValue(x)) : c.getPropertyValue(x))).join('|') + (e.matches('.nav,.footer,.hero') ? '|' + e.offsetHeight : ''));
     }
     for (const k in o) o[k] = [...new Set(o[k])].sort().join('\n');
     return o;
-  });
+  }, name === 'Header');
   async function test(c, depth = 0) {
     if (done.has(c.key)) return; done.add(c.key);
     await touch(c);

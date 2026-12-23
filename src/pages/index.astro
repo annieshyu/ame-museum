@@ -434,8 +434,8 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     color: var(--text); }
   /* --aa-p 不往下傳（只有 body 用得到），捲動時只重算 body 一個，不是整頁 */
   @property --aa-p { syntax: '<number>'; inherits: false; initial-value: 0; }
-  :global(html.aa-lab body) { background-color: color-mix(in oklab, var(--aa-from), var(--aa-to) calc(var(--aa-p, 0) * 100%)) !important; } /* 藍→米以外的組合：直接混，不繞一圈彩虹（tone.ts） */
   :global(html.aa-lit body) { background-color: color-mix(in oklch increasing hue, var(--aa-from), var(--aa-to) calc(var(--aa-p, 0) * 100%)); }
+  :global(html.aa-lit.aa-lab body) { background-color: color-mix(in oklab, var(--aa-from), var(--aa-to) calc(var(--aa-p, 0) * 100%)); } /* 藍→米以外的組合：直接混，不繞一圈彩虹（tone.ts） */
   :global(html.snap) .section.is-strip { height: 100svh; height: 100dvh; min-height: 0; justify-content: flex-start; padding-top: clamp(84px, 11vh, 130px); padding-bottom: 0; }
   :global(html.snap.ed-side-on) .section.is-strip { padding-bottom: 76px; } /* 後台：留位置給下面的「後台」鈕 */
   :global(html.snap) .is-strip :global(.strips) { flex: 1; min-height: 0; }
