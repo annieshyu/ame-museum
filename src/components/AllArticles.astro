@@ -135,7 +135,7 @@ const { title, titleAttrs, strips, speed, auto = true } = Astro.props;
     let raf = 0, lastP = '';
     const paint = () => {
       const r = sec.getBoundingClientRect();
-      let p = r.top > 0 ? 1 - r.top / innerHeight : r.bottom > innerHeight * 0.2 ? 1 : 0;
+      let p = r.top > 0 ? 1 - r.top / innerHeight : r.bottom > innerHeight * 0.2 || sec.parentElement?.querySelector('.allphoto') ? 1 : 0; // 後面還有 All photograph：顏色交給它接著變
       p = Math.min(1, Math.max(0, p));
       if (reduce) p = p > 0.5 ? 1 : 0;
       p = p * p * (3 - 2 * p); // 頭尾放慢，中間順順過去

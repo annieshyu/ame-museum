@@ -118,7 +118,8 @@ function homeGroup() {
   // Inside：What's new!、All articles（加在首頁的其他區塊也放在這裡）；▶ 收合，記在這台裝置
   const latest = srow(null, "What's new!", 'sec:latest', () => openHome('sec:latest', () => secEl('latest')));
   const allArt = srow(null, 'All articles', 'allart', () => openHome('allart', () => (onHome() ? homeOnly.allart : null)));
-  const kids = h('div.sindent', {}, latest, allArt, list);
+  const allPhoto = srow(null, 'All photograph', 'allphoto', () => openHome('allphoto', () => (onHome() ? homeOnly.allphoto : null)));
+  const kids = h('div.sindent', {}, latest, allArt, allPhoto, list);
   const tri = h('span.car', { 'aria-hidden': 'true' }, '▶');
   const inside = srow(tri, 'Inside', 'inside', () => setInside(!!kids.hidden), [], false, false);
   const setInside = (on: boolean) => { kids.hidden = !on; inside.classList.toggle('open', on); inside.setAttribute('aria-expanded', String(on)); localStorage.setItem(INSIDE_OFF, on ? '' : '1'); };
@@ -132,6 +133,7 @@ const INSIDE_OFF = 'ame-inside-off';
 const homeOnly = {
   head: h('div', { 'data-blk': 'head', 'data-name': 'Header', hidden: true }),
   allart: h('div', { 'data-blk': 'allart', 'data-name': 'All articles', hidden: true }),
+  allphoto: h('div', { 'data-blk': 'allphoto', 'data-name': 'All photograph', hidden: true }),
 };
 // Folders：標題列右邊「＋」＝新資料夾（放在最上面）
 function foldersGroup() {
@@ -151,7 +153,7 @@ function generalRow() {
 // 現在打開設定的那一項：側欄那一列標藍
 function mark() {
   const b = panelBlk();
-  const key = !b ? '' : b.dataset.sec ? `sec:${b.dataset.sec}` : b.dataset.blk === 'hero' ? 'hero' : ['head', 'general', 'allart'].includes(b.dataset.blk!) ? b.dataset.blk! : b.dataset.blk === 'footer' ? 'footer:' : `${b.dataset.blk}:${b.dataset.file}`;
+  const key = !b ? '' : b.dataset.sec ? `sec:${b.dataset.sec}` : b.dataset.blk === 'hero' ? 'hero' : ['head', 'general', 'allart', 'allphoto'].includes(b.dataset.blk!) ? b.dataset.blk! : b.dataset.blk === 'footer' ? 'footer:' : `${b.dataset.blk}:${b.dataset.file}`;
   document.querySelectorAll<HTMLElement>('.ed-side .srow').forEach((r) => r.classList.toggle('sel', !!key && r.dataset.key === key));
 }
 
@@ -215,7 +217,7 @@ export function initSide() {
   if (later?.startsWith('page:')) { sessionStorage.removeItem(OPEN_LATER); setTimeout(() => openPage(later.slice(5)), 300); }
   else if (later && later !== 'post' && onHome()) {
     sessionStorage.removeItem(OPEN_LATER);
-    const el = later === 'hero' ? document.querySelector<HTMLElement>('.hero[data-blk]') : later === 'allart' || later === 'head' ? homeOnly[later] : secEl(later.slice(4));
+    const el = later === 'hero' ? document.querySelector<HTMLElement>('.hero[data-blk]') : later === 'allart' || later === 'allphoto' || later === 'head' ? homeOnly[later] : secEl(later.slice(4));
     if (el) setTimeout(() => openPanel(el), 300);
   }
 }

@@ -62,7 +62,7 @@ export const TYPE: Record<string, string> = {
   copy: '.footer .copyright', // Copyright
 };
 export const CORNERS: Record<string, string> = {
-  latest: '[data-sec="latest"]', allart: '.section.allart', featured: '.hfx', stories: '[data-list]',
+  latest: '[data-sec="latest"]', allart: '.section.allart', photos: '.section.allphoto', featured: '.hfx', stories: '[data-list]',
 };
 type Look = Record<string, any>;
 const n = (v: any, d: number) => (v === '' || v == null || !Number.isFinite(Number(v)) ? d : Number(v));
