@@ -3,7 +3,7 @@ import { CFG } from './config';
 import { h, icon } from './ui';
 import { sortable } from './drag';
 import { undoToast } from './gesture';
-import { LEVELS, pct } from '../theme-css';
+import { LEVELS, pct, THEME_COLORS } from '../theme-css';
 
 type Opt = [string, string]; // [存的值, 顯示的字]
 
@@ -117,7 +117,7 @@ let openPicker: { close: () => void } | null = null;
 const RECENT = 'ame-recent-colors';
 const recent = (): string[] => JSON.parse(localStorage.getItem(RECENT) || '[]');
 const remember = (v: string) => v && localStorage.setItem(RECENT, JSON.stringify([v, ...recent().filter((x) => x !== v)].slice(0, 12)));
-const nameOf = (v: string) => CFG.colors.find((c) => c[0] === v)?.[1] ?? v;
+const nameOf = (v: string) => THEME_COLORS.find((c) => c[0] === v.toLowerCase())?.[1] ?? v; // 主題色有名字，其他寫色碼（Studio 全英文）
 
 // 顏色＋透明度存成一個色碼：#rrggbb（100%）或 #rrggbbaa
 const splitA = (v: string): [string, number] => { const m = /^(#[0-9a-f]{6})([0-9a-f]{2})$/i.exec(v || ''); return m ? [m[1], Math.round((parseInt(m[2], 16) / 255) * 20) * 5] : [v || '', 100]; };
@@ -147,7 +147,7 @@ export function swatches(label: string, saved: string, commit: (v: string) => vo
     const go = (n: number) => { op = n; if (!value) value = def || (typeof text === 'function' ? text() : '') || '#f5f5f7'; paint(); change(value); if (n >= 100 && auto) value = ''; };
     return slider('Opacity', op, { min: 0, max: 100, def: 100 }, go, go);
   };
-  const mark = () => pk?.querySelectorAll<HTMLElement>('.ed-sq').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === value)));
+  const mark = () => pk?.querySelectorAll<HTMLElement>('.ed-sq').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v!.toLowerCase() === (value || def).toLowerCase())));
   const close = () => { pk?.remove(); pk = null; r.classList.remove('open'); if (openPicker?.close === close) openPicker = null; };
   // 點整列（名稱或色塊都可以）＝打開；再點一次＝收起；同一時間只開一個
   r.addEventListener('click', () => {
@@ -185,10 +185,11 @@ export function swatches(label: string, saved: string, commit: (v: string) => vo
     hex.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); fromHex(); hex.blur(); } });
     const rc = recent();
     // 精簡：最近用過＋常用色排成一條，左右滑；下面是小色譜
-    const strip = h('div.ed-sqs', {}, ...rc.map((v) => sq(v)), rc.length ? h('span.ed-sqsep') : null, ...CFG.colors.map(([v, n]) => sq(v, n)));
+    const pins = h('div.ed-pins', {}, ...THEME_COLORS.map(([v, n]) => sq(v, n))); // 三個主題色一直在最前面，不跟著左右捲
+    const strip = h('div.ed-sqs', {}, ...rc.filter((v) => !THEME_COLORS.some(([c]) => c === v.toLowerCase())).map((v) => sq(v)), rc.length ? h('span.ed-sqsep') : null, ...CFG.colors.map(([v]) => sq(v)));
     let opRow = text ? opacity() : null;
     pk = h('div.ed-picker', {},
-      strip,
+      h('div.ed-sqrow', {}, pins, h('span.ed-sqsep'), strip),
       h('div.ed-custom', {}, spec, box),
       opRow,
       h('div.ed-pfoot', {},

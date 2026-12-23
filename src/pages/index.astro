@@ -7,9 +7,10 @@ import PostWheel from '../components/PostWheel.astro';
 import PostGallery from '../components/PostGallery.astro';
 import PostColumns from '../components/PostColumns.astro';
 import AllArticles from '../components/AllArticles.astro';
+import AllPhoto from '../components/AllPhoto.astro';
 import VideoBlock from '../components/VideoBlock.astro';
 import { SITE, HALL_LIST, settings, url, IS_PREVIEW, LOGO_ART, LOGO_TEXT, FILES, ed, ph, blk, edImg, homeBlocks, getNavTree, navGroups } from '../site';
-import { getPosts, getImage, getUpload, getFile, embedUrl, sortPosts } from '../media';
+import { getPosts, getAlbums, getImage, getUpload, getFile, embedUrl, sortPosts } from '../media';
 import { heroH, viewOf, toneVars } from '../theme-css';
 import defaultHero from '../assets/hero.jpg'; // 預設首頁大圖
 
@@ -54,6 +55,10 @@ const stripBlocks = blocks.filter((b) => b.type === 'posts' && b.id !== 'latest'
 const allOpt = settings.home.all as any;
 // 放文章的資料夾（相冊、翻頁小書不算）：Columns 一個資料夾一欄
 const artHalls = HALL_LIST.filter((h) => !h.album && !h.book);
+// All photograph：所有相簿（設定在 home.json 的 photos）；一本公開的相簿都沒有就不出現
+const photoOpt = settings.home.photos as any;
+const albumHall = HALL_LIST.find((h) => h.album);
+const albums = sortPosts(await getAlbums(), { sort: photoOpt.sort, custom: photoOpt.custom }).slice(0, IS_PREVIEW ? undefined : Number(photoOpt.count) || 50);
 // 每一區共用的外框屬性：後台加上 ⋮、拖曳用的 id、已隱藏標籤
 const secAttrs = (b: (typeof blocks)[number]) => ({
   'data-tag': b.opt.show ? undefined : 'Hidden',
@@ -219,6 +224,11 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     }
     return null;
   })}
+  {albums.length > 0 && albumHall && (
+    <section class:list={['section psec allphoto', { toned: !!photoOpt.bg }]} style={photoOpt.bg ? toneVars(photoOpt.bg) : undefined} data-auto={photoOpt.auto ? 'on' : 'off'} data-speed={photoOpt.speed}>
+      <AllPhoto title={photoOpt.title} titleAttrs={ed(FILES.home, 'photos.title', 'All photograph')} albums={albums} count={Number(photoOpt.count) || 50} hall={albumHall.key} />
+    </section>
+  )}
   </div>
 </Base>
 
@@ -419,11 +429,12 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   }
   /* All articles：往下滑進這一區時，底色從海軍藍跟著捲動漸變成沙色、字換深藍（頁首維持海軍藍，見 Base.astro） */
   /* 藍→米：用 oklch 色相順時針混色（藍→淡紫→杏→米，像天亮，中間不會變灰綠），--p 由捲動位置決定（AllArticles.astro） */
-  .section.toned { --text: color-mix(in oklch increasing hue, var(--t0, #f5f5f7), var(--aa-text) calc(var(--p, 0) * 100%)); --muted: color-mix(in oklch increasing hue, var(--m0, #86868b), var(--aa-muted) calc(var(--p, 0) * 100%));
+  .section.toned { --text: color-mix(in oklab, var(--t0, #f5f5f7), var(--aa-text) calc(var(--p, 0) * 100%)); --muted: color-mix(in oklab, var(--m0, #86868b), var(--aa-muted) calc(var(--p, 0) * 100%));
     --bg: color-mix(in srgb, var(--b0, #0b1320), var(--aa-bg) calc(var(--p, 0) * 100%)); --bg-alt: color-mix(in srgb, var(--text) 8%, transparent); --line: color-mix(in srgb, var(--text) 14%, transparent);
     color: var(--text); }
   /* --aa-p 不往下傳（只有 body 用得到），捲動時只重算 body 一個，不是整頁 */
   @property --aa-p { syntax: '<number>'; inherits: false; initial-value: 0; }
+  :global(html.aa-lab body) { background-color: color-mix(in oklab, var(--aa-from), var(--aa-to) calc(var(--aa-p, 0) * 100%)) !important; } /* 藍→米以外的組合：直接混，不繞一圈彩虹（tone.ts） */
   :global(html.aa-lit body) { background-color: color-mix(in oklch increasing hue, var(--aa-from), var(--aa-to) calc(var(--aa-p, 0) * 100%)); }
   :global(html.snap) .section.is-strip { height: 100svh; height: 100dvh; min-height: 0; justify-content: flex-start; padding-top: clamp(84px, 11vh, 130px); padding-bottom: 0; }
   :global(html.snap.ed-side-on) .section.is-strip { padding-bottom: 76px; } /* 後台：留位置給下面的「後台」鈕 */
@@ -432,16 +443,16 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   /* ===== 上下、左右留白一樣（Ann 12/14 定案）：what's new!、all articles
      整區＝一個畫面高；頁首下面的空間上下各留 --vpad，內容放不滿就整組置中
      → 頁首底到第一個字 ＝ 最後一行字到畫面底（--vfix 補說明文字下面自帶的行距） ===== */
-  :global(html.snap) .section.is-gallery, :global(html.snap) .section.is-strip { --vpad: 51px; --vfix: 0px; height: 100svh; height: 100dvh; min-height: 0; justify-content: center;
+  :global(html.snap) .section.is-gallery, :global(html.snap) .section.is-strip, :global(html.snap) .section.allphoto { --vpad: 51px; --vfix: 0px; height: 100svh; height: 100dvh; min-height: 0; justify-content: center;
     padding-top: calc(var(--nav-h, 49px) + var(--vpad)); padding-bottom: calc(var(--vpad) - var(--vfix)); }
   :global(html.snap) .is-gallery :global(.gal) { flex: 1; min-height: 0; justify-content: center; padding-top: 0; padding-bottom: 0; }
-  :global(html.snap) .is-gallery :global(.gtitle), :global(html.snap) .is-strip :global(.aa-head .headline) { line-height: 0.74; } /* 字框＝字本身的高度，留白才準 */
+  :global(html.snap) .is-gallery :global(.gtitle), :global(html.snap) .is-strip :global(.aa-head .headline), :global(html.snap) .allphoto :global(.ap-head .headline) { line-height: 0.74; } /* 字框＝字本身的高度，留白才準 */
   :global(html.snap) .section.is-gallery { --vfix: 10px; } /* 說明最後一行字下面自帶的行距 */
   /* 後台開著也一樣（不另外留「後台」鈕的位置），Ann 在後台看到的＝正式網站 */
-  :global(html.snap.ed-side-on) .section.is-gallery, :global(html.snap.ed-side-on) .section.is-strip { padding-bottom: calc(var(--vpad) - var(--vfix)); }
+  :global(html.snap.ed-side-on) .section.is-gallery, :global(html.snap.ed-side-on) .section.is-strip, :global(html.snap.ed-side-on) .section.allphoto { padding-bottom: calc(var(--vpad) - var(--vfix)); }
   :global(html.snap) .is-strip.fitted :global(.strips) { flex: none; } /* 直欄量好整數張卡片後，整組置中（AllArticles 的 fit()） */
   @media (max-width: 833px) and (min-height: 501px) {
-    :global(html.snap) .section.is-gallery, :global(html.snap) .section.is-strip { --vpad: 28px; }
+    :global(html.snap) .section.is-gallery, :global(html.snap) .section.is-strip, :global(html.snap) .section.allphoto { --vpad: 28px; }
     :global(html.snap) .section.is-gallery { --vfix: 12px; }
   }
   .section .headline { margin-bottom: 32px; }
@@ -518,7 +529,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .mb-cap { color: var(--muted); font-size: 14px; margin-top: 12px; }
   /* iPhone 橫拿（Ann 12/22）：電腦版的排法，畫面矮，上下留白和間距縮小，一區還是剛好一個畫面 */
   @media (max-height: 500px) {
-    :global(html.snap) .section.is-gallery, :global(html.snap) .section.is-strip { --vpad: 20px; }
+    :global(html.snap) .section.is-gallery, :global(html.snap) .section.is-strip, :global(html.snap) .section.allphoto { --vpad: 20px; }
     :global(html.snap) .is-gallery :global(.gal) { gap: 14px; }
   }
 </style>

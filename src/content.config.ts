@@ -39,6 +39,12 @@ const halls = defineCollection({
     intro: z.string().default(''), // 頁面上的文字（標題下面）
     showEn: z.boolean().default(true), // Subtitle 的眼睛
     showIntro: z.boolean().default(true), // Intro 的眼睛
+    bg: z.string().default(''), // 這一頁的底色（空白＝全站底色）
+    showDate: z.boolean().default(true), // 文章卡片：日期
+    showSummary: z.boolean().default(true), // 文章卡片：簡介
+    showCount: z.boolean().default(true), // 相簿卡片：幾張照片
+    auto: z.boolean().default(true), // Featured 自動換
+    speed: z.number().default(2.5), // Featured 幾秒換一篇
     showFeatured: z.boolean().default(true), // Featured 輪播的眼睛
     book: z.boolean().default(false), // 做成一本小書（手撕紙、縫線、便利貼書籤）
     album: z.boolean().default(false), // 相冊集（Header、Footer 的 photo）：裡面每一「篇」是一本相冊，內文的照片就是相冊的照片

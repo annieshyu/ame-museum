@@ -6,7 +6,7 @@ import { panelOpen, blockBase, secEl, markOff } from './panels';
 import { initNav } from './nav';
 import { initSide } from './side';
 import { hasPending, myShas, recentDocsList, getField } from './store';
-import { applyTheme, applyText, applyHero, applyFooter, applySec, applyDates, applySearch, applyName, applyCoverNav } from './live';
+import { applyTheme, applyText, applyHero, applyFooter, applySec, applyDates, applySearch, applyName, applyCoverNav, applyHall } from './live';
 import css from './editor.css?inline';
 
 // 文章預覽（iframe）裡面不載入編輯功能：要改文章請按 ↗ 打開完整頁面
@@ -32,6 +32,7 @@ function start() {
     // 資料夾的 Show in（Cover、All articles）和 Header 分組名稱
     const hall = CFG.hallInfo.find((x) => x.file === d.path);
     if (hall) { hall.onCover = (j.onCover ?? j.nav) !== false; applyCoverNav(); }
+    if (hall && (location.pathname.includes(`/hall/${hall.key}/`) || (hall.album && location.pathname.includes('/album/')))) applyHall(j);
     if (d.path === 'src/data/home.json') for (const b of CFG.blocks) {
       const on = getField(d, `${blockBase(b.id)}.show`) !== false, el = secEl(b.id);
       b.show = on;
@@ -40,7 +41,7 @@ function start() {
     // What's new!、All articles（資料夾開關先更新好才重排）；剛加進 All articles 的資料夾也算
     if (d.path === 'src/data/home.json') {
       for (const b of (Array.isArray(j.blocks) ? j.blocks : [])) if (b?.type === 'posts' && b.hall && !CFG.blocks.some((x) => x.id === b.id)) CFG.blocks.push({ id: b.id, type: 'posts', name: '', show: b.show !== false, hall: b.hall });
-      applySec('latest', j.latest || {}); applySec('all', j.all || {});
+      applySec('latest', j.latest || {}); applySec('all', j.all || {}); applySec('photos', j.photos || {});
     }
     if (d.path === 'src/data/labels.json') for (const [k, g] of [['navArticle', 'article'], ['navPhoto', 'photo']] as const) if (k in j) {
       CFG.groups[g] = j[k] || g;

@@ -50,14 +50,18 @@ const POSTS = {
 export const SECTIONS = {
   latest: { ...POSTS, title: "What's new!" },
   all: { ...POSTS, title: 'All articles', layout: 'strip', bg: '#DDCFB5', auto: true, speed: 3 },
+  photos: { ...POSTS, title: 'All photograph', layout: 'cover', bg: '#EAEEEE', count: 50, speed: 3 }, // 所有相簿：名單＋大封面
 };
 export const viewOf = (v: unknown) => (['gallery', 'columns', 'grid', 'strip'].includes(String(v)) ? String(v) : 'wheel');
 // 一區自己的底色：底色淺就配深色字、底色深就配淺色字（怎麼選都看得清楚）
+// 釘在選色最前面的三個主題色（Ann 12/23）：網站的深藍、All articles 的米色、All photograph 的冰藍灰
+export const THEME_COLORS: [string, string][] = [['#0b1320', 'Navy'], ['#ddcfb5', 'Sand'], ['#eaeeee', 'Ice']];
+const MUTED: Record<string, string> = { '#ddcfb5': '#5d5444', '#eaeeee': '#66727c' }; // Ann 定的兩個主題色：淡字色也是定好的
 export function toneVars(bg: string): Record<string, string> {
   const x = parseInt((bg || '').replace('#', '').slice(0, 6), 16) || 0;
   const light = (0.299 * (x >> 16) + 0.587 * ((x >> 8) & 255) + 0.114 * (x & 255)) / 255 > 0.5;
   const text = light ? '#1c2430' : '#f5f5f7';
-  return { '--aa-bg': bg, '--aa-text': text, '--aa-muted': /^#ddcfb5$/i.test(bg) ? '#5d5444' : `color-mix(in srgb, ${text} 68%, ${bg})` };
+  return { '--aa-bg': bg, '--aa-text': text, '--aa-muted': MUTED[bg.toLowerCase()] ?? `color-mix(in srgb, ${text} 68%, ${bg})` };
 }
 
 // 日期顯示方式（網站和 Studio 共用）：iso＝2026-12-09
@@ -82,7 +86,7 @@ export const TYPE: Record<string, string> = {
   copy: '.footer .copyright', // Copyright
 };
 export const CORNERS: Record<string, string> = {
-  latest: '.sec-latest', allart: '.section.allart', album: '.aw', featured: '.hfx', stories: '[data-list]',
+  latest: '.sec-latest', allart: '.section.allart', photos: '.section.allphoto', album: '.aw', featured: '.hfx', stories: '[data-list]',
 };
 type Look = Record<string, any>;
 const n = (v: any, d: number) => (v === '' || v == null || !Number.isFinite(Number(v)) ? d : Number(v));

@@ -175,18 +175,19 @@ async function loadViews() {
 }
 // 首頁放文章的區塊：What's new!（latest）、All articles（all）用同一支。cur＝這一區現在的全部設定
 export type SecKey = keyof typeof SECTIONS;
-export const secOf = (k: SecKey) => document.querySelector<HTMLElement>(k === 'latest' ? '.sec-latest' : '.section.allart');
-const cur: Record<SecKey, any> = { latest: { ...SECTIONS.latest, ...CFG.sections.latest }, all: { ...SECTIONS.all, ...CFG.sections.all } };
+export const secOf = (k: SecKey) => document.querySelector<HTMLElement>({ latest: '.sec-latest', all: '.section.allart', photos: '.section.allphoto' }[k]);
+const cur: Record<SecKey, any> = { latest: { ...SECTIONS.latest, ...CFG.sections.latest }, all: { ...SECTIONS.all, ...CFG.sections.all }, photos: { ...SECTIONS.photos, ...CFG.sections.photos } };
 export const secNow = (k: SecKey) => ({ ...cur[k] });
 // 這一區放哪些資料夾：What's new! 記在它的 hall（空白＝全部）；All articles 看每個資料夾的那一塊開著沒
 export const artHalls = () => CFG.hallInfo.filter((x) => !x.album && !x.book).map((x) => x.key);
 export function secHalls(k: SecKey): string[] {
+  if (k === 'photos') return CFG.hallInfo.filter((x) => x.album).map((x) => x.key); // 所有相簿
   const all = artHalls();
   if (k === 'all') return CFG.blocks.filter((b) => b.type === 'posts' && b.id !== 'latest' && b.show && all.includes(b.hall)).map((b) => b.hall);
   const hs = [cur.latest.hall ?? []].flat().filter(Boolean).map(String);
   return hs.length ? hs.filter((x) => all.includes(x)) : all;
 }
-const turn: Record<SecKey, number> = { latest: 0, all: 0 };
+const turn: Record<SecKey, number> = { latest: 0, all: 0, photos: 0 };
 export async function applySec(k: SecKey, change: any = {}) {
   const o = cur[k];
   for (const [f, v] of Object.entries(change)) o[f] = v === '' || v == null ? (SECTIONS[k] as any)[f] ?? v : v; // 空白＝預設值
@@ -198,15 +199,27 @@ export async function applySec(k: SecKey, change: any = {}) {
   if (o.sort === 'views' && CFG.goatcounter) { const v = await loadViews(); if (mine !== turn[k]) return; list = [...list].sort((a, b) => (v[b.id] ?? 0) - (v[a.id] ?? 0)); }
   const count = Math.max(1, Number(o.count) || 7);
   const ids = list.slice(0, count).map((p) => p.id);
-  const view = viewOf(o.layout);
   const cls = (c: string, on: boolean) => sec.classList.toggle(c, on);
+  // 底色
+  cls('toned', !!o.bg);
+  for (const [n, v] of Object.entries(toneVars(o.bg || ''))) o.bg ? sec.style.setProperty(n, v) : sec.style.removeProperty(n);
+  // All photograph：名單＋大封面，只有一種排法
+  if (k === 'photos') {
+    sec.dataset.auto = o.auto === true ? 'on' : 'off'; sec.dataset.speed = String(o.speed ?? 3);
+    if ('sort' in change || 'custom' in change || 'count' in change) {
+      const ul = sec.querySelector<HTMLElement>('.ap-list')!, rows = [...ul.children] as HTMLElement[];
+      rows.forEach((r) => (r.hidden = !ids.includes(r.dataset.id!)));
+      ids.forEach((id) => { const r = rows.find((x) => x.dataset.id === id); if (r) ul.append(r); });
+      sec.dispatchEvent(new Event('ame:photos'));
+    }
+    dispatchEvent(new Event('ame:tone'));
+    return;
+  }
+  const view = viewOf(o.layout);
   sec.dataset.view = view;
   sec.hidden = k === 'all' && !ids.length; // 一個資料夾都沒放：網站上不會有這一區
   cls('is-gallery', view === 'gallery'); cls('is-wheel', view === 'wheel'); cls('is-strip', view === 'strip');
   cls('flat', o.bigFirst === false); cls('no-meta', o.showMeta === false); cls('no-sum', o.showSummary === false);
-  // 底色
-  cls('toned', !!o.bg);
-  for (const [n, v] of Object.entries(toneVars(o.bg || ''))) o.bg ? sec.style.setProperty(n, v) : sec.style.removeProperty(n);
   // 只放一個資料夾：日期前面不寫資料夾名稱
   sec.querySelectorAll<HTMLElement>('[data-when]').forEach((e) => { if (!e.closest('.aa-win, .cols')) e.toggleAttribute('data-nohall', hs.length === 1); });
   applyDates();
@@ -271,4 +284,20 @@ export function applyName(name: string, logo: boolean) {
   document.querySelectorAll<HTMLElement>('.copyright').forEach((e) => { if (e.textContent!.endsWith(old)) e.textContent = e.textContent!.slice(0, -old.length) + t; if (e.dataset.def) e.dataset.def = e.dataset.def.slice(0, -old.length) + t; });
   CFG.siteTitle = t;
   requestAnimationFrame(() => { dispatchEvent(new Event('resize')); dispatchEvent(new Event('ame:remeasure')); });
+}
+
+// ---- 資料夾頁、相簿頁自己的底色（Studio：Folders › 資料夾 › Background）----
+export function applyPageBg(bg: string) {
+  const m = document.querySelector<HTMLElement>('main');
+  if (!m) return;
+  m.classList.toggle('page-toned', !!bg);
+  for (const [n, v] of Object.entries(toneVars(bg))) bg ? m.style.setProperty(n, v) : m.style.removeProperty(n);
+}
+// 資料夾頁：剛存的設定重新整理後先套回來（網站要一兩分鐘才重建好）
+export function applyHall(j: any) {
+  applyPageBg(j.bg || '');
+  const l = document.querySelector<HTMLElement>('section.list');
+  l?.classList.toggle('no-date', j.showDate === false); l?.classList.toggle('no-sum', j.showSummary === false); l?.classList.toggle('no-count', j.showCount === false);
+  l?.classList.toggle('ed-off', j.posts === false);
+  document.querySelectorAll<HTMLElement & { _wheel?: { refresh: () => void } }>('.hfx [data-wheel]').forEach((w) => { w.toggleAttribute('data-auto', j.auto !== false); w.dataset.speed = String(j.speed ?? 2.5); w._wheel?.refresh(); });
 }

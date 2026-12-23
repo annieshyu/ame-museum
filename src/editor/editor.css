@@ -29,6 +29,8 @@
   background: rgba(0, 0, 0, .65); color: #fff; font: 600 12px/1 var(--ed-font); padding: 6px 9px; border-radius: 99px; letter-spacing: 0;
 }
 .head.ed-off[data-tag]::before { left: 50%; transform: translateX(-50%); top: 28px; }
+.head.ed-off[data-tag]::before { pointer-events: none; } /* Hidden 牌子不擋住下面的連結 */
+@media (max-width: 833px) { .head.ed-off:has(.back)::before { top: 6px; } } /* iPhone 相冊頁：不蓋住 ‹ album */
 /* 文章、頁面還沒有封面：網站上不出現（在設定裡加） */
 figure.cover.ed-addimg:not(:has(img)) { display: none; }
 
@@ -713,3 +715,9 @@ section.list.ed-off { display: none; }
 .ed-sk.view .t { fill: var(--ed-text); opacity: .75; }
 .ed-sk.view .p { fill: var(--ed-muted); opacity: .6; }
 .ed-lays:has(> button:nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } /* 剛好四個：排成一排 */
+
+/* 選色：三個主題色固定在最前面，後面的才左右滑 */
+.ed-sqrow { display: flex; align-items: stretch; gap: 7px; }
+.ed-pins { display: flex; flex: none; gap: 7px; padding: 4px 0 8px 2px; }
+.ed-sqrow > .ed-sqsep { margin: 6px 0 10px; }
+.ed-sqrow > .ed-sqs { flex: 1; min-width: 0; }

@@ -5,12 +5,12 @@ import { getImage } from 'astro:assets';
 import { SITE, COLORS, RADIUS, settings, font, url, getNavTree, footNav, footGroups, navGroups, IS_PREVIEW, LOGO_ART, LOGO_TEXT, FILES, ed, ph, blk } from '../site';
 import { getUpload, getReadingOrder, getAlbums } from '../media';
 import Editor from '../components/Editor.astro';
-import { themeCss as themeCssOf, menuScale, navGap, photoFilter, lookCss } from '../theme-css';
+import { themeCss as themeCssOf, menuScale, navGap, photoFilter, lookCss, toneVars } from '../theme-css';
 import { socialSvg } from '../social';
 import defaultHero from '../assets/hero.jpg';
 
-interface Props { title?: string; description?: string; image?: ImageMetadata; }
-const { title, description = SITE.intro, image } = Astro.props;
+interface Props { title?: string; description?: string; image?: ImageMetadata; bg?: string; } // bg：這一頁自己的底色（資料夾的 Background）
+const { title, description = SITE.intro, image, bg } = Astro.props;
 // 後台（預覽網站，網址有 /preview）：載入編輯程式、不讓搜尋引擎收錄
 const isPreview = IS_PREVIEW;
 const pageTitle = title ? `${title}｜${SITE.title}` : SITE.title;
@@ -200,7 +200,7 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
       </aside>
     </div>
 
-    <main><slot /></main>
+    <main class={bg ? 'page-toned' : undefined} style={bg ? toneVars(bg) : undefined}><slot /></main>
 
     {/* 頁尾：後台裡沒填、關掉的東西會變淡顯示（標「已隱藏」），長按就能填 */}
     <footer class:list={['footer', { 'has-img': footerBg }]} style={footerStyle} data-layout={footer.layout} data-line={footer.line ? '' : undefined} data-icons={footer.icons ? '' : undefined} {...blk('footer')}>
