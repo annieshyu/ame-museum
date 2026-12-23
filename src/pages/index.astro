@@ -26,7 +26,6 @@ const heroTitle = cover.title || SITE.title;
 const heroHeight = heroH(cover.height); // 螢幕高度的 %（舊的 full/tall/medium 也看得懂）
 // 封面名稱固定一種（Ann 選定）：名稱淡淡在後，下面直排頁首的分類
 const heroStyle = `--hero-bg:${cover.color};--hero-text:${cover.textColor};--hero-h:${heroHeight};--hero-dim:${Number(cover.dim) / 100};--hero-fs:${Number(cover.titleSize) / 100};--name-o:1`;
-const heroShow = cover.show !== false;
 // 封面上的分類：跟頁首同一份、同順序（後台「資料夾」排的順序）；往下捲時一個個飛回頁首（logo-nav.ts）
 // 封面名稱下面那一排：每個資料夾自己決定要不要出現（Studio → 資料夾 → Show in → Cover；沒設定＝跟頁首一樣）
 const onCover = (file: string) => { const hl = HALL_LIST.find((x) => x.file === file); return hl?.onCover ?? hl?.nav ?? true; };
@@ -72,8 +71,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   {/* 頁首實際高度 → --nav-h（上下留白置中用）；只有高度變了才寫，不每格重算 */}
   <script is:inline>(function(){var n=document.querySelector('.nav'),h=0;function f(){var v=n?n.offsetHeight:49;if(v!==h){h=v;document.documentElement.style.setProperty('--nav-h',v+'px')}}f();addEventListener('resize',f);addEventListener('scroll',f,{passive:true});document.fonts&&document.fonts.ready.then(f)})()</script>
   {/* 開場動畫要播嗎（同一次瀏覽只播一次、不在最上面不播、系統設定「減少動態」不播）：畫面出來前就決定，名字才不會先閃一下 */}
-  {(heroShow || IS_PREVIEW) && (
-  <section class:list={['hero name-back', { solid: !useImg, mist: useMist, 'ed-off': !heroShow }]} style={heroStyle} data-tag={heroShow ? undefined : 'Hidden'} data-pos={cover.textPos} data-align={cover.textAlign}
+  <section class:list={['hero name-back', { solid: !useImg, mist: useMist }]} style={heroStyle} data-pos={cover.textPos} data-align={cover.textAlign}
     data-layout={layoutC ? 'c' : 'center'}
     data-water={useImg && cover.water ? '' : undefined} data-idle={cover.idle} data-ripple={cover.ripple} data-calm={cover.calm}
     {...blk('hero', FILES.home)} {...(useImg ? edImg(FILES.home, 'hero.image') : {})}>
@@ -86,15 +84,14 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
       <h1 class="display reveal" {...ed(FILES.home, 'hero.title', SITE.title)} aria-label={LOGO_ART && heroTitle === SITE.title ? heroTitle : undefined}>{LOGO_ART && heroTitle === SITE.title ? LOGO_TEXT : heroTitle}</h1>
       <div class="cover-rule" aria-hidden="true"></div>{/* 版面 c：名稱和三項之間的細線 */}
       {(cover.subtitle || IS_PREVIEW) && <p class:list={['lead hero-sub reveal', { 'ed-empty': !cover.subtitle }]} {...ed(FILES.home, 'hero.subtitle')}>{cover.subtitle}</p>}
-      {coverNav.length > 0 && (cover.about !== false || IS_PREVIEW) && (
-        <nav class:list={['cover-nav', { 'ed-off': cover.about === false }]} aria-label="Folders">
+      {coverNav.length > 0 && (
+        <nav class="cover-nav" aria-label="Folders">
           {coverNav.map((l) => <a href={l.href} data-href={l.href} data-file={IS_PREVIEW ? l.file : undefined} data-group={IS_PREVIEW ? (l as any).group : undefined} hidden={!coverOn(l)}>{l.label}</a>)}
         </nav>
       )}
     </div>
   </section>
-  )}
-  <div id="main" class:list={{ 'no-hero': !heroShow && !IS_PREVIEW }}></div>
+  <div id="main"></div>
 
   <!-- 封面下面的區塊：順序照後台拖曳的結果 -->
   <div class="sections">
@@ -383,7 +380,6 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   @media (prefers-reduced-motion: reduce) { .hero-mist i { animation: none; } }
 
   /* ===== 區塊 ===== */
-  .no-hero { height: 24px; }
   .section { padding-top: clamp(80px, 11vw, 130px); }
   /* ===== 一區一個畫面：每一區至少一個螢幕高、內容置中，滑一下吸到下一區 ===== */
   /* 不讓整頁在最上面／最下面被拉出去再彈回（iPhone 拉過頭時，左上角的名稱會閃一下、畫面會被吸回封面） */

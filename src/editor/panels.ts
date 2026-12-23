@@ -173,7 +173,7 @@ function belowCover() {
   const s = document.querySelector<HTMLElement>('.sections');
   const hero = document.querySelector<HTMLElement>('.hero');
   const y = s ? s.getBoundingClientRect().top + scrollY : 0;
-  if (s && hero?.offsetHeight && !hero.classList.contains('ed-off') && scrollY < y - 4) scrollTo({ top: y, behavior: 'smooth' });
+  if (s && hero?.offsetHeight && scrollY < y - 4) scrollTo({ top: y, behavior: 'smooth' });
 }
 // General 的字、顏色有些在別頁：點那一項時，畫面先到看得到的那一頁，再回到同一項
 let wantField = '';
@@ -279,11 +279,9 @@ function textField(label: string, d: Doc, field: string, placeholder = '', multi
   const v = String(getField(d, field) ?? '');
   return multi ? C.textArea(label, v, placeholder, change, hint, now) : C.textInput(label, v, placeholder, change, hint, now);
 }
-// 一段文字＋顯示開關：有字才出現開關（沒字的時候開關沒有作用）
-function textShow(label: string, d: Doc, field: string, on: boolean, change: (v: boolean) => void, multi = false, onText: (has: boolean) => void = () => {}): Node[] {
-  const has = !!String(getField(d, field) ?? '').trim();
-  const s = C.sub(has, C.toggle('Show', on, change));
-  return [textField(label, d, field, '', multi, '', (v) => { C.reveal(s, !!v.trim()); onText(!!v.trim()); }), s];
+// 一段文字：有字就顯示、清空就不顯示（不另外放 Show 開關）；onText：有沒有字 → 樣子的設定要不要出現
+function textRow(label: string, d: Doc, field: string, multi: boolean, onText: (has: boolean) => void): Node {
+  return textField(label, d, field, '', multi, '', (v) => onText(!!v.trim()));
 }
 
 // ---- 首頁區塊共用：這一區的設定存在哪（base），存一個欄位、讀一個欄位、刪除這一區 ----
@@ -662,11 +660,10 @@ function coverPanel(blk: HTMLElement, d: Doc): Node[] {
     C.photo('Photo', imgSrc(img), photoPicker(d, 'hero.image', 'Cover', (u) => img && showImage(img, u)), v('image', '') ? () => { set('hero.image', ''); if (img) showImage(img, CFG.defaultHero); } : null),
     C.slider('Dim', v('dim', 25), { min: 0, max: 80, def: 25 }, (n) => put('dim', n, false), (n) => put('dim', n)));
   const subColor = C.sub(style === 'color', C.swatches('Color', v('color', ''), (c) => put('color', c), '', '#1d1d1f'));
-  const rest = h('div', {},
+  return [
     D('Layout',
       C.seg('Title layout', [['c', 'Left large'], ['center', 'Centered']], lay, (x) => { put('layout', x); C.reveal(subCenter, x !== 'c'); C.reveal(subSize, x !== 'c'); dispatchEvent(new Event('resize')); }),
       subCenter,
-      C.toggle('Menu', v('about', true) !== false, (on) => { put('about', on); blk.querySelector('.cover-nav')?.classList.toggle('ed-off', !on); dispatchEvent(new Event('resize')); }),
     ),
     D('Background',
       C.seg('Type', [['image', 'Photo'], ['color', 'Color'], ['mist', 'Mist']], style, (s) => { put('style', s); C.reveal(subPhoto, s === 'image'); C.reveal(subColor, s === 'color'); }),
@@ -677,11 +674,6 @@ function coverPanel(blk: HTMLElement, d: Doc): Node[] {
       subSize,
       C.swatches('Title color', v('textColor', ''), (c) => put('textColor', c), '', '#ffffff', undefined, true),
     ),
-  );
-  rest.hidden = v('show', true) === false;
-  return [
-    D('', C.toggle('Show cover', !rest.hidden, (on) => { put('show', on); if (on) scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); rest.hidden = !on; if (on) { rest.classList.remove('ed-grow'); void rest.offsetWidth; rest.classList.add('ed-grow'); } })),
-    rest,
   ];
 }
 
@@ -787,7 +779,7 @@ async function footerPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
       C.slider('Opacity', L.get('foot.opacity') ?? 100, { min: 0, max: 100, def: 100 }, (n) => L.live('foot.opacity', n), (n) => L.set('foot.opacity', n)),
     ),
     D('Content',
-      ...textShow('Text', d, 'text', v('showText', true) !== false, (on) => put('showText', on), true, (has) => (textStyle.hidden = !has)),
+      textRow('Text', d, 'text', true, (has) => (textStyle.hidden = !has)),
       C.list('Links', ((v('extraLinks', []) as any[]) || []).map((x) => `${x.label} ${x.url}`.trim()), 'Name + link, e.g. Instagram https://instagram.com/…',
         (list) => { seeLinks(list); set('extraLinks', list.map(parseLink)); }, (x) => parseLink(x).label || x, '', seeLinks),
       icons,
@@ -856,18 +848,18 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
   const wheel = (f: (w: W) => void) => document.querySelectorAll<W>('.hfx [data-wheel]').forEach((w) => { f(w); w._wheel?.refresh(); });
   const speed = (v: number) => wheel((w) => (w.dataset.speed = String(v)));
   const album = !!getField(d, 'album'); // 相冊集：Posts 那段換成相冊（沒有 Featured）
-  // 沒有字：開關和樣子都沒有作用 → 不顯示
+  // 沒有字：樣子的設定沒有作用 → 不顯示
   const styles = { en: typeGroup(L, 'hallSub', 'Subtitle'), intro: typeGroup(L, 'hallIntro', 'Intro') } as Record<string, HTMLElement>;
   for (const k of ['en', 'intro']) styles[k].hidden = !String(getField(d, k) || '').trim();
-  const eye = (label: string, field: string, show: string, sel: string, multi = false) => textShow(label, d, field, getField(d, show) !== false, (on) => { set(show, on); document.querySelector(sel)?.classList.toggle('ed-off', !on); }, multi, (has) => (styles[field].hidden = !has));
+  const words = (label: string, field: string, multi = false) => textRow(label, d, field, multi, (has) => (styles[field].hidden = !has));
   const label = (k: string, def: string) => { const now = (v: string) => applyText(`${labels.path}#${k}`, v || def); return C.textInput('Title', String(getField(labels, k) || ''), def, (v) => { now(v); saveField(labels.path, k, v, '資料夾'); }, '', now); };
   return [
     D('', showIn),
     D('Background', C.swatches('Color', String(getField(d, 'bg') || ''), (c) => { applyPageBg(d.path, c); set('bg', c); }, '', baseBg(CFG.hallInfo.find((x) => x.file === d.path)) || siteBg())),
     D('Content',
       name,
-      ...eye('Subtitle', 'en', 'showEn', '[data-head] .eyebrow'),
-      ...eye('Intro', 'intro', 'showIntro', '[data-head] .intro', true),
+      words('Subtitle', 'en'),
+      words('Intro', 'intro', true),
     ),
     // 文章／相冊固定顯示（Ann 12/23：關掉整頁就沒有意義，所以沒有這個開關；不想給人看用 ⋯ › Hide）
     album ? D('Albums',

@@ -36,8 +36,6 @@ const halls = defineCollection({
     onCover: z.boolean().optional(), // 是否顯示在封面名稱下面那一排（沒設定＝跟頁首一樣）
     home: z.boolean().default(true), // 是否顯示在首頁的分類卡
     intro: z.string().default(''), // 頁面上的文字（標題下面）
-    showEn: z.boolean().default(true), // Subtitle 的眼睛
-    showIntro: z.boolean().default(true), // Intro 的眼睛
     bg: z.string().default(''), // 這一頁的底色（空白＝全站底色）
     showDate: z.boolean().default(true), // 文章卡片：日期
     showSummary: z.boolean().default(true), // 文章卡片：簡介

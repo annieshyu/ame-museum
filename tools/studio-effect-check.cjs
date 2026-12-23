@@ -105,7 +105,7 @@ async function run(browser, name) {
     if (UNSEEN.test(c.lab)) return say('○', `${c.key} ${what}（不會顯示在頁面上）`);
     const bad = Object.values(last).filter((x) => x.o.nav === 'out').map((x) => x.n);
     const atCover = await p.evaluate(() => { const c = document.documentElement.classList; return c.contains('brand-one') && !c.contains('brand-past'); }); // 在封面上：名稱本來就放大在封面的位置
-    if (bad.length && !atCover && !/^(Fade in|Show cover|Title layout|Menu)$/.test(c.lab) && !/^Cover/.test(name)) return say('✗', `${c.key} ${what}：Header 的字跑出畫面（${bad.join('、')}）`);
+    if (bad.length && !atCover && !/^(Fade in|Title layout)$/.test(c.lab) && !/^Cover/.test(name)) return say('✗', `${c.key} ${what}：Header 的字跑出畫面（${bad.join('、')}）`);
     r.seen.length ? say('✓', `${c.key} ${what}　← ${r.seen.length} 處，例 ${r.seen[0]}`) : link ? say('△', `${c.key} ${what}（在首頁，這裡跳出提示和連結）`) : say('✗', `${c.key} ${what}：${r.hid.length ? '變了但畫面上看不到（' + r.hid.slice(0, 2).join('；') + '）' : '網站沒有變'}`);
   }
   // 這個選項開著時才出現的設定，也一起試
