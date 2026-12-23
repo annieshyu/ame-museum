@@ -87,7 +87,7 @@ export const settings = {
       blocks: [] as HomeBlockRaw[],
       order: ['latest', 'halls'], // 舊版的區塊順序（沒有 blocks 時才用）
       // 首頁封面：顯示、背景（圖片／純色、圖片變暗 %）、文字、高度（螢幕 %）、水波互動
-      hero: { show: true, style: 'image', image: '', color: '#1d1d1f', dim: 25, textColor: '#ffffff', title: '', subtitle: '', titleSize: 100, textPos: 'center', textAlign: 'center', height: 100 as number | string, water: false, idle: 30, ripple: 100, calm: 30, about: true, layout: 'center' },
+      hero: { style: 'image', image: '', color: '#1d1d1f', dim: 25, textColor: '#ffffff', title: '', subtitle: '', titleSize: 100, textPos: 'center', textAlign: 'center', height: 100 as number | string, water: false, idle: 30, ripple: 100, calm: 30, layout: 'center' },
       // 分類區：showCount 顯示幾篇、cardSize 卡片大小 %
       halls: { ...BLOCK_DEFAULTS.halls },
       // What's new!
@@ -101,7 +101,7 @@ export const settings = {
   footer: merge(
     {
       // 內容
-      text: '', showText: true, links: true, extraLinks: [] as { label: string; url: string }[], icons: false, copyright: '', showCopyright: true,
+      text: '', links: true, extraLinks: [] as { label: string; url: string }[], icons: false, copyright: '', showCopyright: true,
       // 版面：layout left 置左｜center 置中｜split 左右兩邊；space 上下留白 %、size 文字大小 %、line 上方分隔線
       layout: 'left', space: 100, size: 100, line: true,
       // 外觀：背景圖片、圖片變暗 %、底色、文字顏色、連結顏色
@@ -226,7 +226,7 @@ export const font = (key: string) => FONTS[key] ?? FONTS.system;
 
 // ===== 分類，依 order 排序 =====
 export type HallKey = string;
-export type Hall = { key: string; file: string; name: string; en: string; tint: string; cover?: string; order: number; nav: boolean; footer: boolean; onCover?: boolean; home: boolean; intro: string; bg: string; showDate: boolean; showSummary: boolean; showCount: boolean; auto: boolean; speed: number; book?: boolean; album?: boolean; tabs?: string[]; showEn?: boolean; showIntro?: boolean; showFeatured?: boolean };
+export type Hall = { key: string; file: string; name: string; en: string; tint: string; cover?: string; order: number; nav: boolean; footer: boolean; onCover?: boolean; home: boolean; intro: string; bg: string; showDate: boolean; showSummary: boolean; showCount: boolean; auto: boolean; speed: number; book?: boolean; album?: boolean; tabs?: string[]; showFeatured?: boolean };
 // 順序＝後台「頁面」清單的順序（nav.json，一個順序全站共用）；清單裡沒有的照 order 排在後面
 const navOrder = (settings.nav.items || []).flatMap((it: any) => [it?.file, ...(it?.children || [])]).filter(Boolean) as string[];
 const rank = (f: string) => { const i = navOrder.indexOf(f); return i < 0 ? 1e6 : i; };

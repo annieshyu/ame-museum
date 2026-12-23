@@ -20,7 +20,7 @@
 .ed-body img { cursor: default; }
 
 /* ---- 網站畫面跟正式網站一樣：隱藏的東西直接不出現（在側欄裡變淡＋🙈） ---- */
-[data-sec].ed-off, .hero.ed-off, .hall.ed-off, .footer .ed-off { display: none !important; }
+[data-sec].ed-off, .hall.ed-off, .footer .ed-off { display: none !important; }
 /* 先不公開的文章：還是看得到（才能點進去寫），變淡＋左上角小標籤 */
 .card.ed-off, .wcard.ed-off, .head.ed-off { position: relative; }
 .card.ed-off, .wcard.ed-off { opacity: .5; }
@@ -465,7 +465,7 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
 .ed-dbody > .ed-cat:first-child { border-top: 0; padding-top: 4px; }
 .ed-cat + .ed-sec { border-top: 0; padding-top: 8px; }
 .ed-target { outline: 3px solid var(--ed-blue) !important; outline-offset: -3px; }
-.hfwrap.ed-off > *, [data-head] > .ed-off { opacity: .35; }
+.hfwrap.ed-off > * { opacity: .35; }
 
 /* ===== Ann 12/22 新排版：抽屜（Layout／Background／Content／Style）→ 列 → 條件選項 ===== */
 /* 抽屜標題：灰色小字、不能按；抽屜之間一條線，同一個抽屜裡面不畫線 */
@@ -686,8 +686,6 @@ html.ed-cmp-open { overflow: hidden; }
 .ed-toastlink { color: inherit; font-weight: 600; text-decoration: underline; margin-left: 6px; pointer-events: auto; }
 /* 沒有作用而藏起來的列：一定要真的不見（.ed-row 自己的 display 會蓋過 hidden） */
 .ed-panel [hidden] { display: none !important; }
-/* Cover 的 Menu 關掉：馬上不見（跟正式網站一樣） */
-.cover-nav.ed-off { display: none !important; }
 
 /* 12/22 Ann：iPhone 往下滑就關 Studio；每一層也有看得到的 ✕（Mac 用 ‹ Studio、«，不出現 ✕） */
 .ed-dright { justify-self: end; display: flex; align-items: center; gap: 12px; }

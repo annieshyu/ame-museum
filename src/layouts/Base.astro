@@ -30,7 +30,7 @@ const themeCss = themeCssOf(COLORS, RADIUS);
 const { navLayout, navAlign, menuStyle, menuSize, menuCollapse } = settings.theme;
 const navBg = settings.theme.navBg === 'solid' ? 'solid' : 'blur';
 // 首頁封面標題＝網站名稱時：名稱和分類要等量好位置才出現（不然一打開會先在左上角閃一下、再跳到封面上）
-const brandWait = Astro.url.pathname.replace(/\/?$/, '/') === url().replace(/\/?$/, '/') && settings.home.hero?.show !== false && (settings.home.hero?.title || SITE.title).trim() === SITE.title.trim();
+const brandWait = Astro.url.pathname.replace(/\/?$/, '/') === url().replace(/\/?$/, '/') && (settings.home.hero?.title || SITE.title).trim() === SITE.title.trim();
 const navClear = settings.theme.navClear === true || settings.theme.navBg === 'clear'; // 舊設定 clear＝在封面上透明
 // 一個連結（改名、排順序、隱藏都在後台的「選單」側欄，這裡只顯示最後的樣子）
 const linkAttrs = (l: (typeof tree)[number]) => ({ href: l.href });
@@ -215,8 +215,8 @@ const searchIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" 
     {/* 頁尾：後台裡沒填、關掉的東西會變淡顯示（標「已隱藏」），長按就能填 */}
     <footer class:list={['footer', { 'has-img': footerBg }]} style={footerStyle} data-layout={footer.layout} data-line={footer.line ? '' : undefined} data-icons={footer.icons ? '' : undefined} {...blk('footer')}>
       <div class="wrap footer-in">
-        {((footer.text && footer.showText) || isPreview) && (
-          <p class:list={['footer-text', { 'ed-empty': !footer.text, 'ed-off': !footer.showText }]} data-tag={footer.showText ? undefined : 'Hidden'} {...ph('Footer text', true)} {...ed(FILES.footer, 'text')}>{footer.text}</p>
+        {(footer.text || isPreview) && (
+          <p class:list={['footer-text', { 'ed-empty': !footer.text }]} {...ph('Footer text', true)} {...ed(FILES.footer, 'text')}>{footer.text}</p>
         )}
         <div class="footer-side">
           {(footer.links || isPreview) && foot.length > 0 && (
