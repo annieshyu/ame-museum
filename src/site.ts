@@ -126,7 +126,7 @@ export function homeBlocks() {
     .filter((b) => b && b.id && b.type in BLOCK_DEFAULTS)
     .map((b) => {
       const builtin = b.id === 'latest' || b.id === 'halls';
-      const opt: any = merge((BLOCK_DEFAULTS as any)[b.type], builtin ? h[b.id] : b);
+      const opt: any = merge({ ...(BLOCK_DEFAULTS as any)[b.type], ...(b.id === 'latest' ? SECTIONS.latest : {}) }, builtin ? h[b.id] : b);
       // 某一頁的文章區（首頁按主題分區）：沒另外取標題＝用那一頁的名字（改頁名，這裡跟著變）
       if (b.type === 'posts' && !builtin && opt.hall && !b.title) {
         const hl = getHall(opt.hall);
