@@ -89,19 +89,26 @@ i=Image.open(sys.argv[1]); i.load(); e=i.getexif(); print(json.dumps({'gps':bool
       await s.p.locator('.ed-cmp-chips .h').click(); await s.p.locator('.ed-cmp-sw input').click(); await s.p.waitForTimeout(150);
       const th = await s.p.locator('.ed-cmp-th[data-i]').evaluateAll((e) => e.map((x) => +(x.offsetWidth / x.offsetHeight).toFixed(2))); say(Math.abs(th[0] - 1.33) < .03 && Math.abs(th[1] - .75) < .03, `${who} Same ratio：橫的維持橫、直的維持直 ${th}`);
       await chip(s, '1:1'); say(await s.p.locator('.ed-cmp-chips .v').isDisabled(), `${who} 1:1 時橫／直不能按`); await chip(s, 'Original');
-      const f = s.p.locator('.ed-cmp-label'); await f.locator('.tt input').fill('Rainy window'); await f.locator('textarea').fill('A quiet day');
-      const lv = await f.locator('select').inputValue(); await f.locator('select').selectOption('city'); say(lv === 'cc' && await f.locator('.pl input').inputValue() === 'Taipei', `${who} 地點自動帶，可改成只有城市`);
-      await f.locator('.d input').fill('2026-12-20'); await shot(s, `${who}_標籤`); say(await f.locator('.ds').innerText() === 'Dec 20, 2026', `${who} 照片日期改了馬上看到`);
-      const gap = await f.locator('.pl').evaluate((e) => e.offsetWidth); say(gap < 60, `${who} 地點和日期靠在一起（Taipei 那格寬 ${gap}）`);
-      say(await s.p.locator('.ed-cmp input[placeholder="Add title"]').count() === 1 && await s.p.locator('.ed-cmp-right .ed-cmp-label, .ed-cmp-card').count() === 0, `${who} 照片的字只有一個地方可以打`);
-      await s.p.locator('.ed-cmp-area .rb.r').click(); const e2 = await f.locator('.tt input').inputValue(); await s.p.locator('.ed-cmp-area .rb.l').click(); say(e2 === '' && await f.locator('.tt input').inputValue() === 'Rainy window' && await f.locator('textarea').inputValue() === 'A quiet day', `${who} 換照片：每張各自的字`);
-      await s.p.locator('.ed-cmp-form > .t').fill('Three days'); await s.p.locator('.ed-cmp-form > .cap').fill('First line **bold**');
-      await s.p.getByRole('button', { name: 'Preview', exact: true }).click(); await s.p.waitForSelector('.ed-cmp-pv.on'); await s.p.waitForTimeout(500); await shot(s, `${who}_預覽文章`);
-      const pv = s.p.frameLocator('.ed-cmp-pv iframe'); say(await pv.locator('h1').first().innerText() === 'Three days' && await pv.locator('.post-body img').count() === 3 && await pv.locator('.plabel cite').first().innerText() === 'Rainy window' && await pv.locator('.post-body strong').innerText() === 'bold', `${who} Preview（文章）：標題、3 張、標籤、粗體都對`);
-      await s.p.getByRole('button', { name: 'Edit', exact: true }).click(); await s.p.locator('.ed-cmp-form select').selectOption({ label: 'album' }).catch(() => s.p.locator('.ed-cmp-form select').selectOption('album'));
-      await s.p.getByRole('button', { name: 'Preview', exact: true }).click(); await s.p.waitForSelector('.ed-cmp-pv.on'); await s.p.waitForTimeout(500); await shot(s, `${who}_預覽相冊`); await pv.locator('.tile').first().click(); await s.p.waitForTimeout(600); await shot(s, `${who}_預覽全螢幕`);
-      say(await pv.locator('.tile').count() === 3 && /3 /.test(await pv.locator('.head .meta').innerText()) && await pv.locator('.lb-t').innerText() === 'Rainy window', `${who} Preview（相冊）：3 張、點照片全螢幕有標籤`);
-      await s.p.getByRole('button', { name: 'Edit', exact: true }).click(); say(await s.p.locator('.ed-cmp-form > .t').inputValue() === 'Three days', `${who} 回到 Edit：字還在`); await s.c.close();
+      // 只有一個編輯區：This photo／Post 切換
+      const pv = s.p.frameLocator('.ed-cmp-pv iframe'), tab = (t) => s.p.locator('.ed-cmp-form .of button', { hasText: t }).click(), see = async (v) => { if (phone) await s.p.locator('.ed-cmp-head button', { hasText: v }).click(); await s.p.waitForTimeout(700); };
+      await tab('This photo'); const f = s.p.locator('.ed-cmp-form'); await f.locator('.t').fill('Rainy window'); await f.locator('.cap').fill('A quiet day');
+      const lv = await f.locator('select').inputValue(); await f.locator('select').selectOption('city'); say(lv === 'cc' && await f.locator('.ed-cmp-f input').first().inputValue() === 'Taipei', `${who} 地點自動帶，可改成只有城市`);
+      await f.locator('input[type=date]').fill('2026-12-20'); await shot(s, `${who}_照片`);
+      say(await s.p.locator('.ed-cmp-form').count() === 1 && await s.p.locator('.ed-cmp input[type=date]').count() === 1, `${who} 一次只有一組欄位`);
+      await s.p.locator('.ed-cmp-area .rb.r').click(); const e2 = await f.locator('.t').inputValue(); await s.p.locator('.ed-cmp-area .rb.l').click(); say(e2 === '' && await f.locator('.t').inputValue() === 'Rainy window' && await f.locator('.cap').inputValue() === 'A quiet day', `${who} 換照片：每張各自的字`);
+      await tab('Post'); await f.locator('.t').fill('Three days'); await f.locator('.cap').fill('First line **bold**'); await see('Preview'); await s.p.waitForSelector(".ed-cmp-pv.on"); await shot(s, `${who}_預覽文章`);
+      say(await pv.locator('h1').first().innerText() === 'Three days' && await pv.locator('.post-body img').count() === 3 && await pv.locator('.plabel cite').first().innerText() === 'Rainy window' && /Taipei.*Dec 20/.test(await pv.locator('.plabel .pl-m').first().innerText()) && await pv.locator('.post-body strong').innerText() === 'bold', `${who} 預覽（文章）：標題、3 張、標籤、粗體都對`);
+      if (!phone) { // Mac：邊改邊變、網頁不重新載入、換照片會捲過去、裁切也看得到
+        await pv.locator('body').evaluate(() => (window.__same = 1)); const top = () => pv.locator('body').evaluate(() => scrollY);
+        await f.locator('.t').fill('Four days'); await s.p.waitForTimeout(600); const t1 = await pv.locator('h1').first().innerText();
+        const y0 = await top(); await s.p.locator('.ed-cmp-area .rb.l').click(); await s.p.waitForTimeout(1300); const y1 = await top(); await shot(s, `${who}_換照片`);
+        const im = pv.locator('.post-body img').nth(2), r0 = await im.evaluate((e) => e.naturalWidth / e.naturalHeight); const c0 = Date.now(); await chip(s, '16:9'); let r1 = 0; while (Date.now() - c0 < 8000 && Math.abs(r1 - 16 / 9) > .03) { await s.p.waitForTimeout(200); r1 = await im.evaluate((e) => e.naturalWidth / e.naturalHeight); } const ms = Date.now() - c0; await chip(s, 'Original');
+        say(t1 === 'Four days' && await pv.locator('body').evaluate(() => window.__same === 1), 'Mac 打字，左邊馬上變，網頁沒有重新載入'); say(y1 > y0 + 100, `Mac 換照片，預覽捲到那一張（${Math.round(y0)} → ${Math.round(y1)}）`); say(Math.abs(r0 - 4 / 3) < .02 && Math.abs(r1 - 16 / 9) < .03, `Mac 裁切，左邊照片跟著變（${r0.toFixed(2)} → ${r1.toFixed(2)}，${ms}ms）`);
+        await f.locator('.t').fill('Three days'); await s.p.locator('.ed-cmp-th[data-i]').first().click();
+      }
+      await see('Edit'); await s.p.locator('.ed-cmp-form select').selectOption({ label: 'album' }); await see('Preview'); await s.p.waitForSelector('.ed-cmp-pv.on'); await s.p.waitForTimeout(500); await shot(s, `${who}_預覽相冊`); await pv.locator('.tile').first().click(); await s.p.waitForTimeout(600); await shot(s, `${who}_預覽全螢幕`);
+      say(await pv.locator('.tile').count() === 3 && /3 /.test(await pv.locator('.head .meta').innerText()) && await pv.locator('.lb-t').innerText() === 'Rainy window', `${who} 預覽（相冊）：3 張、點照片全螢幕有標籤`);
+      await see('Edit'); say(await s.p.locator('.ed-cmp-form > .t').inputValue() === 'Three days', `${who} 回到 Edit：字還在`); await s.c.close();
     });
     jobs.push(async () => { // 一張：一組欄位；正在打字時地點回來，字和游標都在；Share
       const s = await start('', phone); await newPost(s, [T + 'p0.jpg']); await shot(s, `${who}_一張`);

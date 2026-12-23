@@ -1,11 +1,12 @@
 // ===== 發文（像 IG）：Studio 資料夾旁的 ＋，或文章「⋯」→ Edit =====
 // Ann 12/22：上傳照片只有這一個入口；網站頁面上不放上傳。文章和相冊用同一套。
 // 選照片（iPhone 打開「照片」複選；Mac 也可以拖進來）→ 全部在一頁完成（Ann 12/23，取代 Edit → Label → New post 三步）：
-//   上面像相簿：深藍底的大圖、‹ › 換張、照片下面是作品標籤（直接在上面打字，只有這一個地方；日期、地點從照片自動帶）
+//   深藍底的大圖、‹ › 換張（預覽捲到那一張）；只有一個編輯區，上面切換 This photo／Album（日期、地點從照片自動帶）
 //   比例只有一組（Original、1:1、5:4、4:3、16:9），右邊橫／直按鈕決定方向；Same ratio for all 時各張維持自己的方向
 //   照片列：拖曳排順序、✕ 刪掉、看得到傳好沒（✓ 好了、轉圈 傳送中、! 失敗點一下重傳）；第一張＝Cover
 //   標題、文字、資料夾、日期、音樂、Featured；只有一張照片時只放一組欄位
-//   上面 Edit／Preview 切換；Save＝存著（新文章是草稿）；Share＝發出去
+//   Mac：左邊 Preview、右邊編輯（網站真的頁面，邊改邊變）；iPhone 上面切換 Edit／Preview
+//   右上 Save＝存著（新文章是草稿）；下面 Share＝發出去
 // 照片一選好就先傳到 GitHub（看得到進度）；按 Share 才一起存進網站（一次存好，約 1 分鐘後網站更新）
 import { CFG } from './config';
 import { h, toast, canEdit } from './ui';
@@ -35,6 +36,7 @@ type Ph = {
   raw?: { md: string; snap: string }; // 舊照片原本的寫法：沒改就原樣存回去
   own?: boolean; // 只有一張照片，但標題、日期或介紹跟文章不一樣：分開顯示
   seen?: { k: string; url: string }; // Preview 用的裁好小圖
+  mini?: { url: string; c: HTMLCanvasElement }; // Preview 用的縮小原圖（解一次就好，換比例才快）
   baked?: string; // 上次存的時候已經照這個比例、位置裁好了（再存不用重做）
 };
 const RATIOS: [string, string][] = [['orig', 'Original'], ['1:1', '1:1'], ['5:4', '5:4'], ['4:3', '4:3'], ['16:9', '16:9']];
@@ -85,16 +87,31 @@ const cropRect = (p: Ph) => {
 };
 const cropped = (p: Ph) => p.ratio !== 'orig' || p.z > 1.001 || upright(p) !== p.h > p.w;
 const bakeKey = (p: Ph) => `${p.ratio}|${upright(p)}|${p.z}|${p.cx}|${p.cy}`;
-async function cropBlob(p: Ph, long = LONG): Promise<Blob> {
+async function cropBlob(p: Ph): Promise<Blob> {
   const src = p.src ?? (await (await fetch(p.url)).blob());
   const bmp = await createImageBitmap(src);
   const k = bmp.width / p.w; // 原檔和畫面上量的大小不同時（網站上的照片）
   const r = cropRect(p);
-  const s = Math.min(1, long / Math.max(r.cw * k, r.ch * k));
+  const s = Math.min(1, LONG / Math.max(r.cw * k, r.ch * k));
   const c = document.createElement('canvas');
   c.width = Math.round(r.cw * k * s); c.height = Math.round(r.ch * k * s);
   c.getContext('2d')!.drawImage(bmp, r.x * k, r.y * k, r.cw * k, r.ch * k, 0, 0, c.width, c.height);
   return new Promise<Blob>((ok) => c.toBlob((b) => ok(b!), 'image/jpeg', 0.92));
+}
+// Preview 用：從縮小的圖裁，換比例馬上看得到（存檔還是用上面的原圖裁）
+async function cropMini(p: Ph): Promise<Blob> {
+  if (p.mini?.url !== p.url) {
+    const url = p.url, i = new Image();
+    i.crossOrigin = 'anonymous'; i.src = url; await i.decode();
+    const s = Math.min(1, (isPhone() ? 900 : 1400) / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(i.naturalWidth * s); c.height = Math.round(i.naturalHeight * s);
+    c.getContext('2d')!.drawImage(i, 0, 0, c.width, c.height);
+    p.mini = { url, c };
+  }
+  const m = p.mini!.c, k = m.width / p.w, r = cropRect(p), c = document.createElement('canvas');
+  c.width = Math.round(r.cw * k); c.height = Math.round(r.ch * k);
+  c.getContext('2d')!.drawImage(m, r.x * k, r.y * k, r.cw * k, r.ch * k, 0, 0, c.width, c.height);
+  return new Promise<Blob>((ok) => c.toBlob((b) => ok(b!), 'image/jpeg', 0.85));
 }
 
 // ---- 讀已經發過的文章（Edit）：只有「Studio 發文的格式」才用這個畫面 ----
@@ -157,7 +174,7 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
   if (P.length === 1) { const p = P[0]; p.own = !!p.about || (!!p.title && p.title !== st.title) || (!!p.day && !!st.date && p.day !== st.date); }
   // 只有一張的相冊：照片的名稱跟標題一樣（舊照片原本沒有名稱就不加）
   const titleOf = (p: Ph) => (P.length === 1 && !p.own && isAlbum(st.hall) && (p.title || p.key[0] !== 'm') ? st.title.trim() || p.title : p.title);
-  P.forEach((p) => { const i = new Image(); i.onload = () => { p.w = i.naturalWidth; p.h = i.naturalHeight; if (st.view === 'edit') { strip(); if (P[st.sel] === p) paint(); } }; i.src = p.url; });
+  P.forEach((p) => { const i = new Image(); i.onload = () => { p.w = i.naturalWidth; p.h = i.naturalHeight; strip(); if (P[st.sel] === p) paint(); }; i.src = p.url; });
 
   // ---- 畫面 ----
   const root = h('div.ed-cmp', { role: 'dialog', 'aria-modal': 'true' });
@@ -170,7 +187,7 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
   let savedSnap = snap();
   const dirty = () => st.step !== 'done' && snap() !== savedSnap;
   const shut = () => { root.remove(); document.documentElement.classList.remove('ed-cmp-open'); removeEventListener('keydown', onKey, true); removeEventListener('resize', onResize); open = false; };
-  const onResize = () => { if (st.view === 'preview') fit(); else if (phone !== isPhone()) render(); else paint(); };
+  const onResize = () => { fit(); if (phone !== isPhone()) render(); else paint(); };
   // 關閉（✕、往下滑、Esc、點視窗外面）：有還沒存的改動就像 Word 一樣問：Save／Don't Save／Cancel
   let asking: HTMLElement | null = null;
   const close = () => {
@@ -219,8 +236,8 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
       const r = await prepare(f);
       p.src = r.blob; p.w = r.w; p.h = r.h; URL.revokeObjectURL(p.url); p.url = URL.createObjectURL(r.blob);
       if (r.exif.date && !p.day) { p.day = r.exif.date; p.autoDay = true; }
-      if (r.exif.lat != null && r.exif.lon != null) p.geoJob = placeOf(r.exif.lat, r.exif.lon).then((g) => { if (g && !p.place) { p.geo = g; p.place = placeText(g, p.level); p.autoPlace = true; if (st.view === 'edit') refresh(); } });
-      if (st.view === 'edit') { refresh(); if (P[st.sel] === p) paint(); }
+      if (r.exif.lat != null && r.exif.lon != null) p.geoJob = placeOf(r.exif.lat, r.exif.lon).then((g) => { if (g && !p.place) { p.geo = g; p.place = placeText(g, p.level); p.autoPlace = true; refresh(); } });
+      refresh(); if (P[st.sel] === p) paint();
       p.name = `${stamp()}-${Math.random().toString(36).slice(2, 6)}.${r.ext}`;
       p.sha = await uploadBlob(await toB64(r.blob));
       p.state = 'ok';
@@ -228,15 +245,14 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
       p.state = 'bad';
       (p as any).file = f; // 點一下重傳
     }
-    strip(); sync();
+    strip(); sync(); live();
   }
 
   // 頂端：✕、Edit／Preview、Save（存了不關，像 Word 的存檔）
   const head = () => h('div.ed-cmp-head', {},
     h('button.l', { type: 'button', 'aria-label': 'Close', onclick: close }, '✕'),
-    st.step === 'done' ? h('b') : template() ? h('div.ed-cmp-tabs', { role: 'group' },
-      h(`button${st.view === 'edit' ? '.on' : ''}`, { type: 'button', 'aria-pressed': String(st.view === 'edit'), onclick: () => { if (st.view !== 'edit') render(); } }, 'Edit'),
-      h(`button${st.view === 'preview' ? '.on' : ''}`, { type: 'button', onclick: () => { if (st.view !== 'preview') preview(); } }, 'Preview')) : h('b', {}, doc ? 'Edit post' : 'New post'),
+    st.step !== 'done' && isPhone() && template() ? h('div.ed-cmp-tabs', { role: 'group' }, ...(['edit', 'preview'] as const).map((v) => // iPhone 放不下左右兩邊：上面切換
+      h(`button${st.view === v ? '.on' : ''}`, { type: 'button', onclick: () => setView(v) }, v === 'edit' ? 'Edit' : 'Preview'))) : h('b', {}, st.step === 'done' ? '' : doc ? 'Edit post' : 'New post'),
     h('span.rs', {}, st.step === 'done' ? null : h('button.sv', { type: 'button', disabled: !!st.busy || undefined, onclick: () => persist(doc ? st.draft : true, 'stay') }, st.busy ? 'Saving…' : 'Save')));
 
   // ---- 照片列：拖曳排順序、✕ 刪、狀態 ----
@@ -441,58 +457,96 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
 
   function render() {
     if (st.step === 'done') return;
-    const at = [...box.querySelectorAll<HTMLElement>('.ed-cmp-one, .ed-cmp-right, .ed-cmp-strip')].map((e) => [e.classList[0], e.scrollTop, e.scrollLeft] as const);
+    const at = [...box.querySelectorAll<HTMLElement>('.ed-cmp-edit, .ed-cmp-strip')].map((e) => [e.classList[0], e.scrollTop, e.scrollLeft] as const);
     stripEl = null; frame = null; img = null; ui = {};
     phone = isPhone();
-    if (st.view === 'preview') { st.view = 'edit'; }
+    if (!phone) st.view = 'edit';
     const left = photoSide();
     const form = st.tab === 'photo' && P.length && !solo() ? photoForm(P[st.sel]) : postForm();
     // 已公開的文章：右上 Save 就是存，下面不再放第二個存檔鈕
     if (!doc || st.draft) ui.share = h('button.ed-cmp-share', { type: 'button', onclick: () => persist(false, 'done') }, 'Share') as HTMLButtonElement;
-    box.replaceChildren(head(), h('div.ed-cmp-one', {}, left, h('div.ed-cmp-right', {}, form)), ui.share ? h('div.ed-cmp-foot', {}, ui.share) : '');
+    // Preview 不重畫（重畫會重新載入網頁），只換編輯那邊
+    if (!pv.isConnected) box.replaceChildren(h('div.ed-cmp-head'), h('div.ed-cmp-edit'), pv, h('div.ed-cmp-foot'));
+    box.classList.toggle('pvon', st.view === 'preview');
+    box.classList.toggle('nopv', !template());
+    const [hd, lf, , ft] = [...box.children] as HTMLElement[];
+    hd.replaceWith(head());
+    lf.replaceChildren(left, form);
+    ft.hidden = !ui.share; ft.replaceChildren(ui.share || '');
     strip(); sync(); paint();
     for (const [c, y, x] of at) { const e = box.querySelector<HTMLElement>('.' + c); if (e) { e.scrollTop = y; e.scrollLeft = x; } }
     box.querySelector('.ed-cmp-th.sel')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     requestAnimationFrame(paint);
+    live();
   }
 
   // ---- Preview：用網站真的頁面（相冊頁或文章頁），把還沒存的內容放進去看 ----
   // 借一頁已經建好的當版型：同一種頁面都長一樣，網站改版面時這裡會自動跟著變
   const built: typeof CFG.posts = JSON.parse(document.getElementById('ed-config')!.textContent!).posts;
-  const template = () => built.find((x) => x.file === doc?.path && isAlbum(x.hall) === isAlbum(st.hall)) || built.find((x) => x.href && isAlbum(x.hall) === isAlbum(st.hall));
+  const template = () => built.find((x) => x.file === doc?.path && x.hall === st.hall) || built.find((x) => x.href && x.hall === st.hall) || // 底色跟著資料夾：先找同一個資料夾的
+     built.find((x) => x.href && isAlbum(x.hall) === isAlbum(st.hall));
   async function shown(p: Ph) { // 裁過的照片：先做一張小的來看
     const k = bakeKey(p);
     if (!cropped(p) || p.baked === k && !p.src) return p.url;
-    if (p.seen?.k !== k) { if (p.seen) URL.revokeObjectURL(p.seen.url); p.seen = { k, url: URL.createObjectURL(await cropBlob(p, 1600)) }; }
+    if (p.seen?.k !== k) { if (p.seen) URL.revokeObjectURL(p.seen.url); p.seen = { k, url: URL.createObjectURL(await cropMini(p)) }; }
     return p.seen.url;
   }
-  async function preview() {
-    const t = template();
-    if (!t?.href) return;
-    st.view = 'preview';
-    const fr = h('iframe', { title: 'Preview', src: t.href }) as HTMLIFrameElement;
-    const wrap = h('div.ed-cmp-pv', {}, h('p', { role: 'status' }, 'Loading preview…'), fr);
-    box.querySelector('.ed-cmp-one, .ed-cmp-pv')!.replaceWith(wrap);
-    box.querySelector('.ed-cmp-head')!.replaceWith(head());
-    fit();
-    try {
-      const [urls] = await Promise.all([Promise.all(P.map(shown)), new Promise((ok) => fr.addEventListener('load', ok, { once: true }))]);
-      if (!fr.isConnected) return;
-      fillPage(fr.contentDocument!, urls);
-      wrap.classList.add('on');
-    } catch { wrap.querySelector('p')!.textContent = 'Preview is not available right now'; }
+  const pv = h('div.ed-cmp-pv', {}, h('p', { role: 'status' }, 'Loading preview…'));
+  let page: { href: string; fr: HTMLIFrameElement; ready: Promise<unknown>; keep: Map<string, HTMLElement>; tile?: HTMLElement } | null = null;
+  let timer = 0, turn = 0, at0 = '';
+  // 改了什麼，預覽跟著變（停 0.2 秒才更新，打字不會卡）
+  function live() { clearTimeout(timer); timer = window.setTimeout(() => { draw().catch(() => { pv.classList.remove('on'); pv.querySelector('p')!.textContent = 'Preview is not available right now'; }); }, 200); }
+  async function draw() {
+    const t = template(), my = ++turn;
+    if (!t?.href || st.step === 'done' || !pv.isConnected || (isPhone() && st.view === 'edit')) return; // iPhone：按了 Preview 才載入
+    if (page?.href !== t.href) {
+      page?.fr.remove(); pv.classList.remove('on'); at0 = '';
+      const fr = h('iframe', { title: 'Preview', src: t.href }) as HTMLIFrameElement;
+      page = { href: t.href, fr, keep: new Map(), ready: new Promise((ok) => fr.addEventListener('load', () => {
+        const d = fr.contentDocument!;
+        d.addEventListener('click', (e) => { if ((e.target as Element).closest?.('a')) { e.preventDefault(); e.stopPropagation(); } }, true); // 預覽裡不換頁
+        d.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !d.querySelector('[data-lb]:not([hidden])')) close(); });
+        ok(0);
+      }, { once: true })) };
+      pv.append(fr); fit();
+    }
+    const now = page;
+    const [urls] = await Promise.all([Promise.all(P.map(shown)), now.ready]);
+    if (my !== turn || now !== page || !now.fr.isConnected) return; // 等的時候又改了：交給下一次
+    const shots = fillPage(now.fr.contentDocument!, urls);
+    pv.classList.add('on');
+    // 換照片：預覽捲到那一張（只在換張時捲，打字時不動）
+    const cur = P.length > 1 ? P[st.sel]?.key || '' : '';
+    if (at0 && cur && cur !== at0) {
+      const w = now.fr.contentWindow!, b = shots[st.sel]?.getBoundingClientRect();
+      if (b) w.scrollTo({ top: w.scrollY + b.top - Math.max(0, (w.innerHeight - b.height) / 2), behavior: 'smooth' });
+    }
+    if (cur) at0 = cur;
   }
+  // iPhone：Edit／Preview 切換；Mac 左右並排，不用切
+  function setView(v: 'edit' | 'preview') {
+    if (st.view === v) return;
+    st.view = v;
+    box.classList.toggle('pvon', v === 'preview');
+    box.querySelector('.ed-cmp-head')!.replaceWith(head());
+    fit(); paint(); live();
+  }
+  // 打字、選項、放大和挪位置：都會更新預覽
+  for (const ev of ['input', 'change', 'pointerup', 'wheel']) box.addEventListener(ev, live, { passive: true });
   // Mac：網站用電腦寬度排，再縮小放進視窗；iPhone 直接照手機寬度
   function fit() {
-    const w = box.querySelector<HTMLElement>('.ed-cmp-pv'), fr = w?.querySelector('iframe');
-    if (!w || !fr) return;
+    const w = pv, fr = w.querySelector('iframe');
+    if (!fr || !w.clientWidth) return;
     const s = isPhone() ? 1 : Math.min(1, w.clientWidth / 1280);
     fr.style.cssText = `width:${w.clientWidth / s}px;height:${w.clientHeight / s}px;transform:scale(${s})`;
   }
-  function fillPage(d: Document, urls: string[]) {
+  // 照片的格子重複使用（同一張不重新載入，不會閃）；回傳每張照片在頁面上的位置
+  function fillPage(d: Document, urls: string[]): HTMLElement[] {
+    const { keep } = page!;
+    const once = (k: string, make: () => HTMLElement) => { let e = keep.get(k); if (!e) keep.set(k, (e = make())); return e; };
+    const pic = (i: number, k = '') => once(`${k}${P[i].key}|${urls[i]}`, () => Object.assign(d.createElement('img'), { src: urls[i] }));
     const album = isAlbum(st.hall), title = st.title.trim() || P[0]?.title || 'Untitled', text = st.text.trim();
     d.documentElement.classList.remove('ed-side-on');
-    d.addEventListener('click', (e) => { if ((e.target as Element).closest?.('a')) { e.preventDefault(); e.stopPropagation(); } }, true); // 預覽裡不換頁
     const hd = d.querySelector('.head')!;
     hd.classList.remove('ed-off'); hd.removeAttribute('data-tag');
     const h1 = hd.querySelector('h1')!; (h1.querySelector('span') || h1).textContent = title;
@@ -508,32 +562,36 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
       const m = hd.querySelector('.meta')!, tail = [...m.childNodes].pop()!;
       tail.textContent = (tail.textContent || '').replace(/\d+/, String(P.length));
       if (lead) { lead.textContent = text; lead.hidden = !text; } else if (text) hd.append(Object.assign(d.createElement('p'), { className: 'lead intro', textContent: text }));
-      const wall = d.querySelector('[data-album]')!, tile = wall.querySelector('.tile');
+      const wall = d.querySelector('[data-album]')!, tile = (page!.tile ||= wall.querySelector<HTMLElement>('.tile') || undefined);
       if (!tile) throw new Error('no tile');
-      wall.replaceChildren(...P.map((_, i) => {
-        const t = tile.cloneNode(true) as HTMLElement, im = t.querySelector('img')!, l = labels[i];
-        for (const a of ['srcset', 'sizes', 'width', 'height', 'loading', 'style']) im.removeAttribute(a);
-        im.src = urls[i];
+      const tiles = P.map((p, i) => {
+        const l = labels[i], t = once(`t${p.key}|${urls[i]}`, () => {
+          const t = tile.cloneNode(true) as HTMLElement, im = t.querySelector('img')!;
+          for (const a of ['srcset', 'sizes', 'width', 'height', 'loading', 'style']) im.removeAttribute(a);
+          im.src = urls[i]; return t;
+        });
         t.dataset.i = String(i); t.dataset.full = urls[i]; t.dataset.title = l.title; t.dataset.meta = l.meta; t.dataset.cap = l.about;
         return t;
-      }));
-      return;
+      });
+      wall.replaceChildren(...tiles);
+      return tiles;
     }
     if (lead) { const s = String(doc?.fm?.summary || ''); lead.textContent = s; lead.hidden = !s; }
     d.querySelectorAll('.pw > .media, .pw > .pv, .endband').forEach((x) => x.remove());
     const cv = d.querySelector<HTMLElement>('figure.cover'), src = ownCover && P[0]?.key === first0 ? rawUrl(cover0, opt.file) : urls[0];
-    if (cv) { cv.hidden = !src; cv.classList.remove('ed-addimg'); if (src) cv.replaceChildren(Object.assign(d.createElement('img'), { src })); }
+    if (cv) { cv.hidden = !src; cv.classList.remove('ed-addimg'); if (src) cv.replaceChildren(once(`c${src}`, () => Object.assign(d.createElement('img'), { src }))); }
     const body = d.querySelector('.post-body')!;
     body.innerHTML = text.split(/\n\s*\n/).filter(Boolean).map((t) => `<p>${md(t)}</p>`).join('');
     P.forEach((_, i) => {
       const pp = d.createElement('p'), l = labels[i];
-      pp.append(Object.assign(d.createElement('img'), { src: urls[i] }));
+      pp.append(pic(i));
       body.append(pp);
       if (!(l.title || l.meta || l.about)) return;
       const c = d.createElement('div'); c.className = 'plabel';
       for (const [tag, cls, v] of [['cite', '', l.title], ['span', 'pl-m', l.meta], ['span', 'pl-a', l.about]]) if (v) c.append(Object.assign(d.createElement(tag), { className: cls, textContent: v }));
       body.append(c);
     });
+    return P.map((_, i) => pic(i));
   }
 
   // ---- Share／Save：等照片傳完 → 裁切 → 一次存好 ----
@@ -594,6 +652,7 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
       st.draft = draft; st.busy = ''; savedSnap = snap();
       if (how !== 'done') { if (how === 'stay') { sync(); toast(draft ? 'Saved as draft' : 'Saved. Updates in about a minute'); } return true; }
       st.step = 'done';
+      box.className = 'ed-cmp-box';
       box.replaceChildren(head(), h('div.ed-cmp-done', {},
         h('div.ok', {}, '✓'), h('b', {}, draft ? 'Saved as draft' : doc ? 'Saved' : 'Shared'),
         h('p', {}, 'The site updates in about a minute.'),
@@ -609,7 +668,7 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
   // Mac：照片直接拖進這個視窗
   root.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); root.classList.add('drop'); } });
   root.addEventListener('dragleave', (e) => { if (e.target === root || !root.contains(e.relatedTarget as Node)) root.classList.remove('drop'); });
-  root.addEventListener('drop', (e) => { if (!e.dataTransfer?.files.length) return; e.preventDefault(); root.classList.remove('drop'); if (st.step === 'edit') { if (st.view === 'preview') render(); add([...e.dataTransfer.files]); } });
+  root.addEventListener('drop', (e) => { if (!e.dataTransfer?.files.length) return; e.preventDefault(); root.classList.remove('drop'); if (st.step === 'edit') { setView('edit'); add([...e.dataTransfer.files]); } });
   addEventListener('resize', onResize);
 
   render();
