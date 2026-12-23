@@ -156,7 +156,7 @@
 | `src/theme-css.ts` | 把顏色設定變成網頁的 CSS；滑桿 % 的範圍和換算（網站和後台共用） |
 | `src/social.ts` | 頁尾小圖示（照網址認出 Instagram、YouTube…） |
 | `src/colors.ts` | 100 種常用色（選色時的「常用色」） |
-| `src/editor/` | 後台的編輯程式，只放進後台，正式網站沒有（後台側欄 `side.ts`、「資料夾」清單 `nav.ts`、每一項的設定 `panels.ts`、發佈列和登入 `ui.ts`） |
+| `src/editor/` | 後台的編輯程式，只放進後台，正式網站沒有（後台側欄 `side.ts`、「資料夾」清單 `nav.ts`、發照片（一頁：照片、標籤、文字、Preview）`compose.ts`、每一項的設定 `panels.ts`、發佈列和登入 `ui.ts`） |
 | `.github/workflows/deploy.yml` | 每次存檔後自動建好後台和正式網站（約 1 分鐘） |
 | `.github/workflows/publish.yml` | 按「發佈」時，把後台的樣子複製到正式網站 |
 
