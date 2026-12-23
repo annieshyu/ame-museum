@@ -625,7 +625,7 @@ async function headPanel(): Promise<Node[]> {
       ...(['navArticle', 'navPhoto'] as const).map((k) => {
         const g = k === 'navArticle' ? 'article' : 'photo';
         const now = (v: string) => { CFG.groups[g] = v || g; document.querySelectorAll<HTMLElement>(`[data-group="${g}"]`).forEach((a) => (a.textContent = v || g)); };
-        return at('menu', C.textInput(k === 'navArticle' ? 'Articles group' : 'Photos group', String(getField(labels, k) || ''), g, (v) => { now(v); saveField(labels.path, k, v, 'Header'); }, '', now))[0];
+        return at('menu', C.textInput(k === 'navArticle' ? 'Articles group' : 'Photograph group', String(getField(labels, k) || ''), g, (v) => { now(v); saveField(labels.path, k, v, 'Header'); }, '', now))[0];
       }),
     ),
     D('Style',

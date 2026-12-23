@@ -106,7 +106,7 @@ export const settings = {
     footerRaw,
   ),
   labels: merge(
-    { allPosts: 'All articles', emptyHall: 'Nothing here yet.', backHome: 'Home', prev: 'Previous', next: 'Next', menu: 'Menu', dateFormat: 'en', search: 'Search', noResults: 'No results', quickLinks: 'Quick links', views: 'views', featured: 'Featured', allStories: 'All stories', navArticle: 'article', navPhoto: 'photo', allAlbums: 'All albums', photos: 'photos', notFound: 'page not found,', notFoundText: 'except this one' }, // featured／allStories：分類頁的兩個小標
+    { allPosts: 'All articles', emptyHall: 'Nothing here yet.', backHome: 'Home', prev: 'Previous', next: 'Next', menu: 'Menu', dateFormat: 'en', search: 'Search', noResults: 'No results', quickLinks: 'Quick links', views: 'views', featured: 'Featured', allStories: 'All stories', navArticle: 'article', navPhoto: 'photograph', allAlbums: 'All albums', photos: 'photos', notFound: 'page not found,', notFoundText: 'except this one' }, // featured／allStories：分類頁的兩個小標
     labelsRaw,
   ),
   // 選單順序和子分頁：items 依序排，children 是放在它底下的子分頁（最多兩層）；沒列到的照預設順序接在後面
@@ -280,7 +280,7 @@ export function navGroups(items: NavItem[], albums: { href: string; label: strin
     } else if (isPhoto(x)) {
       if (x !== photo) continue;
       const children = albums.map((a) => ({ href: a.href, label: a.label, file: '', field: '', off: false, foot: true, kind: 'page' as const, children: [] }));
-      out.push({ ...x, label: settings.labels.navPhoto || 'photo', field: 'navPhoto', children, group: 'photo' }); // file 留著相冊集資料夾：Studio 的 Show in 關掉時馬上藏起來
+      out.push({ ...x, label: settings.labels.navPhoto || 'photograph', field: 'navPhoto', children, group: 'photo' }); // file 留著相冊集資料夾：Studio 的 Show in 關掉時馬上藏起來
     } else out.push(x);
   }
   return out;
