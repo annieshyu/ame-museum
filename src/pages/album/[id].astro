@@ -134,11 +134,11 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
     const remix = () => { if (view === 'mixed') mix(); };
     addEventListener('resize', remix);
     wall.addEventListener('load', remix, true); // Preview 的新照片：載好才知道比例
-    // NEWEST／OLDEST：照日期重排；同一天照原本順序；空＝回到 Ann 排的順序。點開照片的 ‹ › 也跟著這個順序
+    // NEWEST／OLDEST：照日期重排；同一天的 NEWEST 照原本順序、OLDEST 倒過來；空＝回到 Ann 排的順序。點開照片的 ‹ › 也跟著這個順序
     let by = '';
     const sort = () => {
       const no = (t: HTMLElement) => Number(t.dataset.i), day = (t: HTMLElement) => t.dataset.day || '';
-      wall.append(...tiles().sort((a, b) => (by === 'new' ? day(b).localeCompare(day(a)) : by === 'old' ? day(a).localeCompare(day(b)) : 0) || no(a) - no(b)));
+      wall.append(...tiles().sort((a, b) => (by === 'new' ? day(b).localeCompare(day(a)) : by === 'old' ? day(a).localeCompare(day(b)) : 0) || (by === 'old' ? no(b) - no(a) : no(a) - no(b)))); // 同一天：OLDEST 就是 NEWEST 倒過來
       remix();
     };
     document.querySelector('[data-vs]')?.addEventListener('ame:sort', (e) => { by = (e as CustomEvent).detail; swap(sort); });
