@@ -290,6 +290,7 @@ export function applyName(name: string, logo: boolean) {
 export function applyPageBg(bg: string) {
   const m = document.querySelector<HTMLElement>('main');
   if (!m) return;
+  if (bg.toLowerCase() === getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().toLowerCase()) bg = ''; // 跟全站底色一樣＝不用另外換
   m.classList.toggle('page-toned', !!bg);
   for (const [n, v] of Object.entries(toneVars(bg))) bg ? m.style.setProperty(n, v) : m.style.removeProperty(n);
 }

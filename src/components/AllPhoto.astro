@@ -28,7 +28,7 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
   </ul>
   {/* 每本的封面疊在同一個位置，換的時候新的那張在上面淡入 */}
   <a class="ap-stage" href={list[0]?.href} aria-label={list[0]?.p.data.title} draggable="false">
-    {list.map(({ img }, i) => (
+    {list.map(({ p, img }, i) => (
       <div class="ap-img" data-id={p.id} style={i ? 'opacity:0' : 'z-index:1'}>{img && <Image src={img} alt="" widths={[500, 900, 1400]} sizes="(max-width: 833px) 100vw, 680px" draggable="false" />}</div>
     ))}
   </a>

@@ -10,7 +10,8 @@ import { socialSvg } from '../social';
 import defaultHero from '../assets/hero.jpg';
 
 interface Props { title?: string; description?: string; image?: ImageMetadata; bg?: string; } // bg：這一頁自己的底色（資料夾的 Background）
-const { title, description = SITE.intro, image, bg } = Astro.props;
+const { title, description = SITE.intro, image, bg: ownBg } = Astro.props;
+const bg = ownBg && ownBg.toLowerCase() !== COLORS.bg.toLowerCase() ? ownBg : ''; // 跟全站底色一樣＝不用另外換
 // 後台（預覽網站，網址有 /preview）：載入編輯程式、不讓搜尋引擎收錄
 const isPreview = IS_PREVIEW;
 const pageTitle = title ? `${title}｜${SITE.title}` : SITE.title;

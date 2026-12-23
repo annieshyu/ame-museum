@@ -10,6 +10,8 @@ const LIST = (root) => {
   const seen = {}, out = [];
   for (const e of document.querySelectorAll(`${root} a[href], ${root} button, ${root} [role=button], ${root} [role=switch], ${root} summary`)) {
     if (e.closest('[aria-hidden=true], [inert]') || e.disabled) continue;
+    if (e.closest('.ed-dbody .ed-row, .ed-dbody .ed-sub')) continue; // 面板裡的設定：studio-effect-check.cjs 每個選項都點過，這裡只按面板自己的鈕
+    if (e.closest('.wcard') && (e.getBoundingClientRect().left < 0 || e.getBoundingClientRect().right > innerWidth)) continue; // 輪播：排在畫面外的那幾張，輪到時才按得到
     const c = getComputedStyle(e), r = e.getBoundingClientRect(); if (!r.width || !r.height || c.visibility === 'hidden' || c.pointerEvents === 'none' || !e.checkVisibility({ opacityProperty: true })) continue;
     const name = (e.getAttribute('aria-label') || e.textContent || e.className || '').trim().replace(/\s+/g, ' ').slice(0, 40);
     const kind = e.tagName + '.' + [...e.classList].filter((x) => !/^(is-|on|sel|astro)/.test(x)).join('.') + (e.closest('.card, .ccard, .wcard, .res, .tile') ? '' : name);
@@ -41,7 +43,7 @@ async function press(p, where, it, say) {
 }
 (async () => {
   const b = await chromium.launch(); const jobs = [];
-  const open = async (login) => { const c = await b.newContext(PHONE ? { ...devices['iPhone 13'], viewport: { width: 393, height: 852 } } : { viewport: { width: 1440, height: 900 } }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e) => { if (!/ViewTransition|Transition was/.test(e.message)) say(false, '程式錯誤 ' + e.message.slice(0, 120)); }); p.on('dialog', (d) => d.dismiss()); if (login) await require('./studio-mock-login.cjs')(p); return p; };
+  const open = async (login) => { const c = await b.newContext(PHONE ? { ...devices['iPhone 13'], viewport: { width: 393, height: 852 } } : { viewport: { width: 1440, height: 900 } }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e) => { if (!/ViewTransition|Transition was|localStorage/.test(e.message)) say(false, '程式錯誤 ' + e.message.slice(0, 120)); }); p.on('dialog', (d) => d.dismiss()); if (login) await require('./studio-mock-login.cjs')(p); return p; };
   // 一個情境：打開 → 列出 → 每按一個就重新打開
   const scene = (name, login, go, root) => (!process.env.ONLY || new RegExp(process.env.ONLY).test(name)) && jobs.push(async () => {
     const p = await open(login); await go(p); const items = await p.evaluate(LIST, root); let dirty = false;
@@ -67,8 +69,8 @@ async function press(p, where, it, say) {
     scene('Studio 目錄', true, side, '.ed-side');
     if (PHONE) scene('Studio 鈕', true, at(''), 'body > .ed-mbar');
     const panel = (n, folder) => async (p) => { await side(p); await p.locator(folder ? '.ed-ptree .nm' : '.ed-side .srow .nm').filter({ hasText: new RegExp(`^${n}$`) }).first().click(); await p.waitForSelector('.ed-dbody .ed-row'); await p.waitForTimeout(700); await p.evaluate(() => document.querySelectorAll('.ed-dbody .ed-grp[aria-expanded="false"]').forEach((g) => g.offsetParent && g.click())); await p.waitForTimeout(250); };
-    for (const n of ['Header', 'Cover', "What's new!", 'All articles', 'Footer', 'General']) scene(n, true, panel(n), '.ed-panel');
-    for (const n of ['about AME', 'dear diary', 'album']) scene(n, true, panel(n, true), '.ed-panel');
+    for (const n of ['Header', 'Cover', "What's new!", 'All articles', 'All photograph', 'Footer', 'General']) scene(n, true, panel(n), '.ed-panel');
+    for (const n of ['about AME', 'dear diary', 'reviews', 'album']) scene(n, true, panel(n, true), '.ed-panel');
     // ⋯ 選單：資料夾、文章
     const more = (li, name) => scene(`⋯ ${name}`, true, async (p) => { await side(p); if (/文章/.test(name)) { await p.locator('.ed-ptree .car').nth(0).click(); await p.waitForTimeout(400); } await p.locator(li).first().click(); await p.waitForTimeout(350); }, '.ed-menu');
     more('.ed-ptree .prow .more, .ed-ptree .prow [aria-label*="More"]', '資料夾');

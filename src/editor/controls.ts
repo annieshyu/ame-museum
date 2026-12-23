@@ -126,6 +126,7 @@ const joinA = (hex: string, a: number) => (!hex || a >= 100 ? hex : full(hex) + 
 
 // text：文字的顏色 → 多一條 Opacity；給函式＝還沒選顏色時，網站上現在是什麼顏色
 export function swatches(label: string, saved: string, commit: (v: string) => void, hint = '', def = '', onOpen?: () => void, text: boolean | (() => string) = false) {
+  if (!def && typeof text === 'function') def = text(); // 沒選過：色塊顯示網站上現在的顏色
   let [value, op] = splitA(saved);
   let auto = !value; // 還沒自己選顏色
   const change = (v: string) => commit(op >= 100 && auto ? '' : joinA(v, op));
@@ -141,7 +142,8 @@ export function swatches(label: string, saved: string, commit: (v: string) => vo
     chip,
   );
   let pk: HTMLElement | null = null;
-  const set = (v: string) => { value = v; auto = !v; if (!v) op = 100; paint(); change(v); mark(); };
+  let moved = (_v: string) => {};
+  const set = (v: string) => { value = v; auto = !v; if (!v) op = 100; paint(); change(v); mark(); moved(v || def); };
   // 透明度：拖的時候網站馬上變；沒選過顏色就用現在看到的顏色
   const opacity = () => {
     const go = (n: number) => { op = n; if (!value) value = def || (typeof text === 'function' ? text() : '') || '#f5f5f7'; paint(); change(value); if (n >= 100 && auto) value = ''; };
@@ -164,15 +166,18 @@ export function swatches(label: string, saved: string, commit: (v: string) => vo
     const spec = h('div.ed-spectrum');
     const knob = h('span.ed-knob');
     spec.append(knob);
+    const knobAt = (x: number, y: number, v: string) => { knob.style.left = `${x * 100}%`; knob.style.top = `${y * 100}%`; knob.style.background = v; };
+    const knobTo = (v: string) => { if (/^#[0-9a-f]{3,8}$/i.test(v)) knobAt(...specAt(full(v)), v); }; // 圓點停在現在的顏色上
+    knobTo(value || def);
+    moved = knobTo;
     // 色譜：左右＝色相，上半加白、下半加黑
     const pickAt = (ev: PointerEvent) => {
       const rc = spec.getBoundingClientRect();
       const x = Math.min(1, Math.max(0, (ev.clientX - rc.left) / rc.width));
       const y = Math.min(1, Math.max(0, (ev.clientY - rc.top) / rc.height));
-      knob.style.left = `${x * 100}%`; knob.style.top = `${y * 100}%`;
       const v = specColor(x, y);
-      hex.value = v; box.style.background = v; knob.style.background = v;
-      set(v);
+      hex.value = v; box.style.background = v;
+      set(v); knobAt(x, y, v); // 停在手指的位置
     };
     spec.addEventListener('pointerdown', (ev) => { ev.preventDefault(); spec.setPointerCapture(ev.pointerId); pickAt(ev); spec.onpointermove = pickAt; });
     spec.addEventListener('pointerup', () => { spec.onpointermove = null; });
@@ -202,7 +207,7 @@ export function swatches(label: string, saved: string, commit: (v: string) => vo
     r.classList.add('open');
     mark();
     // 色塊列捲到目前選的顏色
-    requestAnimationFrame(() => { const on = strip.querySelector<HTMLElement>('[aria-checked="true"]'); if (on) strip.scrollLeft = on.offsetLeft - strip.clientWidth / 2; });
+    requestAnimationFrame(() => { const on = strip.querySelector<HTMLElement>('[aria-checked="true"]'); if (on && !pins.querySelector('[aria-checked="true"]')) strip.scrollLeft = on.offsetLeft - strip.clientWidth / 2; });
     openPicker = { close };
     requestAnimationFrame(() => pk?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   });
@@ -217,6 +222,13 @@ function specColor(x: number, y: number) {
   if (y < 0.5) { const w = 1 - y * 2; [r, g, b] = [r, g, b].map((c) => c + (1 - c) * w); }
   else { const k = 1 - (y - 0.5) * 2; [r, g, b] = [r, g, b].map((c) => c * k); }
   return '#' + [r, g, b].map((c) => Math.round(c * 255).toString(16).padStart(2, '0')).join('');
+}
+
+// 色碼 → 色譜上的位置（上面的反過來）
+function specAt(hex: string): [number, number] {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  const hue = !d ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [hue / 6, 1 - (mx + mn) / 2]; // 上白下黑＝亮度
 }
 
 // 照片：點縮圖換；有照片時可以「移除」回到預設
@@ -244,10 +256,14 @@ export function textInput(label: string, value: string, placeholder: string, cha
 
 // 數字：－ 數字 ＋
 export function stepper(label: string, value: number, min: number, max: number, unit: string, change: (v: number) => void, hint = '') {
-  const txt = () => `${value}${unit ? ' ' + unit : ''}`;
+  // 到底了：＋ 或 － 變淡、按不下去（不會按了沒反應）；最多的那一格寫 All
+  const txt = () => (value >= max ? 'All' : `${value}${unit ? ' ' + unit : ''}`);
   const n = h('span.ed-num', {}, txt());
-  const set = (v: number) => { value = Math.max(min, Math.min(max, v)); n.textContent = txt(); change(value); };
-  return row(label, h('div.ed-seg.ed-step', {}, h('button', { 'aria-label': 'Less', onclick: () => set(value - 1) }, '－'), n, h('button', { 'aria-label': 'More', onclick: () => set(value + 1) }, '＋')), hint);
+  const set = (v: number) => { value = Math.max(min, Math.min(max, v)); paint(); change(value); };
+  const less = h('button', { 'aria-label': 'Less', onclick: () => set(value - 1) }, '－') as HTMLButtonElement, more = h('button', { 'aria-label': 'More', onclick: () => set(value + 1) }, '＋') as HTMLButtonElement;
+  const paint = () => { n.textContent = txt(); less.disabled = value <= min; more.disabled = value >= max; };
+  paint();
+  return row(label, h('div.ed-seg.ed-step', {}, less, n, more), hint);
 }
 
 // 日期

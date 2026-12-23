@@ -10,11 +10,12 @@ const ease = (p: number) => { p = Math.min(1, Math.max(0, p)); if (reduce) p = p
 const rgb = (c: string) => { const x = parseInt(c.trim().replace('#', '').slice(0, 6), 16) || 0; return [x >> 16, x & 255]; };
 const dawn = (from: string, to: string) => { const [r0, b0] = rgb(from), [r1, b1] = rgb(to); return b0 >= r0 && r1 > b1; };
 type Tone = { el: HTMLElement; bg: string; from: string; free: boolean }; // free＝下一區沒有底色，離開時要慢慢變回來
+let site = ''; // 全站底色：選了跟它一樣的顏色＝跟沒選一樣
 let tones: Tone[] = [], last = '', lastTo: Tone | null = null;
 
 function read() {
   const c = getComputedStyle(root), base = { bg: c.getPropertyValue('--bg'), text: c.getPropertyValue('--text'), muted: c.getPropertyValue('--muted') };
-  tones = [];
+  tones = []; site = base.bg.trim().toLowerCase();
   let prev: { bg: string; text: string; muted: string } = base;
   const row = [...document.querySelectorAll<HTMLElement>('.sections > .section')].filter(shown);
   for (const [i, el] of row.entries()) {
@@ -49,7 +50,7 @@ function paint() {
   }
   // 寫在 body 上（不是 html）：寫在 html 上每一格都要重算整頁每個元素的樣式，捲動會卡
   document.body.style.setProperty('--aa-p', at.toFixed(3));
-  root.classList.toggle('aa-lit', at > 0.01); // 頁首維持實心海軍藍
+  root.classList.toggle('aa-lit', at > 0.01 && !!now && now.bg.toLowerCase() !== site); // 頁首維持實心海軍藍
 }
 if (all.length) {
   read();

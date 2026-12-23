@@ -36,7 +36,8 @@ const { posts, title, titleAttrs = {}, opt, hideHall = false, ids } = Astro.prop
       }
       // 手機：標題的字和頁首那排連結一樣寬（「about AME」字頭到「reviews」字尾）
       const ls = [...document.querySelectorAll<HTMLElement>('.nav .links a')].filter((a) => a.offsetParent);
-      if (ls.length > 1) {
+      const row = ls.length > 1 && Math.abs(ls[0].getBoundingClientRect().top - ls[ls.length - 1].getBoundingClientRect().top) < 4; // 收在 ≡ 側欄裡（一行一個）的不算
+      if (row) {
         const box = (e: Element) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
         const w = box(ls[ls.length - 1]).right - box(ls[0]).left;
         if (w > 100) {
@@ -45,11 +46,14 @@ const { posts, title, titleAttrs = {}, opt, hideHall = false, ids } = Astro.prop
           return;
         }
       }
+      t.style.fontSize = ''; // 先回到原本的大小再量：字改短了、連結收起來了，標題才會變回去
       if (t.scrollWidth > room) t.style.fontSize = `${(parseFloat(getComputedStyle(t).fontSize) * room) / t.scrollWidth}px`;
     };
     fit();
     document.fonts?.ready.then(fit);
     addEventListener('resize', fit);
+    // 後台打開右邊面板，網站變窄：標題馬上跟著縮，不會被切掉
+    if ('ResizeObserver' in window) { let w = 0; new ResizeObserver((es) => { const n = Math.round(es[0].contentRect.width); if (n && n !== w) { w = n; fit(); } }).observe(gal); }
     // 手機：頁首連結在封面時排在別處、捲動後才回到頁首，所以看到這一區時再對一次寬度
     let fr = 0;
     addEventListener('scroll', () => {

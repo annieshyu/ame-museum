@@ -56,7 +56,7 @@ export const viewOf = (v: unknown) => (['gallery', 'columns', 'grid', 'strip'].i
 // 一區自己的底色：底色淺就配深色字、底色深就配淺色字（怎麼選都看得清楚）
 // 釘在選色最前面的三個主題色（Ann 12/23）：網站的深藍、All articles 的米色、All photograph 的冰藍灰
 export const THEME_COLORS: [string, string][] = [['#0b1320', 'Navy'], ['#ddcfb5', 'Sand'], ['#eaeeee', 'Ice']];
-const MUTED: Record<string, string> = { '#ddcfb5': '#5d5444', '#eaeeee': '#66727c' }; // Ann 定的兩個主題色：淡字色也是定好的
+const MUTED: Record<string, string> = { '#0b1320': '#a1a1a6', '#ddcfb5': '#5d5444', '#eaeeee': '#66727c' }; // Ann 定的兩個主題色：淡字色也是定好的
 export function toneVars(bg: string): Record<string, string> {
   const x = parseInt((bg || '').replace('#', '').slice(0, 6), 16) || 0;
   const light = (0.299 * (x >> 16) + 0.587 * ((x >> 8) & 255) + 0.114 * (x & 255)) / 255 > 0.5;

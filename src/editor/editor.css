@@ -721,3 +721,6 @@ section.list.ed-off { display: none; }
 .ed-pins { display: flex; flex: none; gap: 7px; padding: 4px 0 8px 2px; }
 .ed-sqrow > .ed-sqsep { margin: 6px 0 10px; }
 .ed-sqrow > .ed-sqs { flex: 1; min-width: 0; }
+.ed-step button:disabled { opacity: .3; cursor: default; }
+/* iPhone 後台：頁尾最下面多留一塊，浮著的 Studio 鈕才不會蓋住連結（正式網站沒有這塊） */
+@media (max-width: 833px) and (min-height: 501px) { html:has(.ed-mbar) .footer { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; } }

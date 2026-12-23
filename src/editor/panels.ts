@@ -562,7 +562,7 @@ function typeCtl(L: LookIO, key: string, font = true): Node[] {
   return [
     font ? fontCards('Font', FONT_OPTS, String(L.get(`${key}.font`) || ''), (v) => L.set(`${key}.font`, v)) : null,
     C.slider('Size', L.get(`${key}.size`) ?? 100, { min: 50, max: 200, def: 100 }, (n) => L.live(`${key}.size`, n), (n) => L.set(`${key}.size`, n)),
-    C.swatches('Color', String(L.get(`${key}.color`) || ''), (c) => L.set(`${key}.color`, c), '', '', undefined, () => colorNow(TYPE[key])),
+    C.swatches('Color', String(L.get(`${key}.color`) || ''), (c) => L.set(`${key}.color`, c), '', '', undefined, () => (key === 'name' || key === 'links' ? getComputedStyle(document.documentElement).getPropertyValue('--text').trim() : colorNow(TYPE[key]))), // Header 的字在封面上會借用封面的顏色，這裡看它自己的
   ].filter(Boolean) as Node[];
 }
 // Style 抽屜裡的一個小組（可收合）
@@ -618,7 +618,7 @@ async function headPanel(): Promise<Node[]> {
       ...at('top', C.toggle('Fade in', t.navClear === true || t.navBg === 'clear', (on) => { if (t.navBg === 'clear') setT('navBg', 'blur'); setT('navClear', on); scrollTo({ top: 0, behavior: 'smooth' }); })),
     ),
     D('Background',
-      C.swatches('Color', String(L.get('head.bg') || ''), (c) => L.set('head.bg', c)),
+      C.swatches('Color', String(L.get('head.bg') || ''), (c) => L.set('head.bg', c), '', siteBg()),
       C.slider('Opacity', op, { min: 0, max: 100, def: 90 }, (n) => { L.live('head.opacity', n); blur.hidden = n >= 100; }, (n) => { L.set('head.opacity', n); blur.hidden = n >= 100; }),
       blur,
     ),
@@ -707,11 +707,13 @@ function sectionPanel(k: SecKey, d: Doc, theme: Doc): Node[] {
   const countBox = h('div', {});
   let countFor = '';
   const drawCount = () => {
-    const each = o.layout === 'strip' ? 'each' : '';
-    if (countBox.firstChild && countFor === each) return;
-    countFor = each;
-    countBox.replaceChildren(C.stepper(photos ? 'Max albums' : 'Max posts', Number(o.count) || 7, 1, 50, each, (n) => {
-      put('count', n);
+    const each = o.layout === 'strip' ? 'each' : '', use = inUse();
+    // 現在真的有幾篇：設定比它多就顯示 All（不會寫 7 但只有 3 篇，按了也沒變）
+    const have = Math.max(1, each ? Math.max(0, ...secHalls(k).map((x) => use.filter((p) => p.hall === x).length)) : use.length);
+    if (countBox.firstChild && countFor === each + have) return;
+    countFor = each + have;
+    countBox.replaceChildren(C.stepper(photos ? 'Max albums' : 'Max posts', Math.min(Number(o.count) || 7, have), 1, have, each, (n) => {
+      put('count', n >= have ? 50 : n); // All＝以後新的也會放進來
       secOf(k)?.querySelectorAll<HTMLElement & { _wheel?: { last: () => void } }>('[data-wheel]').forEach((w) => w.offsetParent && w._wheel?.last());
     }));
   };
@@ -778,7 +780,7 @@ async function footerPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
       C.toggle('Divider', v('line', true) !== false, (on) => put('line', on)),
     ),
     D('Background',
-      C.swatches('Color', v('color', ''), (c) => put('color', c)),
+      C.swatches('Color', v('color', ''), (c) => put('color', c), '', getComputedStyle(document.documentElement).getPropertyValue('--bg-alt').trim()),
       C.photo('Photo', v('image', '') ? (getComputedStyle(blk).backgroundImage.match(/url\("?(.*?)"?\)/)?.[1] ?? '') : '', photoPicker(d, 'image', 'Footer', (u) => { blk.style.backgroundImage = `url("${u}")`; blk.classList.add('has-img'); C.reveal(subDim, true); }),
         () => { set('image', ''); blk.style.backgroundImage = ''; blk.classList.remove('has-img'); C.reveal(subDim, false); }),
       subDim,
@@ -872,8 +874,8 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
         label('allAlbums', 'All albums'), ...at('.aw', cards([['showDate', 'Date'], ['showCount', 'Photo count']]), corners(L, 'album', theme)))),
     ) : D('Posts',
       ...at('section.list', ...toggleWith('Show posts', getField(d, 'posts') !== false, (on) => { set('posts', on); document.querySelector('section.list')?.classList.toggle('ed-off', !on); },
-        ...at('[data-list]', cards([['showDate', 'Category & date'], ['showSummary', 'Summary']])),
-        ...at('[data-featured]', ...toggleWith('Featured', getField(d, 'showFeatured') !== false, (on) => { set('showFeatured', on); document.querySelector('[data-featured]')?.classList.toggle('ed-off', !on); },
+        ...at('[data-list]', cards([['showDate', 'Date'], ['showSummary', 'Summary']])),
+        ...at('.hfwrap .hlab', ...toggleWith('Featured', getField(d, 'showFeatured') !== false, (on) => { set('showFeatured', on); document.querySelector('[data-featured]')?.classList.toggle('ed-off', !on); },
           label('featured', 'Featured'),
           corners(L, 'featured', theme),
           ...toggleWith('Autoplay', getField(d, 'auto') !== false, (on) => { set('auto', on); wheel((w) => w.toggleAttribute('data-auto', on)); },
