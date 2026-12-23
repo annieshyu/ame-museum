@@ -29,7 +29,7 @@
     "layout": "gallery",
     "titlePhoto": true,
     "auto": true,
-    "showSummary": false
+    "showSummary": true
   },
   "blocks": [
     {
