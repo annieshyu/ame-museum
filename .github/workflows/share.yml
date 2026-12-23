@@ -1,0 +1,55 @@
+# iPhone 分享（捷徑「AME」）→ 做成一篇草稿存進 main，再更新預覽網站
+# 照片和文字捷徑已經先傳到 GitHub，這裡只收到它們的編號；內容從 GITHUB_EVENT_PATH 讀，不印在公開的紀錄裡
+name: Share
+
+on:
+  workflow_dispatch:
+    inputs:
+      folder:
+        description: 資料夾名稱
+        required: true
+        type: string
+      html:
+        description: 文字（HTML）的編號，只有照片時是空的
+        required: false
+        type: string
+      photos:
+        description: 照片的編號和拍攝日期（編號|日期,編號|日期…）
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: share
+  cancel-in-progress: false
+
+jobs:
+  share:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: 做成草稿
+        run: node tools/share-in.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: 存進 main，更新預覽網站
+        run: |
+          git config user.name "AME share"
+          git config user.email "actions@users.noreply.github.com"
+          git add src/content/posts src/assets/uploads
+          git commit -m "iPhone 分享：新草稿"
+          # 剛好有人同時存檔：拿最新版再存一次
+          for i in 1 2 3 4; do git pull --rebase origin main && git push origin HEAD:main && break; sleep 3; [ $i = 4 ] && exit 1; done
+          gh workflow run deploy.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
