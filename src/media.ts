@@ -76,8 +76,6 @@ export function albumPhotos(p: Post) {
   });
   return out;
 }
-// 作品標籤上的日期：Dec 6, 2026
-export const labelDay = (d: string) => { const t = new Date(d + 'T12:00:00Z'); return d && !isNaN(+t) ? t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : ''; };
 
 // 首頁文章區的排序：選分類、依照發布時間（已經是新到舊）或自訂順序（後台排的）
 export function sortPosts(posts: Post[], opt: any) {

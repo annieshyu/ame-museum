@@ -1,5 +1,6 @@
 // 網站設定：網址與子路徑（GitHub Pages 會放在 /ame-museum 底下）
 import { defineConfig } from 'astro/config';
+import { workTitle, workMeta } from './src/work-label.mjs';
 
 // 內文裡後台上傳的照片寫成 /uploads/xxx.jpg，這裡改指向 src/assets/uploads，讓照片也會自動壓縮
 function uploadsImages() {
@@ -15,10 +16,9 @@ function uploadsImages() {
 // 照片的作品標籤（Studio 發文寫的格式，像攝影展牆上的說明牌）：
 //   ![作品名稱](/uploads/x.jpg "地點|2026-12-06")   ← 照片（名稱、地點、日期）
 //   *介紹文字*                                      ← 下一段斜體＝介紹（可以沒有）
-// 照片下面顯示：作品名稱（斜體）／地點 · 日期／介紹
+// 照片下面顯示：作品名稱, 年份／地點／介紹（格式在 src/work-label.mjs）
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const textOf = (n) => (n.value ?? '') + (n.children ?? []).map(textOf).join('');
-const fmtDay = (d) => { const t = new Date(d + 'T12:00:00Z'); return isNaN(t) ? d : t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
 function photoLabels() {
   return (tree) => {
     const kids = tree.children;
@@ -32,9 +32,9 @@ function photoLabels() {
       const nx = kids[i + 1];
       const isAbout = nx?.type === 'paragraph' && nx.children.length === 1 && nx.children[0].type === 'emphasis';
       const about = isAbout ? textOf(nx.children[0]) : '';
-      const meta = [place, day && fmtDay(day)].filter(Boolean).join(' · ');
+      const meta = workMeta(img.alt, place, day);
       const html = img.alt || meta || about
-        ? `<div class="plabel" data-label="${esc(String(place) + '|' + String(day))}">${img.alt ? `<cite>${esc(img.alt)}</cite>` : ''}${meta ? `<span class="pl-m">${esc(meta)}</span>` : ''}${about ? `<span class="pl-a">${esc(about)}</span>` : ''}</div>`
+        ? `<div class="plabel" data-label="${esc(String(place) + '|' + String(day))}">${img.alt ? `<cite>${workTitle(img.alt, day)}</cite>` : ''}${meta ? `<span class="pl-m">${esc(meta)}</span>` : ''}${about ? `<span class="pl-a">${esc(about)}</span>` : ''}</div>`
         : '';
       kids.splice(i + 1, isAbout ? 1 : 0, ...(html ? [{ type: 'html', value: html }] : []));
     }

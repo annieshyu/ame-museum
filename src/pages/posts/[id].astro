@@ -224,7 +224,7 @@ const tone = { '--post-bg': postBg(hall), ...toneVars(postBg(hall)) }; // 底色
   .post-body > :global(p:has(> img) + .plabel.plabel.plabel) { margin-top: 14px; }
   .post-body > :global(.plabel) { display: grid; gap: 3px; margin-left: var(--pt-ml, var(--in)); max-width: var(--pt-max, 36em); font-family: var(--pt-font); line-height: 1.5; letter-spacing: var(--pt-ls); text-align: var(--pt-align, start); }
   .post-body > :global(.plabel + *) { margin-top: var(--gap); }
-  .post-body :global(.plabel cite) { font-style: var(--pt-style, normal); font-synthesis-style: none; font-size: var(--pt-title); }
+  .post-body :global(.plabel cite) { font-style: normal; font-size: var(--pt-title); }
   .post-body :global(.plabel .pl-m) { font-size: var(--pt-meta); color: var(--pt-soft, var(--muted)); }
   .post-body :global(.plabel .pl-a) { font-size: var(--pt-about); line-height: 1.6; color: var(--pt-soft, var(--muted)); margin-top: 4px; }
   /* 照片後面接的文字，跟照片拉開一大段 */
