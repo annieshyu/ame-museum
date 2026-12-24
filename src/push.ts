@@ -60,6 +60,7 @@ export function push(win: HTMLElement, rail: HTMLElement, o: Opt) {
     const h = loop(), p = pos(), all = o.cards(); if (h < 10 || !all.length) return;
     const s = p >= h * 1.5 ? -h : p < h * 0.5 ? h : 0;
     if (s && p + s >= 0 && p + s <= max()) { go(p + s); base += s; }
+    if (Math.abs(pos() - base) < 2) return; // 已經停好了，不用再動
     const q = pos(), moved = q - base, size = flat() ? all[0].offsetWidth : all[0].offsetHeight;
     const ahead = Math.abs(moved) > size * 0.15 ? all.filter((c) => (moved > 0 ? at(c) >= q - 1 && at(c) <= max() + 1 : at(c) <= q + 1)) : [];
     const to = ahead.sort((a, b) => Math.abs(at(a) - q) - Math.abs(at(b) - q))[0] || near();
