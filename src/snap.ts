@@ -8,7 +8,7 @@ export function initSnap() {
   addEventListener('wheel', (e) => {
     if (!html.classList.contains('snap') || e.ctrlKey || e.defaultPrevented) return; // 輪盤已經接手的左右滑，不換區
     const t = e.target as HTMLElement;
-    if (t.closest?.('.menu, .search, .peek, .ed-panel, .ed-drawer, .ed-side, .aa-win:not(.x), .ap-win:not(.single):not(.x)')) return; // 這些地方自己捲（.aa-win＝All articles 的直欄、.ap-win＝All photograph 的大封面；.x＝左右走的，上下滾照樣換區）
+    if (t.closest?.('.menu, .search, .peek, .ed-panel, .ed-drawer, .ed-side, .aa-win, .ap-win:not(.single):not(.x)')) return; // 這些地方自己捲（.aa-win＝All articles 的直欄、.ap-win＝All photograph 的大封面；.x＝左右走的，上下滾照樣換區）
     const names = t.closest?.('.ap-list'); if (names && names.scrollHeight > names.clientHeight + 2) return; // All photograph 的名單：放不下時自己捲
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // 左右滑＝滑輪盤
     const stops = [...document.querySelectorAll<HTMLElement>('.hero, .sections > .section')].filter((s) => s.offsetParent);
