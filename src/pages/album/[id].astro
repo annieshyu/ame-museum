@@ -39,9 +39,9 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
 <Base title={title} description={summary} image={share} bg={pageBg(h)}>
   <section class:list={['wrap head', { 'ed-off': post.data.draft }]} data-tag={post.data.draft ? 'Hidden' : undefined} {...blk('post', post.filePath)}>
     <a class="back" href={url(`hall/${h.key}/`)}>‹ {h.name}</a>
-    <h1 class="display"><span {...ed(post.filePath, 'title')}>{title}</span></h1>
+    <h1 class="display"><span {...ed(post.filePath, 'title')} data-tap>{title}</span></h1>
     {date && <p class="meta lc"><span {...when(date)}>{formatDate(date)}</span></p>}
-    {summary && <p class="lead intro" {...ed(post.filePath, 'summary')}>{summary}</p>}
+    {summary && <p class="lead intro" {...ed(post.filePath, 'summary')} data-tap>{summary}</p>}
   </section>
 
   <ViewSwitch label={L.allPhotos} labelAttrs={ed(FILES.labels, 'allPhotos', 'All photos')} items={VIEWS} start="rows" sort />
@@ -152,6 +152,7 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
       n.textContent = `${at + 1} / ${ts.length}`;
       label.hidden = !label.textContent;
       fit();
+      wall.dispatchEvent(new CustomEvent('ame:at', { detail: Number(t.dataset.i) })); // Studio 的編輯頁跟著到同一張
       [at + 1, at - 1].forEach((k) => { const x = ts[(k + ts.length) % ts.length]; if (x) new Image().src = x.dataset.full!; }); // 前後一張先載好
     };
     const open = (i: number) => {
@@ -170,6 +171,7 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
       lb.classList.remove('on');
       document.documentElement.classList.remove('menu-open');
       dispatchEvent(new Event('ame:unlock'));
+      wall.dispatchEvent(new CustomEvent('ame:at', { detail: -1 }));
       setTimeout(() => { if (!lb.classList.contains('on')) lb.hidden = true; }, 350);
     };
     // 換張：馬上換成下一張，從旁邊滑進來；連按幾下就換幾張
@@ -184,6 +186,11 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
       const t = (e.target as HTMLElement).closest<HTMLElement>('.tile');
       if (!t || !t.dataset.full) return;
       open(tiles().indexOf(t));
+    });
+    // Studio 的編輯頁切到 Photo：Preview 打開那一張（data-i）；-1＝回到整本
+    wall.addEventListener('ame:show', (e) => {
+      const d = (e as CustomEvent).detail as number, i = tiles().findIndex((t) => Number(t.dataset.i) === d), on = lb.classList.contains('on');
+      if (d < 0 || i < 0) { if (on) close(); } else if (!on) open(i); else { fill(); show(i); mark(false); }
     });
     lb.querySelector('.lb-back')!.addEventListener('click', close);
     // 沈浸：電腦滑鼠停 2.5 秒按鈕淡掉，一動就回來；手機點照片中間切換

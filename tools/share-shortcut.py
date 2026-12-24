@@ -2,13 +2,14 @@
 # 產生 iPhone 捷徑「AME」（還沒簽名）：python3 tools/share-shortcut.py 輸出檔.shortcut
 # 產生好的檔案放在 tools/AME-unsigned.shortcut（Ann 的 Mac 沒有 Python，直接下載這份），改了這支程式要重新產生
 # 簽名要在 Mac：shortcuts sign --mode anyone --input 輸出檔 --output AME.shortcut
-# 捷徑做的事：選資料夾 → 照片轉 JPG（不帶 GPS）逐張傳到 GitHub → 文字轉 HTML 傳上去 → 叫 share.yml 做成草稿
+# 捷徑做的事：照片轉 JPG（不帶 GPS）逐張傳到 GitHub（還不會出現在網站）→ 文字轉 HTML 傳上去 → 打開後台的編輯頁
+# 網址寫法 #share=x文字編號.照片編號_日期.照片編號_日期.end（只用網址安全的字；讀的程式在 src/editor/share.ts）
 # 登入金鑰不寫在這裡：加入捷徑時會問一次，只存在 Ann 的裝置
 import plistlib, sys, uuid
 
 REPO = 'annieshyu/ame-museum'
 API = f'https://api.github.com/repos/{REPO}'
-FOLDERS = 'https://annieshyu.github.io/ame-museum/preview/share.txt'
+STUDIO = 'https://annieshyu.github.io/ame-museum/preview/'
 A = []  # 所有動作
 new = lambda: str(uuid.uuid4()).upper()
 
@@ -55,6 +56,10 @@ def send_blob(v):  # 傳一個檔案，回傳編號；登入失效就說明並�
     end(g)
     return out(sha, 'Dictionary Value')
 
+def setv(name, *parts):  # 把一段文字存進變數（一定要有字：空的會讓捷徑停下來）
+    act('setvariable', WFVariableName=name, WFInput=tok(out(act('gettext', WFTextActionText=txt(*parts)), 'Text')))
+setv('HtmlId', 'none'); setv('Ids', '.none')
+
 # 0. 內容從哪裡來：從 Share 進來就用分享的內容；直接點「AME」就問要選照片還是貼上複製的筆記
 g = when(INPUT, 100)
 act('setvariable', WFVariableName='Items', WFInput=tok(INPUT))
@@ -70,12 +75,7 @@ act('setvariable', WFVariableName='Items', WFInput=tok(out(clip, 'Clipboard')))
 act('choosefrommenu', GroupingIdentifier=m, WFControlFlowMode=2)
 end(g)
 
-# 1. 選資料夾（名單跟 Studio 一樣）
-names = act('downloadurl', WFURL=FOLDERS, WFHTTPMethod='GET')
-lines = act('text.split', text=txt(out(names, 'Contents of URL')), WFTextSeparator='New Lines')
-folder = act('choosefromlist', WFInput=tok(out(lines, 'Split Text')), WFChooseFromListActionPrompt='Save to')
-
-# 2. 文字：不是照片的項目轉成 HTML
+# 1. 文字：不是照片的項目轉成 HTML
 g = each(var('Items'))
 kind = act('getitemtype', WFInput=tok(var('Repeat Item')))
 a = when(out(kind, 'Type'), 999, 'hoto')
@@ -84,34 +84,30 @@ h = act('gethtmlfromrichtext', WFMakeFullDocument=True, WFInput=tok(var('Repeat 
 act('appendvariable', WFVariableName='Html', WFInput=tok(out(h, 'HTML from Rich Text')))
 end(b); end(a); done(g)
 
-# 3. 照片：記下拍攝日期 → 轉 JPG、拿掉 GPS 等資料 → 傳上去
+# 2. 照片：記下拍攝日期 → 轉 JPG、拿掉 GPS 等資料 → 傳上去
 imgs = act('detect.images', WFInput=tok(var('Items')))
 g = each(out(imgs, 'Images'))
 taken = act('properties.images', WFContentItemPropertyName='Date Taken', WFInput=tok(var('Repeat Item')))
+setv('Day', 'none')
+d = when(out(taken, 'Date Taken'), 100)  # 截圖、下載的圖沒有拍攝日期：寫 none，不能拿空的去換日期
 date = act('format.date', WFDateFormatStyle='Custom', WFDateFormat='yyyy-MM-dd', WFDate=txt(out(taken, 'Date Taken')))
+act('setvariable', WFVariableName='Day', WFInput=tok(out(date, 'Formatted Date')))
+end(d)
 jpg = act('image.convert', WFImageFormat='JPEG', WFImageCompressionQuality=0.9, WFImagePreserveMetadata=False, WFInput=tok(var('Repeat Item')))
 sha = send_blob(out(jpg, 'Converted Image'))
-line = act('gettext', WFTextActionText=txt(sha, '|', out(date, 'Formatted Date')))
-act('appendvariable', WFVariableName='Photos', WFInput=tok(out(line, 'Text')))
+setv('Ids', var('Ids'), '.', sha, '_', var('Day'))
 done(g)
 
-# 4. 文字傳上去
+# 3. 文字傳上去
 g = when(var('Html'), 100)
 page = act('text.combine', text=tok(var('Html')), WFTextSeparator='New Lines')
 sha = send_blob(out(page, 'Combined Text'))
 act('setvariable', WFVariableName='HtmlId', WFInput=tok(sha))
 end(g)
 
-# 5. 請 GitHub 做成草稿
-pics = act('text.combine', text=tok(var('Photos')), WFTextSeparator='Custom', WFTextCustomSeparator=',')
-body = act('gettext', WFTextActionText=txt('{"ref":"main","inputs":{"folder":"', out(folder, 'Chosen Item'), '","html":"', var('HtmlId'), '","photos":"', out(pics, 'Combined Text'), '"}}'))
-r = act('downloadurl', WFURL=f'{API}/actions/workflows/share.yml/dispatches', WFHTTPMethod='POST', ShowHeaders=True,
-        WFHTTPHeaders=fields({**AUTH, 'Content-Type': 'application/json'}), WFHTTPBodyType='File', WFRequestVariable=tok(out(body, 'Text')))
-g = when(out(r, 'Contents of URL'), 99, '"message"')
-act('alert', WFAlertActionTitle='Not saved', WFAlertActionMessage=txt(out(r, 'Contents of URL')), WFAlertActionCancelButtonShown=False)
-act('exit')
-end(g)
-act('alert', WFAlertActionTitle='Sent', WFAlertActionMessage='The draft appears in Studio in about 3 minutes.', WFAlertActionCancelButtonShown=False)
+# 4. 打開編輯頁：看過、改過，按 Share 才放進網站
+url = act('url', WFURLActionURL=txt(STUDIO + '#share=x', var('HtmlId'), var('Ids'), '.end'))
+act('openurl', WFInput=tok(out(url, 'URL')))
 
 plist = {
     'WFWorkflowActions': A,
