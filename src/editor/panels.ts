@@ -555,7 +555,7 @@ type LookIO = ReturnType<typeof lookIO>;
 const FONT_NAMES: Record<string, string> = { system: 'System', 'noto-sans': 'Noto Sans TC', 'noto-serif': 'Noto Serif TC', wenkai: 'LXGW WenKai', huninn: 'Huninn', outfit: 'Outfit', sora: 'Sora', archivo: 'Archivo', 'plus-jakarta': 'Plus Jakarta Sans' };
 // 文章內文的選項：FONTS 裡內文專用的那幾個；body＝跟 Body font 一樣
 const ARTICLE_NAMES: Record<string, string> = { chocolate: 'Chocolate', 'chiron-sung': 'Chiron Sung', cactus: 'Cactus', iansui: 'Iansui', goround: 'GoRound', body: 'Same as Body' };
-const PHOTO_TEXT_AT = '.lb:not([hidden]) .lb-label, .post-body .plabel, .post-body p:has(> img) + p:has(> em:only-child), .wall.large .cap, .mb-cap:not(.ed-empty)'; // 看得到照片說明的地方
+const PHOTO_TEXT_AT = '.lb:not([hidden]) .lb-label, .post-body .plabel, .post-body p:has(> img) + p:has(> em:only-child), .mb-cap:not(.ed-empty)'; // 看得到照片說明的地方
 const FONT_OPTS: [string, string][] = [['', 'Default'], ...Object.entries(FONT_NAMES)];
 // Font、Size、Color 三個細項（同一種設定在哪裡都長一樣）
 // 還沒選顏色時：網站上現在是什麼顏色（調 Opacity 時從這個顏色開始）
@@ -850,7 +850,7 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
   if (book) return [D('', showIn), D('Content', name)];
   // 放在一起的一組：名稱、順序跟首頁的 What's new!、All articles 一樣（Title、Card shows、Corners、Autoplay、Speed）
   const list = (c: string, on: boolean) => document.querySelector('section.list')?.classList.toggle(c, on);
-  const CLS: Record<string, string> = { showDate: 'no-date', showSummary: 'no-sum', showCount: 'no-count' };
+  const CLS: Record<string, string> = { showDate: 'no-date', showSummary: 'no-sum' };
   const cards = (opts: [string, string][]) => C.multi('Card shows', opts, opts.map((x) => x[0]).filter((f) => getField(d, f) !== false), () => {}, (f, on) => { set(f, on); list(CLS[f], !on); });
   type W = HTMLElement & { _wheel?: { refresh: () => void } };
   const wheel = (f: (w: W) => void) => document.querySelectorAll<W>('.hfx [data-wheel]').forEach((w) => { f(w); w._wheel?.refresh(); });
@@ -871,7 +871,7 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
     ),
     // 文章／相冊固定顯示（Ann 12/23：關掉整頁就沒有意義，所以沒有這個開關；不想給人看用 ⋯ › Hide）
     album ? D('Albums',
-      ...at('section.list', label('allAlbums', 'All albums'), ...at('.aw', cards([['showDate', 'Date'], ['showCount', 'Photo count']]), corners(L, 'album', theme))),
+      ...at('section.list', label('allAlbums', 'All albums'), ...at('.aw', cards([['showDate', 'Date']]), corners(L, 'album', theme))),
     ) : D('Posts',
       ...at('[data-list]', cards([['showDate', 'Date'], ['showSummary', 'Summary']])),
       ...at('.hfwrap .hlab', C.switchPage('hall:featured', 'Featured', getField(d, 'showFeatured') !== false, (on) => { set('showFeatured', on); document.querySelector('[data-featured]')?.classList.toggle('ed-off', !on); },

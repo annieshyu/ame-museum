@@ -108,7 +108,7 @@ i=Image.open(sys.argv[1]); i.load(); e=i.getexif(); print(json.dumps({'gps':bool
         await f.locator('.t').fill('Three days'); await s.p.locator('.ed-cmp-th[data-i]').first().click();
       }
       await see('Edit'); await s.p.locator('.ed-cmp-form select').selectOption({ label: ALBUM }); await see('Preview'); await s.p.waitForSelector('.ed-cmp-pv.on'); await s.p.waitForTimeout(500); await shot(s, `${who}_預覽相冊`); await pv.locator('.tile').first().click(); await s.p.waitForTimeout(600); await shot(s, `${who}_預覽全螢幕`);
-      say(await pv.locator('.tile').count() === 3 && /3 /.test(await pv.locator('.head .meta').innerText()) && await pv.locator('.lb-t').innerHTML() === '<i>Rainy window</i>, 2026', `${who} 預覽（相冊）：3 張、點照片全螢幕有標籤`);
+      say(await pv.locator('.tile').count() === 3 && !/photo/i.test(await pv.locator('.head .meta').innerText()) && await pv.locator('.lb-t').innerHTML() === '<i>Rainy window</i>, 2026', `${who} 預覽（相冊）：3 張、點照片全螢幕有標籤`);
       await see('Edit'); say(await s.p.locator('.ed-cmp-form > .t').inputValue() === 'Three days', `${who} 回到 Edit：字還在`); await s.c.close();
     });
     jobs.push(async () => { // 一張：一組欄位；正在打字時地點回來，字和游標都在；Share

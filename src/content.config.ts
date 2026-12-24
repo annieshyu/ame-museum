@@ -39,7 +39,6 @@ const halls = defineCollection({
     bg: z.string().default(''), // 這一頁的底色（空白＝全站底色）
     showDate: z.boolean().default(true), // 文章卡片：日期
     showSummary: z.boolean().default(true), // 文章卡片：簡介
-    showCount: z.boolean().default(true), // 相簿卡片：幾張照片
     auto: z.boolean().default(true), // Featured 自動換
     speed: z.number().default(2.5), // Featured 幾秒換一篇
     showFeatured: z.boolean().default(true), // Featured 輪播的眼睛
