@@ -74,10 +74,6 @@ figure.cover.ed-addimg:not(:has(img)) { display: none; }
 .ed-step { align-items: center; flex-wrap: nowrap; }
 .ed-step button { font-size: 17px; padding: 4px 14px; }
 .ed-num { padding: 0 8px; font-weight: 600; white-space: nowrap; }
-/* 標籤 */
-.ed-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.ed-chips button { border: 0; padding: 7px 14px; border-radius: 99px; background: var(--ed-field); font-size: var(--es-body); }
-.ed-chips button[aria-checked='true'] { background: var(--ed-blue); color: #fff; }
 /* 色塊 */
 .ed-cname { font-size: var(--es-note); color: var(--ed-muted); }
 .ed-swatches { position: relative; max-width: 100%; display: flex; gap: 10px; overflow-x: auto; padding: 5px 4px 8px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
@@ -176,12 +172,7 @@ html.ed-dragmode, html.ed-dragmode * { cursor: grabbing !important; -webkit-user
 
 @media print { .ed-side, .ed-mbar, .ed-sopen, .ed-panel { display: none !important; } }
 
-/* ===== 設定面板：分區標題、滑桿 ===== */
-.ed-sec { display: flex; align-items: baseline; gap: 8px; padding: 22px 16px 6px; border-top: .5px solid var(--ed-line); }
-.ed-dbody > div > .ed-sec:first-child, .ed-dbody > .ed-sec:first-child { border-top: 0; padding-top: 10px; }
-.ed-sec b { font-size: var(--es-sub); font-weight: 600; color: var(--ed-blue); letter-spacing: .02em; }
-.ed-sec span { font-size: var(--es-note); color: var(--ed-muted); }
-.ed-sec + .ed-row, .ed-sec + .ed-row.col { border-top: 0; }
+/* ===== 設定面板：滑桿 ===== */
 .ed-sliderrow { display: block; }
 .ed-sliderrow .ed-row-top { display: flex; align-items: center; justify-content: space-between; }
 .ed-pctbox { display: flex; align-items: center; gap: 10px; }
@@ -464,40 +455,65 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
 .ed-dhead b { font-size: var(--es-title); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
 .ed-dhead .ed-back { display: block; padding: 0; font-size: var(--es-body); justify-self: start; }
 .ed-openlink { justify-self: end; color: var(--ed-blue); font-size: var(--es-body); text-decoration: none; }
-.ed-cat { padding: 18px 16px 2px; font-size: var(--es-big); font-weight: 600; color: var(--ed-text); border-top: 6px solid var(--ed-field); }
-.ed-dbody > .ed-cat:first-child { border-top: 0; padding-top: 4px; }
-.ed-cat + .ed-sec { border-top: 0; padding-top: 8px; }
 .ed-target { outline: 3px solid var(--ed-blue) !important; outline-offset: -3px; }
 .hfwrap.ed-off > * { opacity: .35; }
 
-/* ===== Ann 12/22 新排版：抽屜（Layout／Background／Content／Style）→ 列 → 條件選項 ===== */
-/* 抽屜標題：灰色小字、不能按；抽屜之間一條線，同一個抽屜裡面不畫線 */
-.ed-drawer2 { padding: 2px 0 10px; }
-.ed-drawer2 + .ed-drawer2 { border-top: .5px solid var(--ed-line); }
-.ed-dh { margin: 0; padding: 14px 16px 4px; font: 600 var(--es-note) var(--ed-font); color: var(--ed-muted); letter-spacing: .02em; }
-.ed-drawer2 .ed-row, .ed-drawer2 .ed-row.col { border-top: 0; min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
-.ed-drawer2 .ed-row.col { padding-top: 9px; padding-bottom: 9px; }
-/* 條件選項：往內縮一格；出現時從上面輕輕長出來 */
+/* ===== 面板照 iPhone Settings（Ann 12/24）：灰底、灰色小標題在卡片外、一組一張卡片、列之間細線、不套框不縮排 ===== */
+.ed-panel.ed-drawer { --ed-page: #f2f2f7; --ed-panel: #fff; --ed-field: #ececf1; --ed-seg: #fff; --ed-sep: rgba(60, 60, 67, .18); --ed-gray: #75757a; background: var(--ed-page); }
+@media (prefers-color-scheme: dark) { .ed-panel.ed-drawer { --ed-page: #1c1c1e; --ed-panel: #2c2c2e; --ed-field: #3d3d41; --ed-seg: #636367; --ed-sep: rgba(255, 255, 255, .12); --ed-gray: #a1a1a8; } }
+.ed-drawer .ed-close { background: var(--ed-panel); }
+.ed-pg { padding: 0 16px; }
+.ed-pg.in { animation: ed-pgin .25s cubic-bezier(.2, .7, .2, 1); }
+.ed-pg.back { animation: ed-pgback .25s cubic-bezier(.2, .7, .2, 1); }
+@keyframes ed-pgin { from { opacity: 0; transform: translateX(48px); } }
+@keyframes ed-pgback { from { opacity: 0; transform: translateX(-32px); } }
+.ed-dbody { overflow-x: hidden; }
+.ed-drawer2 + .ed-drawer2 { margin-top: 22px; }
+.ed-dh { margin: 0; padding: 0 16px 8px; font: 600 var(--es-body)/1.2 var(--ed-font); color: var(--ed-gray); }
+.ed-drawer2:first-child .ed-dh { padding-top: 8px; }
+.ed-card { background: var(--ed-panel); border-radius: 22px; overflow: hidden; }
+.ed-cardin { margin-top: -1px; } /* 每一列上面都有細線：第一列的那條剛好被卡片切掉（不管哪幾列藏起來） */
+.ed-drawer .ed-row { position: relative; box-sizing: border-box; min-height: 51px; padding: 9px 16px; border: 0; }
+.ed-drawer .ed-row::before { content: ''; position: absolute; left: 16px; right: 16px; top: 0; height: 1px; background: var(--ed-sep); transform: scaleY(.5); transform-origin: 0 0; }
+.ed-drawer .ed-row.col, .ed-drawer .ed-sliderrow { padding-top: 14px; padding-bottom: 12px; }
+.ed-drawer button.ed-row, .ed-drawer a.ed-row { width: 100%; margin: 0; background: none; font: var(--es-body)/1.3 var(--ed-font); color: var(--ed-text); text-align: left; text-decoration: none; cursor: pointer; flex-wrap: nowrap; }
+.ed-drawer button.ed-row:active, .ed-drawer a.ed-row:active { background: var(--ed-field); }
+@media (hover: hover) { .ed-drawer button.ed-row:hover, .ed-drawer a.ed-row:hover { background: color-mix(in srgb, var(--ed-field) 45%, transparent); } }
+.ed-drawer :is(.ed-nav, .ed-opt, .ed-linkrow, .ed-danger, .ed-logout2):focus-visible { outline: 2px solid var(--ed-blue); outline-offset: -3px; border-radius: 20px; }
+.ed-drawer a.ed-linkrow, .ed-drawer button.ed-logout2 { color: var(--ed-blue); }
+.ed-drawer button.ed-danger { justify-content: center; text-align: center; }
 .ed-sub[hidden] { display: none; }
-.ed-sub > .ed-row, .ed-sub > .ed-grpbox > .ed-row, .ed-sub > .ed-colorrow { padding-left: 36px; }
-.ed-sub .ed-sub > .ed-row { padding-left: 56px; }
 .ed-grow { animation: ed-grow .22s cubic-bezier(.2, .7, .2, 1); }
 @keyframes ed-grow { from { opacity: 0; transform: translateY(-6px); } }
-@media (prefers-reduced-motion: reduce) { .ed-grow { animation: none; } }
-/* 可收合的小組：▶ 在左邊空白處，名稱跟其他列對齊 */
-.ed-grp { position: relative; width: 100%; justify-content: flex-start; background: none; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; font-size: var(--es-body); }
-.ed-grp:hover { background: var(--ed-field); }
-.ed-gt { position: relative; }
-.ed-tri { position: absolute; left: -13px; top: 50%; margin-top: -6px; width: 10px; line-height: 12px; font-size: 9px; color: var(--ed-muted); text-align: center; transition: transform .2s; }
-.ed-grp[aria-expanded='true'] .ed-tri { transform: rotate(90deg); }
-.ed-linkrow { color: var(--ed-blue); text-decoration: none; }
-.ed-linkrow:hover { background: var(--ed-field); }
-/* 複選：每顆各自開關，選到的有 ✓ */
-.ed-multi { display: flex; flex-wrap: wrap; gap: 6px; }
-.ed-multi button { display: flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--ed-line); background: none; font: var(--es-body) var(--ed-font); color: var(--ed-muted); cursor: pointer; }
-.ed-multi button i { font-style: normal; font-size: 11px; display: none; }
-.ed-multi button[aria-pressed='true'] { border-color: var(--ed-blue); color: var(--ed-blue); background: color-mix(in srgb, var(--ed-blue) 12%, transparent); }
-.ed-multi button[aria-pressed='true'] i { display: inline; }
+@media (prefers-reduced-motion: reduce) { .ed-grow, .ed-pg.in, .ed-pg.back { animation: none; } }
+/* 有 › 的一列：右邊灰字＝現在的值 */
+.ed-lab { flex: none; max-width: 70%; }
+.ed-val { flex: 1; min-width: 0; text-align: right; color: var(--ed-gray); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-go { flex: none; width: 8px; height: 8px; margin: 0 3px 0 -3px; border: solid var(--ed-gray); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+/* 選項頁：一個選項一列，選到的右邊 ✓ */
+.ed-opt .ed-lab { flex: 1; max-width: none; }
+.ed-ck { flex: none; font-style: normal; font-weight: 700; color: var(--ed-blue); visibility: hidden; }
+.ed-opt[aria-checked='true'] .ed-ck { visibility: visible; }
+.ed-aa { flex: none; width: 34px; font-size: 20px; line-height: 1.2; text-align: center; }
+/* 一行字：名稱在左、打字在右，沒有框 */
+.ed-textrow { flex-wrap: nowrap; cursor: text; }
+.ed-textrow label { flex: none; }
+.ed-textrow .ed-input { flex: 1; width: auto; padding: 4px 0; background: none; border-radius: 0; text-align: right; color: var(--ed-gray); text-overflow: ellipsis; }
+.ed-textrow .ed-input:focus { box-shadow: none; color: var(--ed-text); }
+.ed-textrow .ed-input::placeholder { color: var(--ed-gray); opacity: .75; }
+.ed-drawer .ed-area { min-height: 120px; background: none; padding: 0; border-radius: 0; resize: vertical; }
+.ed-drawer .ed-area:focus { box-shadow: none; }
+.ed-drawer .ed-seg button[aria-checked='true'] { background: var(--ed-seg); }
+.ed-drawer .ed-chip { width: 34px; height: 34px; border-radius: 9px; box-shadow: inset 0 0 0 1px var(--ed-sep); }
+.ed-drawer .ed-thumb { width: 44px; height: 44px; border-radius: 10px; margin: -2px 0; }
+.ed-drawer .ed-list:first-child { margin-top: 0; }
+.ed-drawer .ed-item:first-child { border-top: 0; }
+.ed-drawer .ed-lays button { background: none; }
+/* 選色：直接接在那一列下面，不再另外一個框 */
+.ed-drawer .ed-picker { margin: 0; padding: 0 16px 14px; border-radius: 0; box-shadow: none; background: none; }
+.ed-drawer .ed-picker .ed-row { padding-left: 0; padding-right: 0; }
+.ed-drawer .ed-picker .ed-row::before { display: none; }
+.ed-drawer .ed-colorrow.open { background: none; }
 /* 滑桿：不要刻度線；原本的位置一個小點，拖到這裡會卡一下 */
 .ed-sliderrow .ed-range { display: block; background: none; margin: 0; } /* block：不然下面會多出一點行距，小點就不在圓鈕正中間 */
 .ed-track { position: relative; touch-action: pan-y; }
@@ -512,12 +528,7 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
 .ed-detent.hit { animation: ed-hit .3s; }
 @keyframes ed-hit { 40% { transform: scale(1.9); } }
 .ed-sliderrow .ed-pct { background: none; padding: 0; min-width: 0; font-weight: 400; color: var(--ed-muted); }
-/* 不往內縮的條件組（例如 What's new! 的 Autoplay 跟 Corners 同一層） */
-.ed-sub.flat > .ed-row { padding-left: 16px; }
-.ed-sub.flat > .ed-sub > .ed-row { padding-left: 36px; }
 .ed-item-hdl { color: var(--ed-muted); margin-right: 8px; cursor: grab; }
-.ed-logout2 { width: 100%; background: none; border: 0; font: inherit; color: var(--ed-blue); text-align: left; cursor: pointer; }
-.ed-logout2:hover { background: var(--ed-field); }
 /* ===== Sidebar（Ann 12/21 層級）：第一層 Home／Folders／General；第二層名稱全部對齊；第三層再往內一格 ===== */
 .sgroup h5.l1, .srow.l1row { margin: 10px 0 2px; padding: 0 6px 0 14px; font: 600 var(--es-body) var(--ed-font); color: var(--ed-text); letter-spacing: 0; min-height: 30px; display: flex; align-items: center; }
 .srow.l1row { margin: 6px 0 0; border-radius: 6px; }
@@ -536,25 +547,9 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
 .srow .tag, .prow .tag, .qrow .tag { font: 500 var(--es-note) var(--ed-font); color: var(--ed-muted); background: var(--ed-field); border-radius: 5px; padding: 1px 6px; }
 /* 隱藏的：名稱變淡，按鈕照常看得到 */
 .prow.off .nm, .srow.off .nm { opacity: .45; }
-/* 字型卡：一排左右滑，每張用那個字型寫 Aa */
-.ed-fontcards { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
-.ed-fontcards::-webkit-scrollbar { display: none; }
-.ed-fontcards button { flex: 0 0 auto; min-width: 66px; border: 1.5px solid var(--ed-line); border-radius: 10px; padding: 6px 8px; background: none; color: var(--ed-text); display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
-.ed-fontcards button span { font-size: 20px; font-weight: 600; line-height: 1.2; }
-.ed-fontcards button small { font: var(--es-note) var(--ed-font); color: var(--ed-muted); white-space: nowrap; }
-.ed-fontcards button[aria-checked='true'] { border-color: var(--ed-blue); }
-.ed-fontcards button[aria-checked='true'] small { color: var(--ed-blue); }
 /* 同一種列長一樣：顏色列的名稱不加粗；分段按鈕換行時靠右 */
 .ed-colorrow label { font-weight: 400; }
 .ed-row > .ed-seg { margin-left: auto; }
-/* 12/22 Ann：看不出誰是主題、誰是下面的內容 → 三層字級拉開
-   主題（Layout／Background…）＝最大、粗、黑；設定＝一般字；條件選項＝小一號、灰、往內縮 */
-.ed-dh { padding: 20px 16px 6px; font: 600 var(--es-title) var(--ed-font); color: var(--ed-text); letter-spacing: -.01em; }
-.ed-drawer2 .ed-row label, .ed-drawer2 .ed-row > span:first-child, .ed-drawer2 .ed-row-top > :first-child { font-size: var(--es-body); font-weight: 400; }
-.ed-sub:not(.flat) .ed-row label, .ed-sub:not(.flat) .ed-row > span:first-child, .ed-sub:not(.flat) .ed-row-top > :first-child { font-size: var(--es-sub); color: color-mix(in srgb, var(--ed-text) 62%, var(--ed-panel)); }
-.ed-sub.flat .ed-sub .ed-row label, .ed-sub.flat .ed-sub .ed-row > span:first-child, .ed-sub.flat .ed-sub .ed-row-top > :first-child { font-size: var(--es-sub); color: color-mix(in srgb, var(--ed-text) 62%, var(--ed-panel)); }
-.ed-grp { font-weight: 600; }
-
 /* 12/22 Ann：資料夾前面的 ▶ 很難按 → 看起來不變，可以按的範圍放大到約 44×44（往上下、左右到 ≡ 和名稱之間，不蓋到名稱） */
 .gut .car { position: relative; }
 .gut button.car::after { content: ''; position: absolute; top: -13px; bottom: -13px; left: -10px; right: -6px; }

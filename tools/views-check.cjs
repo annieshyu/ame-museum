@@ -18,7 +18,7 @@ const BASE = process.env.BASE || 'http://localhost:8765/preview/', OUT = process
       for (const v of ['Gallery', 'Staggered', 'Wheel', 'Grid', 'Columns'].filter((x) => x !== now).concat(now)) {
         await p.locator('.ed-dbody [role=radio]', { hasText: v }).first().click(); const s = await p.addStyleTag({ content: '.ed-panel{visibility:hidden}' });
         await p.waitForTimeout(500);
-        (rows[v] ||= []).push(await p.locator('.ed-dbody').evaluate((e) => [...e.querySelectorAll('.ed-dh, .ed-row')].filter((x) => x.offsetParent && x.getClientRects().length).map((x) => x.matches('.ed-dh') ? x.textContent : x.querySelector('label')?.textContent).join('｜')));
+        (rows[v] ||= []).push(await p.locator('.ed-dbody').evaluate((e) => [...e.querySelectorAll('.ed-dh, .ed-row')].filter((x) => x.offsetParent && x.getClientRects().length).map((x) => x.matches('.ed-dh') ? x.textContent : x.querySelector('label, .ed-lab')?.textContent).join('｜')));
         await p.evaluate((q) => document.querySelector(q).scrollIntoView({ behavior: 'instant' }), sel); await p.waitForTimeout(900);
         const r = await p.evaluate((q) => {
           const sec = document.querySelector(q), W = innerWidth, vis = (e) => e.offsetParent && e.offsetWidth, S = sec.getBoundingClientRect();

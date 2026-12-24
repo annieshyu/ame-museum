@@ -7,7 +7,7 @@ import { CFG } from './config';
 import { openCompose } from './compose';
 import { h, requireLogin, toast } from './ui';
 import { socialSvg } from '../social';
-import { load, save, saveField, getField, flush, type Doc } from './store';
+import { load, save, saveField, getField, flush, leaveTo, type Doc } from './store';
 import { uploadImage, uploadAudio, uploadVideo, stamp } from './files';
 import { applyTheme, applyText, showImage, applyHero, applyFooter, applyLook, applyDates, applySearch, applySec, secOf, secHalls, artHalls, canReadViews, applyCoverNav, applyName, applyPageBg, baseBg, pageBg } from './live';
 import type { SecKey } from './live';
@@ -105,7 +105,7 @@ async function show(blk: HTMLElement) {
     grab,
     // 頂列：左「‹ Studio」回到清單、中間名稱、右「Open ↗」到那一頁
     h('div.ed-dhead', {},
-      h('button.ed-back', { type: 'button', onclick: () => { close(); dispatchEvent(new Event('ame:side')); } }, '‹ Studio'),
+      h('button.ed-back', { type: 'button', onclick: () => { if (C.backPage()) return; close(); dispatchEvent(new Event('ame:side')); } }, '‹ Studio'),
       h('b', {}, titleOf(blk)),
       h('span.ed-dright', {},
         hrefOf(blk) ? h('a.ed-openlink', { href: hrefOf(blk) }, 'Open ↗') : null,
@@ -113,14 +113,14 @@ async function show(blk: HTMLElement) {
     body,
   );
   document.body.append(panel);
-  // 碰到 Search、Accent 以外的設定：示範用的搜尋框收起來
-  const away = (e: Event) => { if (!(e.target as HTMLElement).closest('[data-demo]')) dispatchEvent(new Event('ame:search-hide')); };
+  // 碰到 Search、Accent：打開搜尋框示範；碰到別的設定就收起來
+  const demoOn = (e: Event) => { const d = (e.target as HTMLElement).closest<HTMLElement>('[data-demo]'); dispatchEvent(d ? new CustomEvent('ame:search-show', { detail: { q: d.dataset.demo } }) : new Event('ame:search-hide')); };
   // 碰到一項設定：網站先捲到它會改到的地方（已經看得到就不動）
   const bring = (e: Event) => { const row = (e.target as HTMLElement).closest('.ed-row, .ed-picker'); if (row) lookAt(row.closest<HTMLElement>('[data-at]')?.dataset.at || PLACE[blk.dataset.blk!] || ''); };
   panel.addEventListener('pointerdown', bring);
   panel.addEventListener('focusin', bring);
-  panel.addEventListener('pointerdown', away);
-  panel.addEventListener('focusin', away);
+  panel.addEventListener('pointerdown', demoOn);
+  panel.addEventListener('focusin', demoOn);
   onClose.push(() => { dispatchEvent(new Event('ame:search-hide')); dispatchEvent(new CustomEvent('ame:pdraw', { detail: false })); });
   // iPhone 改 Cover：封面縮成上半個畫面，標題、選單才不會被 Studio 蓋住（關掉就回來）
   if (blk.dataset.blk === 'hero') {
@@ -138,18 +138,26 @@ async function show(blk: HTMLElement) {
   try {
     const kids = await build(blk);
     if (open?.panel !== panel) return;
-    body.replaceChildren(...kids);
+    C.startPages(body, titleOf(blk), kids, heading(panel, blk));
     if (blk.dataset.blk === 'head') belowCover();
     if (blk.dataset.blk === 'general' && wantField) {
-      const at = panel.querySelector<HTMLElement>(`[data-see="${wantField}"]`);
+      if (TEXT_KEYS.includes(wantField)) C.openPage('general:text', false);
+      const at = panel.querySelector<HTMLElement>(`.ed-pg:not([hidden]) [data-see="${wantField}"]`);
       wantField = '';
       at?.scrollIntoView({ block: 'center' });
-      at?.querySelector<HTMLElement>('input:not([type="range"])')?.focus({ preventScroll: true });
+      if (at?.dataset.page) { C.openPage(at.dataset.page, false); (at as any)._page.dispatchEvent(new Event('focusin')); }
+      else at?.querySelector<HTMLElement>('input:not([type="range"])')?.focus({ preventScroll: true });
     }
   } catch {
     body.replaceChildren(h('p.ed-loading', {}, 'Could not load. Check the connection and tap again.'));
   }
 }
+
+// 上面那一列：在下一頁時，名稱換成那一頁、左邊換成 ‹ 上一頁的名稱
+const heading = (panel: HTMLElement, blk: HTMLElement) => (title: string, back: string) => {
+  panel.querySelector('.ed-dhead b')!.textContent = title || titleOf(blk);
+  panel.querySelector('.ed-back')!.textContent = `‹ ${back || 'Studio'}`;
+};
 
 // ---- 改的東西要看得到 ----
 // at('.footer', 列…)＝這幾列改的是網站上的 .footer；沒寫的用整個面板的 PLACE
@@ -177,7 +185,8 @@ function belowCover() {
 }
 // General 的字、顏色有些在別頁：點那一項時，畫面先到看得到的那一頁，再回到同一項
 let wantField = '';
-export const focusField = (k: string) => { wantField = k; if (['prev', 'next', 'allPosts', 'allPhotos', 'emptyHall', 'backHome', 'notFound', 'notFoundText'].includes(k)) C.openGroup('general:text'); };
+const TEXT_KEYS = ['prev', 'next', 'allPosts', 'allPhotos', 'emptyHall', 'backHome', 'notFound', 'notFoundText']; // 在 General › Interface text 裡
+export const focusField = (k: string) => { wantField = k; };
 function seeOn(key: string, sel: string, href: string | undefined, node: HTMLElement) {
   node.dataset.see = key;
   const go = (e: Event) => {
@@ -187,20 +196,18 @@ function seeOn(key: string, sel: string, href: string | undefined, node: HTMLEle
     e.preventDefault(); e.stopPropagation();
     sessionStorage.setItem('ame-open', 'general:' + key);
     toast('Opening the page where this shows…');
-    flush().finally(() => (location.href = href));
+    leaveTo(href);
   };
   node.addEventListener('focusin', go);
   node.addEventListener('click', go, true);
+  const pg = (node as any)._page as HTMLElement | undefined; // 有 ›：在下一頁選的時候也看得到
+  pg?.addEventListener('focusin', go);
+  pg?.addEventListener('click', go, true);
   return node;
 }
 // Search、Accent 只在搜尋框裡看得到：碰到這些設定時打開搜尋框示範；q＝先打好的字
 function demo(q: string, ...kids: HTMLElement[]) {
-  for (const k of kids) {
-    k.dataset.demo = '';
-    const go = () => dispatchEvent(new CustomEvent('ame:search-show', { detail: { q } }));
-    k.addEventListener('focusin', go);
-    k.addEventListener('pointerdown', go);
-  }
+  kids.forEach((k) => (k.dataset.demo = q));
   return kids;
 }
 
@@ -233,7 +240,7 @@ export function close() {
   told();
 }
 const onClose: (() => void)[] = []; // 關抽屜時要做的事（例如顏色預覽回到平常）
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && open && !(e.target as HTMLElement).closest?.('input,[contenteditable]')) close(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && open && !(e.target as HTMLElement).closest?.('input,textarea,[contenteditable]') && !C.backPage()) close(); });
 
 // 打開同一個東西的另一區（頁尾內容 ↔ 頁尾樣式）
 export function openPart(blk: HTMLElement, part: string, name: string) {
@@ -244,7 +251,8 @@ export function openPart(blk: HTMLElement, part: string, name: string) {
 }
 
 // ---- 各區塊的內容 ----
-async function build(blk: HTMLElement): Promise<Node[]> {
+const build = async (blk: HTMLElement) => C.cards(await contents(blk));
+async function contents(blk: HTMLElement): Promise<Node[]> {
   const file = blk.dataset.file || '';
   switch (blk.dataset.blk) {
     case 'hero': return coverPanel(blk, await load(FILES.home));
@@ -290,7 +298,7 @@ function blockIO(blk: HTMLElement, d: Doc, label: string) {
   const get = (k: string, def: any) => getField(d, `${base}.${k}`) ?? def;
   const set = (k: string, v: any) => saveField(d.path, `${base}.${k}`, v, label);
   const show = () => C.toggle('Show', get('show', true) !== false, (on) => { showBlock(blk.dataset.sec!, base, on); dispatchEvent(new CustomEvent('ame:blocks', { detail: { id: blk.dataset.sec, show: on } })); });
-  const del = h('button.ed-danger', { onclick: () => removeBlock(blk.dataset.sec!, titleOf(blk), (gone) => dispatchEvent(new CustomEvent('ame:blocks', { detail: { id: blk.dataset.sec, gone } }))) }, 'Delete section');
+  const del = h('button.ed-row.ed-danger', { type: 'button', onclick: () => removeBlock(blk.dataset.sec!, titleOf(blk), (gone) => dispatchEvent(new CustomEvent('ame:blocks', { detail: { id: blk.dataset.sec, gone } }))) }, 'Delete section');
   return { get, set, show, del };
 }
 
@@ -319,13 +327,13 @@ function postsSec(blk: HTMLElement, d: Doc): Node[] {
   const auto = layout === 'gallery' || layout === 'wheel';
   return [
     D('Layout',
-      C.chips('View', [['gallery', 'Gallery'], ['columns', 'Staggered'], ...(topic ? [['strip', 'All articles'] as [string, string]] : []), ['wheel', 'Wheel'], ['grid', 'Grid']], layout, (v) => { set('layout', v); later(); rebuild(blk); }),
+      C.choice('View', [['gallery', 'Gallery'], ['columns', 'Staggered'], ...(topic ? [['strip', 'All articles'] as [string, string]] : []), ['wheel', 'Wheel'], ['grid', 'Grid']], layout, (v) => { set('layout', v); later(); rebuild(blk); }),
       layout === 'wheel' ? C.slider('Cards per view', get('visible', 3), { min: 1, max: 7, def: 3, step: 1, unit: '' }, (n) => wset('visible', n, false), (n) => wset('visible', n)) : null,
       layout === 'grid' ? C.toggle('Big first card', get('bigFirst', true) !== false, (on) => { set('bigFirst', on); blk.classList.toggle('flat', !on); }) : null,
     ),
     D('Content',
       topic ? C.row('Title', h('span.ed-file', {}, hallName || 'Untitled')) : C.textInput('Title', String(get('title', '')), BLOCK_NAMES.posts, (v) => { set('title', v); applyText(`${d.path}#${blockBase(blk.dataset.sec!)}.title`, v); }),
-      topic ? null : C.chips('Folder', [['', 'All'], ...CFG.allHalls.map((x) => [x.key, x.name || 'Untitled'] as [string, string])], hall, (v) => { set('hall', v); later(); }),
+      topic ? null : C.choice('Folder', [['', 'All'], ...CFG.allHalls.map((x) => [x.key, x.name || 'Untitled'] as [string, string])], hall, (v) => { set('hall', v); later(); }),
       C.seg('Sort', [['date', 'Newest'], ...(hasGc || sort === 'views' ? [['views', 'Most viewed'] as [string, string]] : []), ['custom', 'Custom']], sort, (v) => { set('sort', v); rebuild(blk); later(); }),
       sort === 'custom' ? customOrder(get('custom', []), hall, (ids) => set('custom', ids)) : null,
       C.stepper('Max posts', Number(get('count', 7)) || 7, 1, 50, '', (n) => { set('count', n); later(); }),
@@ -352,7 +360,7 @@ function customOrder(saved: string[], hall: string | string[], change: (ids: str
   const ul = h('div.ed-list');
   [...posts].sort((a, b) => at(a.id) - at(b.id)).forEach((p) => ul.append(h('div.ed-item', { 'data-v': p.id }, h('span.ed-item-hdl', { 'aria-hidden': 'true' }, '≡'), h('span.ed-item-t', {}, p.title || 'Untitled'))));
   sortable(ul, '.ed-item', '.ed-item', () => change([...ul.children].map((x) => (x as HTMLElement).dataset.v!)));
-  return C.row('Order', ul, '', true);
+  return C.page('Order', 'Order', null, C.bigRow('Order', ul));
 }
 
 // 頁面（不管從側欄、哪裡點進來都是這一個）：名稱、文字、放文章、出現在哪裡、外觀
@@ -387,26 +395,26 @@ function post(blk: HTMLElement, d: Doc): Node[] {
   const date = getField(d, 'date');
   // 相冊（相冊集資料夾裡的）：只要名稱、簡介、封面、日期、加照片
   if (CFG.hallInfo.find((x) => x.key === cur)?.album) return [
-    textField('Title', d, 'title'),
+    D('', textField('Title', d, 'title'),
     textField('Summary', d, 'summary', 'One line about this album'),
     photosRow(d, blk), // 照片（含 Cover＝第一張）只在發文畫面改：唯一的上傳入口
-    C.toggle('Hidden', getField(d, 'draft') === true, (on) => { set('draft', on); markOff(blk, on, 'Hidden'); }),
+    ), D('', C.toggle('Hidden', getField(d, 'draft') === true, (on) => { set('draft', on); markOff(blk, on, 'Hidden'); }),
     C.dateInput('Date', date ? String(date).slice(0, 10) : '', (v) => set('date', v)),
-    C.danger('Delete album', async () => {
+    ), C.danger('Delete album', async () => {
       save({ kind: 'removeDir', dir: d.path.replace(/\/index\.md$/, '') }, '刪除相冊');
       await flush();
       location.href = `${CFG.base}/hall/${cur}/`;
     }),
   ];
   return [
-    textField('Title', d, 'title'),
+    D('', textField('Title', d, 'title'),
     textField('Summary', d, 'summary', 'One line about this post'),
     blk.querySelector('.plabel') || !getField(d, 'cover') && !blk.querySelector('.post-body img') ? photosRow(d, blk) : coverRow(d, '文章封面'), // 用發文畫面發的文章：照片都在發文畫面改
-    C.toggle('Hidden', getField(d, 'draft') === true, (on) => { set('draft', on); markOff(blk, on, 'Hidden'); }),
+    ), D('', C.toggle('Hidden', getField(d, 'draft') === true, (on) => { set('draft', on); markOff(blk, on, 'Hidden'); }),
     C.toggle('Featured', getField(d, 'featured') === true, (on) => set('featured', on)),
     C.dateInput('Date', date ? String(date).slice(0, 10) : '', (v) => set('date', v)),
-    C.chips('Folder', CFG.allHalls.map((x) => [x.file, x.name || 'Untitled']), CFG.allHalls.find((x) => hallOf(x.file) === cur)?.file || '', (v) => set('hall', v)),
-    C.list('Videos', videos, 'Paste a YouTube or Vimeo link', (v) => set('video', v), (v) => v.replace(/^https?:\/\/(www\.)?/, '').replace(/^\/uploads\//, '🎬 ')),
+    C.choice('Folder', CFG.allHalls.map((x) => [x.file, x.name || 'Untitled']), CFG.allHalls.find((x) => hallOf(x.file) === cur)?.file || '', (v) => set('hall', v)),
+    ), D('', C.list('Videos', videos, 'Paste a YouTube or Vimeo link', (v) => set('video', v), (v) => v.replace(/^https?:\/\/(www\.)?/, '').replace(/^\/uploads\//, '🎬 ')),
     C.row('Upload video', h('div.ed-photo', {}, h('button.ed-btn.sec.small', { onclick: async () => {
       const up = await uploadVideo();
       if (!up) return;
@@ -419,7 +427,7 @@ function post(blk: HTMLElement, d: Doc): Node[] {
       h('button.ed-btn.sec.small', { onclick: async () => { const up = await uploadAudio(); if (up) { set('audio', up.value); audioName.textContent = '🎵 ' + up.name; } } }, 'Choose file'),
     )),
     C.textInput('SoundCloud link', String(getField(d, 'audioLink') || ''), 'Paste a SoundCloud link', (v) => set('audioLink', v)),
-    C.danger('Delete post', async () => {
+    ), C.danger('Delete post', async () => {
       save({ kind: 'removeDir', dir: d.path.replace(/\/index\.md$/, '') }, '刪除文章');
       await flush();
       location.href = CFG.base + '/posts/';
@@ -430,8 +438,7 @@ function post(blk: HTMLElement, d: Doc): Node[] {
 // 分頁
 function page(d: Doc): Node[] {
   return [
-    textField('Name', d, 'title'),
-    coverRow(d, '封面'),
+    D('', textField('Name', d, 'title'), coverRow(d, '封面')),
     C.danger('Delete', async () => {
       save({ kind: 'removeDir', dir: d.path.replace(/\/index\.md$/, '') }, '刪除分頁');
       await flush();
@@ -466,7 +473,7 @@ function colorTab(theme: Doc): Node[] {
   const setT = themeSetter(theme);
   applyTheme(t); // 打開時先照目前的設定套一次（封面名稱也會跟著重新對位置）
   return [
-    C.group('general:palette', 'Palette', ...PARTS.map(([k, n, part]) => {
+    C.page('general:palette', 'Palette', null, ...PARTS.map(([k, n, part]) => {
       const row = C.swatches(n, t?.dark?.[k] || '', (c) => setT(`dark.${k}`, c), '', CFG.colorBase[k], () => flash(part), ['text', 'muted', 'accent'].includes(k));
       if (k === 'card') at('.footer', row); // Cards＝頁尾的底色
       return k === 'accent' ? demo(sampleWord(), row)[0] : row; // Accent＝搜尋時標出來的字
@@ -502,18 +509,10 @@ function fontTab(theme: Doc): Node[] {
     seeOn('photoText', PHOTO_TEXT_AT, (CFG.posts.find((p) => p.cap && p.href) ?? article)?.href, fontCards('Photo text', Object.entries(PHOTO_TEXT).map(([k, x]) => [k, x.label]), t.photoText || 'sung', (v) => setT('photoText', v), (v) => PHOTO_TEXT[v].font)),
   ];
 }
-// 字型：一排可以左右滑的字卡，每張用那個字型寫「Aa」（Default＝跟 General 一樣）
+// 字型：下一頁一種字型一列，前面用那個字型寫「Aa」（Default＝跟 General 一樣）
 function fontCards(label: string, opts: [string, string][], value: string, change: (v: string) => void, css = (v: string) => (v ? CFG.fonts[v]?.css : ''), word = 'Aa') {
   loadAllFonts();
-  const box = h('div.ed-fontcards', { role: 'radiogroup', 'aria-label': label });
-  for (const [v, n] of opts) {
-    const b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(value === v) },
-      h('span', { style: css(v) ? `font-family:${css(v)}` : '' }, word), h('small', {}, n));
-    b.addEventListener('click', () => { box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); change(v); });
-    box.append(b);
-  }
-  requestAnimationFrame(() => { const on = box.querySelector<HTMLElement>('[aria-checked="true"]'); if (on) box.scrollLeft = on.offsetLeft - 16; });
-  return C.row(label, box, '', true);
+  return C.choice(label, opts, value, change, (v) => [css(v) || '', word]);
 }
 function loadAllFonts() {
   if (document.getElementById('ed-allfonts')) return;
@@ -538,11 +537,11 @@ async function rebuild(blk: HTMLElement) {
   if (!open || open.blk !== blk) return;
   const panel = open.panel;
   const nodes = await build(blk);
-  if (open?.panel === panel) panel.querySelector('.ed-dbody')!.replaceChildren(...nodes);
+  if (open?.panel === panel) C.startPages(panel.querySelector('.ed-dbody')!, titleOf(blk), nodes, heading(panel, blk), true); // 留在原本那一頁
 }
 
 // ===== Studio 面板（Ann 12/22 新排版）：每一區固定照 Layout → Background → Content → Style 四個抽屜排，沒有的省略 =====
-// 條件選項收在觸發它的那一列底下（沒選就不出現），開關、換選項時在原位展開／收起，不重畫整個面板
+// 條件選項＝觸發它的那一列的下一列（沒選就不出現），開關、換選項時在原位展開／收起，不重畫整個面板；選項多的用 › 進下一頁（Ann 12/24）
 const D = C.drawer;
 const siteBg = () => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(); // 全站底色現在的顏色
 // theme.json 的 look：各區的 Font、Size、Color、Corners、Header／Footer 的底色
@@ -571,8 +570,8 @@ function typeCtl(L: LookIO, key: string, font = true): Node[] {
     C.swatches('Color', String(L.get(`${key}.color`) || ''), (c) => L.set(`${key}.color`, c), '', '', undefined, () => (key === 'name' || key === 'links' ? getComputedStyle(document.documentElement).getPropertyValue('--text').trim() : colorNow(TYPE[key]))), // Header 的字在封面上會借用封面的顏色，這裡看它自己的
   ].filter(Boolean) as Node[];
 }
-// Style 抽屜裡的一個小組（可收合）
-const typeGroup = (L: LookIO, key: string, title: string, font = true) => C.group(`look:${key}`, title, ...typeCtl(L, key, font));
+// Style 裡某一段字的樣子：在下一頁
+const typeGroup = (L: LookIO, key: string, title: string, font = true) => C.page(`look:${key}`, title, null, ...typeCtl(L, key, font));
 // 還沒自己調過＝跟著 General 的 Photo corners
 const corners = (L: LookIO, key: string, theme: Doc, label = 'Corners') =>
   C.slider(label, L.get(`corners.${key}`) ?? theme.json.radius ?? '', 'radius', (n) => L.live(`corners.${key}`, n), (n) => L.set(`corners.${key}`, n));
@@ -611,10 +610,10 @@ async function headPanel(): Promise<Node[]> {
   const searchStyle = typeGroup(L, 'search', 'Search');
   searchStyle.hidden = t.search === false;
   demo('', searchStyle);
-  const searchRows = toggleWith('Search', t.search !== false, (on) => { setT('search', on); searchStyle.hidden = !on; },
-    ...demo('', label('search', 'Placeholder', 'Search'), label('quickLinks', 'Quick links title', 'Quick links')),
-    ...demo('zzqx', label('noResults', 'No results text', 'No results')));
-  at('menu', searchRows[0]);
+  const searchPage = C.switchPage('head:search', 'Search', t.search !== false, (on) => { setT('search', on); searchStyle.hidden = !on; },
+    ...at('below', ...demo('', label('search', 'Placeholder', 'Search'), label('quickLinks', 'Quick links title', 'Quick links')),
+      ...demo('zzqx', label('noResults', 'No results text', 'No results'))));
+  at('menu', searchPage);
   return [
     D('Layout',
       pics('Arrangement', lay(), [['split', 'Split', 'split'], ['center', 'Centered', 'center'], ['logo', 'Logo only', 'logo']], (v) => { setT('navLayout', v); C.reveal(subSplit, v === 'split' && !phone); C.reveal(subGap, v !== 'logo' && !phone); menuStyle.hidden = v === 'logo' || phone; }),
@@ -631,7 +630,7 @@ async function headPanel(): Promise<Node[]> {
     D('Content',
       C.textInput('Site name', String(getField(siteDoc, 'title') || ''), 'AME museum', (v) => { nameLive(v); saveField(siteDoc.path, 'title', v, 'Site name'); }, '', nameLive),
       logoRow,
-      ...searchRows,
+      searchPage,
       // 分組的名字（Header、Footer、iPhone 側欄一起改）：article＝放文章的資料夾，photo＝相冊集
       ...(['navArticle', 'navPhoto'] as const).map((k) => {
         const g = k === 'navArticle' ? 'article' : 'photo';
@@ -640,7 +639,7 @@ async function headPanel(): Promise<Node[]> {
       }),
     ),
     D('Style',
-      C.group('look:name', 'Site name', nameFont, ...nameRest),
+      C.page('look:name', 'Site name', null, nameFont, ...nameRest),
       menuStyle,
       searchStyle,
     ),
@@ -730,7 +729,6 @@ function sectionPanel(k: SecKey, d: Doc, theme: Doc): Node[] {
   const videos = C.toggle('Autoplay videos', o.video !== false, (on) => put('video', on));
   const subAuto = C.sub(true, ...toggleWith('Autoplay', o.auto === true, (on) => put('auto', on),
     C.slider('Speed', o.speed, { min: 1, max: 6, def: SECTIONS[k].speed, step: 0.5, unit: 's' }, (n) => put('speed', n, false), (n) => put('speed', n))), videos);
-  subAuto.classList.add('flat'); // 這一組不再往內縮（Autoplay 跟 Corners 同一層）
   // 目前的設定下沒有作用的先不顯示
   function sync() {
     const v = o.layout;
@@ -765,9 +763,11 @@ async function footerPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
   const v = (k: string, def: any) => getField(d, k) ?? def;
   const put = (k: string, val: any, saveIt = true) => { d.json[k] = val; applyFooter(blk, d.json); if (saveIt) set(k, val); };
   // 沒有字、沒有連結時，它們的樣子設定沒有作用 → 不顯示
-  const textStyle = C.group('look:footText', 'Text', ...typeCtl(L, 'footText', false));
-  const copyStyle = C.group('look:copy', 'Copyright', ...typeCtl(L, 'copy', false));
-  textStyle.hidden = !String(v('text', '')).trim(); copyStyle.hidden = v('showCopyright', true) === false;
+  const textStyle = D('Text', ...typeCtl(L, 'footText', false));
+  const copyStyle = D('Copyright', ...typeCtl(L, 'copy', false));
+  const advanced = C.page('look:footAdv', 'Advanced', null, textStyle, copyStyle);
+  const styles = (text: boolean | null, copy: boolean | null) => { if (text !== null) textStyle.hidden = !text; if (copy !== null) copyStyle.hidden = !copy; advanced.hidden = textStyle.hidden && copyStyle.hidden; };
+  styles(!!String(v('text', '')).trim(), v('showCopyright', true) !== false);
   const links = () => ((v('extraLinks', []) as any[]) || []).filter((x) => x?.url);
   const icons = C.sub(links().length > 0, C.toggle('Show as icons', v('icons', false) === true, (on) => put('icons', on)));
   const seeLinks = (list: string[]) => { const ls = list.map(parseLink); drawLinks(blk, ls); C.reveal(icons, ls.some((x) => x.url)); };
@@ -787,17 +787,16 @@ async function footerPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
       C.slider('Opacity', L.get('foot.opacity') ?? 100, { min: 0, max: 100, def: 100 }, (n) => L.live('foot.opacity', n), (n) => L.set('foot.opacity', n)),
     ),
     D('Content',
-      textRow('Text', d, 'text', true, (has) => (textStyle.hidden = !has)),
+      textRow('Text', d, 'text', true, (has) => styles(has, null)),
       C.list('Links', ((v('extraLinks', []) as any[]) || []).map((x) => `${x.label} ${x.url}`.trim()), 'Name + link, e.g. Instagram https://instagram.com/…',
-        (list) => { seeLinks(list); set('extraLinks', list.map(parseLink)); }, (x) => parseLink(x).label || x, '', seeLinks),
-      icons,
-      ...toggleWith('Copyright', v('showCopyright', true) !== false, (on) => { put('showCopyright', on); copyStyle.hidden = !on; }, textField('Text', d, 'copyright', `© ${CFG.siteTitle}`)),
+        (list) => { seeLinks(list); set('extraLinks', list.map(parseLink)); }, (x) => parseLink(x).label || x, '', seeLinks, icons),
+      ...toggleWith('Copyright', v('showCopyright', true) !== false, (on) => { put('showCopyright', on); styles(null, on); }, textField('Copyright text', d, 'copyright', `© ${CFG.siteTitle}`)),
     ),
     D('Style',
       C.slider('Size', v('size', 100), { min: 70, max: 160, def: 100 }, (n) => put('size', n, false), (n) => put('size', n)),
       C.swatches('Text color', v('textColor', ''), (c) => put('textColor', c), '', '', undefined, () => colorNow('.footer .copyright')),
       footLinks() ? C.swatches('Link color', v('linkColor', ''), (c) => put('linkColor', c), '', '', undefined, () => colorNow('.footer-links a, .footer-extra a')) : null,
-      C.group('look:footAdv', 'Advanced', textStyle, copyStyle),
+      advanced,
     ),
   ];
 }
@@ -841,7 +840,7 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
       applySec('all');
       seeHome(on ? 'In All articles now.' : 'Out of All articles now.');
     }
-  });
+  }, (n) => `${n} place${n > 1 ? 's' : ''}`);
   let was = String(getField(d, 'name') || '');
   const name = textField('Name', d, 'name', 'e.g. dear diary', false, '', (v) => {
     document.querySelectorAll<HTMLElement>('[data-whall]').forEach((e) => { if (e.dataset.whall === was) e.dataset.whall = v; }); // 卡片上「資料夾 · 日期」也換
@@ -874,12 +873,12 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
       ...at('section.list', label('allAlbums', 'All albums'), ...at('.aw', cards([['showDate', 'Date'], ['showCount', 'Photo count']]), corners(L, 'album', theme))),
     ) : D('Posts',
       ...at('[data-list]', cards([['showDate', 'Date'], ['showSummary', 'Summary']])),
-      ...at('.hfwrap .hlab', ...toggleWith('Featured', getField(d, 'showFeatured') !== false, (on) => { set('showFeatured', on); document.querySelector('[data-featured]')?.classList.toggle('ed-off', !on); },
+      ...at('.hfwrap .hlab', C.switchPage('hall:featured', 'Featured', getField(d, 'showFeatured') !== false, (on) => { set('showFeatured', on); document.querySelector('[data-featured]')?.classList.toggle('ed-off', !on); },
         label('featured', 'Featured'),
         corners(L, 'featured', theme),
         ...toggleWith('Autoplay', getField(d, 'auto') !== false, (on) => { set('auto', on); wheel((w) => w.toggleAttribute('data-auto', on)); },
           C.slider('Speed', getField(d, 'speed') ?? 2.5, { min: 1, max: 6, def: 2.5, step: 0.5, unit: 's' }, speed, (n) => { speed(n); set('speed', n); })))),
-      ...at('.hbar', C.group('hall:stories', 'All stories', label('allStories', 'All stories'), ...at('[data-list]', corners(L, 'stories', theme)))),
+      ...at('.hbar', C.page('hall:stories', 'All stories', null, label('allStories', 'All stories'), ...at('[data-list]', corners(L, 'stories', theme)))),
     ),
     D('Style',
       typeGroup(L, 'hallName', 'Name'),
@@ -928,8 +927,8 @@ async function generalPanel(): Promise<Node[]> {
       isPhone() ? null : C.toggle('Smooth scroll', t.smooth !== false, (on) => { setT('smooth', on); dispatchEvent(new CustomEvent('ame:smooth', { detail: on })); if (document.querySelector('.hero[data-blk]')) toast('Home scrolls one section at a time. This applies to folder and article pages.', 5000); }),
     ),
     D('Date & text',
-      seeOn('dateFormat', '[data-when]:not([data-when=""])', `${CFG.base}/posts/`, C.seg('Date format', [['zh', '2026 年 12 月 9 日'], ['dot', '2026.12.09'], ['en', 'Dec 9, 2026']], getField(labels, 'dateFormat') || 'zh', (v) => { applyDates(v); saveField(labels.path, 'dateFormat', v, 'Date format'); })),
-      C.group('general:text', 'Interface text',
+      seeOn('dateFormat', '[data-when]:not([data-when=""])', `${CFG.base}/posts/`, C.choice('Date format', [['zh', '2026 年 12 月 9 日'], ['dot', '2026.12.09'], ['en', 'Dec 9, 2026']], getField(labels, 'dateFormat') || 'zh', (v) => { applyDates(v); saveField(labels.path, 'dateFormat', v, 'Date format'); })),
+      C.page('general:text', 'Interface text', null,
         label('prev', 'Previous', 'Previous'),
         label('next', 'Next', 'Next'),
         label('allPosts', 'All articles page', 'All articles'),

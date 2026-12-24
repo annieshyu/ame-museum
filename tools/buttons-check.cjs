@@ -10,7 +10,7 @@ const LIST = (root) => {
   const seen = {}, out = [];
   for (const e of document.querySelectorAll(`${root} a[href], ${root} button, ${root} [role=button], ${root} [role=switch], ${root} summary`)) {
     if (e.closest('[aria-hidden=true], [inert]') || e.disabled) continue;
-    if (e.closest('.ed-dbody .ed-row, .ed-dbody .ed-sub')) continue; // 面板裡的設定：studio-effect-check.cjs 每個選項都點過，這裡只按面板自己的鈕
+    if (e.closest('.ed-dbody .ed-row:not(.ed-nav), .ed-dbody .ed-sub')) continue; // 面板裡的設定：studio-effect-check.cjs 每個選項都點過，這裡只按面板自己的鈕
     if (e.closest('.wcard') && (e.getBoundingClientRect().left < 0 || e.getBoundingClientRect().right > innerWidth)) continue; // 輪播：排在畫面外的那幾張，輪到時才按得到
     const c = getComputedStyle(e), r = e.getBoundingClientRect(); if (!r.width || !r.height || c.visibility === 'hidden' || c.pointerEvents === 'none' || !e.checkVisibility({ opacityProperty: true })) continue;
     const name = (e.getAttribute('aria-label') || e.textContent || e.className || '').trim().replace(/\s+/g, ' ').slice(0, 40);
@@ -67,9 +67,9 @@ async function press(p, where, it, say) {
   } else {
     const side = async (p, u = '') => { await at(u)(p); if (PHONE) { await p.locator('.ed-mbar').click(); await p.waitForTimeout(450); } };
     scene('Studio 目錄', true, side, '.ed-side');
-    const panel = (n, folder) => async (p) => { await side(p); await p.locator(folder ? '.ed-ptree .nm' : '.ed-side .srow .nm').filter({ hasText: new RegExp(`^${n}$`) }).first().click(); await p.waitForSelector('.ed-dbody .ed-row'); await p.waitForTimeout(700); await p.evaluate(() => document.querySelectorAll('.ed-dbody .ed-grp[aria-expanded="false"]').forEach((g) => g.offsetParent && g.click())); await p.waitForTimeout(250); };
+    const panel = (n, folder) => async (p) => { await side(p); await (folder ? p.locator('.ed-ptree .prow .nm').nth(n) : p.locator('.ed-side .srow .nm').filter({ hasText: new RegExp(`^${n}$`) }).first()).click(); await p.waitForSelector('.ed-pg:not([hidden]) .ed-row'); await p.waitForTimeout(700); await p.waitForTimeout(250); };
     for (const n of ['Header', 'Cover', "What's new!", 'All articles', 'All photograph', 'Footer', 'General']) scene(n, true, panel(n), '.ed-panel');
-    for (const n of ['about AME', 'dear diary', 'reviews', 'album']) scene(n, true, panel(n, true), '.ed-panel');
+    for (const n of [0, 1, 2, 3]) scene(`第 ${n + 1} 個資料夾`, true, panel(n, true), '.ed-panel'); // 名稱 Ann 會改，照順序找
     // ⋯ 選單：資料夾、文章
     const more = (li, name) => scene(`⋯ ${name}`, true, async (p) => { await side(p); if (/文章/.test(name)) { await p.locator('.ed-ptree .car').nth(0).click(); await p.waitForTimeout(400); } await p.locator(li).first().click(); await p.waitForTimeout(350); }, '.ed-ctx');
     more('.ed-ptree .prow .more, .ed-ptree .prow [aria-label*="More"]', '資料夾');

@@ -154,6 +154,12 @@ export async function flush(): Promise<void> {
   if (queue.length && status !== 'error' && status !== 'auth') return flush();
 }
 
+// 換到別頁：剛改的還沒存完就先存好再換（不然修改會不見，瀏覽器也會跳出「要離開嗎」）
+export async function leaveTo(href: string) {
+  if (hasPending()) await flush(); // 畫面上本來就會顯示 Saving…
+  location.href = href;
+}
+
 // 讀檔案目前最新的內容（展開 ⋮ 時用），會套上還在排隊、還沒存的修改
 // 讀一個檔案來顯示設定：剛改、還在存的也要算進去，開關才不會彈回去
 // （讀 GitHub 要一點時間，讀的時候剛好開始存的話，改動已經不在 queue 裡，要從 sending 補上；讀完時剛好存好了，就用剛存好的內容）

@@ -7,10 +7,6 @@ import { LEVELS, pct, THEME_COLORS } from '../theme-css';
 
 type Opt = [string, string]; // [存的值, 顯示的字]
 
-export const head = (text: string, ...extra: (Node | null)[]) => h('h4', {}, text, ...extra);
-// 分區標題（每一區只放自己的設定，例如「導覽列」「選單」）
-export const section = (text: string, hint = '') => h('div.ed-sec', {}, h('b', {}, text), hint ? h('span', {}, hint) : null);
-
 // 一列：左邊名稱、右邊控制項（Ann 12/22：Studio 不放中文說明，hint 不顯示，留著參數給舊的呼叫）
 export function row(label: string, control: Node | null, _hint = '', col = false) {
   return h(col ? 'div.ed-row.col' : 'div.ed-row', {},
@@ -19,11 +15,20 @@ export function row(label: string, control: Node | null, _hint = '', col = false
   );
 }
 
-// ===== 面板的結構（Ann 12/22 新排版）：抽屜（Layout／Background／Content／Style）→ 列 → 條件選項（縮排）=====
-// 抽屜：灰色小標（不能按），抽屜之間一條線，同一個抽屜裡不畫線
+// ===== 面板的結構（Ann 12/24：照 iPhone Settings）=====
+// 一組＝灰色小標題＋一張卡片；卡片裡一列一個設定、列跟列之間細線，不再套框、不縮排。選項多的那一列有 ›，點了進下一頁
 export const drawer = (title: string, ...kids: (Node | null | false)[]) =>
-  h('section.ed-drawer2', {}, title ? h('h3.ed-dh', {}, title) : null, ...(kids.filter(Boolean) as Node[]));
-// 條件選項：收在觸發它的那一列底下（往內縮一格）；on＝現在要不要出現
+  h('section.ed-drawer2', {}, title ? h('h3.ed-dh', {}, title) : null, h('div.ed-card', {}, h('div.ed-cardin', {}, ...(kids.filter(Boolean) as Node[]))));
+// 沒有放進卡片的列：連著的幾列合成一張卡片
+export function cards(kids: (Node | null | false)[]): Node[] {
+  const out: Node[] = [];
+  let run: Node[] = [];
+  const flush = () => { if (run.length) out.push(drawer('', ...run)); run = []; };
+  for (const k of kids) if (k) (k as HTMLElement).matches?.('.ed-drawer2') ? (flush(), out.push(k)) : run.push(k);
+  flush();
+  return out;
+}
+// 條件選項：就是觸發它的那一列的下一列；on＝現在要不要出現
 export function sub(on: boolean, ...kids: (Node | null | false)[]) {
   const s = h('div.ed-sub', {}, ...(kids.filter(Boolean) as Node[]));
   s.hidden = !on;
@@ -35,41 +40,112 @@ export function reveal(s: HTMLElement, on: boolean) {
   s.hidden = !on;
   if (on) { s.classList.remove('ed-grow'); void s.offsetWidth; s.classList.add('ed-grow'); }
 }
-// 可收合的小組（例如 Style 裡的 Site name／Menu／Search）：▶ 在左邊，點了在原位打開；開著的會記住
-const OPEN_GROUPS = 'ame-open-groups';
-const openGroups = new Set<string>(JSON.parse(sessionStorage.getItem(OPEN_GROUPS) || '[]'));
-export const openGroup = (key: string) => openGroups.add(key); // 下次畫出來時先打開
-export function group(key: string, title: string, ...kids: (Node | null | false)[]) {
-  const box = sub(openGroups.has(key), ...kids);
-  const b = h('button.ed-row.ed-grp', { type: 'button', 'aria-expanded': String(!box.hidden) }, h('span.ed-gt', {}, h('span.ed-tri', { 'aria-hidden': 'true' }, '▶'), title));
-  b.addEventListener('click', () => {
-    const on = !!box.hidden;
-    reveal(box, on);
-    b.setAttribute('aria-expanded', String(on));
-    on ? openGroups.add(key) : openGroups.delete(key);
-    sessionStorage.setItem(OPEN_GROUPS, JSON.stringify([...openGroups]));
-  });
-  return h('div.ed-grpbox', {}, b, box);
+
+// ---- 下一頁（›）----
+// 最外層那頁和每個下一頁都是 .ed-pg，同一時間只顯示一頁；左上角的 ‹ 回上一頁
+type NavRow = HTMLElement & { _page: HTMLElement; _upd: () => void };
+type Page = { key: string; title: string; el: HTMLElement; y: number };
+let body: HTMLElement | null = null;
+let stack: Page[] = [];
+let onPage: (title: string, back: string) => void = () => {}; // 換頁時改上面那一列的名稱
+const top = () => stack[stack.length - 1];
+const quit = () => { const a = document.activeElement as HTMLElement | null; if (a && body?.contains(a)) a.blur(); openPicker?.close(); }; // 打到一半的字先存
+function arrive() {
+  body!.dataset.path = JSON.stringify(stack.slice(1).map((x) => x.key));
+  onPage(stack.length > 1 ? top().title : '', stack.length > 1 ? stack[stack.length - 2].title : '');
+}
+// 面板剛打開（或重畫）：從最外層開始；重畫時回到原本那一頁、原本的位置
+export function startPages(b: HTMLElement, title: string, kids: Node[], change: typeof onPage, keep = false) {
+  const was = keep ? stack.slice(1).map((x) => x.key) : [], ys = keep ? [...stack.slice(0, -1).map((x) => x.y), b.scrollTop] : [];
+  body = b; onPage = change;
+  const el = h('div.ed-pg', {}, ...kids);
+  b.replaceChildren(el);
+  stack = [{ key: '', title, el, y: 0 }];
+  arrive();
+  for (const k of was) if (!openPage(k, false)) break;
+  stack.forEach((x, i) => (x.y = ys[i] ?? 0));
+  if (keep) b.scrollTop = top().y;
+}
+export function openPage(key: string, move = true) {
+  const r = [...(top()?.el.querySelectorAll<HTMLElement>('.ed-nav') ?? [])].find((x) => x.dataset.page === key) as NavRow | undefined;
+  if (!r || !body) return false;
+  quit();
+  top().y = body.scrollTop;
+  top().el.hidden = true;
+  // 這一頁改的是網站上的哪裡（at）、要不要打開搜尋框示範（demo）：跟那一列一樣
+  for (const k of ['at', 'demo']) { const v = r.closest<HTMLElement>(`[data-${k}]`)?.dataset[k]; if (v != null) r._page.dataset[k] = v; }
+  r._page.className = 'ed-pg' + (move ? ' in' : '');
+  body.append(r._page);
+  stack.push({ key, title: r.dataset.title!, el: r._page, y: 0 });
+  body.scrollTop = 0;
+  arrive();
+  return true;
+}
+// 回上一頁；已經在最外層＝false
+export function backPage() {
+  if (stack.length < 2 || !body) return false;
+  quit();
+  stack.pop()!.el.remove();
+  const el = top().el;
+  el.hidden = false;
+  el.className = 'ed-pg back';
+  el.querySelectorAll<NavRow>('.ed-nav').forEach((r) => r._upd()); // 右邊的灰字換成剛選的
+  body.scrollTop = top().y;
+  arrive();
+  return true;
+}
+// 有 › 的一列：右邊灰字＝現在的值
+export function page(key: string, title: string, value: (() => string) | null, ...kids: (Node | null | false)[]) {
+  const v = h('span.ed-val');
+  const r = h('button.ed-row.ed-nav', { type: 'button', 'data-page': key, 'data-title': title }, h('span.ed-lab', {}, title), v, h('i.ed-go', { 'aria-hidden': 'true' })) as unknown as NavRow;
+  r._page = h('div.ed-pg', {}, ...cards(kids));
+  r._upd = () => { v.textContent = value?.() ?? ''; };
+  r._upd();
+  r.addEventListener('click', () => openPage(key));
+  return r;
+}
+// 一個開關＋好幾個它的設定：那一列寫 On／Off，點進去最上面是開關，關掉就只剩開關
+export function switchPage(key: string, title: string, on: boolean, change: (v: boolean) => void, ...kids: (Node | null | false)[]) {
+  const more = drawer('', ...kids);
+  more.hidden = !on;
+  return page(key, title, () => (on ? 'On' : 'Off'), drawer('', toggle(title, on, (v) => { on = v; change(v); reveal(more, v); })), more);
 }
 // 連結列（例如 View stats ↗）
 export const linkRow = (label: string, href: string) => h('a.ed-row.ed-linkrow', { href, target: '_blank', rel: 'noopener' }, label);
 
-// 複選：每顆各自開關，選到的有 ✓（例如 Show in、Card shows、Folders）
-export function multi(label: string, opts: Opt[], values: string[], change: (v: string[]) => void, each?: (v: string, on: boolean) => void) {
-  let cur = new Set(values);
-  const box = h('div.ed-multi', { role: 'group', 'aria-label': label });
+// 一整頁的選項：每個選項一列，選到的右邊有 ✓
+const optRow = (role: string, on: boolean, text: string, face?: [string, string]) =>
+  h('button.ed-row.ed-opt', { type: 'button', role, 'aria-checked': String(on) }, face ? h('span.ed-aa', { style: face[0] ? `font-family:${face[0]}` : '' }, face[1]) : null, h('span.ed-lab', {}, text), h('i.ed-ck', { 'aria-hidden': 'true' }, '✓'));
+// 複選（例如 Show in、Card shows）；sum＝那一列右邊寫什麼（沒給就寫選到的名稱）
+export function multi(label: string, opts: Opt[], values: string[], change: (v: string[]) => void, each?: (v: string, on: boolean) => void, sum?: (n: number) => string) {
+  const cur = new Set(values);
+  const box = h('div.ed-opts', { role: 'group', 'aria-label': label });
   for (const [v, t] of opts) {
-    const b = h('button', { type: 'button', 'aria-pressed': String(cur.has(v)) }, h('i', { 'aria-hidden': 'true' }, '✓'), t);
+    const b = optRow('checkbox', cur.has(v), t);
     b.addEventListener('click', () => {
       const on = !cur.has(v);
       on ? cur.add(v) : cur.delete(v);
-      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('aria-checked', String(on));
       each?.(v, on);
       change(opts.map((o) => o[0]).filter((x) => cur.has(x)));
     });
     box.append(b);
   }
-  return row(label, box, '', true);
+  return page(label, label, () => (cur.size ? sum?.(cur.size) ?? opts.filter((o) => cur.has(o[0])).map((o) => o[1]).join(', ') : 'None'), box);
+}
+// 選一個（選項多）；face＝每個選項前面的字樣（字型：用那個字型寫）
+export function choice(label: string, opts: Opt[], value: string, change: (v: string) => void, face?: (v: string) => [string, string]) {
+  const box = h('div.ed-opts', { role: 'radiogroup', 'aria-label': label });
+  for (const [v, t] of opts) {
+    const b = optRow('radio', v === value, t, face?.(v));
+    b.addEventListener('click', () => {
+      value = v;
+      box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+      change(v);
+    });
+    box.append(b);
+  }
+  return page(label, label, () => opts.find((o) => o[0] === value)?.[1] ?? '', box);
 }
 
 // 開關
@@ -94,21 +170,7 @@ export function seg(label: string, opts: Opt[], value: string, change: (v: strin
     });
     box.append(b);
   }
-  return row(label, box, hint, opts.length > 3);
-}
-
-// 幾個選項選一個（選項多：圓角標籤，會換行）
-export function chips(label: string, opts: Opt[], value: string, change: (v: string) => void, hint = '') {
-  const box = h('div.ed-chips', { role: 'radiogroup', 'aria-label': label });
-  for (const [v, t] of opts) {
-    const b = h('button', { role: 'radio', 'aria-checked': String(v === value) }, t);
-    b.addEventListener('click', () => {
-      box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
-      change(v);
-    });
-    box.append(b);
-  }
-  return row(label, box, hint, true);
+  return row(label, box, hint);
 }
 
 // 顏色：右邊一個色塊，點一下在下面展開選色（最近用過／常用色／自訂色譜＋色碼），按「完成」收起
@@ -245,13 +307,16 @@ export function photo(label: string, src: string, pickNew: () => Promise<string 
 // 看不到的文字（例如網站簡介）：輸入框，按 done 或離開就存
 // live：打字的時候網站馬上跟著變；change：按 done 或離開才存
 export function textInput(label: string, value: string, placeholder: string, change: (v: string) => void, hint = '', live?: (v: string) => void) {
-  const i = h('input.ed-input', { value, placeholder, enterkeyhint: 'done' }) as HTMLInputElement;
+  const i = h('input.ed-input', { value, placeholder: placeholder || 'None', 'aria-label': label, enterkeyhint: 'done' }) as HTMLInputElement;
   let last = value;
   const commit = () => { const v = i.value.trim(); if (v !== last) { last = v; change(v); } };
   i.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); i.blur(); } });
   i.addEventListener('blur', commit);
   if (live) i.addEventListener('input', () => live(i.value.trim()));
-  return row(label, i, hint, true);
+  const r = row(label, i, hint);
+  r.classList.add('ed-textrow');
+  r.addEventListener('click', (e) => { if (e.target !== i) i.focus(); }); // 按名稱也能開始打字
+  return r;
 }
 
 // 數字：－ 數字 ＋
@@ -273,8 +338,10 @@ export function dateInput(label: string, value: string, change: (v: string) => v
   return row(label, i);
 }
 
-// 清單：最上面輸入框新增；按住一列再拖＝排順序；每列右邊的垃圾桶＝刪除（可以復原）
-export function list(label: string, items: string[], placeholder: string, change: (v: string[]) => void, show: (v: string) => string = (v) => v, hint = '', live: (v: string[]) => void = () => {}) {
+// 只有一個大欄位的下一頁（清單、排順序、一段文字）：名稱已經在上面，不再寫一次
+export const bigRow = (label: string, control: Node) => h('div.ed-row.col', { 'data-lab': label }, control);
+// 清單（在下一頁）：最上面輸入框新增；按住一列再拖＝排順序；每列右邊的垃圾桶＝刪除（可以復原）
+export function list(label: string, items: string[], placeholder: string, change: (v: string[]) => void, show: (v: string) => string = (v) => v, hint = '', live: (v: string[]) => void = () => {}, ...more: (Node | null)[]) {
   const ul = h('div.ed-list');
   const read = () => [...ul.children].filter((li) => (li as HTMLElement).dataset.v != null).map((li) => (li as HTMLElement).dataset.v!);
   const addRow = (v: string, top = false) => {
@@ -296,7 +363,7 @@ export function list(label: string, items: string[], placeholder: string, change
   i.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); add(); } });
   i.addEventListener('blur', add);
   sortable(ul, '.ed-item', '.ed-item', () => change(read()));
-  return row(label, h('div', {}, i, ul), '', true);
+  return page(label, label, () => String(read().length || 'None'), drawer('', bigRow(label, h('div', {}, i, ul))), ...more);
 }
 
 // iPhone 的滑桿：瀏覽器內建的一碰就跟著跑，上下捲面板時很容易誤改（Ann 12/24）→ 觸控改由這裡判斷（內建的用 CSS 關掉觸控）
@@ -388,7 +455,7 @@ function tick() {
 
 // 刪除：按一次變「再按一次確認刪除」，不跳視窗
 export function danger(label: string, go: () => void) {
-  const b = h('button.ed-danger', {}, label);
+  const b = h('button.ed-row.ed-danger', { type: 'button' }, label);
   let armed = 0;
   b.addEventListener('click', () => {
     if (armed) { clearTimeout(armed); go(); return; }
@@ -398,12 +465,12 @@ export function danger(label: string, go: () => void) {
   return b;
 }
 
-// 可以換行的文字（例如一段介紹）：離開就存
+// 可以換行的文字（例如一段介紹）：在下一頁打，離開就存
 export function textArea(label: string, value: string, placeholder: string, change: (v: string) => void, hint = '', live?: (v: string) => void) {
-  const i = h('textarea.ed-input.ed-area', { placeholder, rows: '3' }) as HTMLTextAreaElement;
+  const i = h('textarea.ed-input.ed-area', { placeholder, 'aria-label': label, rows: '3' }) as HTMLTextAreaElement;
   i.value = value;
   let last = value;
   if (live) i.addEventListener('input', () => live(i.value.trim()));
   i.addEventListener('blur', () => { const v = i.value.trim(); if (v !== last) { last = v; change(v); } });
-  return row(label, i, hint, true);
+  return page(`text:${label}`, label, () => i.value.trim().replace(/\s+/g, ' ') || 'None', bigRow(label, i));
 }

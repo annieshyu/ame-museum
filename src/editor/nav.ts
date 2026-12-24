@@ -9,7 +9,7 @@
 import { CFG, type NavItem } from './config';
 import { h, canEdit, toast, icon } from './ui';
 import { openPanel, panelBlk, secEl, showBlock, blockBase, topicBlock, refresh } from './panels';
-import { save, saveField, load, recentDocsList } from './store';
+import { save, saveField, load, recentDocsList, leaveTo } from './store';
 import { stamp } from './files';
 import { openCompose } from './compose';
 import { nameInput } from './add';
@@ -206,7 +206,7 @@ export function openPage(file: string) {
   const href = f?.item.href;
   if (href && new URL(href, location.href).pathname.replace(/\/?$/, '/') !== location.pathname.replace(/\/?$/, '/')) {
     sessionStorage.setItem('ame-open', 'page:' + file);
-    location.href = href;
+    leaveTo(href);
     return;
   }
   const v = h('div', { 'data-blk': f?.item.kind === 'page' ? 'page' : 'hall', 'data-file': file, 'data-name': f?.item.label || 'Folder', hidden: true });
@@ -260,7 +260,7 @@ function menu(x: NavItem, at: { x: number; y: number }) {
   const real = x.kind !== 'latest';
   // 資料夾的「⋯」（Ann 12/22 新排版）：Open page、Hide、Rename、Duplicate、Delete
   ctx = h('div.ed-ctx', { role: 'menu' },
-    real ? item('Open page', () => (location.href = x.href)) : null,
+    real ? item('Open page', () => leaveTo(x.href)) : null,
     real ? item(allOff(x) ? 'Show' : 'Hide', () => hide(x)) : null,
     real ? item('Rename', () => rename(x)) : null,
     real ? item('Duplicate', () => copy(x)) : null,
@@ -284,7 +284,7 @@ function postMenu(p: P, at: { x: number; y: number }) {
   };
   ctx = h('div.ed-ctx', { role: 'menu' },
     item('Edit', () => openCompose({ file: p.file! }, (d) => { p.title = d.title; p.draft = d.draft; p.hall = d.hall; renderSide(); }).then((ok) => { if (!ok) editPost(p); })), // 發文畫面；照片中間夾文字的舊文章：在頁面上改
-    item('Open page', () => (location.href = p.href!)),
+    item('Open page', () => leaveTo(p.href!)),
     item(p.draft ? 'Show' : 'Hide', () => setDraft(p, !p.draft)),
     item(p.pin ? 'Unpin' : 'Pin', () => setPin(p, !p.pin)),
     item('Duplicate', () => copyPost(p)),
@@ -301,7 +301,7 @@ function editPost(p: P) {
   const here = document.querySelector<HTMLElement>(`[data-blk="post"][data-file="${p.file}"]`);
   if (here) return openPanel(here);
   sessionStorage.setItem('ame-open', 'post');
-  location.href = p.href!;
+  leaveTo(p.href!);
 }
 function setDraft(p: P, on: boolean) {
   if (!canEdit() || !p.file) return;

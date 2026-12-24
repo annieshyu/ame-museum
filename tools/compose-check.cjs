@@ -1,5 +1,6 @@
 // 發文畫面檢查：開著時不自動重新整理、改舊文章和舊相冊不掉照片、GPS 會刪掉、地點排隊查、裁過的照片都有傳
 // 用法：node tools/compose-check.cjs   BASE=網址 可檢查真網址（假登入，不會存）；要先有 Pillow（做測試照片）
+const ALBUM = JSON.parse(require('fs').readFileSync(__dirname + '/../src/content/halls/album.json', 'utf8')).name; // 相簿資料夾現在的名字（Ann 會改名）
 const { chromium, devices } = require('playwright'); const fs = require('fs'), path = require('path'), os = require('os');
 const { execFileSync } = require('child_process');
 const BASE = process.env.BASE || 'http://localhost:8765/preview/', ROOT = path.resolve(__dirname, '..') + '/';
@@ -106,7 +107,7 @@ i=Image.open(sys.argv[1]); i.load(); e=i.getexif(); print(json.dumps({'gps':bool
         say(t1 === 'Four days' && await pv.locator('body').evaluate(() => window.__same === 1), 'Mac 打字，左邊馬上變，網頁沒有重新載入'); say(y1 > y0 + 100, `Mac 換照片，預覽捲到那一張（${Math.round(y0)} → ${Math.round(y1)}）`); say(Math.abs(r0 - 4 / 3) < .02 && Math.abs(r1 - 16 / 9) < .03, `Mac 裁切，左邊照片跟著變（${r0.toFixed(2)} → ${r1.toFixed(2)}，${ms}ms）`);
         await f.locator('.t').fill('Three days'); await s.p.locator('.ed-cmp-th[data-i]').first().click();
       }
-      await see('Edit'); await s.p.locator('.ed-cmp-form select').selectOption({ label: 'album' }); await see('Preview'); await s.p.waitForSelector('.ed-cmp-pv.on'); await s.p.waitForTimeout(500); await shot(s, `${who}_預覽相冊`); await pv.locator('.tile').first().click(); await s.p.waitForTimeout(600); await shot(s, `${who}_預覽全螢幕`);
+      await see('Edit'); await s.p.locator('.ed-cmp-form select').selectOption({ label: ALBUM }); await see('Preview'); await s.p.waitForSelector('.ed-cmp-pv.on'); await s.p.waitForTimeout(500); await shot(s, `${who}_預覽相冊`); await pv.locator('.tile').first().click(); await s.p.waitForTimeout(600); await shot(s, `${who}_預覽全螢幕`);
       say(await pv.locator('.tile').count() === 3 && /3 /.test(await pv.locator('.head .meta').innerText()) && await pv.locator('.lb-t').innerHTML() === '<i>Rainy window</i>, 2026', `${who} 預覽（相冊）：3 張、點照片全螢幕有標籤`);
       await see('Edit'); say(await s.p.locator('.ed-cmp-form > .t').inputValue() === 'Three days', `${who} 回到 Edit：字還在`); await s.c.close();
     });

@@ -5,7 +5,7 @@
 // ≠＝顯示的值跟畫面不一致：把每個設定改掉、再設回它原本顯示的值，畫面要跟一開始一模一樣（沒存過的預設值也查得到）
 // ✓＝馬上變而且畫面上看得到；✗＝沒變，或變的地方不在畫面上；○＝只有動作才看得出來（要另外試）
 // 只照網站現在真的看得到的設定檢查：選項打開後才出現的，會在那個選項開著的時候一起試
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('playwright'), { goPage, path } = require('./studio-pages.cjs');
 const BASE = process.env.BASE || 'http://localhost:8765/preview/';
 const ALL = ["Header", 'Cover', "What's new!", 'All articles', 'All photograph', 'Footer', 'General', '@diary', '@photo', '@text', '@album'];
 const PANELS = !process.argv[2] || process.argv[2] === 'all' ? ALL : process.argv[2].split(',');
@@ -62,32 +62,33 @@ async function run(browser, name) {
   if (PHONE) { await p.locator('.ed-mbar').click(); await p.waitForTimeout(500); }
   if (hall) await p.locator(`.ed-ptree li[data-file$="/${hall}.json"] > .prow .nm`).first().click();
   else await p.locator('.ed-side .srow').filter({ has: p.locator('.nm', { hasText: new RegExp('^' + name.replace('!', '!') + '$') }) }).first().click();
-  const ready = async () => { await p.waitForSelector('.ed-dbody .ed-row', { timeout: 15000 }); await p.waitForTimeout(1300); };
+  const ready = async () => { await p.waitForSelector('.ed-pg:not([hidden]) .ed-row', { timeout: 15000 }); await p.waitForTimeout(1300); };
   await p.waitForTimeout(800); await ready();
-  // 小組全部打開
-  const groups = async () => { for (let i = 0; i < 4; i++) if (!(await p.evaluate(() => { const g = [...document.querySelectorAll('.ed-dbody .ed-grp[aria-expanded="false"]')].filter((x) => x.offsetParent); g.forEach((x) => x.click()); return g.length; }))) break; };
-  // 現在看得到的設定
-  const list = () => p.evaluate(() => {
+  const only = process.env.ONLY && new RegExp(process.env.ONLY); // ONLY="Layout|Content"：只檢查這幾項（分開跑比較快）
+  let cur = []; // 現在檢查的是哪一頁（› 進去的）
+  const groups = () => goPage(p, cur);
+  // 這一頁現在看得到的設定；kind 'nav'＝可以再進去的下一頁
+  let names = {}; // 每一頁的全名，例如 Posts › Featured
+  const list = () => p.evaluate((pre) => {
     const out = []; let cat = '', cnt = {};
-    for (const e of document.querySelectorAll('.ed-dbody .ed-dh, .ed-dbody .ed-row')) {
-      if (e.matches('.ed-dh')) { cat = e.textContent.trim(); continue; }
-      if (!e.offsetParent || e.matches('.ed-grp') || e.closest('.ed-picker')) continue;
-      const box = e.closest('.ed-grpbox'), sec = box ? box.querySelector('.ed-gt').textContent.replace('▶', '') + ' › ' : '';
-      const lab = e.querySelector('label')?.textContent.trim(); if (!lab) continue;
+    for (const e of document.querySelectorAll('.ed-pg:not([hidden]) :is(.ed-dh, .ed-row, .ed-opts)')) {
+      if (e.matches('.ed-dh')) { cat = e.offsetParent ? e.textContent.trim() : ''; continue; }
+      if (!e.offsetParent || e.matches('.ed-opt') || e.closest('.ed-picker')) continue;
+      const lab = e.dataset.title || e.dataset.lab || (e.matches('.ed-opts') ? e.getAttribute('aria-label') : e.querySelector('label')?.textContent.trim()); if (!lab) continue;
       const q = (s) => e.querySelector(s);
-      const kind = e.matches('.ed-colorrow') ? 'color' : q('.ed-sw') ? 'sw' : q('.ed-step') ? 'step' : q('.ed-multi') ? 'multi' : q('[role=radio]') ? 'radio' : q('.ed-range') ? 'range' : q('.ed-photo') ? 'photo' : q('.ed-list') && q('input') ? 'list' : q('.ed-list') ? 'order' : q('input,textarea') ? 'text' : '';
+      const kind = e.matches('.ed-nav') ? 'nav' : e.matches('.ed-opts') ? (e.getAttribute('role') === 'group' ? 'multi' : 'radio') : e.matches('.ed-colorrow') ? 'color' : q('.ed-sw') ? 'sw' : q('.ed-step') ? 'step' : q('[role=radio]') ? 'radio' : q('.ed-range') ? 'range' : q('.ed-photo') ? 'photo' : q('.ed-list') && q('input') ? 'list' : q('.ed-list') ? 'order' : q('input,textarea') ? 'text' : '';
       if (!kind) continue;
-      let key = [cat, sec + lab].filter(Boolean).join(' › '); cnt[key] = (cnt[key] || 0) + 1; if (cnt[key] > 1) key += ' #' + cnt[key];
-      e.dataset.k = key; out.push({ key, lab, kind });
+      let key = [pre, e.closest('.ed-drawer2')?.querySelector('.ed-dh') ? cat : '', pre.split(' › ').pop() === lab ? '選項' : lab].filter(Boolean).join(' › '); cnt[key] = (cnt[key] || 0) + 1; if (cnt[key] > 1) key += ' #' + cnt[key];
+      e.dataset.k = key; out.push({ key, lab, kind, page: e.dataset.page });
     }
     return out;
-  });
-  const row = (k) => p.locator(`.ed-dbody .ed-row[data-k="${k.replace(/"/g, '\\"')}"]`);
+  }, names[JSON.stringify(cur)] || '');
+  const row = (k) => p.locator(`.ed-pg:not([hidden]) [data-k="${k.replace(/"/g, '\\"')}"]`);
   const done = new Set();
   // 碰一下這一列（有些設定會先帶到看得到的那一頁、或打開搜尋框）
   async function touch(c) {
     const url = p.url();
-    await row(c.key).evaluate((e) => { e.scrollIntoView({ block: 'center' }); e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); if ((e.dataset.see || e.closest('[data-see]')) && !e.matches('.ed-colorrow')) e.querySelector('label').click(); });
+    await row(c.key).evaluate((e) => { e.scrollIntoView({ block: 'center' }); (e.querySelector('.ed-opt') || e).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); if ((e.dataset.see || e.closest('[data-see]')) && !e.matches('.ed-colorrow')) e.querySelector('label')?.click(); });
     await p.waitForTimeout(450);
     if (await p.locator('.ed-toast', { hasText: 'Opening the page' }).count().catch(() => 1)) { await p.waitForFunction((u) => location.href !== u, url, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(600); }
     if (p.url() !== url || !(await p.locator('.ed-dbody .ed-row').count())) { await ready(); await groups(); await list(); return touch(c); }
@@ -109,7 +110,7 @@ async function run(browser, name) {
     r.seen.length ? say('✓', `${c.key} ${what}　← ${r.seen.length} 處，例 ${r.seen[0]}`) : link ? say('△', `${c.key} ${what}（在首頁，這裡跳出提示和連結）`) : say('✗', `${c.key} ${what}：${r.hid.length ? '變了但畫面上看不到（' + r.hid.slice(0, 2).join('；') + '）' : '網站沒有變'}`);
   }
   // 這個選項開著時才出現的設定，也一起試
-  async function fresh(depth) { const seen = before; if (depth < 3) for (const c of await list()) if (!done.has(c.key) && !seen.includes(c.key)) await test(c, depth + 1); }
+  async function fresh(depth) { const seen = before; if (depth < 3) for (const c of await list()) if (!done.has(c.key) && !seen.includes(c.key)) await (c.kind === 'nav' ? into(c) : test(c, depth + 1)); }
   // 這一刻看得到的東西長什麼樣子（顏色、字、大小、圓角；不管位置）
   const LOOK = () => p.evaluate((hdr) => {
     const P = ['color', 'background-color', 'font-family', 'font-size', 'zoom', 'border-radius', 'backdrop-filter', 'filter', 'aspect-ratio', 'justify-content', 'display'], o = {};
@@ -137,13 +138,27 @@ async function run(browser, name) {
     for (const w of [500, 900, 1500]) { await p.waitForTimeout(w); const l2 = await LOOK(); bad = Object.keys(l0).filter((k) => l0[k] === l1[k] && k in l2 && l2[k] !== l0[k]); if (!bad.length) return; bad = bad.map((k) => { const a = l0[k].split('\n'), b = l2[k].split('\n'); return `${k}：${a.find((x) => !b.includes(x)) || '-'} → ${b.find((x) => !a.includes(x)) || '-'}`; }); }
     say('≠', `${c.key}：設回顯示的值，畫面跟一開始不一樣（${bad.length} 處，例 ${bad[0].slice(0, 260)}）`);
   }
+  // 進下一頁，裡面每個設定都試，再回來
+  async function into(c) {
+    if (done.has(c.key)) return; done.add(c.key);
+    const back = cur, seen = before; cur = [...back, c.page]; names[JSON.stringify(cur)] = c.key;
+    if (await goPage(p, cur)) await all(); else say('✗', `${c.key}：點了打不開下一頁`);
+    cur = back; before = seen; if (!(await goPage(p, cur))) say('✗', `${c.key}：‹ 回不到上一頁`);
+  }
+  async function all() {
+    for (let c; (c = (await list()).find((x) => !done.has(x.key))); ) {
+      if (c.kind === 'nav') await into(c);
+      else if (only && !only.test(c.key)) done.add(c.key); // 不檢查這一項
+      else await test(c);
+    }
+  }
   async function tryAll(c, depth) {
     const R = row(c.key);
     if (c.kind === 'sw') { const s = R.locator('.ed-sw'), was = await s.getAttribute('aria-checked'); for (const n of [was === 'true' ? 'off' : 'on', was === 'true' ? 'on' : 'off']) { await act(c, n, () => s.click({ timeout: 4000 })); await groups(); await fresh(depth); } }
     else if (c.kind === 'radio') {
       const n = await R.locator('[role=radio]').count(), cur = await R.locator('[role=radio]').evaluateAll((x) => x.findIndex((b) => b.getAttribute('aria-checked') === 'true'));
-      for (const i of [...Array(n).keys()].filter((i) => i !== cur).concat(cur < 0 ? [] : [cur])) { const b = R.locator('[role=radio]').nth(i); if (!(await b.isVisible())) continue; await act(c, '→ ' + (await b.textContent()).replace(/^Aa/, ''), () => b.click({ timeout: 4000 })); if (i !== cur) { await groups(); await fresh(depth); } }
-    } else if (c.kind === 'multi') { const n = await R.locator('.ed-multi button').count(); for (let i = 0; i < n; i++) for (let z = 0; z < 2; z++) { const b = R.locator('.ed-multi button').nth(i); await act(c, `${(await b.textContent()).replace('✓', '')} ${(await b.getAttribute('aria-pressed')) === 'true' ? '拿掉' : '選'}`, () => b.click({ timeout: 4000 })); } }
+      for (const i of [...Array(n).keys()].filter((i) => i !== cur).concat(cur < 0 ? [] : [cur])) { const b = R.locator('[role=radio]').nth(i); if (!(await b.isVisible())) continue; await act(c, '→ ' + (await b.textContent()).replace(/^(Aa|文)|✓$/g, ''), () => b.click({ timeout: 4000 })); if (i !== cur) { await groups(); await fresh(depth); } }
+    } else if (c.kind === 'multi') { const n = await R.locator('.ed-opt').count(); for (let i = 0; i < n; i++) for (let z = 0; z < 2; z++) { const b = R.locator('.ed-opt').nth(i); await act(c, `${(await b.textContent()).replace('✓', '')} ${(await b.getAttribute('aria-checked')) === 'true' ? '拿掉' : '選'}`, () => b.click({ timeout: 4000 })); } }
     else if (c.kind === 'step') { const top = await R.locator('.ed-step button').nth(1).isDisabled(); for (const [i, t] of top ? [[0, '－'], [1, '＋']] : [[1, '＋'], [0, '－']]) if (!(await R.locator('.ed-step button').nth(i).isDisabled())) await act(c, t, () => R.locator('.ed-step button').nth(i).click({ timeout: 4000 })); }
     else if (c.kind === 'range') {
       const r = R.locator('.ed-range'), v = await r.evaluate((e) => [+e.value, +e.min, +e.max]);
@@ -168,9 +183,7 @@ async function run(browser, name) {
   await groups();
   // PRE="Arrangement=Centered"：先換到這個選項，再檢查其他設定
   for (const x of (process.env.PRE || '').split(';').filter(Boolean)) { const [l, o] = x.split('='); await list(); const w = p.locator('.ed-dbody .ed-row').filter({ has: p.locator('label', { hasText: new RegExp('^' + l + '$') }) }).first(); await (o === 'toggle' ? w.locator('.ed-sw') : w.locator('[role=radio]', { hasText: o })).click(); await p.waitForTimeout(500); done.add((await w.getAttribute('data-k'))); await groups(); }
-  const only = process.env.ONLY && new RegExp(process.env.ONLY); // ONLY="Layout|Content"：只檢查這幾項（分開跑比較快）
-  if (only) for (const c of await list()) if (!only.test(c.key)) done.add(c.key);
-  try { for (let c; (c = (await list()).find((x) => !done.has(x.key))); ) await test(c); } catch (e) { say('✗', `檢查中斷：${e.message.split('\n')[0]}`); }
+  try { await all(); } catch (e) { say('✗', `檢查中斷：${e.message.split('\n')[0]}`); }
   await ctx.close();
   return `== ${name}：✓ ${ok.length}　✗ ${lines.filter((x) => x[0] === '✗').length}　≠ ${lines.filter((x) => x[0] === '≠').length}　○ ${lines.filter((x) => x[0] === '○').length}　設定 ${done.size} 個${errs.length ? '\n程式錯誤：' + [...new Set(errs)].join(' | ') : ''}\n${lines.join('\n')}${process.env.FULL ? '\n' + ok.join('\n') : ''}`;
 }
