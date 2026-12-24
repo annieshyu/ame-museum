@@ -210,13 +210,11 @@ export function initSide() {
 
   // 從別頁點了首頁的某一項：到首頁後自動打開
   const later = sessionStorage.getItem(OPEN_LATER);
-  // 從 Sidebar 文章「⋯ → Edit」過來：打開這一篇的設定
-  if (later === 'post') { sessionStorage.removeItem(OPEN_LATER); const post = document.querySelector<HTMLElement>('[data-blk="post"]'); if (post) setTimeout(() => openPanel(post), 300); }
   // General 的某一項要到別頁才看得到（例如 404 的字）：到了那一頁再打開 General，停在同一項
   if (later?.startsWith('general:')) { sessionStorage.removeItem(OPEN_LATER); setTimeout(() => { focusField(later.slice(8)); openPanel(general); }, 300); return; }
   // 從 Sidebar 點資料夾過來：到了那一頁再打開它的設定
   if (later?.startsWith('page:')) { sessionStorage.removeItem(OPEN_LATER); setTimeout(() => openPage(later.slice(5)), 300); }
-  else if (later && later !== 'post' && onHome()) {
+  else if (later && onHome()) {
     sessionStorage.removeItem(OPEN_LATER);
     const el = later === 'hero' ? document.querySelector<HTMLElement>('.hero[data-blk]') : later === 'allart' || later === 'allphoto' || later === 'head' ? homeOnly[later] : secEl(later.slice(4));
     if (el) setTimeout(() => openPanel(el), 300);

@@ -13,29 +13,36 @@ function uploadsImages() {
   };
 }
 
-// 照片的作品標籤（Studio 發文寫的格式，像攝影展牆上的說明牌）：
+// 照片的作品標籤（Studio 編輯頁寫的格式，像攝影展牆上的說明牌）：
 //   ![作品名稱](/uploads/x.jpg "地點|2026-12-06")   ← 照片（名稱、地點、日期）
 //   *介紹文字*                                      ← 下一段斜體＝介紹（可以沒有）
-// 照片下面顯示：作品名稱, 年份／地點／介紹（格式在 src/work-label.mjs）
+//   ![A](a.jpg "地點|日期|介紹")![B](b.jpg "…")      ← 並排：同一段放兩三張，介紹寫在同一格
+// 照片下面顯示：作品名稱, 年份／地點／介紹（格式在 src/work-label.mjs；Studio 的 Preview 在 compose.ts fillPage 照同一個樣子）
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const textOf = (n) => (n.value ?? '') + (n.children ?? []).map(textOf).join('');
+const labelOf = (alt, place, day, about) => {
+  const meta = workMeta(alt, place, day);
+  return alt || meta || about
+    ? `<div class="plabel" data-label="${esc(String(place) + '|' + String(day))}">${alt ? `<cite>${workTitle(alt, day)}</cite>` : ''}${meta ? `<span class="pl-m">${esc(meta)}</span>` : ''}${about ? `<span class="pl-a">${esc(about)}</span>` : ''}</div>`
+    : '';
+};
 function photoLabels() {
   return (tree) => {
     const kids = tree.children;
     for (let i = 0; i < kids.length; i++) {
       const p = kids[i];
       const imgs = p.type === 'paragraph' ? p.children.filter((c) => !(c.type === 'text' && !c.value.trim())) : [];
-      if (imgs.length !== 1 || imgs[0].type !== 'image' || !String(imgs[0].title ?? '').includes('|')) continue;
-      const img = imgs[0];
-      const [place, day] = String(img.title).split('|');
-      img.title = null;
+      if (!imgs.length || imgs.some((x) => x.type !== 'image') || !imgs.some((x) => String(x.title ?? '').includes('|'))) continue;
+      const read = (img) => { const [place = '', day = '', ...more] = String(img.title ?? '').split('|'); img.title = null; return [img.alt, place, day, more.join('|')]; };
+      if (imgs.length > 1) { // 並排：說明在自己那張下面
+        const cells = imgs.map((img) => { const html = labelOf(...read(img)); return { type: 'paragraph', data: { hName: 'figure' }, children: [img, ...(html ? [{ type: 'html', value: html }] : [])] }; });
+        kids[i] = { type: 'paragraph', data: { hName: 'div', hProperties: { className: ['side'] } }, children: cells };
+        continue;
+      }
+      const [alt, place, day, own] = read(imgs[0]);
       const nx = kids[i + 1];
       const isAbout = nx?.type === 'paragraph' && nx.children.length === 1 && nx.children[0].type === 'emphasis';
-      const about = isAbout ? textOf(nx.children[0]) : '';
-      const meta = workMeta(img.alt, place, day);
-      const html = img.alt || meta || about
-        ? `<div class="plabel" data-label="${esc(String(place) + '|' + String(day))}">${img.alt ? `<cite>${workTitle(img.alt, day)}</cite>` : ''}${meta ? `<span class="pl-m">${esc(meta)}</span>` : ''}${about ? `<span class="pl-a">${esc(about)}</span>` : ''}</div>`
-        : '';
+      const html = labelOf(alt, place, day, isAbout ? textOf(nx.children[0]) : own);
       kids.splice(i + 1, isAbout ? 1 : 0, ...(html ? [{ type: 'html', value: html }] : []));
     }
   };

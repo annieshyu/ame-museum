@@ -11,7 +11,7 @@ import { h, canEdit, toast, icon } from './ui';
 import { openPanel, panelBlk, secEl, showBlock, blockBase, topicBlock, refresh } from './panels';
 import { save, saveField, load, recentDocsList, leaveTo } from './store';
 import { stamp } from './files';
-import { openCompose } from './compose';
+import { openCompose, type Done } from './compose';
 import { nameInput } from './add';
 import { token } from './gh';
 import { textHooks, applyText, applySec } from './live';
@@ -283,7 +283,7 @@ function postMenu(p: P, at: { x: number; y: number }) {
     return b;
   };
   ctx = h('div.ed-ctx', { role: 'menu' },
-    item('Edit', () => openCompose({ file: p.file! }, (d) => { p.title = d.title; p.draft = d.draft; p.hall = d.hall; renderSide(); }).then((ok) => { if (!ok) editPost(p); })), // 發文畫面；照片中間夾文字的舊文章：在頁面上改
+    item('Edit', () => editPost(p)),
     item('Open page', () => leaveTo(p.href!)),
     item(p.draft ? 'Show' : 'Hide', () => setDraft(p, !p.draft)),
     item(p.pin ? 'Unpin' : 'Pin', () => setPin(p, !p.pin)),
@@ -296,12 +296,16 @@ function postMenu(p: P, at: { x: number; y: number }) {
   ctx.style.left = Math.max(8, Math.min(at.x, innerWidth - r.width - 8)) + 'px';
   ctx.style.top = Math.max(8, Math.min(at.y, innerHeight - r.height - 8)) + 'px';
 }
-// Edit：打開文章頁，自動打開它的設定（在同一頁就直接打開）
-function editPost(p: P) {
-  const here = document.querySelector<HTMLElement>(`[data-blk="post"][data-file="${p.file}"]`);
-  if (here) return openPanel(here);
-  sessionStorage.setItem('ame-open', 'post');
-  leaveTo(p.href!);
+// Edit：打開編輯頁（文章和相冊只有這一個地方改）
+export function editPost(p: { file?: string }) { if (canEdit() && p.file) openCompose({ file: p.file }, savedPost); }
+// 編輯頁存好了：目錄、正在看的這一頁跟著換（照片和內文等網站建好會自動整理）
+export function savedPost(d: Done) {
+  const p = (CFG.posts as P[]).find((x) => x.file === d.file);
+  if (p) Object.assign(p, { title: d.title, draft: d.draft, hall: d.hall });
+  else CFG.posts.unshift({ id: d.id, title: d.title, hall: d.hall, draft: d.draft, file: d.file, href: d.href });
+  const f = CFG.hallInfo.find((x) => x.key === d.hall)?.file; if (!p && f) opened.add(f);
+  applyText(`${d.file}#title`, d.title); applyText(`${d.file}#summary`, d.summary);
+  renderSide();
 }
 function setDraft(p: P, on: boolean) {
   if (!canEdit() || !p.file) return;
@@ -337,11 +341,7 @@ function removePost(p: P) {
 // 資料夾那一列的「＋」：打開發文畫面（compose.ts：選照片後一頁完成）；發好的文章放在清單最上面
 function newPost(x: NavItem) {
   if (!canEdit()) return;
-  openCompose({ hall: hallKey(x) }, (d) => {
-    CFG.posts.unshift({ id: d.id, title: d.title, hall: d.hall, draft: d.draft, file: d.file, href: d.href });
-    opened.add(x.file);
-    renderSide();
-  });
+  openCompose({ hall: hallKey(x) }, savedPost);
 }
 
 export function initNav() {

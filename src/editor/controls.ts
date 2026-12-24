@@ -331,13 +331,6 @@ export function stepper(label: string, value: number, min: number, max: number, 
   return row(label, h('div.ed-seg.ed-step', {}, less, n, more), hint);
 }
 
-// 日期
-export function dateInput(label: string, value: string, change: (v: string) => void) {
-  const i = h('input.ed-input.ed-date', { type: 'date', value }) as HTMLInputElement;
-  i.addEventListener('change', () => i.value && change(i.value));
-  return row(label, i);
-}
-
 // 只有一個大欄位的下一頁（清單、排順序、一段文字）：名稱已經在上面，不再寫一次
 export const bigRow = (label: string, control: Node) => h('div.ed-row.col', { 'data-lab': label }, control);
 // 清單（在下一頁）：最上面輸入框新增；按住一列再拖＝排順序；每列右邊的垃圾桶＝刪除（可以復原）

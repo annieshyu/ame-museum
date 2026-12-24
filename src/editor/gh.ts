@@ -126,6 +126,13 @@ export async function uploadBlob(base64: string): Promise<string> {
   return r.sha;
 }
 
+// 用 sha 把先傳好的檔案拿回來（iPhone 分享進來的照片和文字）
+export async function readBlob(sha: string): Promise<Blob> {
+  const r = await fetch(`${API}${repo()}/git/blobs/${sha}`, { headers: { Authorization: `Bearer ${token.get()}`, Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' } });
+  if (!r.ok) throw r.status === 401 || r.status === 403 ? new AuthError(String(r.status)) : new Error(`GitHub ${r.status}`);
+  return r.blob();
+}
+
 // 發佈到正式網站：執行 publish.yml（把預覽版複製到正式版）
 export async function publish() {
   await api(`${repo()}/actions/workflows/publish.yml/dispatches`, {

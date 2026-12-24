@@ -4,11 +4,10 @@
 // hall 頁面、post 文章、page 舊式頁面、footer 頁尾
 // 網站本身不放任何後台按鈕：所有入口都在左邊的後台側欄（side.ts）
 import { CFG } from './config';
-import { openCompose } from './compose';
 import { h, requireLogin, toast } from './ui';
 import { socialSvg } from '../social';
 import { load, save, saveField, getField, flush, leaveTo, type Doc } from './store';
-import { uploadImage, uploadAudio, uploadVideo, stamp } from './files';
+import { uploadImage, stamp } from './files';
 import { applyTheme, applyText, showImage, applyHero, applyFooter, applyLook, applyDates, applySearch, applySec, secOf, secHalls, artHalls, canReadViews, applyCoverNav, applyName, applyPageBg, baseBg, pageBg } from './live';
 import type { SecKey } from './live';
 import { sortable } from './drag';
@@ -85,7 +84,7 @@ export function createBlock(hall: string): string {
 export const topicBlock = (key: string) => CFG.blocks.find((b) => b.type === 'posts' && b.id !== 'latest' && b.hall === key) ?? null;
 
 // 抽屜的標題
-const TITLE: Record<string, string> = { hero: 'Cover', posts: "What's new!", hall: 'Folder', post: 'Post', page: 'Folder', footer: 'Footer', head: 'Header', general: 'General', allart: 'All articles', allphoto: 'All photograph' };
+const TITLE: Record<string, string> = { hero: 'Cover', posts: "What's new!", hall: 'Folder', page: 'Folder', footer: 'Footer', head: 'Header', general: 'General', allart: 'All articles', allphoto: 'All photograph' };
 const FIXED_NAME = ['hero', 'footer', 'head', 'general', 'allart', 'allphoto']; // 這幾個一律用 Studio 的名稱
 const titleOf = (blk: HTMLElement) => (FIXED_NAME.includes(blk.dataset.blk!) ? TITLE[blk.dataset.blk!] : blk.dataset.name) || TITLE[blk.dataset.blk!] || 'Studio';
 
@@ -258,7 +257,6 @@ async function contents(blk: HTMLElement): Promise<Node[]> {
     case 'hero': return coverPanel(blk, await load(FILES.home));
     case 'posts': return blk.dataset.sec === 'latest' ? sectionPanel('latest', await load(FILES.home), await load(FILES.theme)) : postsSec(blk, await load(FILES.home));
     case 'hall': return hallPanel(blk, await load(file));
-    case 'post': return post(blk, await load(file));
     case 'page': return page(await load(file));
     case 'footer': return footerPanel(blk, await load(FILES.footer));
     case 'head': return headPanel();
@@ -376,63 +374,6 @@ function coverRow(d: Doc, label: string) {
   };
   return C.photo('Cover photo', getField(d, 'cover') ? imgSrc(box?.querySelector('img') ?? null) : '', photoPicker(d, 'cover', label, show),
     getField(d, 'cover') ? () => { saveField(d.path, 'cover', '', label); box?.querySelector('img')?.remove(); } : null);
-}
-
-// 照片：打開發文畫面（Edit）改照片、比例、作品標籤；第一張就是 Cover
-// 存好後只更新面板；網頁等網站建好才自動整理（main.ts），太早整理會看到舊照片
-function photosRow(d: Doc, blk: HTMLElement) {
-  return C.row('Photos', h('div.ed-photo', {}, h('button.ed-btn.sec.small', { onclick: () => openCompose({ file: d.path }, () => rebuild(blk)).then((ok) => { if (!ok) toast('This post has text between photos. Edit it on the page'); }) }, 'Edit photos')));
-}
-
-// 文章
-function post(blk: HTMLElement, d: Doc): Node[] {
-  const set = setter(d, '文章');
-  const hallOf = (v: string) => String(v || '').split('/').pop()!.replace(/\.json$/, '');
-  const cur = hallOf(getField(d, 'hall'));
-  const videos = [getField(d, 'video') ?? []].flat().map(String);
-  const audio = String(getField(d, 'audio') || '');
-  const audioName = h('span.ed-file', {}, audio ? '🎵 ' + audio.split('/').pop() : 'No audio');
-  const date = getField(d, 'date');
-  // 相冊（相冊集資料夾裡的）：只要名稱、簡介、封面、日期、加照片
-  if (CFG.hallInfo.find((x) => x.key === cur)?.album) return [
-    D('', textField('Title', d, 'title'),
-    textField('Summary', d, 'summary', 'One line about this album'),
-    photosRow(d, blk), // 照片（含 Cover＝第一張）只在發文畫面改：唯一的上傳入口
-    ), D('', C.toggle('Hidden', getField(d, 'draft') === true, (on) => { set('draft', on); markOff(blk, on, 'Hidden'); }),
-    C.dateInput('Date', date ? String(date).slice(0, 10) : '', (v) => set('date', v)),
-    ), C.danger('Delete album', async () => {
-      save({ kind: 'removeDir', dir: d.path.replace(/\/index\.md$/, '') }, '刪除相冊');
-      await flush();
-      location.href = `${CFG.base}/hall/${cur}/`;
-    }),
-  ];
-  return [
-    D('', textField('Title', d, 'title'),
-    textField('Summary', d, 'summary', 'One line about this post'),
-    blk.querySelector('.plabel') || !getField(d, 'cover') && !blk.querySelector('.post-body img') ? photosRow(d, blk) : coverRow(d, '文章封面'), // 用發文畫面發的文章：照片都在發文畫面改
-    ), D('', C.toggle('Hidden', getField(d, 'draft') === true, (on) => { set('draft', on); markOff(blk, on, 'Hidden'); }),
-    C.toggle('Featured', getField(d, 'featured') === true, (on) => set('featured', on)),
-    C.dateInput('Date', date ? String(date).slice(0, 10) : '', (v) => set('date', v)),
-    C.choice('Folder', CFG.allHalls.map((x) => [x.file, x.name || 'Untitled']), CFG.allHalls.find((x) => hallOf(x.file) === cur)?.file || '', (v) => set('hall', v)),
-    ), D('', C.list('Videos', videos, 'Paste a YouTube or Vimeo link', (v) => set('video', v), (v) => v.replace(/^https?:\/\/(www\.)?/, '').replace(/^\/uploads\//, '🎬 ')),
-    C.row('Upload video', h('div.ed-photo', {}, h('button.ed-btn.sec.small', { onclick: async () => {
-      const up = await uploadVideo();
-      if (!up) return;
-      set('video', [...videos, up.value]);
-      rebuild(blk);
-    } }, 'Choose file'))),
-    C.row('Upload audio', h('div.ed-photo', {},
-      audio ? h('button.ed-link', { onclick: (e: Event) => { set('audio', ''); audioName.textContent = 'No audio'; (e.target as HTMLElement).remove(); } }, 'Remove') : null,
-      audioName,
-      h('button.ed-btn.sec.small', { onclick: async () => { const up = await uploadAudio(); if (up) { set('audio', up.value); audioName.textContent = '🎵 ' + up.name; } } }, 'Choose file'),
-    )),
-    C.textInput('SoundCloud link', String(getField(d, 'audioLink') || ''), 'Paste a SoundCloud link', (v) => set('audioLink', v)),
-    ), C.danger('Delete post', async () => {
-      save({ kind: 'removeDir', dir: d.path.replace(/\/index\.md$/, '') }, '刪除文章');
-      await flush();
-      location.href = CFG.base + '/posts/';
-    }),
-  ];
 }
 
 // 分頁

@@ -3,7 +3,8 @@ import { CFG } from './config';
 import { toast } from './ui';
 import { initText } from './text';
 import { panelOpen, blockBase, secEl, markOff } from './panels';
-import { initNav } from './nav';
+import { initNav, savedPost } from './nav';
+import { initShare } from './share';
 import { initSide } from './side';
 import { hasPending, myShas, recentDocsList, getField } from './store';
 import { applyTheme, applyText, applyHero, applyFooter, applySec, applyDates, applySearch, applyName, applyCoverNav, applyHall, applyPageBg } from './live';
@@ -58,6 +59,7 @@ function start() {
   initNav();
   initSide(); // 後台側欄（發佈、設計、首頁、頁面、頁尾都在這裡；網站本身不放後台按鈕）
   initText();
+  initShare(savedPost); // iPhone 分享進來的：直接打開編輯頁
 
   // 重新整理後，告訴自己剛剛的修改已經出現在網站上了
   if (sessionStorage.getItem('ame-updated')) {

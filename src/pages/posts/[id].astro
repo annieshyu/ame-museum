@@ -145,7 +145,7 @@ const tone = { '--post-bg': postBg(hall), ...toneVars(postBg(hall)) }; // 底色
         <div class="media text-col reveal"><AudioPlayer src={audioSrc} title={title} /></div>
       )}
 
-      <div class="post-body" {...ph('Start writing… (photos are in the toolbar below)', true)} {...ed(file, 'body')} data-tap><Content /></div>
+      <div class="post-body" {...ph('Start writing…', true)} {...ed(file, 'body')} data-tap><Content /></div>
     </article>
 
     {(prevPost || nextPost) && (
@@ -227,6 +227,13 @@ const tone = { '--post-bg': postBg(hall), ...toneVars(postBg(hall)) }; // 底色
   .post-body :global(.plabel cite) { font-style: normal; font-size: var(--pt-title); }
   .post-body :global(.plabel .pl-m) { font-size: var(--pt-meta); color: var(--pt-soft, var(--muted)); }
   .post-body :global(.plabel .pl-a) { font-size: var(--pt-about); line-height: 1.6; color: var(--pt-soft, var(--muted)); margin-top: 4px; }
+  /* 並排、有說明：說明在自己那張下面 */
+  .post-body > :global(.side) { margin-left: 0; max-width: none; margin-top: var(--gap); display: grid; grid-template-columns: 1fr 1fr; gap: var(--photo-gap, 40px); align-items: start; }
+  .post-body > :global(.side:has(> :nth-child(3))) { grid-template-columns: repeat(3, 1fr); }
+  .post-body > :global(.side + *) { margin-top: var(--gap); }
+  .post-body :global(.side figure) { margin: 0; }
+  .post-body :global(.side img) { aspect-ratio: 4 / 5; object-fit: cover; display: block; }
+  .post-body :global(.side .plabel) { display: grid; gap: 3px; margin-top: 14px; font-family: var(--pt-font); line-height: 1.5; letter-spacing: var(--pt-ls); text-align: var(--pt-align, start); }
   /* 照片後面接的文字，跟照片拉開一大段 */
   .post-body > :global(p:has(> img) + :not(p:has(> img)):not(p:has(> em:only-child))), .post-body > :global(p:has(> em:only-child) + :not(p:has(> img))) { margin-top: var(--gap); }
   .post-body :global(iframe) { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius); }
@@ -272,6 +279,7 @@ const tone = { '--post-bg': postBg(hall), ...toneVars(postBg(hall)) }; // 底色
     .pw { --in: 0px; --gap: 56px; width: calc(100% - 44px); padding-bottom: 80px; } /* iPhone 左右 22px，跟全站一樣 */
     .head { padding: 40px 0 42px; }
     .post-body > :global(p:has(> img + img)), .post-body > :global(p:has(> img + img + img)) { grid-template-columns: 1fr; gap: 16px; }
+    .post-body > :global(.side), .post-body > :global(.side:has(> :nth-child(3))) { grid-template-columns: 1fr; gap: 28px; }
     .endband { --zh: 104px; }
     .pv { padding-top: 44px; padding-bottom: 44px; }
     .pn { width: calc(100% - 44px); } /* 左右 22px */
