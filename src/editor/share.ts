@@ -4,10 +4,11 @@
 import TurndownService from 'turndown';
 import { CFG } from './config';
 import { requireLogin, toast } from './ui';
-import { readBlob } from './gh';
+import { readBlob, token } from './gh';
+import { keepGet, keepLast, hold, type Kept } from './keep';
 import { openCompose, type Done } from './compose';
 
-export type Shared = { title: string; blocks: (string | { photo: number })[]; photos: { file: File; day: string; sha: string }[]; done: () => void };
+export type Shared = { title: string; blocks: (string | { photo: number })[]; photos: { file: File; day: string; sha: string }[]; key: string };
 const KEY = 'ame-share'; // 登入、重新整理後還在；編輯頁關掉才清掉
 
 const td = new TurndownService({ headingStyle: 'atx', bulletListMarker: '-', emDelimiter: '*' });
@@ -49,15 +50,18 @@ async function get(raw: string): Promise<Shared> {
   // 記號和照片一樣多：照原本的位置放；對不上：照片全部放最後，一張都不漏
   const inline = r.marks > 0 && r.marks === photos.length;
   const blocks = r.blocks.filter((b) => !name(b)).flatMap((b): Shared['blocks'] => { const m = b.match(/^PHOTO⟦(\d+)⟧$/); return m ? (inline ? [{ photo: Number(m[1]) }] : []) : [b.replace(/PHOTO⟦\d+⟧/g, '').trim()].filter(Boolean); });
-  return { title: name(r.title) ? '' : r.title, blocks, photos, done: () => sessionStorage.removeItem(KEY) };
+  return { title: name(r.title) ? '' : r.title, blocks, photos, key: `share:${raw}` };
 }
 
 // 網址帶著分享的內容：打開編輯頁
 export async function initShare(onDone: (d: Done) => void) {
+  const back = async (k?: Kept) => { if (k && token.get()) { const f = await hold(k.key); if (f) { f(); await openCompose({ kept: k }, onDone); return true; } } return false; }; // 開在別的分頁就不搶
   const m = location.hash.match(/^#share=(.+)$/);
   if (m) { sessionStorage.setItem(KEY, m[1]); history.replaceState(null, '', location.pathname + location.search); }
   const raw = sessionStorage.getItem(KEY);
-  if (!raw || !(await requireLogin())) return;
+  if (!raw) { await back(await keepLast()); return; } // 上次改到一半的：接著改
+  if (!(await requireLogin())) return;
+  if (await back(await keepGet(`share:${raw}`))) return; // 這次分享的已經改過：接著改
   toast('Opening what you shared…', 20000);
   try {
     const shared = await get(raw);
