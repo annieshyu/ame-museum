@@ -46,6 +46,7 @@ const POSTS = {
   bg: '', // 底色（空白＝全站底色）
   hall: '' as string | string[], sort: 'date', custom: [] as string[], count: 7, // 放哪些資料夾（空白＝全部）、排序、最多幾篇（直欄＝每個資料夾各幾篇）
   visible: 3, bigFirst: true, cover: true, showMeta: true, showSummary: true, auto: false, speed: 2.5, video: true,
+  dir: 'up', // 慢推的方向 up｜down｜left｜right（Columns 和 All photograph 用；src/push.ts）
 };
 export const SECTIONS = {
   latest: { ...POSTS, title: "What's new!" },

@@ -126,7 +126,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
       const every = IS_PREVIEW ? [...shown, ...byDate.filter((p) => !shown.includes(p))] : S.sort === 'views' ? list : shown;
       const ids = IS_PREVIEW ? shown.map((p) => p.id).join(' ') : undefined;
       return (
-        <section class:list={['section psec', isAll ? 'allart' : b.id === 'latest' ? 'latest sec-latest' : 'latest', { 'is-gallery': view === 'gallery', 'is-wheel': view === 'wheel', 'is-strip': view === 'strip', toned: !!S.bg, 'ed-off': !isAll && !S.show, flat: !S.bigFirst, 'no-meta': !S.showMeta, 'no-sum': !S.showSummary }]}
+        <section class:list={['section psec', isAll ? 'allart' : b.id === 'latest' ? 'latest sec-latest' : 'latest', { 'is-gallery': view === 'gallery', 'is-wheel': view === 'wheel', 'is-strip': view === 'strip', toned: !!S.bg, 'ed-off': !isAll && !S.show, flat: !S.bigFirst, 'no-meta': !S.showMeta, 'no-sum': !S.showSummary }]} data-dir={S.dir || 'up'}
           data-view={view} hidden={isAll && !shown.length} style={S.bg ? Object.entries(toneVars(S.bg)).map((x) => x.join(':')).join(';') : undefined} {...(isAll ? {} : secAttrs(b))}>
           {has('gallery') && <PostGallery posts={every} title={S.title} titleAttrs={titleAttrs} opt={S} hideHall={!!one} ids={ids} />}
           {(IS_PREVIEW || ['columns', 'grid', 'wheel'].includes(view)) && (
@@ -222,7 +222,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     return null;
   })}
   {albums.length > 0 && albumHall && (
-    <section class:list={['section psec allphoto', { toned: !!photoOpt.bg }]} style={photoOpt.bg ? toneVars(photoOpt.bg) : undefined} data-auto={photoOpt.auto ? 'on' : 'off'} data-speed={photoOpt.speed}>
+    <section class:list={['section psec allphoto', { toned: !!photoOpt.bg }]} style={photoOpt.bg ? toneVars(photoOpt.bg) : undefined} data-auto={photoOpt.auto ? 'on' : 'off'} data-speed={photoOpt.speed} data-dir={photoOpt.dir}>
       <AllPhoto title={photoOpt.title} titleAttrs={ed(FILES.home, 'photos.title', 'All photograph')} albums={albums} count={Number(photoOpt.count) || 50} hall={albumHall.key} />
     </section>
   )}

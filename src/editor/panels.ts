@@ -728,6 +728,7 @@ function sectionPanel(k: SecKey, d: Doc, theme: Doc): Node[] {
   };
   const cornerRow = corners(L, { latest: 'latest', all: 'allart', photos: 'photos' }[k], theme);
   const videos = C.toggle('Autoplay videos', o.video !== false, (on) => put('video', on));
+  const dirRow = C.seg('Direction', [['up', 'Up'], ['down', 'Down'], ['left', 'Left'], ['right', 'Right']], o.dir || 'up', (v) => put('dir', v)); // 慢推的方向（src/push.ts）
   const subAuto = C.sub(true, ...toggleWith('Autoplay', o.auto === true, (on) => put('auto', on),
     C.slider('Speed', o.speed, { min: 1, max: 6, def: SECTIONS[k].speed, step: 0.5, unit: 's' }, (n) => put('speed', n, false), (n) => put('speed', n))), videos);
   subAuto.classList.add('flat'); // 這一組不再往內縮（Autoplay 跟 Corners 同一層）
@@ -737,6 +738,7 @@ function sectionPanel(k: SecKey, d: Doc, theme: Doc): Node[] {
     C.reveal(subWheel, v === 'wheel' && !isPhone()); C.reveal(subGrid, v === 'grid'); C.reveal(subCustom, o.sort === 'custom');
     C.reveal(subAuto, photos || ['gallery', 'wheel', 'strip'].includes(v));
     viewsBtn.hidden = o.sort !== 'views' && !(canViews && !photos && !['grid', 'strip'].includes(v));
+    dirRow.hidden = !photos && v !== 'strip'; // 只有慢推的排法有方向
     videos.hidden = photos || v === 'strip' || !inUse().some((p) => p.vid); // 沒有放影片的文章：這個開關沒有作用
     cornerRow.hidden = v === 'wheel' && o.cover === false;
     drawCount(); drawCards();
@@ -753,7 +755,7 @@ function sectionPanel(k: SecKey, d: Doc, theme: Doc): Node[] {
       C.textInput('Title', String(o.title), name, (v) => { title(v); set('title', v); }, '', title),
       sortRow, subCustom, countBox,
     ),
-    D('Style', photos ? null : cards, cornerRow, subAuto),
+    D('Style', photos ? null : cards, cornerRow, dirRow, subAuto),
   ].filter(Boolean) as Node[];
 }
 
