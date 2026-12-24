@@ -567,6 +567,24 @@ html.ed-cmp-open { overflow: hidden; }
 .ed-cmp-box.nopv > .ed-cmp-edit, .ed-cmp-box.nopv > .ed-cmp-foot { grid-column: 1; }
 .ed-cmp-share { width: 100%; border: 0; border-radius: 10px; background: var(--ed-blue); color: #fff; font-size: var(--es-body); font-weight: 600; padding: 13px; }
 .ed-cmp-share:disabled { opacity: .5; }
+.ed-cmp-foot { display: flex; gap: 10px; position: relative; }
+.ed-cmp-share { flex: 1; display: grid; gap: 3px; justify-items: center; padding: 9px 6px; min-height: 48px; align-content: center; font-family: var(--ed-font); }
+.ed-cmp-share b { font-weight: 600; }
+.ed-cmp-share small { font-size: var(--es-note); font-weight: 400; opacity: .8; }
+.ed-cmp-share.two { background: var(--ed-field); color: var(--ed-text); }
+/* 正在存：兩個鈕換成一行進度 */
+.ed-cmp-foot.busy > * { visibility: hidden; }
+.ed-cmp-foot.busy::after { content: attr(data-t); position: absolute; inset: 12px 16px; border-radius: 10px; background: var(--ed-field); color: var(--ed-text); display: grid; place-items: center; font-size: var(--es-body); }
+/* Album 欄：名稱＋Choose 清單 */
+.ed-cmp-hint { margin: -6px 16px 4px 114px; font-size: var(--es-sub); color: var(--ed-muted); }
+.ed-cmp-als { margin: 6px 16px 10px; border-radius: 10px; background: var(--ed-field); overflow: auto; max-height: 300px; }
+.ed-cmp-al { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 0; background: none; color: var(--ed-text); font: var(--es-body) var(--ed-font); text-align: left; }
+.ed-cmp-al + .ed-cmp-al { border-top: 1px solid var(--ed-line); }
+.ed-cmp-al img, .ed-cmp-al .pl { flex: none; width: 44px; height: 44px; border-radius: 6px; object-fit: cover; background: var(--ed-line); display: grid; place-items: center; font-size: 20px; color: var(--ed-blue); }
+.ed-cmp-al > span:not(.pl) { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.ed-cmp-al b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-cmp-al small { font-size: var(--es-sub); color: var(--ed-muted); }
+.ed-cmp-al i { font-style: normal; color: var(--ed-blue); font-weight: 600; }
 /* 大圖：跟訪客全螢幕看照片同一個樣子（深藍底、白色半透明圓鈕、標籤在下面） */
 .ed-cmp-stage { background: #0b1320; }
 .ed-cmp-area { position: relative; height: min(32dvh, 300px); border: solid #0b1320; border-width: 10px 0; box-sizing: border-box; display: grid; place-items: center; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
@@ -624,7 +642,7 @@ html.ed-cmp-open { overflow: hidden; }
 .ed-cmp-form > .cap { font: var(--es-body)/1.5 var(--ed-font); field-sizing: content; min-height: 56px; margin-bottom: 6px; }
 .ed-cmp-f { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; font-size: var(--es-body); }
 .ed-cmp-f:has(> textarea) { align-items: flex-start; }
-.ed-cmp-f:has(> textarea) .k { padding-top: 12px; }
+.ed-cmp-f:has(> textarea) .k { padding-top: 10px; line-height: 1.26; }
 .ed-cmp-f .k { flex: none; width: 88px; font-size: var(--es-body); font-weight: 600; }
 .ed-cmp-f .v { flex: 1; min-width: 0; border: 0; background: none; font: var(--es-body) var(--ed-font); color: var(--ed-text); padding: 10px 0; outline: none; resize: none; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-cmp-f select.v { margin-left: -4px; }

@@ -2,7 +2,7 @@
 // 後台編輯程式：只有預覽網站（/preview）會放進頁面，正式網站完全沒有
 // 這裡把編輯時要用的資料（100 色、原本顏色、分類與分頁清單…）寫進頁面，程式在 src/editor/
 import { BUILD_ID, BASE_COLORS, FONTS, HALL_LIST, getNavTree, url, settings, homeBlocks, SITE } from '../site';
-import { getPosts, getAlbums, isAlbum, cardVideo } from '../media';
+import { getPosts, getAlbums, isAlbum, cardVideo, albumPhotos, getImage as postImage } from '../media';
 import { COLOR_LIST } from '../colors';
 import { getImage } from 'astro:assets';
 import defaultHero from '../assets/hero.jpg';
@@ -12,6 +12,8 @@ const navTree = await getNavTree(true);
 const navItems = (settings.nav.items || []) as { file: string }[];
 const latestI = navItems.findIndex((x) => x?.file === '@latest');
 const navLatest = latestI < 0 ? 0 : navTree.filter((t) => navItems.slice(0, latestI).some((i) => i?.file === t.file)).length;
+// 相簿清單（編輯頁的 Album 欄）的小封面
+const thumb = async (p: any) => { const c = postImage(p, p.data.cover) ?? albumPhotos(p)[0]?.img; try { return c ? (await getImage({ src: c, width: 132, height: 132, fit: 'cover', format: 'webp', layout: 'none' })).src : undefined; } catch { return undefined; } };
 const config = {
   repo: 'annieshyu/ame-museum',
   branch: 'main',
@@ -41,7 +43,7 @@ const config = {
   postBg: settings.theme.postBg || '', // General 的 Post background
   hallInfo: HALL_LIST.map((h) => ({ file: h.file, key: h.key, album: !!h.album, book: !!h.book, bg: h.bg || '', onCover: (h.onCover ?? h.nav) !== false })),
   // 文章清單：What's new!「自訂順序」、頁面設定裡的文章清單用（hall＝放在哪一頁的檔名）
-  posts: (await getPosts({ albums: true })).map((p) => ({ id: p.id, title: p.data.title, hall: String((p.data.hall as any)?.id ?? p.data.hall ?? '').split('/').pop()!.replace(/\.json$/, ''), draft: !!p.data.draft, pin: !!p.data.pin, vid: !!cardVideo(p), href: url(isAlbum(p) ? `album/${p.id}/` : `posts/${p.id}/`), file: p.filePath, cap: !isAlbum(p) && /!\[[^\]]*\]\([^)]*("[^"]*\|[^"]*"\)|\)\s*\n\s*\*[^*])/.test(p.body ?? '') })), // 相冊的頁面在 /album/
+  posts: await Promise.all((await getPosts({ albums: true })).map(async (p) => ({ id: p.id, date: isAlbum(p) ? p.data.date.toISOString().slice(0, 10) : undefined, thumb: isAlbum(p) ? await thumb(p) : undefined, title: p.data.title, hall: String((p.data.hall as any)?.id ?? p.data.hall ?? '').split('/').pop()!.replace(/\.json$/, ''), draft: !!p.data.draft, pin: !!p.data.pin, vid: !!cardVideo(p), href: url(isAlbum(p) ? `album/${p.id}/` : `posts/${p.id}/`), file: p.filePath, cap: !isAlbum(p) && /!\[[^\]]*\]\([^)]*("[^"]*\|[^"]*"\)|\)\s*\n\s*\*[^*])/.test(p.body ?? '') }))), // 相冊的頁面在 /album/
 };
 ---
 <script type="application/json" id="ed-config" set:html={JSON.stringify(config)}></script>
