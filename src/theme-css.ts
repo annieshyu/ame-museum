@@ -129,6 +129,7 @@ export function lookCss(look: Look = {}, fontCss: (k: string) => string = () => 
 const LATIN = ['Outfit', 'Sora', 'Archivo', 'Plus Jakarta Sans'];
 const WEIGHTS: Record<string, string> = {
   Huninn: '', 'Chocolate Classical Sans': '', 'Cactus Classical Serif': '', Iansui: '', // 只有一種粗細
+  'Chiron Sung HK': ':ital,wght@0,400..700;1,400..700', Jost: ':ital,wght@0,400..700;1,400..700', // 作品名稱要真的斜體
   'LXGW WenKai TC': ':wght@400;700', Newsreader: ':ital,opsz,wght@0,6..72,400..700;1,6..72,400..700',
 }; // 其他都是可變粗細
 export function googleFonts(names: string[]) {
@@ -141,7 +142,7 @@ export function googleFonts(names: string[]) {
 export const PHOTO_TEXT: Record<string, { label: string; fonts: string[]; font: string; css: string }> = {
   sung: { label: 'Chiron Sung', fonts: ['Chiron Sung HK'], font: "'Chiron Sung HK', 'Noto Serif TC', serif", css: '--pt-title:15px;--pt-meta:13px;--pt-about:14px;--pt-ls:.03em' },
   article: { label: 'Same as article', fonts: [], font: 'var(--article-font)', css: '--pt-title:14px;--pt-meta:13px;--pt-about:13px;--pt-ls:.03em' },
-  serif: { label: 'Serif', fonts: ['Newsreader', 'Noto Serif TC'], font: "Newsreader, 'Noto Serif TC', serif", css: '--pt-title:16px;--pt-meta:14px;--pt-about:15px;--pt-ls:.01em;--pt-style:italic' }, // 英文名稱斜體，中文不斜（中文沒有斜體字）
+  serif: { label: 'Serif', fonts: ['Newsreader', 'Noto Serif TC'], font: "Newsreader, 'Noto Serif TC', serif", css: '--pt-title:16px;--pt-meta:14px;--pt-about:15px;--pt-ls:.01em' },
   geometric: { label: 'Geometric', fonts: ['Jost', 'Noto Sans TC'], font: "Jost, 'Noto Sans TC', 'PingFang TC', sans-serif", css: '--pt-title:15px;--pt-meta:13px;--pt-about:14px;--pt-ls:.01em;--pt-align:center;--pt-ml:0px;--pt-max:none;--pt-soft:currentColor' },
 };
 type FontInfo = { name: string; css: string };

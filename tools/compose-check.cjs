@@ -97,7 +97,7 @@ i=Image.open(sys.argv[1]); i.load(); e=i.getexif(); print(json.dumps({'gps':bool
       say(await s.p.locator('.ed-cmp-form').count() === 1 && await s.p.locator('.ed-cmp input[type=date]').count() === 1, `${who} 一次只有一組欄位`);
       await s.p.locator('.ed-cmp-area .rb.r').click(); const e2 = await f.locator('.t').inputValue(); await s.p.locator('.ed-cmp-area .rb.l').click(); say(e2 === '' && await f.locator('.t').inputValue() === 'Rainy window' && await f.locator('.cap').inputValue() === 'A quiet day', `${who} 換照片：每張各自的字`);
       await tab('Post'); await f.locator('.t').fill('Three days'); await f.locator('.cap').fill('First line **bold**'); await see('Preview'); await s.p.waitForSelector(".ed-cmp-pv.on"); await shot(s, `${who}_預覽文章`);
-      say(await pv.locator('h1').first().innerText() === 'Three days' && await pv.locator('.post-body img').count() === 3 && await pv.locator('.plabel cite').first().innerText() === 'Rainy window' && /Taipei.*Dec 20/.test(await pv.locator('.plabel .pl-m').first().innerText()) && await pv.locator('.post-body strong').innerText() === 'bold', `${who} 預覽（文章）：標題、3 張、標籤、粗體都對`);
+      say(await pv.locator('h1').first().innerText() === 'Three days' && await pv.locator('.post-body img').count() === 3 && await pv.locator('.plabel cite').first().innerHTML() === '<i>Rainy window</i>, 2026' && /^Taipei$/.test(await pv.locator('.plabel .pl-m').first().innerText()) && await pv.locator('.post-body strong').innerText() === 'bold', `${who} 預覽（文章）：標題、3 張、標籤、粗體都對`);
       if (!phone) { // Mac：邊改邊變、網頁不重新載入、換照片會捲過去、裁切也看得到
         await pv.locator('body').evaluate(() => (window.__same = 1)); const top = () => pv.locator('body').evaluate(() => scrollY);
         await f.locator('.t').fill('Four days'); await s.p.waitForTimeout(600); const t1 = await pv.locator('h1').first().innerText();
@@ -107,7 +107,7 @@ i=Image.open(sys.argv[1]); i.load(); e=i.getexif(); print(json.dumps({'gps':bool
         await f.locator('.t').fill('Three days'); await s.p.locator('.ed-cmp-th[data-i]').first().click();
       }
       await see('Edit'); await s.p.locator('.ed-cmp-form select').selectOption({ label: 'album' }); await see('Preview'); await s.p.waitForSelector('.ed-cmp-pv.on'); await s.p.waitForTimeout(500); await shot(s, `${who}_預覽相冊`); await pv.locator('.tile').first().click(); await s.p.waitForTimeout(600); await shot(s, `${who}_預覽全螢幕`);
-      say(await pv.locator('.tile').count() === 3 && /3 /.test(await pv.locator('.head .meta').innerText()) && await pv.locator('.lb-t').innerText() === 'Rainy window', `${who} 預覽（相冊）：3 張、點照片全螢幕有標籤`);
+      say(await pv.locator('.tile').count() === 3 && /3 /.test(await pv.locator('.head .meta').innerText()) && await pv.locator('.lb-t').innerHTML() === '<i>Rainy window</i>, 2026', `${who} 預覽（相冊）：3 張、點照片全螢幕有標籤`);
       await see('Edit'); say(await s.p.locator('.ed-cmp-form > .t').inputValue() === 'Three days', `${who} 回到 Edit：字還在`); await s.c.close();
     });
     jobs.push(async () => { // 一張：一組欄位；正在打字時地點回來，字和游標都在；Share

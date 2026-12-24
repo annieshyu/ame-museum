@@ -8,6 +8,7 @@
 //   Mac：左邊 Preview、右邊編輯（網站真的頁面，邊改邊變）；iPhone 上面切換 Edit／Preview
 //   右上 Save＝存著（新文章是草稿）；下面 Share＝發出去
 // 照片一選好就先傳到 GitHub（看得到進度）；按 Share 才一起存進網站（一次存好，約 1 分鐘後網站更新）
+import { workTitle, workMeta } from '../work-label.mjs';
 import { CFG } from './config';
 import { h, toast, canEdit } from './ui';
 import { save, flush, load, getStatus, serialize, type Doc } from './store';
@@ -51,7 +52,6 @@ const aspect = (p: Ph) => { // 寬 ÷ 高
 };
 const placeText = (g: Ph['geo'], l: Level) => (!g || l === 'hide' ? '' : l === 'city' ? g.city : l === 'country' ? g.country : [g.city, g.country].filter(Boolean).join(', '));
 const today = () => new Date().toLocaleDateString('sv-SE');
-const labelDay = (d: string) => { const t = new Date(d + 'T12:00:00Z'); return d && !isNaN(+t) ? t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : ''; };
 const toB64 = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(b); });
 // 照片在 GitHub 上的網址：/uploads/…＝後台上傳的；./x.jpg＝舊文章，照片和文章放在同一個資料夾
 const rawUrl = (md: string, file = '') => `https://raw.githubusercontent.com/${CFG.repo}/${CFG.branch}/${md.startsWith('/uploads/') ? `src/assets${md}` : `${file.replace(/\/[^/]+$/, '')}/${md.replace(/^\.\//, '')}`}`;
@@ -555,7 +555,7 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
     const name = CFG.allHalls.find((x) => x.key === st.hall)?.name || st.hall;
     const back = hd.querySelector('.back, .eyebrow a');
     if (back) back.textContent = album ? `‹ ${name}` : name;
-    const labels = P.map((p) => ({ title: titleOf(p), meta: [p.place, labelDay(p.day)].filter(Boolean).join(' · '), about: p.about.trim() }));
+    const labels = P.map((p) => ({ title: titleOf(p), work: workTitle(titleOf(p), p.day), meta: workMeta(titleOf(p), p.place, p.day), about: p.about.trim() }));
     const lead = hd.querySelector<HTMLElement>('.intro, .lead');
     const md = (t: string) => { const x = document.createElement('p'); x.textContent = t; return x.innerHTML.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/\[([^\]]+)\]\([^)]*\)/g, '<a>$1</a>'); };
     if (album) {
@@ -570,7 +570,7 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
           for (const a of ['srcset', 'sizes', 'width', 'height', 'loading', 'style']) im.removeAttribute(a);
           im.src = urls[i]; return t;
         });
-        t.dataset.i = String(i); t.dataset.full = urls[i]; t.dataset.title = l.title; t.dataset.meta = l.meta; t.dataset.cap = l.about; t.dataset.day = p.day || postDay(); // 排新舊用
+        t.dataset.i = String(i); t.dataset.full = urls[i]; t.dataset.title = l.work; t.dataset.meta = l.meta; t.dataset.cap = l.about; t.dataset.day = p.day || postDay(); // 排新舊用
         return t;
       });
       wall.replaceChildren(...tiles);
@@ -589,7 +589,7 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
       body.append(pp);
       if (!(l.title || l.meta || l.about)) return;
       const c = d.createElement('div'); c.className = 'plabel';
-      for (const [tag, cls, v] of [['cite', '', l.title], ['span', 'pl-m', l.meta], ['span', 'pl-a', l.about]]) if (v) c.append(Object.assign(d.createElement(tag), { className: cls, textContent: v }));
+      for (const [tag, cls, v] of [['cite', '', l.work], ['span', 'pl-m', l.meta], ['span', 'pl-a', l.about]]) if (v) c.append(Object.assign(d.createElement(tag), { className: cls, [tag === 'cite' ? 'innerHTML' : 'textContent']: v }));
       body.append(c);
     });
     return P.map((_, i) => pic(i));

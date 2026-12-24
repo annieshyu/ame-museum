@@ -187,3 +187,6 @@ a, button, summary, [role="button"] { -webkit-tap-highlight-color: transparent; 
 main.page-toned { --bg: var(--aa-bg); --text: var(--aa-text); --muted: var(--aa-muted); --accent: var(--aa-text); --bg-alt: color-mix(in srgb, var(--aa-text) 8%, transparent); --line: color-mix(in srgb, var(--aa-text) 14%, transparent); background: var(--aa-bg); color: var(--aa-text); min-height: 70vh; }
 main.page-toned + .footer { margin-top: 0; }
 body:has(main.page-toned) .nav.nav.nav.nav { background: var(--bg); backdrop-filter: none; } /* 頁首維持實心，跟首頁一樣 */
+
+/* 照片作品名稱開頭的〈：字的左半邊是空的，往左靠才跟下一行對齊（src/work-label.mjs） */
+.wt-q { margin-left: -0.5em; }
