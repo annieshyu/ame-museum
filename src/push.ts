@@ -1,4 +1,4 @@
-// ===== 輪播「慢推」（Ann 12/24 選）：All articles 的直欄、All photograph 的大封面共用這一份，動畫永遠一樣 =====
+// ===== 輪播「慢推」（Ann 12/24 選）：只給 All photograph 的大封面用；All articles 的動畫是定案的，不用這個 =====
 // 一張推一張，慢慢起步、慢慢停；不縮放、不淡入。方向（Studio：Direction）寫在外層的 data-dir：up／down／left／right
 // 內容放兩次：走到底就悄悄跳回同樣的位置（看不出來），所以永遠走不完
 const MOVE = 2400, EASE = 'cubic-bezier(0.37, 0, 0.63, 1)'; // 推一張多久、快慢（正弦：頭尾一樣慢）
@@ -9,7 +9,6 @@ interface Opt {
   half: () => HTMLElement[];  // 兩組的外框：[第一組, 第二組]
   auto: () => boolean;        // Autoplay 開著、而且現在可以換
   rest: () => number;         // 每張停多久（毫秒）
-  wait?: number;              // 第一次多等幾分之幾個來回（兩欄錯開）
   on?: (card: HTMLElement) => void; // 現在是哪一張
 }
 
@@ -25,7 +24,7 @@ export function push(win: HTMLElement, rail: HTMLElement, o: Opt) {
   let anim: Animation | null = null, by = 0, mid = 0; // 正在推的動畫、要推多遠、推到一半時換名字的計時
   let base = 0;       // 上次停好的位置：看手滑了多遠、往哪邊
   let down = false;   // 手指或滑鼠按著
-  let idle = performance.now(), first = true;
+  let idle = performance.now();
 
   const near = () => { const p = pos(), all = o.cards(); return all.length ? all.reduce((a, c) => (Math.abs(at(c) - p) < Math.abs(at(a) - p) ? c : a)) : null; };
   const tell = () => { const c = near(); if (c) o.on?.(c); };
@@ -90,8 +89,8 @@ export function push(win: HTMLElement, rail: HTMLElement, o: Opt) {
   setInterval(() => {
     const now = performance.now(), r = win.getBoundingClientRect();
     if (reduce || down || anim || document.hidden || !o.auto() || !win.clientWidth || r.bottom < 0 || r.top > innerHeight) { if (!anim) idle = now; return; }
-    if (now - idle < o.rest() + (first ? (o.wait || 0) * (o.rest() + MOVE) : 0)) return;
-    first = false; step();
+    if (now - idle < o.rest()) return;
+    step();
   }, 100);
 
   return {

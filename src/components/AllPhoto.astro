@@ -2,7 +2,7 @@
 // 首頁「All photograph」：左邊列出所有相簿，右邊一張正方形大封面（照 Ann 選的 Rinko Kawauchi 網站）
 //   Mac：滑鼠移到名字上，大圖流暢淡入那本的封面；點名字或大圖＝進那本相簿
 //   iPhone：大圖在上、名單在下；點名字或在大圖上左右滑＝換封面，點大圖或已選的名字＝進那本相簿
-//   動畫跟 All articles 同一套（src/push.ts 慢推）：每隔幾秒推一張、頭尾相接，也可以用手滑或滑鼠拖；滑鼠移到封面上微微放大
+//   動畫是自己的慢推（src/push.ts）、方向可選，跟 All articles 不同（Ann 12/24）：每張停幾秒再推下一張、頭尾相接，也可以用手滑或滑鼠拖；滑鼠移到封面上微微放大
 import { Image } from 'astro:assets';
 import { url, ed } from '../site';
 import { getImage, albumPhotos, type Post } from '../media';

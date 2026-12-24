@@ -46,12 +46,11 @@ const POSTS = {
   bg: '', // 底色（空白＝全站底色）
   hall: '' as string | string[], sort: 'date', custom: [] as string[], count: 7, // 放哪些資料夾（空白＝全部）、排序、最多幾篇（直欄＝每個資料夾各幾篇）
   visible: 3, bigFirst: true, cover: true, showMeta: true, showSummary: true, auto: false, speed: 2.5, video: true,
-  dir: 'up', // 慢推的方向 up｜down｜left｜right（Columns 和 All photograph 用；src/push.ts）
 };
 export const SECTIONS = {
   latest: { ...POSTS, title: "What's new!" },
   all: { ...POSTS, title: 'All articles', layout: 'strip', bg: '#DDCFB5', auto: true, speed: 3 },
-  photos: { ...POSTS, title: 'All photograph', layout: 'cover', bg: '#EAEEEE', count: 50, auto: true, speed: 3 }, // 所有相簿：名單＋大封面
+  photos: { ...POSTS, title: 'All photograph', layout: 'cover', bg: '#EAEEEE', count: 50, auto: true, speed: 3, dir: 'up' }, // 所有相簿：名單＋大封面
 };
 export const viewOf = (v: unknown) => (['gallery', 'columns', 'grid', 'strip'].includes(String(v)) ? String(v) : 'wheel');
 // 一區自己的底色：底色淺就配深色字、底色深就配淺色字（怎麼選都看得清楚）
