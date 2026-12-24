@@ -2,7 +2,7 @@
 // 首頁「All photograph」：左邊列出所有相簿，右邊一張正方形大封面（照 Ann 選的 Rinko Kawauchi 網站）
 //   Mac：滑鼠移到名字上，大圖流暢淡入那本的封面；點名字或大圖＝進那本相簿
 //   iPhone：大圖在上、名單在下；點名字或在大圖上左右滑＝換封面，點大圖或已選的名字＝進那本相簿
-//   動畫跟 All articles 同一套（Ann 12/23，改一邊要一起改）：每隔幾秒往上換一張、頭尾相接，也可以在大圖上上下滑；滑鼠移到封面上微微放大
+//   動畫跟 All articles 同一套（src/push.ts 慢推）：每隔幾秒推一張、頭尾相接，也可以用手滑或滑鼠拖；滑鼠移到封面上微微放大
 import { Image } from 'astro:assets';
 import { url, ed } from '../site';
 import { getImage, albumPhotos, type Post } from '../media';
@@ -30,29 +30,36 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
   {/* 封面排成一直排放兩次，往上捲過一組就悄悄接回開頭（跟 All articles 的直欄一樣）；名單已經有連結，讀螢幕和 Tab 跳過這裡 */}
   <div class="ap-stage" aria-hidden="true">
     <div class="ap-win">
-      {[0, 1].map(() => (
-        <div class="ap-set">
-          {list.map(({ p, href, img }, i) => (
-            <a class="ap-img" data-id={p.id} href={href} tabindex="-1" hidden={i >= count} draggable="false">{img && <Image src={img} alt="" widths={[500, 900, 1400]} sizes="(max-width: 833px) 100vw, 680px" draggable="false" />}</a>
-          ))}
-        </div>
-      ))}
+      <div class="ap-rail">
+        {[0, 1].map(() => (
+          <div class="ap-set">
+            {list.map(({ p, href, img }, i) => (
+              <a class="ap-img" data-id={p.id} href={href} tabindex="-1" hidden={i >= count} draggable="false">{img && <Image src={img} alt="" widths={[500, 900, 1400]} sizes="(max-width: 833px) 100vw, 680px" draggable="false" />}</a>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   </div>
 </div>
 
 <script>
+  import { push } from '../push';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.querySelectorAll<HTMLElement>('.allphoto').forEach((sec) => {
     const stage = sec.querySelector<HTMLElement>('.ap-stage')!, win = sec.querySelector<HTMLElement>('.ap-win')!, box = sec.querySelector<HTMLElement>('.ap-list')!;
     const sets = [...sec.querySelectorAll<HTMLElement>('.ap-set')], allNames = [...sec.querySelectorAll<HTMLAnchorElement>('.ap-name')];
     const inSet = (s: HTMLElement) => [...s.querySelectorAll<HTMLElement>('.ap-img:not([hidden])')];
     let names: HTMLAnchorElement[] = [], one: HTMLElement[] = [], two: HTMLElement[] = []; // 名單、第一組封面、第二組封面
-    let cur = 0, held = 0, moved = 0; // held：手在滑，到這個時間之前不自動換；moved：上次自動換的時間
-    const every = () => Math.max(1, Number(sec.dataset.speed) || 3) * 1000;
-    const hold = () => { held = performance.now() + every(); };
-    const half = () => (two[0]?.offsetTop ?? 0) - (one[0]?.offsetTop ?? 0);
-    const home = (i: number) => (names.length > 1 ? two : one)[i]?.offsetTop ?? 0; // 第 i 本平常停的位置（第二組，上下都滑得動）
+    let cur = 0, moved = 0; // moved：上次自己換的時間
+    const run = push(win, sec.querySelector<HTMLElement>('.ap-rail')!, {
+      cards: () => [...one, ...two],
+      half: () => (two.length ? sets : []),
+      auto: () => sec.dataset.auto === 'on' && names.length > 1 && !box.matches(':hover'), // 滑鼠停在名單上時不換（看的是她指的那一本）
+      rest: () => Math.max(1, Number(sec.dataset.speed) || 3) * 1000,
+      on: (c) => { const i = [...one, ...two].indexOf(c) % names.length; if (i !== cur) { moved = performance.now(); mark(i); } },
+    });
+    const home = (i: number) => { const c = (names.length > 1 ? two : one)[i]; return c ? run.at(c) : 0; }; // 第 i 本平常停的位置（第二組，兩邊都滑得動）
 
     // 名單上亮起現在這本；名單比畫面長時捲到看得到（只捲名單，不動整頁）
     const mark = (i: number) => {
@@ -65,20 +72,23 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
     };
     // 選名字：直接換到那一本，原本看到的樣子留在上面淡掉。滑很快時一層一層接著淡，不會閃
     const show = (i: number) => {
-      if (!names[i] || (i === cur && Math.abs(win.scrollTop - home(i)) % (half() || 1) < 2)) return;
+      if (!names[i]) return;
+      run.freeze();
+      const all = [...one, ...two], p = run.pos(), x = run.flat(), size = x ? win.clientWidth : win.clientHeight;
+      if (i === cur && all.some((m, k) => k % names.length === i && Math.abs(run.at(m) - p) < 2)) return;
       if (!reduce) {
-        const y = win.scrollTop, h = win.clientHeight, old = document.createElement('div');
+        const old = document.createElement('div');
         old.className = 'ap-old';
-        for (const m of [...one, ...two]) if (m.offsetTop < y + h && m.offsetTop + m.offsetHeight > y) {
+        for (const m of all) if (run.at(m) < p + size && run.at(m) + size > p) {
           const c = m.cloneNode(true) as HTMLElement;
-          c.style.cssText = `position:absolute;left:0;top:${m.offsetTop - y}px;width:100%;height:${m.offsetHeight}px`;
+          c.style.cssText = `position:absolute;${x ? 'top:0;left' : 'left:0;top'}:${run.at(m) - p}px;width:100%;height:100%`;
           c.querySelector('img')?.setAttribute('decoding', 'sync');
           old.append(c);
         }
         win.after(old); // 放在更早的那幾層下面
         old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' }).finished.finally(() => old.remove());
       }
-      win.scrollTop = home(i);
+      run.set(home(i));
       mark(i);
     };
 
@@ -86,37 +96,22 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
     addEventListener('pointerdown', (e) => { type = e.pointerType; }, { capture: true, passive: true });
     allNames.forEach((n) => {
       const i = () => names.indexOf(n);
-      n.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hold(); show(i()); } });
-      n.addEventListener('focus', () => { if (n.matches(':focus-visible')) { hold(); show(i()); } }); // 鍵盤 Tab 也會換
+      n.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { show(i()); } });
+      n.addEventListener('focus', () => { if (n.matches(':focus-visible')) { show(i()); } }); // 鍵盤 Tab 也會換
       // 手指：第一下選、再點一下進去；剛好自動換到這本時（1 秒內）也只算選，不會突然跳走
-      n.addEventListener('click', (e) => { const just = performance.now() - moved < 1000; hold(); if (type !== 'mouse' && (i() !== cur || just)) { e.preventDefault(); show(i()); } });
+      n.addEventListener('click', (e) => { const just = performance.now() - moved < 1000; if (type !== 'mouse' && (i() !== cur || just)) { e.preventDefault(); show(i()); } });
     });
 
-    // 上下滑：停下來之後把位置挪回同一段（內容一樣，看不出來），所以永遠捲不完；名單跟著亮
-    let st = 0;
-    win.addEventListener('scroll', () => {
-      clearTimeout(st);
-      st = window.setTimeout(() => {
-        const h = half(); if (names.length < 2 || h < 10) return;
-        if (win.scrollTop >= h * 1.5) win.scrollTop -= h; else if (win.scrollTop < h * 0.5) win.scrollTop += h;
-      }, 160);
-      const all = [...one, ...two]; if (!all.length || !win.clientHeight) return;
-      const near = all.reduce((a, m) => (Math.abs(m.offsetTop - win.scrollTop) < Math.abs(a.offsetTop - win.scrollTop) ? m : a));
-      const i = all.indexOf(near) % names.length;
-      if (i !== cur) mark(i);
-    }, { passive: true });
-    ['wheel', 'touchstart', 'touchmove', 'pointerdown'].forEach((ev) => win.addEventListener(ev, hold, { passive: true }));
-    // 手指在大圖上左右滑＝換下一本／上一本，頭尾相接
+    // 上下走的時候，手指左右滑＝換下一本／上一本
     let x = 0, y = 0;
     win.addEventListener('touchstart', (e) => { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true });
     win.addEventListener('touchend', (e) => {
       const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y;
-      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-      e.preventDefault(); hold();
-      show((cur + (dx < 0 ? 1 : names.length - 1)) % names.length);
+      if (run.flat() || names.length < 2 || Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      e.preventDefault(); run.step(dx < 0 ? 1 : -1, 900);
     });
 
-    // 照名單現在的順序、顯示幾本排好封面，從第一本開始（Studio 改了順序、Max albums 會發出 ame:photos）
+    // 照名單現在的順序、顯示幾本排好封面，從第一本開始（Studio 改了順序、Max albums、Direction 會發出 ame:photos）
     const redo = () => {
       const row = ([...box.children] as HTMLElement[]).filter((l) => !l.hidden);
       names = row.map((l) => l.querySelector<HTMLAnchorElement>('.ap-name')!);
@@ -128,26 +123,13 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
       sets[1].hidden = names.length < 2; // 只有一本：不捲
       one = inSet(sets[0]); two = names.length < 2 ? [] : inSet(sets[1]);
       win.classList.toggle('single', names.length < 2);
-      box.scrollTop = 0; mark(0); win.scrollTop = home(0);
+      run.aim(); box.scrollTop = 0; mark(0); run.set(home(0));
     };
     sec.addEventListener('ame:photos', redo);
     redo();
-    new ResizeObserver(() => { win.scrollTop = home(cur); }).observe(win); // 大小變了（或剛顯示出來）：停回現在這本
+    new ResizeObserver(() => { run.set(home(cur)); }).observe(win); // 大小變了（或剛顯示出來）：停回現在這本
     // 快捲到這一區時先把全部封面讀好，滑過名字才不會空白
     new IntersectionObserver((es, io) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); win.querySelectorAll('img').forEach((m) => { m.loading = 'eager'; }); } }, { rootMargin: '100% 0px' }).observe(sec);
-
-    // Autoplay、Speed：跟 All articles 一樣，每隔幾秒往上換一張；滑鼠停在名單上時不換（看的是她指的那一本）
-    let last = performance.now();
-    setInterval(() => {
-      const now = performance.now();
-      if (sec.dataset.auto !== 'on') { last = now; return; }
-      if (now - last < every()) return;
-      last = now;
-      if (reduce || names.length < 2 || now < held || !win.clientWidth || box.matches(':hover')) return;
-      const r = win.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
-      const next = [...one, ...two].find((m) => m.offsetTop > win.scrollTop + 4);
-      if (next) { moved = now; win.scrollTo({ top: next.offsetTop, behavior: 'smooth' }); }
-    }, 200);
   });
 </script>
 
@@ -172,12 +154,20 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
   .ap-name svg { display: none; }
   /* 大封面：每本都裁成一樣的正方形 */
   .ap-stage { position: relative; isolation: isolate; flex: none; width: min(62%, 640px); aspect-ratio: 1; overflow: hidden; border-radius: var(--radius); -webkit-touch-callout: none; }
-  .ap-win { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; scroll-snap-type: y mandatory; touch-action: pan-y; }
+  .ap-win { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .ap-rail { will-change: transform; }
   .ap-win.single { overflow: hidden; }
   .ap-win::-webkit-scrollbar { display: none; }
   .ap-set { display: flex; flex-direction: column; gap: clamp(24px, 3vw, 40px); padding-bottom: clamp(24px, 3vw, 40px); } /* 兩張之間的距離跟 All articles 一樣 */
-  .ap-win.single .ap-set { padding: 0; }
-  .ap-img { display: block; flex: none; aspect-ratio: 1; overflow: hidden; border-radius: var(--radius); scroll-snap-align: start; }
+  .ap-win.single .ap-set.ap-set { padding: 0; }
+  .ap-img { display: block; flex: none; aspect-ratio: 1; overflow: hidden; border-radius: var(--radius); }
+  /* Direction：左右走排成一橫排；往下、往右把順序倒過來 */
+  .ap-win.x { overflow: auto hidden; overscroll-behavior: contain auto; touch-action: auto; }
+  .ap-win.x .ap-rail { display: flex; width: max-content; height: 100%; }
+  .ap-win.x .ap-set { flex: none; flex-direction: row; height: 100%; padding: 0 clamp(24px, 3vw, 40px) 0 0; }
+  .ap-win.x .ap-img { height: 100%; }
+  .ap-win.rev .ap-set { flex-direction: column-reverse; }
+  .ap-win.x.rev .ap-set { flex-direction: row-reverse; }
   .ap-img :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
   @media (hover: hover) { .ap-stage:hover .ap-img :global(img) { transform: scale(1.035); } } /* 滑過微微放大：跟 All articles 的卡片一樣 */
   .ap-stage :global(.ap-old) { position: absolute; inset: 0; pointer-events: none; }

@@ -1,5 +1,5 @@
 ---
-// 首頁文章區塊的「Columns」排法（All articles 用這個；What's new! 也能選）：大標題＋長箭頭（點了到全部文章），下面一個資料夾一直欄，文章自己慢慢往上輪播、頭尾相接
+// 首頁文章區塊的「Columns」排法（All articles 用這個；What's new! 也能選）：大標題＋長箭頭（點了到全部文章），下面一個資料夾一直欄，文章自己慢慢輪播、頭尾相接（src/push.ts 慢推，跟 All photograph 同一套）
 // 照 Ann 給的 Möbius 截圖；一直欄＝首頁「樣子」選「直欄輪播」的資料夾，連在一起的會併成同一區
 import { Image } from 'astro:assets';
 import { url, formatDate, getHall, ed, when, IS_PREVIEW } from '../site';
@@ -48,29 +48,19 @@ const { title, titleAttrs, strips, speed, auto = true, ids } = Astro.props;
 
 <script>
   import { isPhone } from '../phone';
+  import { push } from '../push';
   // 底色跟著捲動一起變：這一區從畫面底部往上進來時，整個畫面的藍慢慢混成米色（--p 0→1），停好時就是米色；往回捲就慢慢變回藍
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // 直欄：每隔幾秒（All articles 自己的「多久換一篇」，預設 3 秒）往上換一篇；手指或觸控板也可以上下滑，滑的時候先不自動換
-  // 同一組文章放兩次：停下來時如果捲過第一組，就悄悄跳回同樣的位置（內容一模一樣，看不出來），所以永遠捲不完
-  document.querySelectorAll<HTMLElement>('.aa-win').forEach((win, si) => {
+  // 直欄：每篇停幾秒（Studio 的 Speed）就推下一篇；也可以用手滑、滑鼠拖
+  document.querySelectorAll<HTMLElement>('.aa-win').forEach((win) => {
     const rail = win.querySelector<HTMLElement>('.rail')!;
     const sets = rail.querySelectorAll<HTMLElement>('.set');
-    // 每次都讀 rail 上的設定：Studio 改 Autoplay、Speed 馬上生效
-    const off = () => rail.dataset.auto === 'off'; // Autoplay 關掉＝不自動換
-    const every = () => Math.max(1, Number(rail.dataset.speed) || 4) * 1000;
-    const half = () => sets[1].offsetTop - sets[0].offsetTop;
     const cards = () => [...rail.querySelectorAll<HTMLElement>('.ccard:not([hidden])')];
-    let held = 0; // 手在滑：到這個時間之前不自動換
-    const hold = () => { held = performance.now() + every(); };
-    // 停下來之後才把位置挪回同一段（滑動中不動它，才不會閃）
-    const settle = () => {
-      const h = half(); if (h < 10) return;
-      if (win.scrollTop >= h * 1.5) win.scrollTop -= h;
-      else if (win.scrollTop < h * 0.5) win.scrollTop += h;
-    };
-    let st = 0;
-    win.addEventListener('scroll', () => { clearTimeout(st); st = window.setTimeout(settle, 160); }, { passive: true });
-    ['wheel', 'touchstart', 'touchmove', 'pointerdown'].forEach((ev) => win.addEventListener(ev, hold, { passive: true }));
+    const run = push(win, rail, {
+      cards, half: () => [...sets],
+      auto: () => rail.dataset.auto !== 'off', // 每次都讀 rail 上的設定：Studio 改 Autoplay、Speed 馬上生效
+      rest: () => Math.max(1, Number(rail.dataset.speed) || 3) * 1000,
+      wait: ([...win.closest('.strips')!.children].indexOf(win.parentElement!) % 2) / 2, // 兩欄錯開一點時間換，不會同時動
+    });
     // 卡片大小：直欄的高度剛好放下整數張卡片（不切到文字），照片高度跟著調，選最接近好看比例的張數
     // （電腦照片約 4:3 橫）；照片不管原本橫的直的，都裁中間填滿
     const fit = () => {
@@ -85,10 +75,11 @@ const { title, titleAttrs, strips, speed, auto = true, ids } = Astro.props;
       const gap = parseFloat(getComputedStyle(sets[0]).rowGap) || 0;
       const capH = c.querySelector<HTMLElement>('.cap')!.offsetHeight;
       const avail = win.clientHeight, w = win.clientWidth;
+      win.style.setProperty('--cw', `${w}px`); // 左右走：一次一張，跟欄一樣寬
       // iPhone（Ann 12/13 定案）：照片固定 3:4 直的，一欄一張，下一篇露出半張照片；每台 iPhone 都一樣
       if (isPhone()) {
         const ph = Math.round(w * 4 / 3);
-        const h = Math.min(avail, ph + capH + gap + Math.round(ph / 2));
+        const h = run.flat() ? ph + capH : Math.min(avail, ph + capH + gap + Math.round(ph / 2)); // 左右走：下一篇在旁邊，下面不露
         win.style.setProperty('--ph', `${ph}px`);
         win.style.height = `${h}px`; win.style.flex = 'none';
         sec?.classList.add('fitted');
@@ -96,7 +87,7 @@ const { title, titleAttrs, strips, speed, auto = true, ids } = Astro.props;
       }
       const target = 4 / 3;
       let best = { k: 1, ph: avail - capH, score: Infinity };
-      for (let k = 1; k <= 4; k++) {
+      for (let k = 1; k <= (run.flat() ? 1 : 4); k++) {
         const ph = (avail - (k - 1) * gap) / k - capH;
         if (ph < 80) break;
         const score = Math.abs(Math.log(w / ph / target));
@@ -106,22 +97,13 @@ const { title, titleAttrs, strips, speed, auto = true, ids } = Astro.props;
       win.style.height = `${best.k * (Math.floor(best.ph) + capH) + (best.k - 1) * gap}px`; win.style.flex = 'none';
       sec?.classList.add('fitted');
     };
-    // 起點：第二組的開頭（上下都滑得動）；兩欄錯開半篇
-    const start = () => { const c = cards(); const k = Math.floor(c.length / 2); win.scrollTop = c[k]?.offsetTop ?? half(); };
+    // 起點：第二組的開頭（兩邊都滑得動）
+    const start = () => { const c = cards(), k = run.back() ? 0 : Math.floor(c.length / 2); if (c[k]) run.set(run.at(c[k])); }; // 往下、往右：從第一組開始
     // 沒顯示（Studio 選了別的 View）：量不到大小，等顯示了再排
     let ready = false;
-    const redo = (again = false) => { if (!win.clientWidth) { ready = false; return; } fit(); if (!ready || again) { ready = true; start(); } else settle(); };
+    const now = () => { const p = run.pos(), a = cards().map((c) => Math.abs(run.at(c) - p)); return a.indexOf(Math.min(...a)); }; // 現在停在第幾張
+    const redo = (again = false) => { if (!win.clientWidth) { ready = false; return; } run.aim(); fit(); const c = cards()[now()]; if (!ready || again) { ready = true; start(); } else if (c) run.set(run.at(c)); };
     redo(); addEventListener('resize', () => redo()); addEventListener('load', () => redo(true)); addEventListener('ame:strip', () => redo(true));
-    const step = () => {
-      if (reduce || performance.now() < held) return;
-      if (!win.clientWidth) return;
-      const r = win.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
-      const next = cards().find((c) => c.offsetTop > win.scrollTop + 4); // 下一篇的上緣對齊窗的上緣
-      if (next) win.scrollTo({ top: next.offsetTop, behavior: 'smooth' });
-    };
-    // 兩欄錯開一點時間換，不會同時動
-    let last = performance.now() + si * (every() / 2);
-    setInterval(() => { const now = performance.now(); if (off()) last = now; else if (now - last >= every()) { last = now; step(); } }, 200); // 0.2 秒看一次：Studio 改秒數馬上照新的算
   });
 </script>
 
@@ -143,9 +125,17 @@ const { title, titleAttrs, strips, speed, auto = true, ids } = Astro.props;
   .sname:hover { text-decoration: none; color: var(--text); }
   /* 看得到的窗：上下邊緣淡出 */
   /* 看得到的窗：邊緣切齊（不淡出）；可以上下滑，捲軸藏起來 */
-  .win { position: relative; height: clamp(420px, 62vh, 640px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .win { position: relative; height: clamp(420px, 62vh, 640px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; user-select: none; -webkit-user-select: none; }
   .win::-webkit-scrollbar { display: none; }
   .set { display: flex; flex-direction: column; gap: clamp(24px, 3vw, 40px); padding-bottom: clamp(24px, 3vw, 40px); }
+  .rail { will-change: transform; }
+  /* Direction：左右走排成一橫排；往下、往右把順序倒過來 */
+  .win.x { overflow: auto hidden; overscroll-behavior: contain auto; }
+  .win.x .rail { display: flex; width: max-content; }
+  .win.x .set { flex: none; flex-direction: row; padding: 0 clamp(24px, 3vw, 40px) 0 0; }
+  .win.x .ccard { flex: none; width: var(--cw); }
+  .win.rev .set { flex-direction: column-reverse; }
+  .win.x.rev .set { flex-direction: row-reverse; }
 
   /* 卡片：照片、日期、標題、一行簡介（跟三欄錯落同一種） */
   .ccard { display: block; color: var(--text); text-decoration: none; }
