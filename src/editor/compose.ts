@@ -12,10 +12,11 @@ import { workTitle, workMeta } from '../work-label.mjs';
 import { CFG } from './config';
 import { h, toast, canEdit } from './ui';
 import { save, flush, load, getStatus, serialize, type Doc } from './store';
-import { uploadBlob } from './gh';
+import { uploadBlob, readBlob } from './gh';
 import { pickMany, uploadAudio, uploadVideo, uploadImage, stamp, IMAGE_TYPES } from './files';
 import { articleEditor, parseBody, type Shot, type Block } from './article';
 import type { Shared } from './share';
+import { keepPut, keepDrop, hold, type Kept } from './keep';
 import { readExif, stripExif, placeOf } from './exif';
 import { HOLD } from './gesture';
 import { swipeSheet } from './swipe';
@@ -41,7 +42,9 @@ type Ph = {
   file?: File; // 沒傳成功的：點一下重傳
   seen?: { k: string; url: string }; // Preview 用的裁好小圖
   mini?: { url: string; c: HTMLCanvasElement }; // Preview 用的縮小原圖（解一次就好，換比例才快）
-  baked?: string; // 上次存的時候已經照這個比例、位置裁好了（再存不用重做）
+  md0?: string; // 沒裁過的那張在網站上的檔名
+  at?: string; // md 是哪一種裁法（空的＝沒裁）
+  cut?: { k: string; name: string; sha?: string; job: Promise<string> }; // 裁好、先傳好的那張（停手一下就先做，按 Save 不用等）
 };
 const RATIOS: [string, string][] = [['orig', 'Original'], ['1:1', '1:1'], ['5:4', '5:4'], ['4:3', '4:3'], ['16:9', '16:9']];
 const LEVELS: [Level, string][] = [['city', 'City'], ['cc', 'City, Country'], ['country', 'Country'], ['hide', 'Hide']];
@@ -89,7 +92,8 @@ const cropRect = (p: Ph) => {
   const y = Math.min(Math.max(p.cy * p.h - ch / 2, 0), p.h - ch);
   return { x, y, cw, ch };
 };
-const cropped = (p: Ph) => p.ratio !== 'orig' || p.z > 1.001 || upright(p) !== p.h > p.w;
+// 選的比例剛好就是照片原本的（iPhone 照片本來就是 4:3）：不用裁，原檔直接用
+const cropped = (p: Ph) => { const r = cropRect(p); return p.w - r.cw > p.w * .004 || p.h - r.ch > p.h * .004; };
 const bakeKey = (p: Ph) => `${p.ratio}|${upright(p)}|${p.z}|${p.cx}|${p.cy}`;
 async function cropBlob(p: Ph): Promise<Blob> {
   const src = p.src ?? (await (await fetch(p.url)).blob());
@@ -123,15 +127,18 @@ export type Done = { id: string; file: string; title: string; hall: string; draf
 let open = false;
 
 // 打開編輯頁：hall＝新文章放哪個資料夾；file＝修改這篇；shared＝iPhone 分享進來的
-export async function openCompose(opt: { hall?: string; file?: string; shared?: Shared }, onDone?: (d: Done) => void): Promise<void> {
+export async function openCompose(opt: { hall?: string; file?: string; shared?: Shared; kept?: Kept }, onDone?: (d: Done) => void): Promise<void> {
   if (open || !canEdit()) return;
   open = true;
   // iPhone：要在按 ＋ 的當下打開「照片」
-  const first: Promise<File[]> | null = opt.file || opt.shared ? null : pickMany(IMAGE_TYPES);
+  const first: Promise<File[]> | null = opt.file || opt.shared || opt.kept ? null : pickMany(IMAGE_TYPES);
   let doc: Doc | null = null;
+  const kept = opt.kept?.state;
+  if (kept?.path) try { doc = await load(kept.path); if (!Object.keys(doc.fm || {}).length) doc = null; } catch { open = false; toast('Cannot open your unsaved changes. Check the connection and try again'); return; }
   if (opt.file) try { doc = await load(opt.file); } catch { open = false; toast('Cannot open this post. Check the connection and try again'); return; }
 
-  const hall0 = keyOf(doc?.fm?.hall || opt.hall || '');
+  const file0 = opt.file || kept?.from || ''; // 一打開就是在改這一篇（空的＝新的）
+  const hall0 = keyOf(kept?.st.hall || doc?.fm?.hall || opt.hall || '');
   const st = {
     step: 'edit' as 'edit' | 'done', view: 'edit' as 'edit' | 'preview',
     tab: 'post' as 'photo' | 'post', // 最上面切到哪一頁：照片／整本（整篇）
@@ -155,11 +162,11 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
     md: (keys) => picMd(keys.map((k) => all.get(k)!).filter(Boolean)),
     open: (k) => { st.sel = Math.max(0, P.findIndex((p) => p.key === k)); st.tab = 'photo'; render(); },
     retry: (k) => { const p = all.get(k); if (p?.file) p.job = upload(p, p.file); },
-    replace: (k) => pickMany(IMAGE_TYPES).then(([f]) => { const p = all.get(k); if (f && p) { Object.assign(p, { ratio: 'orig', v: undefined, z: 1, cx: .5, cy: .5, md: undefined, raw: undefined, baked: undefined, mini: undefined, w: 1, h: 1 }); p.job = upload(p, f); live(); } }),
+    replace: (k) => pickMany(IMAGE_TYPES).then(([f]) => { const p = all.get(k); if (f && p) { Object.assign(p, { ratio: 'orig', v: undefined, z: 1, cx: .5, cy: .5, md: undefined, md0: undefined, at: undefined, cut: undefined, sha: undefined, name: undefined, raw: undefined, mini: undefined, w: 1, h: 1 }); p.job = upload(p, f); live(); } }),
     pick: (put, max) => pickMany(IMAGE_TYPES).then((fs) => put(take(fs.slice(0, max)).map((p) => p.key))),
     paste: (fs, put) => put(take(fs).map((p) => p.key)),
     changed: () => { pull(); live(); },
-    src: (md) => { if (!url0.has(md)) url0.set(md, rawUrl(md, doc?.path || opt.file)); return url0.get(md)!; },
+    src: (md) => { if (!url0.has(md)) url0.set(md, rawUrl(md, doc?.path || file0)); return url0.get(md)!; },
   });
   // 文章：照片的順序就是內文裡的順序
   const pull = () => { if (album()) return; const cur = P[st.sel]?.key; P.splice(0, P.length, ...art.keys().map((k) => all.get(k)!).filter(Boolean)); const i = P.findIndex((p) => p.key === cur); st.sel = i >= 0 ? i : Math.min(st.sel, Math.max(0, P.length - 1)); };
@@ -172,7 +179,7 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
   };
   // 網站上的照片 → 這裡的照片
   const oldPh = (x: Shot, file: string, raw = ''): Ph => {
-    const p: Ph = { key: 'm' + count++, old: true, url: rawUrl(x.md, file), w: 1, h: 1, ratio: 'orig', z: 1, cx: .5, cy: .5, title: x.alt, about: x.about, day: x.day, place: x.place, level: 'cc', state: 'ok', md: x.md };
+    const p: Ph = { key: 'm' + count++, old: true, url: rawUrl(x.md, file), w: 1, h: 1, ratio: 'orig', z: 1, cx: .5, cy: .5, title: x.alt, about: x.about, day: x.day, place: x.place, level: 'cc', state: 'ok', md: x.md, md0: x.md };
     if (raw) p.raw = { md: raw, snap: labelSnap(p) };
     all.set(p.key, p);
     const i = new Image(); i.onload = () => { p.w = i.naturalWidth; p.h = i.naturalHeight; strip(); art.sync(); if (P[st.sel] === p) paint(); }; i.src = p.url;
@@ -190,6 +197,38 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
   };
   if (doc) fillFrom(doc); else art.load([]);
 
+  // ---- 改到一半的內容留在這台裝置（keep.ts）----
+  const id0 = kept?.id || stamp(); // 新的一篇：一開始就決定編號，回來接著存還是同一篇
+  const keepKey = opt.kept?.key || opt.shared?.key || file0 || `new:${id0}`;
+  let free: (() => void) | null = null, keepTimer = 0, gone = false;
+  hold(keepKey).then((f) => { free = f; if (gone) f?.(); });
+  const shareDone = () => { if (keepKey.startsWith('share:')) sessionStorage.removeItem('ame-share'); };
+  const FIELDS = ['key', 'w', 'h', 'ratio', 'v', 'z', 'cx', 'cy', 'title', 'about', 'day', 'place', 'geo', 'level', 'autoDay', 'autoPlace', 'name', 'sha', 'md', 'md0', 'at', 'raw', 'old'] as const;
+  const keepNow = () => {
+    clearTimeout(keepTimer);
+    if (gone) return;
+    if (!dirty()) { keepDrop(keepKey); return; }
+    keepPut({ key: keepKey, at: Date.now(), state: { id: id0, path: doc?.path || '', from: file0, st: { ...st, busy: '', step: 'edit', view: 'edit' }, mine, first0, made, body: art.md((k) => `PHOTO⟦${k}⟧`),
+      ps: P.map((q) => ({ ...Object.fromEntries(FIELDS.map((f) => [f, q[f]])), blob: q.sha || q.md ? undefined : q.src || q.file })) } }); // 還沒傳好的照片：連照片一起留
+  };
+  const keepSoon = () => { clearTimeout(keepTimer); keepTimer = window.setTimeout(keepNow, 500); };
+  const onHide = () => { if (document.hidden) keepNow(); };
+  document.addEventListener('visibilitychange', onHide); addEventListener('pagehide', keepNow);
+  function restore() {
+    Object.assign(st, kept.st); mine = kept.mine; first0 = kept.first0; made = kept.made;
+    P.splice(0, P.length); all.clear();
+    for (const { blob, ...q } of kept.ps) {
+      const p: Ph = { ...q, url: q.old ? rawUrl(q.md0, doc?.path || kept.path) : '', state: q.sha || q.md ? 'ok' : 'up' };
+      count = Math.max(count, Number(p.key.slice(1)) + 1 || 0);
+      all.set(p.key, p); P.push(p);
+      if (p.state === 'up') { if (blob) { p.url = URL.createObjectURL(blob); p.job = upload(p, blob); } else p.state = 'bad'; }
+      else if (p.old) { if (p.w === 1) { const i = new Image(); i.onload = () => { p.w = i.naturalWidth; p.h = i.naturalHeight; strip(); art.sync(); paint(); }; i.src = p.url; } }
+      else readBlob(p.sha!).then((b) => { p.src = b; p.url = URL.createObjectURL(b); strip(); art.sync(); paint(); live(); }).catch(() => { p.state = 'bad'; strip(); art.sync(); sync(); });
+    }
+    art.load(String(kept.body).split(/(?:^|\n\n)PHOTO⟦([^⟧]*)⟧(?=\n\n|$)/).flatMap((x, i): ({ keys: string[] } | { md: string })[] => (i % 2 ? [{ keys: x.split(',').filter((k) => all.has(k)) }].filter((b) => b.keys.length) : parseBody(x).map((b) => ({ md: 'md' in b ? b.md : b.raw })))));
+    pull();
+  }
+
   // ---- 畫面 ----
   const root = h('div.ed-cmp', { role: 'dialog', 'aria-modal': 'true' });
   const box = h('div.ed-cmp-box');
@@ -200,12 +239,13 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
   const snap = () => JSON.stringify([st.title, st.summary, st.hall, st.date, st.featured, st.audio, st.audioLink, st.video, st.cover, st.join, album() ? '' : art.md((k) => `[${k}]`), P.map((q) => [q.key, q.ratio, q.v ?? null, q.z, q.cx, q.cy, q.title, q.about, q.day, q.place])]);
   let savedSnap = snap();
   const dirty = () => st.step !== 'done' && snap() !== savedSnap;
-  const shut = () => { root.remove(); document.documentElement.classList.remove('ed-cmp-open'); removeEventListener('keydown', onKey, true); removeEventListener('resize', onResize); art.off(); open = false; opt.shared?.done(); };
+  const shut = (drop = true) => { gone = true; clearTimeout(keepTimer); if (drop) keepDrop(keepKey); free?.(); document.removeEventListener('visibilitychange', onHide); removeEventListener('pagehide', keepNow); root.remove(); document.documentElement.classList.remove('ed-cmp-open'); removeEventListener('keydown', onKey, true); removeEventListener('resize', onResize); art.off(); open = false; shareDone(); };
   const onResize = () => { fit(); if (phone !== isPhone()) render(); else paint(); };
   // 關閉（✕、往下滑、Esc、點視窗外面）：有還沒存的改動就像 Word 一樣問：Save／Don't Save／Cancel
   let asking: HTMLElement | null = null;
   const close = () => {
     if (asking) return;
+    if (st.busy) { shut(false); toast('Saving…', 60000); return; } // 正在存：直接關，後面會存完
     if (!dirty()) return shut();
     const msg = h('p', {}, P.some((q) => q.state === 'up') ? 'Photos are still uploading. Save waits until they finish.' : doc && !st.draft ? 'The post stays public. Only your changes are saved.' : 'It is saved as a draft (hidden).');
     const btns: HTMLButtonElement[] = [];
@@ -263,7 +303,7 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
     } catch {
       p.state = 'bad';
     }
-    strip(); art.sync(); sync(); live();
+    strip(); art.sync(); sync(); live(); keepSoon();
   }
 
   // 頂端：✕、Edit／Preview、Save（存了不關，像 Word 的存檔）
@@ -443,8 +483,8 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
     doc = d; fillFrom(d); st.moved = ''; st.join = file; P.push(...fresh);
   }
   const joinRow = () => {
-    const list = CFG.posts.filter((x) => x.file && x.hall === st.hall && x.file !== opt.file);
-    return opt.file || made || !list.length ? null : field('Album', h('select.v', { onchange: async (e: Event) => { await setJoin((e.target as HTMLSelectElement).value); render(); } },
+    const list = CFG.posts.filter((x) => x.file && x.hall === st.hall && x.file !== file0);
+    return file0 || made || !list.length ? null : field('Album', h('select.v', { onchange: async (e: Event) => { await setJoin((e.target as HTMLSelectElement).value); render(); } },
       h('option', { value: '' }, 'New album'), ...list.map((x) => h('option', { value: x.file!, selected: x.file === st.join || undefined }, x.title || 'Untitled'))));
   };
   let made = false; // 新的已經存過一次
@@ -557,7 +597,7 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
      built.find((x) => x.href && isAlbum(x.hall) === isAlbum(st.hall));
   async function shown(p: Ph) { // 裁過的照片：先做一張小的來看
     const k = bakeKey(p);
-    if (!cropped(p) || p.baked === k && !p.src) return p.url;
+    if (!cropped(p)) return p.url;
     if (p.seen?.k !== k) { if (p.seen) URL.revokeObjectURL(p.seen.url); p.seen = { k, url: URL.createObjectURL(await cropMini(p)) }; }
     return p.seen.url;
   }
@@ -565,7 +605,10 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
   let page: { href: string; fr: HTMLIFrameElement; ready: Promise<unknown>; keep: Map<string, HTMLElement>; tile?: HTMLElement } | null = null;
   let timer = 0, turn = 0, at0 = '', lbOn = false, quiet = false; // quiet＝正在換 Preview 的內容，不是 Ann 點的
   // 改了什麼，預覽跟著變（停 0.2 秒才更新，打字不會卡）
-  function live() { clearTimeout(timer); timer = window.setTimeout(() => { draw().catch(() => { pv.classList.remove('on'); pv.querySelector('p')!.textContent = 'Preview is not available right now'; }); }, 200); }
+  // 停手 1 秒：要裁的照片先裁好、傳好，按 Save 就不用等
+  let cutTimer = 0;
+  const cutSoon = () => { clearTimeout(cutTimer); cutTimer = window.setTimeout(() => { if (gone || st.busy) return; P.filter((q) => q.state === 'ok' && q.w > 1 && cropped(q) && (q.at !== bakeKey(q) || !q.md)).slice(0, 3).forEach((q) => { if (q.cut?.k !== bakeKey(q)) cut(q).job.then(cutSoon, () => {}); }); }, 1000); };
+  function live() { keepSoon(); cutSoon(); clearTimeout(timer); timer = window.setTimeout(() => { draw().catch(() => { pv.classList.remove('on'); pv.querySelector('p')!.textContent = 'Preview is not available right now'; }); }, 200); }
   async function draw() {
     const t = template(), my = ++turn;
     if (!t?.href || st.step === 'done' || !pv.isConnected || (isPhone() && st.view === 'edit')) return; // iPhone：按了 Preview 才載入
@@ -688,6 +731,15 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
     return P.map((_, i) => pic(i));
   }
 
+  // 裁一張、傳上去；同一種裁法只做一次
+  function cut(q: Ph) {
+    const k = bakeKey(q);
+    if (q.cut?.k === k) return q.cut;
+    const c: NonNullable<Ph['cut']> = (q.cut = { k, name: `${stamp()}-${Math.random().toString(36).slice(2, 6)}.jpg`, job: cropBlob(q).then(toB64).then(uploadBlob).then((sha) => (c.sha = sha)) });
+    c.job.catch(() => { if (q.cut === c) q.cut = undefined; }); // 沒傳成功：下次重做
+    return c;
+  }
+
   // ---- Share／Save：等照片傳完 → 裁切 → 一次存好 ----
   // how：done＝存好顯示「Shared」畫面；stay＝存好留在原地（右上 Save）；close＝存好就關（關閉時問的 Save）
   // 已公開的文章按 Save：draft＝st.draft（維持公開），不會變草稿
@@ -700,23 +752,23 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
       if (P.some((q) => q.state === 'bad')) { st.busy = ''; sync(); toast('A photo failed to upload. Tap ! to retry'); return false; }
       if (P.some((q) => q.geoJob && !q.place)) { set('Finding places…'); await Promise.all(P.map((q) => q.geoJob)); } // 地點還在查：等查完，不然會存成空的
       const ops: { path: string; sha: string }[] = [];
-      // 要裁的照片：同時處理 3 張
-      const todo = P.filter((q) => cropped(q) && q.baked !== bakeKey(q)), total = todo.length;
+      // 每張要用的檔案：裁過的用裁好的，沒裁的用原檔；已經在網站上的不重傳
+      const todo = P.filter((q) => !q.md || (q.at || '') !== (cropped(q) ? bakeKey(q) : '')), cuts = todo.filter((q) => cropped(q)), total = cuts.length;
       let ready = 0;
       if (total) set(`Preparing photos 1 / ${total}…`);
-      await Promise.all([0, 1, 2].map(async () => {
-        for (let q = todo.shift(); q; q = todo.shift()) {
-          const bk = bakeKey(q);
-          const sha = await uploadBlob(await toB64(await cropBlob(q)));
-          Object.assign(q, { sha, baked: bk, name: `${stamp()}-${Math.random().toString(36).slice(2, 6)}.jpg`, md: undefined, raw: undefined }); // 傳成功才算裁好
-          if (++ready < total) set(`Preparing photos ${ready + 1} / ${total}…`);
+      await Promise.all([0, 1, 2].map(async (n) => { for (let i = n; i < cuts.length; i += 3) { await cut(cuts[i]).job; if (++ready < total) set(`Preparing photos ${ready + 1} / ${total}…`); } }));
+      for (const q of todo) {
+        const c = cropped(q) ? q.cut! : null;
+        if (!c && q.md0) q.md = q.md0; // 改回原本的比例
+        else {
+          const name = c?.name || q.name!;
+          ops.push({ path: `src/assets/uploads/${name}`, sha: c?.sha || q.sha! }); q.md = `/uploads/${name}`;
+          if (!c) q.md0 = q.md;
         }
-      }));
-      for (const q of P) {
-        if (!q.md) { ops.push({ path: `src/assets/uploads/${q.name}`, sha: q.sha! }); q.md = `/uploads/${q.name}`; }
+        q.at = c ? c.k : ''; if (q.old) q.raw = undefined;
       }
       set(draft ? 'Saving…' : 'Sharing…');
-      const isAl = album();
+      const isAl = album(), now = snap(); // 存的這一刻的樣子：存檔時又改的，還算沒存
       // 相冊：內文只有照片（原本就寫在內文裡的字留著，不顯示）；文章：照編輯框裡的樣子
       const body = isAl ? [st.moved ? '' : art.textMd(), ...P.map((q) => picMd([q]))].filter(Boolean).join('\n\n') : art.md();
       const fill = (d: Doc) => {
@@ -735,7 +787,7 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
         d.body = `\n${body}\n`;
       };
       ops.forEach((o) => save({ kind: 'put', path: o.path, sha: o.sha }, '上傳照片'));
-      const id = doc ? doc.path.split('/').slice(-2, -1)[0] : stamp();
+      const id = doc ? doc.path.split('/').slice(-2, -1)[0] : id0;
       const path = doc?.path || `src/content/posts/${id}/index.md`;
       if (doc) save({ kind: 'edit', path, fn: fill }, '修改文章');
       else { const d: Doc = { path, fm: {}, body: '' }; fill(d); save({ kind: 'put', path, text: serialize(d) }, '發文'); }
@@ -744,8 +796,9 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
       const href = `${CFG.base}/${isAl ? 'album' : 'posts'}/${id}/`;
       onDone?.({ id, file: path, title: st.title.trim() || P[0]?.title || 'Untitled', hall: st.hall, draft, href, isNew: !doc, summary: st.summary.trim() });
       if (!doc) { doc = { path, fm: {}, body: '' }; made = true; } // 存過一次：之後再存就是改這一篇
-      opt.shared?.done();
-      st.draft = draft; st.busy = ''; savedSnap = snap();
+      shareDone();
+      st.draft = draft; st.busy = ''; savedSnap = now; if (gone) { keepDrop(keepKey); toast(draft ? 'Saved as draft' : 'Saved. Updates in about a minute'); return true; }
+      keepNow();
       if (how !== 'done') { if (how === 'stay') { sync(); toast(draft ? 'Saved as draft' : 'Saved. Updates in about a minute'); } return true; }
       st.step = 'done';
       box.className = 'ed-cmp-box';
@@ -756,7 +809,7 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
       return true;
     } catch {
       st.busy = ''; sync();
-      toast('Not saved. Check the connection and try again');
+      toast(gone ? 'Not saved. Open Studio again to continue where you left off' : 'Not saved. Check the connection and try again');
       return false;
     }
   }
@@ -767,7 +820,9 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
   root.addEventListener('drop', (e) => { if (!e.dataTransfer?.files.length) return; e.preventDefault(); root.classList.remove('drop'); if (st.step === 'edit') { setView('edit'); add([...e.dataTransfer.files]); } });
   addEventListener('resize', onResize);
 
+  if (kept) restore();
   render();
+  if (kept) { if (kept.ps.length || kept.st.title) savedSnap = ''; toast('Your unsaved changes are back'); }
   if (first) first.then((fs) => { if (fs.length) add(fs); });
   // iPhone 分享進來的：字和照片照原本的位置放好
   if (opt.shared) {

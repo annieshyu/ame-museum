@@ -16,6 +16,7 @@ const meta = (b64) => { const f = T + Math.random() + '.img'; fs.writeFileSync(f
 import sys,json
 from PIL import Image
 i=Image.open(sys.argv[1]); i.load(); e=i.getexif(); print(json.dumps({'gps':bool(e.get_ifd(0x8825)),'o':e.get(0x0112,1),'w':i.width,'h':i.height}))`, f])); };
+const back = (s, r) => { const x = s.blobs[Number(r.request().url().match(/blobs\/b(\d+)/)[1]) - 1]; return Buffer.from(x.content, x.encoding === 'base64' ? 'base64' : 'utf8'); }; // 傳過的檔案拿得回來
 (async () => {
   const b = await chromium.launch();
   const start = async (sub = '', phone = false, side = true) => {
@@ -23,6 +24,7 @@ i=Image.open(sys.argv[1]); i.load(); e=i.getexif(); print(json.dumps({'gps':bool
     p.on('pageerror', (e) => say(false, '程式錯誤 ' + e.message));
     await require('./studio-mock-login.cjs')(p);
     const s = { p, c, blobs: [], geo: [], ver: null, navs: 0 };
+    await p.route('**/git/blobs/b*', (r) => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: back(s, r) }));
     await p.route('**/git/blobs', async (r) => { s.blobs.push(JSON.parse(r.request().postData())); const n = s.blobs.length; await new Promise((x) => setTimeout(x, 100)); await r.fulfill({ status: 200, contentType: 'application/json', body: `{"sha":"b${n}"}` }); });
     await p.route('https://raw.githubusercontent.com/**', (r) => { const f = ROOT + decodeURIComponent(new URL(r.request().url()).pathname.split('/main/')[1]); return fs.existsSync(f) ? r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(f), contentType: 'image/jpeg' }) : r.fulfill({ status: 404 }); });
     await p.route('https://nominatim.openstreetmap.org/**', (r) => { s.geo.push(Date.now()); return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: '{"address":{"city":"Taipei","country":"Taiwan"}}' }); });
@@ -129,6 +131,21 @@ i=Image.open(sys.argv[1]); i.load(); e=i.getexif(); print(json.dumps({'gps':bool
       if (!(await A.locator('.mn').count())) await A.locator('.ed-pic').first().locator('.ph').click(); await A.locator('.mn button[aria-label="Move down"]').click(); const t3 = body(await saved(s)); say(t3.indexOf('Middle words') < t3.indexOf('![Barn]'), `${who} ↓ 照片往下移`);
       await s.p.locator('.ed-cmp-form select').first().selectOption({ label: ALBUM }); await s.p.waitForTimeout(400); const c = await th(s).count(), cap = await s.p.locator(F + '> .cap').inputValue(); await s.p.locator('.ed-cmp-form select').first().selectOption({ label: 'dear diary' }); await s.p.waitForTimeout(400); say(c === 3 && /First words/.test(cap) && /Middle words/.test(await A.innerText()) && await A.locator('.ph').count() === 3, `${who} 文章換成相冊再換回來：字和照片都在`); await s.c.close();
     });
+    jobs.push(async () => { // 改到一半離開：新的、改舊的、文章都接得回來；存好、選不存就不再出現；照片本來就是那個比例不重傳
+      const s = await start('', phone), again = async () => { await s.p.waitForTimeout(900); await s.p.goto(BASE); await s.p.waitForTimeout(2500); }, up = () => s.blobs.filter((x) => x.encoding === 'base64').length;
+      await newPost(s, [0, 1, 2].map((i) => `${T}p${i}.jpg`)); await s.p.locator(F + 'textarea.cap').fill('Half way'); await tab(s, 'Photo'); await s.p.locator(F + '> .t').fill('Kept name'); await chip(s, '4:3'); await s.p.locator('.ed-cmp-sw input').click(); await s.p.waitForTimeout(3500); const n1 = up();
+      await again(); const ok1 = await s.p.locator('.ed-cmp').count() === 1 && await s.p.locator(F + '> .t').inputValue().catch(() => '') === 'Kept name'; await tab(s, 'Album'); const ok2 = await th(s).count() === 3 && await s.p.locator(F + 'textarea.cap').inputValue() === 'Half way';
+      say(n1 === 3 && ok1 && ok2, `${who} 改到一半離開：回來 3 張照片和字都在（4:3 的照片選 4:3 沒有重傳：共傳 ${n1} 次）`);
+      await tab(s, 'Photo'); const seen = await s.p.locator('.ed-cmp-frame img').evaluate((i) => i.naturalWidth); await tab(s, 'Album'); say(seen === 2000, `${who} 接回來的照片看得到（寬 ${seen}）`);
+      const t = await saved(s); await again(); say(imgs(t).split(',').length === 3 && t.includes('![Kept name]') && up() === 3 && await s.p.locator('.ed-cmp').count() === 0, `${who} 接著存：3 張都在、照片沒有再傳；存好後不再跳出來`); await s.c.close();
+      const z = await start('posts/morning-light/', phone, false); await z.p.locator('.post-body p').first().click(); await z.p.waitForSelector('.ed-art-body'); await z.p.waitForTimeout(700); await z.p.locator('.ed-art-body p').first().click(); await z.p.keyboard.press('End'); await z.p.keyboard.type('Added'); await z.p.waitForTimeout(900); await z.p.goto(BASE); await z.p.waitForSelector('.ed-art-body'); await z.p.waitForTimeout(700);
+      const t2 = await saved(z), o = orig('morning-light'); say(/Added/.test(t2) && body(t2).replace('Added', '') === body(o) && cover(t2) === cover(o), `${who} 改舊文章到一半離開：回來接著存，其他內容一個字都沒變`);
+      await z.p.locator(F + '> .t').fill('No'); await z.p.waitForTimeout(700); await z.p.locator('.ed-cmp-head .l').click(); await z.p.getByText("Don't Save").click(); await z.p.waitForTimeout(500); await z.p.goto(BASE); await z.p.waitForTimeout(2000); say(await z.p.locator('.ed-cmp').count() === 0, `${who} 選 Don't Save：不再跳出來`); await z.c.close();
+    });
+    jobs.push(async () => { // 正在存就關掉：後面會存完
+      const s = await start('', phone); await newPost(s, [T + 'p0.jpg']); await s.p.locator('.ed-cmp-head .sv').click(); await s.p.locator('.ed-cmp-head .l').click(); await s.p.waitForTimeout(3500); const n = s.blobs.filter((x) => x.encoding === 'utf-8').length; await s.p.goto(BASE); await s.p.waitForTimeout(2000);
+      say(n === 1 && await s.p.locator('.ed-cmp').count() === 0, `${who} 正在存就關掉：有存完，回來不用再存`); await s.c.close();
+    });
     jobs.push(async () => { // 一張：地點、Share
       const s = await start('', phone); await newPost(s, [T + 'p0.jpg']); await s.p.locator(F + '> .t').fill('One'); await s.p.locator('.ed-cmp-share').click(); await s.p.waitForSelector('.ed-cmp-done'); const t = s.blobs.filter((x) => x.encoding === 'utf-8').pop().content;
       say(/^title: One$/m.test(t) && /^draft: false$/m.test(t) && imgs(t).split(',').length === 1 && /Taipei, Taiwan/.test(t), `${who} 一張 Share：公開、有照片、有地點`); await s.c.close();
@@ -138,7 +155,7 @@ i=Image.open(sys.argv[1]); i.load(); e=i.getexif(); print(json.dumps({'gps':bool
       for (const [n, hash] of [['Photos', `xnone.none.${sha('a')}_2026-12-01.${sha('b')}_none.end`], ['Notes', `x${sha('c')}.none.${sha('a')}_none.end`]]) {
         const c = await b.newContext(phone ? { ...devices['iPhone 13'] } : { viewport: { width: 1440, height: 900 } }), p = await c.newPage(); p.setDefaultTimeout(10000); p.on('pageerror', (e) => say(false, '程式錯誤 ' + e.message)); await require('./studio-mock-login.cjs')(p); const s = { p, c, blobs: [], navs: 0 };
         await p.route('https://nominatim.openstreetmap.org/**', (r) => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: '{"address":{"city":"Taipei","country":"Taiwan"}}' }));
-        await p.route(/git\/blobs/, async (r) => { const m = r.request().url().match(/blobs\/([0-9a-f]{40})/); if (r.request().method() === 'POST') { s.blobs.push(JSON.parse(r.request().postData())); return r.fulfill({ status: 200, contentType: 'application/json', body: `{"sha":"b${s.blobs.length}"}` }); } const d = m[1][0] === 'c' ? Buffer.from(html) : fs.readFileSync(`${T}p${m[1][0] === 'a' ? 0 : 2}.jpg`); const raw = /raw/.test(r.request().headers().accept || ''); return r.fulfill(raw ? { status: 200, headers: { 'access-control-allow-origin': '*' }, body: d } : { status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ content: d.toString('base64'), encoding: 'base64' }) }); });
+        await p.route(/git\/blobs/, async (r) => { const m = r.request().url().match(/blobs\/([0-9a-f]{40})/); if (r.request().method() === 'POST') { s.blobs.push(JSON.parse(r.request().postData())); return r.fulfill({ status: 200, contentType: 'application/json', body: `{"sha":"b${s.blobs.length}"}` }); } const d = !m ? back(s, r) : m[1][0] === 'c' ? Buffer.from(html) : fs.readFileSync(`${T}p${m[1][0] === 'a' ? 0 : 2}.jpg`); const raw = /raw/.test(r.request().headers().accept || ''); return r.fulfill(raw ? { status: 200, headers: { 'access-control-allow-origin': '*' }, body: d } : { status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ content: d.toString('base64'), encoding: 'base64' }) }); });
         await p.goto(`${BASE}#share=${hash}`); await p.waitForSelector('.ed-cmp', { timeout: 15000 }); await p.waitForTimeout(1500); await shot(s, `${who}_分享_${n}`);
         if (n === 'Photos') { const k = await th(s).count(), d = await field(s, 'Date').locator('input').inputValue(); await p.reload(); await p.waitForSelector('.ed-cmp'); await p.waitForTimeout(800); say(k === 2 && d === '2026-12-01' && await th(s).count() === 2 && !p.url().includes('share='), `${who} 分享 2 張照片：打開相冊編輯頁、日期對，重新整理還在`); }
         else say(await p.locator(F + '> .t').inputValue() === 'My walk' && /^Before photo text here[\s\S]*After photo text goes here/.test((await p.locator('.ed-art-body').innerText()).trim()) && await p.locator('.ed-art-body').evaluate((e) => [...e.children].findIndex((x) => x.classList.contains('ed-pic'))) === 1, `${who} 分享筆記：標題、文字、照片夾在中間`);

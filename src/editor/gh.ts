@@ -95,19 +95,22 @@ export type Change = { path: string; text?: string; base64?: string; remove?: bo
 export async function commit(build: (ref: string) => Promise<Change[]>, message: string): Promise<string> {
   for (let attempt = 0; attempt < 4; attempt++) {
     const parent = await headSha();
+    // 不互相等的一起做（存檔快一點）：讀上一版、算修改、傳檔案
+    const pcJob = api(`${repo()}/git/commits/${parent}`);
+    pcJob.catch(() => {});
     const changes = await build(parent);
     if (!changes.length) return parent;
-    const pc = await api(`${repo()}/git/commits/${parent}`);
-    const tree = [];
-    for (const c of changes) {
-      if (c.remove) { tree.push({ path: c.path, mode: '100644', type: 'blob', sha: null }); continue; }
-      if (c.sha) { tree.push({ path: c.path, mode: '100644', type: 'blob', sha: c.sha }); continue; }
+    const files = Promise.all(changes.map(async (c) => {
+      const at = { path: c.path, mode: '100644', type: 'blob' };
+      if (c.remove) return { ...at, sha: null };
+      if (c.sha) return { ...at, sha: c.sha };
       const blob = await api(`${repo()}/git/blobs`, {
         method: 'POST',
         body: JSON.stringify(c.base64 != null ? { content: c.base64, encoding: 'base64' } : { content: c.text ?? '', encoding: 'utf-8' }),
       });
-      tree.push({ path: c.path, mode: '100644', type: 'blob', sha: blob.sha });
-    }
+      return { ...at, sha: blob.sha };
+    }));
+    const [tree, pc] = await Promise.all([files, pcJob]);
     const t = await api(`${repo()}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: pc.tree.sha, tree }) });
     const c = await api(`${repo()}/git/commits`, { method: 'POST', body: JSON.stringify({ message, tree: t.sha, parents: [parent] }) });
     try {
