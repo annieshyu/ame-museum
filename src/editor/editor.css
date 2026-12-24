@@ -499,8 +499,14 @@ a.ed-pitem:hover span { color: var(--ed-blue); }
 .ed-multi button[aria-pressed='true'] { border-color: var(--ed-blue); color: var(--ed-blue); background: color-mix(in srgb, var(--ed-blue) 12%, transparent); }
 .ed-multi button[aria-pressed='true'] i { display: inline; }
 /* 滑桿：不要刻度線；原本的位置一個小點，拖到這裡會卡一下 */
-.ed-sliderrow .ed-range { background: none; margin: 0; }
-.ed-track { position: relative; }
+.ed-sliderrow .ed-range { display: block; background: none; margin: 0; } /* block：不然下面會多出一點行距，小點就不在圓鈕正中間 */
+.ed-track { position: relative; touch-action: pan-y; }
+/* iPhone：關掉內建的觸控（一碰就跑），改由 controls.ts 的 fingerDrag 判斷；能按的高度放大到 44 */
+@media (hover: none) and (pointer: coarse) {
+  .ed-track .ed-range { pointer-events: none; }
+  .ed-track::after { content: ''; position: absolute; inset: -5px 0; }
+}
+.ed-range.drag::-webkit-slider-thumb { transform: scale(1.12); }
 .ed-detent { position: absolute; top: 50%; left: calc(14px + var(--d) * (100% - 28px)); width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--ed-muted); pointer-events: none; transition: transform .15s; }
 .ed-detent.at { background: var(--ed-blue); }
 .ed-detent.hit { animation: ed-hit .3s; }

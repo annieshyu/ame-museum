@@ -299,6 +299,36 @@ export function list(label: string, items: string[], placeholder: string, change
   return row(label, h('div', {}, i, ul), '', true);
 }
 
+// iPhone 的滑桿：瀏覽器內建的一碰就跟著跑，上下捲面板時很容易誤改（Ann 12/24）→ 觸控改由這裡判斷（內建的用 CSS 關掉觸控）
+// 要從圓鈕開始、明顯往左右拖才會動；碰到旁邊的線、上下滑＝平常的捲動。Mac 用滑鼠照舊
+const KNOB = 28, NEAR = 26, SURE = 10; // 圓鈕大小、離圓心多近算按到、移動多少 px 才判斷方向
+function fingerDrag(track: HTMLElement, r: HTMLInputElement, now: () => number, move: (raw: number) => void, end: () => void) {
+  const min = Number(r.min), max = Number(r.max);
+  let s: { x: number; y: number; v: number; w: number; go: boolean } | null = null;
+  const stop = () => { const moved = !!s?.go && now() !== s.v; s = null; r.classList.remove('drag'); if (moved) end(); };
+  track.addEventListener('touchstart', (e) => {
+    if (s || e.touches.length > 1) return stop();
+    const t = e.touches[0], b = track.getBoundingClientRect(), w = b.width - KNOB;
+    const knob = b.left + KNOB / 2 + ((now() - min) / (max - min)) * w;
+    if (Math.abs(t.clientX - knob) <= NEAR) s = { x: t.clientX, y: t.clientY, v: now(), w, go: false };
+  }, { passive: true });
+  track.addEventListener('touchmove', (e) => {
+    if (!s) return;
+    const t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+    if (!s.go) {
+      if (Math.hypot(dx, dy) < SURE) return;
+      if (Math.abs(dx) < Math.abs(dy) * 2) { s = null; return; } // 不夠橫：當成捲動，這一次都不動
+      s.go = true;
+      s.x = t.clientX; // 從現在的位置開始算，不會跳一下
+      r.classList.add('drag');
+    }
+    if (e.cancelable) e.preventDefault();
+    move(Math.max(min, Math.min(max, s.v + ((t.clientX - s.x) / s.w) * (max - min))));
+  }, { passive: false });
+  track.addEventListener('touchend', stop);
+  track.addEventListener('touchcancel', stop);
+}
+
 // 大小、程度：滑桿，旁邊顯示數值；每 5% 一格（iPhone 會輕輕震一下）
 // 原本的位置（def）有一個小點，拖到附近會卡一下（Ann 12/22：不放「原本」字）
 // kind＝theme-css.ts 的 LEVELS 種類，或自己給 { min, max, def }；live＝拖的時候畫面跟著變，done＝放開才存
@@ -325,20 +355,23 @@ export function slider(label: string, value: unknown, kind: string | { min: numb
     out.textContent = unit === '%' ? `${v}%` : unit ? `${v} ${unit}` : `${v}`;
     dot.classList.toggle('at', v === L.def);
   };
-  r.addEventListener('input', () => {
-    const n = snap(Number(r.value));
+  const move = (raw: number) => {
+    const n = snap(raw);
     if (n === v) return;
     v = n;
     paint();
     tick();
     if (v === L.def) { dot.classList.remove('hit'); void dot.offsetWidth; dot.classList.add('hit'); }
     live(v);
-  });
+  };
+  r.addEventListener('input', () => move(Number(r.value)));
   r.addEventListener('change', () => { r.value = String(v); done(v); });
   paint();
+  const track = h('div.ed-track', {}, r, dot);
+  fingerDrag(track, r, () => v, move, () => { r.value = String(v); done(v); });
   return h('div.ed-row.ed-sliderrow', {},
     h('div.ed-row-top', {}, h('label', {}, label), out),
-    h('div.ed-track', {}, r, dot),
+    track,
   );
 }
 // 每跳一格輕輕震一下：iPhone（iOS 18 起）用開關的觸感，其他手機用震動
