@@ -319,6 +319,6 @@ export function paintPage() {
 // 資料夾頁：剛存的設定重新整理後先套回來（網站要一兩分鐘才重建好）
 export function applyHall(j: any) {
   const l = document.querySelector<HTMLElement>('section.list');
-  l?.classList.toggle('no-date', j.showDate === false); l?.classList.toggle('no-sum', j.showSummary === false); l?.classList.toggle('no-count', j.showCount === false);
+  l?.classList.toggle('no-date', j.showDate === false); l?.classList.toggle('no-sum', j.showSummary === false);
   document.querySelectorAll<HTMLElement & { _wheel?: { refresh: () => void } }>('.hfx [data-wheel]').forEach((w) => { w.toggleAttribute('data-auto', j.auto !== false); w.dataset.speed = String(j.speed ?? 2.5); w._wheel?.refresh(); });
 }

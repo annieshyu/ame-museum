@@ -559,8 +559,6 @@ export async function openCompose(opt: { hall?: string; file?: string }, onDone?
     const lead = hd.querySelector<HTMLElement>('.intro, .lead');
     const md = (t: string) => { const x = document.createElement('p'); x.textContent = t; return x.innerHTML.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/\[([^\]]+)\]\([^)]*\)/g, '<a>$1</a>'); };
     if (album) {
-      const m = hd.querySelector('.meta')!, tail = [...m.childNodes].pop()!;
-      tail.textContent = (tail.textContent || '').replace(/\d+/, String(P.length));
       if (lead) { lead.textContent = text; lead.hidden = !text; } else if (text) hd.append(Object.assign(d.createElement('p'), { className: 'lead intro', textContent: text }));
       const wall = d.querySelector('[data-album]')!, tile = (page!.tile ||= wall.querySelector<HTMLElement>('.tile') || undefined);
       if (!tile) throw new Error('no tile');

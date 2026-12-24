@@ -44,7 +44,7 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
     Promise.race([document.fonts.load(f).then(function () { return document.fonts.ready; }), new Promise(function (r) { setTimeout(r, 800); })])
       .then(function () { h.style.visibility = ''; });
   })();</script>
-  <section class:list={["list", { 'no-date': !hall.showDate, 'no-sum': !hall.showSummary, 'no-count': !hall.showCount }]}>
+  <section class:list={["list", { 'no-date': !hall.showDate, 'no-sum': !hall.showSummary }]}>
     {posts.length > 0 && (hall.album ? <AlbumWall albums={posts} /> : <HallPosts posts={posts} featured={hall.showFeatured !== false} auto={hall.auto} speed={hall.speed} />)}
     {!posts.length && (
       <p class="wrap lead empty"><span {...ed(FILES.labels, 'emptyHall', 'Nothing here yet.')}>{settings.labels.emptyHall}</span><a href={url()} {...ed(FILES.labels, 'backHome', 'Home')}>{settings.labels.backHome}</a></p>
@@ -186,7 +186,7 @@ const pages = ['c1', 'c2', ...Array.from({ length: SHEETS }, (_, i) => [`f${i + 
   .head { padding: 59px 0 74px; text-align: center; display: grid; gap: 10px; }
   @media (max-width: 833px) and (min-height: 501px) { .head { padding: 39px 0 43px; } } /* 頁首→大標題 ＝ 大標題→下面的內容（全站頁面開頭都一樣：電腦約 72、手機約 44） */
   .list { padding-bottom: clamp(60px, 10vw, 140px); }
-  .no-date :global(.d), .no-date :global(.gtop), .no-sum :global(.s), .no-sum :global(.gsum), .no-count :global(.n) { display: none; } /* Studio 的 Card shows */
+  .no-date :global(.d), .no-date :global(.gtop), .no-sum :global(.s), .no-sum :global(.gsum) { display: none; } /* Studio 的 Card shows */
   .empty { text-align: center; }
   .intro { max-width: 680px; margin: 12px auto 0; white-space: pre-line; color: var(--muted); }
 

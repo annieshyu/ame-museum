@@ -112,7 +112,7 @@ export const settings = {
     footerRaw,
   ),
   labels: merge(
-    { allPosts: 'All articles', emptyHall: 'Nothing here yet.', backHome: 'Home', prev: 'Previous', next: 'Next', menu: 'Menu', dateFormat: 'en', search: 'Search', noResults: 'No results', quickLinks: 'Quick links', views: 'views', featured: 'Featured', allStories: 'All stories', navArticle: 'article', navPhoto: 'photograph', allAlbums: 'All albums', photos: 'photos', allPhotos: 'All photos', notFound: 'page not found,', notFoundText: 'except this one' }, // featured／allStories：分類頁的兩個小標
+    { allPosts: 'All articles', emptyHall: 'Nothing here yet.', backHome: 'Home', prev: 'Previous', next: 'Next', menu: 'Menu', dateFormat: 'en', search: 'Search', noResults: 'No results', quickLinks: 'Quick links', views: 'views', featured: 'Featured', allStories: 'All stories', navArticle: 'article', navPhoto: 'photograph', allAlbums: 'All albums', allPhotos: 'All photos', notFound: 'page not found,', notFoundText: 'except this one' }, // featured／allStories：分類頁的兩個小標
     labelsRaw,
   ),
   // 選單順序和子分頁：items 依序排，children 是放在它底下的子分頁（最多兩層）；沒列到的照預設順序接在後面
@@ -234,7 +234,7 @@ export const font = (key: string) => FONTS[key] ?? FONTS.system;
 
 // ===== 分類，依 order 排序 =====
 export type HallKey = string;
-export type Hall = { key: string; file: string; name: string; en: string; tint: string; cover?: string; order: number; nav: boolean; footer: boolean; onCover?: boolean; home: boolean; intro: string; bg: string; showDate: boolean; showSummary: boolean; showCount: boolean; auto: boolean; speed: number; book?: boolean; album?: boolean; tabs?: string[]; showFeatured?: boolean };
+export type Hall = { key: string; file: string; name: string; en: string; tint: string; cover?: string; order: number; nav: boolean; footer: boolean; onCover?: boolean; home: boolean; intro: string; bg: string; showDate: boolean; showSummary: boolean; auto: boolean; speed: number; book?: boolean; album?: boolean; tabs?: string[]; showFeatured?: boolean };
 // 順序＝後台「頁面」清單的順序（nav.json，一個順序全站共用）；清單裡沒有的照 order 排在後面
 const navOrder = (settings.nav.items || []).flatMap((it: any) => [it?.file, ...(it?.children || [])]).filter(Boolean) as string[];
 const rank = (f: string) => { const i = navOrder.indexOf(f); return i < 0 ? 1e6 : i; };
@@ -248,7 +248,7 @@ export const HALL_LIST: Hall[] = (await getCollection('halls'))
 export const pageBg = (h?: { bg?: string; album?: boolean; book?: boolean }): string => h?.bg || (h?.book ? '' : h?.album ? settings.home.photos.bg : settings.home.all.bg);
 export const postBg = (hall: string): string => settings.theme.postBg || pageBg(getHall(hall)); // 文章頁
 export function getHall(key: string): Hall {
-  return HALL_LIST.find((h) => h.key === key) ?? { key, file: '', name: '', en: '', tint: '#8a7a66', order: 99, nav: false, footer: false, home: false, intro: '', bg: '', showDate: true, showSummary: true, showCount: true, auto: true, speed: 2.5 };
+  return HALL_LIST.find((h) => h.key === key) ?? { key, file: '', name: '', en: '', tint: '#8a7a66', order: 99, nav: false, footer: false, home: false, intro: '', bg: '', showDate: true, showSummary: true, auto: true, speed: 2.5 };
 }
 
 // 導覽列、選單、頁尾共用的連結：分類 + 分頁，照 nav.json 排順序、分層

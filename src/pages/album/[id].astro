@@ -1,7 +1,7 @@
 ---
 // 一本相冊（Ann 12/22 選「封面牆 → 相冊頁」）：
-//   上面 ‹ 相冊集名稱、相冊名大標、日期 · 幾張；下面照片四種看法（右邊圖示切換，跟 Folders 頁同一款），每種一個圖示，照片都不裁切：
-//   Small＝小張總覽（電腦 5 欄、手機 3 欄）；Medium＝中張（3 欄、2 欄）；Mixed＝大小交錯，每排剛好排滿；Large＝一大張一大張往下看，下面有標籤
+//   上面 ‹ 相冊集名稱、相冊名大標、日期（Ann 12/24：不寫幾張）；下面照片三種模式（右邊圖示切換，跟 Folders 頁同一款）：
+//   Rows（一進來）＝同一排一樣高、每排剛好排滿，不裁切；Gallery＝每張留白置中，不裁切；Square＝都是方形（只有這裡裁成方形，點開還是整張）
 //   點照片＝單張畫面：照片放大置中，標籤在正下方；左上 ‹ All photos、右上張數、小照片列在螢幕較長的那一端（電腦、橫拿＝右邊，直拿＝最下面）、細線 ‹ › 緊靠照片外面，滑鼠滑過去才出現（手機一直淡淡的）；
 //   上下留白一致（Ann 定案）：照片＋說明文字當成一塊放正中間，上面的空白＝下面的空白；‹ All photos、張數的頂和照片切齊，小照片列的底和文字切齊
 //   滑鼠不動 2.5 秒＝這些都淡掉，只剩照片和標籤（一動就回來），手機點一下照片中間＝收起／叫回；點照片左右兩邊、鍵盤、左右滑換張
@@ -30,10 +30,9 @@ const box = (x: number, y: number, w: number, h: number) => `<rect x="${x}" y="$
 const upDay = (src: string) => src.match(/uploads\/(\d{4})(\d\d)(\d\d)-(\d{6})/);
 const sortDay = (p: { day: string; src: string }) => { const m = upDay(p.src); return p.day || (m ? `${m[1]}-${m[2]}-${m[3]} ${m[4]}` : date ? new Date(date).toISOString().slice(0, 10) : ''); };
 const VIEWS = [
-  { key: 'small', name: 'Small', icon: vi([2, 8.5, 15].map((y) => [2, 8.5, 15].map((x) => box(x, y, 3, 3)).join('')).join('')) },
-  { key: 'medium', name: 'Medium', icon: vi([2, 11.5].map((y) => [2, 11.5].map((x) => box(x, y, 6.5, 6.5)).join('')).join('')) },
-  { key: 'mixed', name: 'Mixed', icon: vi(box(2, 2, 9.5, 6.5) + box(14.5, 2, 3.5, 6.5) + box(2, 11.5, 3.5, 6.5) + box(8.5, 11.5, 9.5, 6.5)) },
-  { key: 'large', name: 'Large', icon: vi(box(2, 3.5, 16, 13)) },
+  { key: 'rows', name: 'Rows', icon: vi(box(2, 2, 9.5, 6.5) + box(14.5, 2, 3.5, 6.5) + box(2, 11.5, 3.5, 6.5) + box(8.5, 11.5, 9.5, 6.5)) },
+  { key: 'gallery', name: 'Gallery', icon: vi(box(2, 5, 7, 5) + box(13, 2, 4.5, 8) + box(3.2, 13, 4.5, 5) + box(12, 14, 6, 4)) },
+  { key: 'square', name: 'Square', icon: vi([2, 11.5].map((y) => [2, 11.5].map((x) => box(x, y, 6.5, 6.5)).join('')).join('')) },
 ];
 const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 ---
@@ -41,16 +40,16 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
   <section class:list={['wrap head', { 'ed-off': post.data.draft }]} data-tag={post.data.draft ? 'Hidden' : undefined} {...blk('post', post.filePath)}>
     <a class="back" href={url(`hall/${h.key}/`)}>‹ {h.name}</a>
     <h1 class="display"><span {...ed(post.filePath, 'title')}>{title}</span></h1>
-    <p class="meta lc">{date && <><span {...when(date)}>{formatDate(date)}</span> · </>}{photos.length} {L.photos}</p>
+    {date && <p class="meta lc"><span {...when(date)}>{formatDate(date)}</span></p>}
     {summary && <p class="lead intro" {...ed(post.filePath, 'summary')}>{summary}</p>}
   </section>
 
-  <ViewSwitch label={L.allPhotos} labelAttrs={ed(FILES.labels, 'allPhotos', 'All photos')} items={VIEWS} start="medium" sort />
-  <section class="wrap wall medium" data-album data-file={IS_PREVIEW ? post.filePath : undefined}>
+  <ViewSwitch label={L.allPhotos} labelAttrs={ed(FILES.labels, 'allPhotos', 'All photos')} items={VIEWS} start="rows" sort />
+  <section class="wrap wall rows" data-album data-file={IS_PREVIEW ? post.filePath : undefined}>
     {photos.map((p, i) => {
       const meta = workMeta(p.alt, p.place, p.day);
       return (
-        <button class="tile" type="button" data-i={i} data-day={sortDay(p)} data-full={p.full} data-title={workTitle(p.alt, p.day) || undefined} data-meta={meta || undefined} data-cap={p.cap} aria-label={p.alt || `Photo ${i + 1}`}>
+        <button class="tile" type="button" style={`--r:${(p.img.width / p.img.height).toFixed(3)}`} data-i={i} data-day={sortDay(p)} data-full={p.full} data-title={workTitle(p.alt, p.day) || undefined} data-meta={meta || undefined} data-cap={p.cap} aria-label={p.alt || `Photo ${i + 1}`}>
           <Image src={p.img} alt={p.alt} widths={[400, 700, 1000, 1600]} sizes="(max-width: 833px) 100vw, 60vw" />
         </button>
       );
@@ -105,34 +104,30 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
       strip.scrollTo({ left: b.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2, top: b.offsetTop - (strip.clientHeight - b.offsetHeight) / 2, behavior: smooth ? 'smooth' : 'auto' });
       fade();
     };
-    // Large：每張下面的標籤（從 data-* 長出來，Studio 的 Preview 換照片也對）
-    const labels = () => tiles().forEach((t) => {
-      t.querySelector('.cap')?.remove(); // Studio 的 Preview 改字後要重寫
-      const c = document.createElement('span'); c.className = 'cap';
-      for (const k of ['title', 'meta', 'cap']) if (t.dataset[k]) { const x = document.createElement('span'); x.className = 'c-' + k; x[k === 'title' ? 'innerHTML' : 'textContent'] = t.dataset[k]!; c.append(x); }
-      if (c.childElementCount) t.append(c);
-    });
-    // Mixed：照順序一排放幾張輪流換，同一排一樣高、剛好排滿（橫的寬、直的窄，照片不裁切）
-    const mix = () => {
-      const phone = matchMedia('(max-width: 833px) and (min-height: 501px)').matches, gap = phone ? 8 : 16;
+    // Rows：照順序放，放到這一排夠矮就換排；同一排一樣高、左右切齊（橫的寬、直的窄，照片不裁切）
+    const rows = () => {
+      const phone = matchMedia('(max-width: 833px) and (min-height: 501px)').matches, gap = phone ? 10 : 20, high = phone ? 180 : 360;
+      const cs = getComputedStyle(wall), W = wall.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       const ratio = (t: HTMLElement) => { const m = t.querySelector('img')!; return (Number(m.getAttribute('width')) || m.naturalWidth || 3) / (Number(m.getAttribute('height')) || m.naturalHeight || 2); };
-      const ts = tiles(), turn = phone ? [1.2, 2.6] : [2.2, 4, 3]; // 每排的寬高比加起來到這個數就換排
-      for (let i = 0, k = 0; i < ts.length; k++) {
+      const ts = tiles();
+      for (let i = 0; i < ts.length;) {
         const row: HTMLElement[] = []; let sum = 0;
-        while (i < ts.length && (sum < turn[k % turn.length] || ts.length - i === 1)) { sum += ratio(ts[i]); row.push(ts[i++]); }
-        row.forEach((t) => { t.style.width = `calc((100% - ${(row.length - 1) * gap}px) * ${(ratio(t) / Math.max(sum, phone ? 0.7 : 1.6)).toFixed(5)} - 0.5px)`; });
+        const tall = () => (W - (row.length - 1) * gap) / sum; // 這一排排滿時的高度
+        while (i < ts.length && (!row.length || tall() > high * 1.08)) { sum += ratio(ts[i]); row.push(ts[i++]); }
+        const h = i === ts.length && tall() > high * (i === row.length ? 1.7 : 1.25) ? high : 0; // 最後一排沒排滿：不要放得特別大（整本只有一排時可以大一點）
+        row.forEach((t) => { t.style.width = h ? `${(ratio(t) * h).toFixed(2)}px` : `calc((100% - ${(row.length - 1) * gap}px) * ${(ratio(t) / sum).toFixed(5)} - 0.5px)`; });
       }
     };
     // 換看法、換順序：按下去馬上換好，只有新的樣子淡入（不等舊的淡出）
     const swap = (fn: () => void) => { fn(); wall.classList.add('out'); requestAnimationFrame(() => requestAnimationFrame(() => wall.classList.remove('out'))); };
-    let view = 'medium';
+    let view = 'rows';
     const setView = (v: string) => {
       wall.classList.remove(view); view = v; wall.classList.add(v);
       tiles().forEach((t) => { t.style.width = ''; });
-      if (v === 'mixed') mix();
-      if (v === 'large') labels();
+      remix();
     };
-    const remix = () => { if (view === 'mixed') mix(); };
+    const remix = () => { if (view === 'rows') rows(); };
+    remix();
     addEventListener('resize', remix);
     wall.addEventListener('load', remix, true); // Preview 的新照片：載好才知道比例
     // NEWEST／OLDEST：照日期重排；同一天的 NEWEST 照原本順序、OLDEST 倒過來；空＝回到 Ann 排的順序。點開照片的 ‹ › 也跟著這個順序
@@ -247,35 +242,27 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
   .meta { margin: 0; font-size: var(--fs-date); letter-spacing: 0.02em; color: var(--muted); }
   .intro { max-width: 680px; margin: 8px auto 0; white-space: pre-line; color: var(--muted); }
 
-  /* Medium（一進來）：照片不裁切，每格上下左右置中 */
-  .wall { display: grid; grid-template-columns: repeat(3, 1fr); gap: 56px 40px; align-items: center; padding-top: 16px; padding-bottom: clamp(60px, 10vw, 140px); transition: opacity 0.3s, transform 0.3s; }
+  /* Rows（一進來）：同一排一樣高，寬度由上面的 rows() 算 */
+  .wall { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; padding-top: 16px; padding-bottom: clamp(60px, 10vw, 140px); transition: opacity 0.3s, transform 0.3s; }
+  .wall.rows .tile { width: calc(var(--r) * var(--high)); --high: 360px; } /* 還沒算好之前先差不多大，才不會跳 */
   .wall.out { opacity: 0.25; transform: translateY(8px); transition: none; }
-  .tile { all: unset; display: block; justify-self: center; max-width: 100%; cursor: zoom-in; }
-  .tile :global(img) { display: block; width: auto; height: auto; max-width: 100%; max-height: 400px; border-radius: var(--radius); transition: opacity 0.3s; }
+  .tile { all: unset; display: block; max-width: 100%; cursor: zoom-in; }
+  .tile :global(img) { display: block; width: 100%; height: auto; border-radius: var(--radius); transition: opacity 0.3s; }
   @media (hover: hover) { .tile:hover :global(img) { opacity: 0.82; } }
   .tile:focus-visible { outline: 2px solid var(--text); outline-offset: 6px; }
-  .tile :global(.cap) { display: none; }
-  /* Small：小張總覽 */
-  .wall.small { grid-template-columns: repeat(5, 1fr); gap: 32px 28px; }
-  .wall.small .tile :global(img) { max-height: 220px; }
-  /* Mixed：大小交錯，寬度由上面的 mix() 算 */
-  .wall.mixed { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; align-items: flex-start; }
-  .wall.mixed .tile { max-width: none; }
-  .wall.mixed .tile :global(img) { width: 100%; max-height: none; }
-  /* Large：一大張一大張，下面左邊標籤 */
-  .wall.large { grid-template-columns: 1fr; gap: 88px; }
-  .wall.large .tile :global(img) { max-height: 80vh; }
-  .wall.large .tile :global(.cap) { display: grid; gap: 3px; margin-top: 14px; font-family: var(--pt-font); line-height: 1.5; letter-spacing: var(--pt-ls); text-align: var(--pt-align, start); }
-  .tile :global(.c-title) { font-size: var(--pt-title); }
-  .tile :global(.c-meta), .tile :global(.c-cap) { color: var(--pt-soft, var(--muted)); }
-  .tile :global(.c-meta) { font-size: var(--pt-meta); }
-  .tile :global(.c-cap) { font-size: var(--pt-about); }
+  /* Gallery：每格上下左右置中，留白多 */
+  .wall.gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 56px 40px; align-items: center; }
+  .wall.gallery .tile { justify-self: center; }
+  .wall.gallery .tile :global(img) { width: auto; max-width: 100%; max-height: 400px; }
+  /* Square：每張一樣大的方形 */
+  .wall.square { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .wall.square .tile { width: 100%; }
+  .wall.square .tile :global(img) { height: auto; aspect-ratio: 1; object-fit: cover; }
   @media (max-width: 833px) and (min-height: 501px) {
-    .wall { grid-template-columns: repeat(2, 1fr); gap: 28px 16px; padding-top: 0; }
-    .wall.small { grid-template-columns: repeat(3, 1fr); gap: 16px 12px; }
-    .wall.small .tile :global(img) { max-height: 160px; }
-    .wall.mixed { gap: 8px; }
-    .wall.large { grid-template-columns: 1fr; gap: 48px; }
+    .wall { gap: 10px; padding-top: 0; }
+    .wall.rows .tile { --high: 180px; }
+    .wall.gallery { grid-template-columns: repeat(2, 1fr); gap: 28px 16px; }
+    .wall.square { gap: 6px; }
   }
 
   /* 單張畫面 */
@@ -314,7 +301,7 @@ const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fil
   .lb-strip :global(button[aria-current]) { opacity: 1; }
   .lb-strip :global(button[aria-current] img) { outline: 1px solid var(--text); outline-offset: 3px; }
   .lb-strip :global(button:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
-  .lb-cap { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } /* 介紹太長只露兩行，Large 看得到全部 */
+  .lb-cap { max-height: 9em; overflow-y: auto; touch-action: pan-y; scrollbar-width: none; } /* 介紹全部看得到：照片會讓出位置，超過 6 行在這裡捲 */
   .lb-label span:empty { display: none; }
   /* 箭頭：只有細線，緊靠照片外面（--gap＝照片到兩側的空白，換照片時量）；按的範圍（看不見）從外側到照片裡 28%，連按時滑鼠不用動 */
   .rb { all: unset; box-sizing: border-box; position: absolute; top: 0; bottom: 0; width: calc(var(--g) + var(--gap, 0px) + 28% * var(--fill, 1)); display: flex; align-items: center; cursor: pointer; color: var(--text); -webkit-tap-highlight-color: transparent; }

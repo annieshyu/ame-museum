@@ -20,7 +20,6 @@ const L = settings.labels;
           <div class="ph">{img && <Image src={img} alt="" widths={[360, 600, 900]} sizes="(max-width: 833px) 50vw, 30vw" />}</div>
           {p.data.date && <p class="d lc" {...when(p.data.date)}>{formatDate(p.data.date)}</p>}
           <h3 {...ed(p.filePath, 'title')}>{p.data.title}</h3>
-          <p class="n">{photos.length} {L.photos}</p>
         </a>
       );
     })}
@@ -39,7 +38,6 @@ const L = settings.labels;
   .card:hover .ph :global(img) { transform: scale(1.035); }
   .d { margin: 14px 0 0; font-size: var(--fs-date); letter-spacing: 0.02em; color: var(--muted); }
   .card h3 { margin: 6px 0 0; font-size: var(--fs-card); font-weight: var(--fw-card); letter-spacing: -0.01em; line-height: 1.25; }
-  .n { margin: 6px 0 0; font-size: var(--fs-sum); line-height: 1.5; color: var(--muted); }
   @media (max-width: 833px) and (min-height: 501px) {
     .grid { grid-template-columns: repeat(2, 1fr); gap: 40px 14px; }
     .d { margin-top: 10px; }
