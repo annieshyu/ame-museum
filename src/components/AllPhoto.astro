@@ -34,8 +34,8 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
         {[0, 1].map(() => (
           <div class="ap-set">
             {list.map(({ p, href, img }, i) => (
-              <a class="ap-img" data-id={p.id} href={href} tabindex="-1" hidden={i >= count} draggable="false">{img && <Image src={img} alt="" widths={[500, 900, 1400]} sizes="(max-width: 833px) 100vh, 680px" draggable="false" />}
-                <span class="ap-cap" data-tag={p.data.draft ? 'Hidden' : undefined}><span {...ed(p.filePath, 'title')}>{p.data.title}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
+              <a class="ap-img" data-id={p.id} href={href} tabindex="-1" hidden={i >= count} draggable="false"><span class="ap-pic">{img && <Image src={img} alt="" widths={[500, 900, 1400]} sizes="(max-width: 833px) 100vh, 680px" draggable="false" />}
+                <span class="ap-cap" data-tag={p.data.draft ? 'Hidden' : undefined}><span {...ed(p.filePath, 'title')}>{p.data.title}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span></span>
               </a>
             ))}
           </div>
@@ -159,23 +159,21 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
   .ap-name svg { display: none; }
   /* 大封面：每本都裁成一樣的正方形 */
   .ap-stage { position: relative; isolation: isolate; flex: none; width: min(62%, 640px); aspect-ratio: 1; overflow: hidden; border-radius: var(--radius); -webkit-touch-callout: none; }
-  .ap-win { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .ap-win { position: absolute; inset: 0; overflow: hidden; touch-action: none; /* 手指和滾輪都由 src/push.ts 帶著走 */ user-select: none; -webkit-user-select: none; }
   .ap-rail { will-change: transform; }
-  .ap-win.single { overflow: hidden; }
-  .ap-win::-webkit-scrollbar { display: none; }
+  .ap-win.single { touch-action: auto; }
   .ap-set { display: flex; flex-direction: column; gap: clamp(24px, 3vw, 40px); padding-bottom: clamp(24px, 3vw, 40px); } /* 兩張之間的距離跟 All articles 一樣 */
   .ap-win.single .ap-set.ap-set { padding: 0; }
-  .ap-img { display: block; flex: none; aspect-ratio: 1; overflow: hidden; border-radius: var(--radius); }
+  .ap-img { display: block; position: relative; flex: none; aspect-ratio: 1; border-radius: var(--radius); }
+  .ap-pic { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+  .ap-img::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 36px rgb(11 19 32 / 0.4); opacity: var(--shade, 0); } /* 覆蓋：蓋上來的那張有一點影子（src/push.ts） */
   /* Direction：左右走排成一橫排；往下、往右把順序倒過來 */
-  .ap-win.x { overflow: auto hidden; overscroll-behavior: contain auto; touch-action: auto; }
+  .ap-win.x { touch-action: pan-y; }
   .ap-win.x .ap-rail { display: flex; width: max-content; height: 100%; }
   .ap-win.x .ap-set { flex: none; flex-direction: row; height: 100%; padding: 0 clamp(24px, 3vw, 40px) 0 0; }
   .ap-win.x .ap-img { height: 100%; }
   .ap-win.rev .ap-set { flex-direction: column-reverse; }
   .ap-win.x.rev .ap-set { flex-direction: row-reverse; }
-  /* 覆蓋、揭開（src/push.ts）：手指和滾輪都由程式帶著走 */
-  .ap-win.layered { overflow: hidden; touch-action: none; }
-  .ap-win.layered.x { touch-action: pan-y; }
   .ap-img :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
   @media (hover: hover) { .ap-stage:hover .ap-img :global(img) { transform: scale(1.035); } } /* 滑過微微放大：跟 All articles 的卡片一樣 */
   .ap-cap { display: none; } /* 名字疊在照片上：只有 iPhone 直拿 */
@@ -193,7 +191,7 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
     .ap-list { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .ap-stage { width: 100%; aspect-ratio: 4 / 5; container-type: size; }
     :global(html.snap) .ap-stage { width: 100%; height: 100%; aspect-ratio: auto; }
-    .ap-img, .ap-win.x .ap-img { position: relative; width: 100cqw; height: 100cqh; aspect-ratio: auto; }
+    .ap-img, .ap-win.x .ap-img { width: 100cqw; height: 100cqh; aspect-ratio: auto; }
     .ap-cap { position: absolute; inset: auto 0 0; display: flex; align-items: baseline; gap: 10px; padding: 90px 18px 28px; color: #fff; font-size: 24px; font-weight: var(--fw-card); letter-spacing: -0.01em; line-height: 1.25; background: linear-gradient(transparent, rgb(11 19 32 / 0.62)); }
     .ap-cap > span { min-width: 0; overflow-wrap: anywhere; }
     .ap-cap[data-tag]::after { content: attr(data-tag); order: 1; font-size: var(--fs-label); opacity: 0.8; }

@@ -32,20 +32,20 @@ export function push(win: HTMLElement, rail: HTMLElement, o: Opt) {
     return (c: HTMLElement, p: number) => {
       const n = (s * (at(c) - p)) / pitch; // 0＝現在這張、1＝下一張、-1＝剛走的
       const want = over ? (n > 0 ? n * size : n * size * 0.3) : n > 0 ? 0 : n * size;
-      return { x: s * want - (at(c) - p), show: n > -0.999 && n < 1.001, dark: over ? `0 0 36px rgb(11 19 32 / ${(0.4 * Math.min(1, Math.max(0, 1 - n))).toFixed(3)})` : 'none' }; // dark：蓋上來的那張的影子，越蓋越明顯（一開始沒有，才不會突然冒出來）
+      return { x: s * want - (at(c) - p), show: n > -0.999 && n < 1.001, dark: over ? Math.min(1, Math.max(0, 1 - n)) : 0 }; // dark：蓋上來的那張的影子，越蓋越明顯（一開始沒有，才不會突然冒出來）
     };
   };
   const shift = (v: number) => (flat() ? `translate3d(${v}px, 0, 0)` : `translate3d(0, ${v}px, 0)`);
   const paint = () => {
     if (!layered()) return;
     const f = look();
-    for (const c of o.cards()) { const { x, show, dark } = f(c, pos()); c.style.boxShadow = show ? dark : ''; c.style.transform = show ? shift(x) : ''; c.style.visibility = show ? '' : 'hidden'; }
+    for (const c of o.cards()) { const { x, show, dark } = f(c, pos()); c.style.setProperty('--shade', String(show ? dark : 0)); c.style.transform = show ? shift(x) : ''; c.style.visibility = show ? '' : 'hidden'; }
   };
   // 誰疊在上面：覆蓋＝新的在上，揭開＝舊的在上
   const stack = () => {
     const on = layered(), all = o.cards().sort((a, b) => (at(a) - at(b)) * (back() ? -1 : 1));
-    win.classList.toggle('layered', on);
-    all.forEach((c, i) => { c.style.zIndex = on ? String(kind() === 'over' ? i + 1 : all.length - i) : ''; if (!on) { c.style.boxShadow = ''; c.style.transform = ''; c.style.visibility = ''; } });
+   
+    all.forEach((c, i) => { c.style.zIndex = on ? String(kind() === 'over' ? i + 1 : all.length - i) : ''; if (!on) { c.style.removeProperty('--shade'); c.style.transform = ''; c.style.visibility = ''; } });
   };
 
   let also: Animation[] = []; // 覆蓋、揭開：每張卡片自己的動畫
@@ -82,7 +82,7 @@ export function push(win: HTMLElement, rail: HTMLElement, o: Opt) {
         const x = f(c, p), y = f(c, p + by); if (!x.show && !y.show) continue;
         c.style.visibility = '';
         also.push(c.animate([{ transform: shift(x.x) }, { transform: shift(y.x - by) }], time));
-        if (x.dark !== y.dark) also.push(c.animate([{ boxShadow: x.dark }, { boxShadow: y.dark }], time));
+        if (x.dark !== y.dark) also.push(c.animate([{ opacity: x.dark }, { opacity: y.dark }], { ...time, pseudoElement: '::before' }));
       }
     }
     mid = window.setTimeout(() => o.on?.(to), ms / 2);
@@ -113,19 +113,17 @@ export function push(win: HTMLElement, rail: HTMLElement, o: Opt) {
   const later = () => { clearTimeout(st); st = window.setTimeout(settle, 160); };
   win.addEventListener('scroll', () => { if (anim) return; later(); tell(); }, { passive: true });
   win.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY) !== flat()) return; freeze(); idle = performance.now(); later();
-    if (layered()) { e.preventDefault(); center(); go(pos() + (flat() ? e.deltaX : e.deltaY)); } // 疊著的照片要跟捲動同一格一起動，自己捲才不會抖
+    e.preventDefault(); center(); go(pos() + (flat() ? e.deltaX : e.deltaY)); // 疊著的照片要跟捲動同一格一起動，自己捲才不會抖
   }, { passive: false });
-  win.addEventListener('touchstart', () => { down = true; freeze(); }, { passive: true });
-  ['touchend', 'touchcancel'].forEach((ev) => win.addEventListener(ev, () => { down = false; idle = performance.now(); later(); }, { passive: true }));
 
-  // 滑鼠按住拖（覆蓋、揭開連手指也是）：照片跟著走；拖過之後放開不算點
+  // 手指或滑鼠按住拖：照片跟著走（真的拖了才停下動畫，手指上下滑整頁時不會被擋住）；拖過之後放開不算點
   let from: { x: number; y: number; p: number } | null = null, dragged = false;
   win.addEventListener('dragstart', (e) => e.preventDefault());
-  win.addEventListener('pointerdown', (e) => { dragged = false; if (!e.isPrimary || (e.pointerType !== 'mouse' && !layered()) || e.button) return; freeze(); center(); down = true; from = { x: e.clientX, y: e.clientY, p: pos() }; });
+  win.addEventListener('pointerdown', (e) => { dragged = false; if (!e.isPrimary || e.button || o.half().length < 2) return; down = true; from = { x: e.clientX, y: e.clientY, p: pos() }; });
   addEventListener('pointermove', (e) => {
     if (!from) return;
     const d = flat() ? e.clientX - from.x : e.clientY - from.y;
-    if (Math.abs(d) > 5) dragged = true;
+    if (!dragged && Math.abs(d) > 5) { dragged = true; freeze(); center(); from.p = pos() + d; }
     if (dragged) go(from.p - d);
   });
   ['pointerup', 'pointercancel'].forEach((ev) => addEventListener(ev, () => { if (!from) return; from = null; down = false; idle = performance.now(); later(); }));
