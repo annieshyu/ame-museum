@@ -499,7 +499,7 @@ function fontTab(theme: Doc): Node[] {
     // 文章內文：像金萱的免費中文字，第一個是 Ann 選的
     seeOn('articleFont', '.post-body > p:not(:has(> img)):not(:has(> em:only-child))', article?.href, fontCards('Article font', Object.entries(ARTICLE_NAMES), t.articleFont || 'chocolate', (v) => setT('articleFont', v), (v) => (CFG.fonts[v] ?? CFG.fonts[t.bodyFont] ?? CFG.fonts.system).css, '文')),
     // 照片說明：三種樣子
-    seeOn('photoText', PHOTO_TEXT_AT, (CFG.posts.find((p) => p.cap && p.href) ?? article)?.href, fontCards('Photo text', Object.entries(PHOTO_TEXT).map(([k, x]) => [k, x.label]), t.photoText || 'serif', (v) => setT('photoText', v), (v) => PHOTO_TEXT[v].font)),
+    seeOn('photoText', PHOTO_TEXT_AT, (CFG.posts.find((p) => p.cap && p.href) ?? article)?.href, fontCards('Photo text', Object.entries(PHOTO_TEXT).map(([k, x]) => [k, x.label]), t.photoText || 'article', (v) => setT('photoText', v), (v) => PHOTO_TEXT[v].font)),
   ];
 }
 // 字型：一排可以左右滑的字卡，每張用那個字型寫「Aa」（Default＝跟 General 一樣）
