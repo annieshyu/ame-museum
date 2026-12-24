@@ -202,8 +202,8 @@ export async function applySec(k: SecKey, change: any = {}) {
   for (const [n, v] of Object.entries(toneVars(o.bg || ''))) o.bg ? sec.style.setProperty(n, v) : sec.style.removeProperty(n);
   // All photograph：名單＋大封面，只有一種排法
   if (k === 'photos') {
-    sec.dataset.auto = o.auto === true ? 'on' : 'off'; sec.dataset.speed = String(o.speed ?? 3);
-    if ('sort' in change || 'custom' in change || 'count' in change) {
+    sec.dataset.auto = o.auto === true ? 'on' : 'off'; sec.dataset.speed = String(o.speed ?? 3); sec.dataset.dir = String(o.dir || 'up');
+    if ('sort' in change || 'custom' in change || 'count' in change || 'dir' in change) {
       const ul = sec.querySelector<HTMLElement>('.ap-list')!, rows = [...ul.children] as HTMLElement[];
       rows.forEach((r) => (r.hidden = !ids.includes(r.dataset.id!)));
       ids.forEach((id) => { const r = rows.find((x) => x.dataset.id === id); if (r) ul.append(r); });
