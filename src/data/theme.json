@@ -20,6 +20,9 @@
     "head": {
       "height": 100,
       "opacity": 90
+    },
+    "corners": {
+      "photos": 5
     }
   },
   "snap": true
