@@ -50,7 +50,7 @@ const POSTS = {
 export const SECTIONS = {
   latest: { ...POSTS, title: "What's new!" },
   all: { ...POSTS, title: 'All articles', layout: 'strip', bg: '#DDCFB5', auto: true, speed: 3 },
-  photos: { ...POSTS, title: 'All photograph', layout: 'cover', bg: '#EAEEEE', count: 50, auto: true, speed: 3, dir: 'left' }, // 所有相簿：名單＋大封面
+  photos: { ...POSTS, title: 'All photograph', layout: 'cover', bg: '#EAEEEE', count: 50, auto: true, speed: 3, motion: 'over', dir: 'left' }, // 所有相簿：名單＋大封面
 };
 export const viewOf = (v: unknown) => (['gallery', 'columns', 'grid', 'strip'].includes(String(v)) ? String(v) : 'wheel');
 // 一區自己的底色：底色淺就配深色字、底色深就配淺色字（怎麼選都看得清楚）
