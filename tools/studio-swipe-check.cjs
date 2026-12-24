@@ -19,7 +19,7 @@ let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log(`${ok ? '✓' 
     };
     const mid = async (sel, n = 0) => { const r = await p.locator(sel).nth(n).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
     const list = async () => { await p.locator('.ed-mbar').click(); await p.waitForTimeout(500); };
-    const panel = async (name) => { await list(); await p.locator('.ed-side .srow .nm').filter({ hasText: new RegExp('^' + name + '$') }).first().click(); await p.waitForSelector('.ed-dbody .ed-row'); await p.waitForTimeout(700); };
+    const panel = async (name) => { await list(); await p.locator('.ed-side .srow .nm').filter({ hasText: new RegExp('^' + name + '$') }).first().click(); await p.waitForSelector('.ed-pg:not([hidden]) .ed-row'); await p.waitForTimeout(700); };
     const st = () => p.evaluate(() => { const c = document.documentElement.classList, e = document.querySelector('.ed-drawer'); return { list: c.contains('ed-sheet-open'), panel: !!e, tall: !!e?.classList.contains('tall'), top: Math.round(e?.getBoundingClientRect().top ?? 0), bar: !!document.querySelector('.ed-mbar')?.offsetParent || getComputedStyle(document.querySelector('.ed-mbar')).display !== 'none' }; });
     return { p, c, swipe, mid, list, panel, st };
   };
@@ -56,7 +56,7 @@ let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log(`${ok ? '✓' 
     async () => { // 每一個面板都能滑掉
       const { p, swipe, mid, panel, list, st, c } = await open(); const ok = [], no = [];
       for (const n of ['Header', "What's new!", 'All articles', 'Footer', 'General']) { await panel(n); await swipe(...await mid('.ed-dhead b'), 300); (shut(await st()) ? ok : no).push(n); }
-      for (const k of [0, 1, 2, 3]) { await list(); const r = p.locator('.ed-ptree > li > .prow .nm, .ed-ptree > ul > li > .prow .nm').nth(k); const n = await r.textContent().catch(() => ''); if (!n) { await p.locator('.ed-sclose').click(); continue; } await r.click(); await p.waitForTimeout(3500); await p.waitForSelector('.ed-dbody .ed-row'); await swipe(...await mid('.ed-dhead b'), 300); (shut(await st()) ? ok : no).push(n); }
+      for (const k of [0, 1, 2, 3]) { await list(); const r = p.locator('.ed-ptree > li > .prow .nm, .ed-ptree > ul > li > .prow .nm').nth(k); const n = await r.textContent().catch(() => ''); if (!n) { await p.locator('.ed-sclose').click(); continue; } await r.click(); await p.waitForTimeout(3500); await p.waitForSelector('.ed-pg:not([hidden]) .ed-row'); await swipe(...await mid('.ed-dhead b'), 300); (shut(await st()) ? ok : no).push(n); }
       say(!no.length && ok.length >= 9, `每個面板都能滑掉：${ok.join('、')}${no.length ? '｜不行：' + no.join('、') : ''}`); await c.close();
     },
     async () => { // 橫拿、登入卡

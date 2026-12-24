@@ -1,6 +1,6 @@
 // Studio 自動檢查：每個設定改一次，看網站上「不該跟著變」的外觀（顏色、字型、透明度、圓角…）有沒有變。用法：先 SITE_BASE=/preview npm run build，dist 放在 http://localhost:8765/preview/，再 node tools/studio-isolation-check.cjs "Header,Cover"
 // 每個面板的每個設定：改一次，看網站（不含 Studio）有沒有變
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'), { walk, goPage } = require('./studio-pages.cjs');
 const sharp = require('sharp');
 // 畫面截圖（藏起 Studio、藍框），回傳像素
 const HIDE = '[class^="ed-"]:not(.ed-off){visibility:hidden!important}.ed-target{outline:0!important;box-shadow:none!important}html.ed-side-on body{margin-left:0!important}*{caret-color:transparent!important}';
@@ -43,6 +43,17 @@ const allow = (c) => { const l = (c.lab || '') + ' ' + c.kind; const A = new Set
   if (/Photo (color|tone)|照片/.test(l)) A.add('filter');
   if (/Mist|Dim|暗/.test(l)) ['opacity', 'filter', 'background-color'].forEach((x) => A.add(x));
   return A; };
+// 這一頁的每個設定（藏起來的條件選項也算）
+const LIST = () => {
+  const out = []; let cat = '';
+  for (const e of document.querySelectorAll('.ed-pg:not([hidden]) :is(.ed-dh, .ed-row, .ed-opts)')) {
+    if (e.matches('.ed-dh')) { cat = e.textContent.trim(); continue; }
+    if (e.matches('.ed-nav, .ed-opt') || e.closest('.ed-picker') || !(e.querySelector('.ed-sw,.ed-step,.ed-seg,.ed-range,textarea,input.ed-input,.ed-lays,.ed-opt') || e.matches('.ed-colorrow'))) continue;
+    const q = (s) => e.querySelector(s), kind = q('.ed-sw') ? 'sw' : q('.ed-step') ? 'step' : e.matches('.ed-opts[role=group]') ? 'multi' : q('.ed-seg,.ed-lays,.ed-opt') ? 'seg' : e.matches('.ed-colorrow') ? 'color' : q('.ed-range') ? 'range' : 'text';
+    e.dataset.n = out.length; out.push({ n: out.length, cat, lab: e.dataset.lab || e.getAttribute('aria-label') || q('label')?.textContent.trim(), kind });
+  }
+  return out;
+};
 (async () => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: W, height: H } }); await require('./studio-mock-login.cjs')(p); await p.addInitScript(() => { if (!sessionStorage.getItem('ame-open')) sessionStorage.removeItem('ame-recent-docs'); });
@@ -54,39 +65,26 @@ const allow = (c) => { const l = (c.lab || '') + ' ' + c.kind; const A = new Set
     else if (name === 'Footer') await p.locator('.ed-side .srow[data-key="footer:"]').first().click();
     else await p.locator('.ed-side').getByText(name, { exact: true }).first().click();
     await p.waitForTimeout(2200);
-    // 條件選項、小組全部打開（每個設定都要檢查到）
-    await p.evaluate(() => document.querySelectorAll('.ed-panel .ed-dbody .ed-sub, .ed-panel .ed-dbody [hidden]').forEach((e) => (e.hidden = false)));
   };
+  const show = () => p.evaluate(() => document.querySelectorAll('.ed-pg:not([hidden]) :is(.ed-sub, [hidden])').forEach((e) => (e.hidden = false)));
   for (const name of PANELS) {
     await open(name);
-    const ctrls = await p.evaluate(() => {
-      const out = []; let cat = '', sec = '';
-      const body = document.querySelector('.ed-panel .ed-dbody');
-      for (const e of body.querySelectorAll('.ed-dh, .ed-grp, .ed-row')) {
-        if (e.matches('.ed-dh')) { cat = e.textContent.trim(); sec = ''; continue; }
-        if (e.matches('.ed-grp')) { sec = e.textContent.replace('▶', '').trim(); continue; }
-        if (!(e.querySelector('.ed-sw,.ed-step,.ed-seg,.ed-chips,.ed-range,textarea,input.ed-input,.ed-multi,.ed-lays,.ed-fontcards') || e.matches('.ed-colorrow'))) continue;
-        const lab = e.querySelector('label')?.textContent.trim();
-        const kind = e.querySelector('.ed-sw') ? 'sw' : e.querySelector('.ed-step') ? 'step' : e.querySelector('.ed-multi') ? 'multi' : e.querySelector('.ed-seg,.ed-chips,.ed-lays,.ed-fontcards') ? 'seg' : e.matches('.ed-colorrow') ? 'color' : e.querySelector('.ed-range') ? 'range' : 'text';
-        out.push({ cat, sec, lab, kind });
-      }
-      return out;
-    });
+    const ctrls = [];
+    await walk(p, async (at) => { await show(); for (const c of await p.evaluate(LIST)) ctrls.push({ ...c, at }); }); // 每一頁（› 進去的也算）
     console.log(`== ${name}: ${ctrls.length} 個設定`);
     for (let i = 0; i < ctrls.length; i++) {
       if (i) await open(name);
       const c = ctrls[i];
-      const rows = p.locator('.ed-panel .ed-dbody .ed-row');
-      // 第 i 個有控制項的列
-      const row = await p.evaluateHandle((i) => [...document.querySelectorAll('.ed-panel .ed-dbody .ed-row')].filter((e) => e.matches('.ed-row')).filter((e) => e.querySelector('.ed-sw,.ed-step,.ed-seg,.ed-chips,.ed-range,textarea,input.ed-input,.ed-multi,.ed-lays,.ed-fontcards') || e.matches('.ed-colorrow'))[i], i);
+      await goPage(p, c.at); await show(); await p.evaluate(LIST);
+      const row = await p.evaluateHandle((n) => document.querySelector(`.ed-pg:not([hidden]) [data-n="${n}"]`), c.n);
       if (!(await row.evaluate((e) => !!e))) { console.log('?	找不到這一列 ' + c.lab); continue; } await row.evaluate((e) => e.scrollIntoView({ block: 'center' }));
       const n0 = await p.evaluate(SIG); await p.waitForTimeout(1500); const before = await p.evaluate(SIG); const noisy = new Set(); for (const k in n0) if (n0[k] !== before[k]) noisy.add(k);
       let note = '';
       try {
         if (c.kind === 'sw') await row.evaluate((e) => e.querySelector('.ed-sw').click());
         else if (c.kind === 'step') await row.evaluate((e) => e.querySelectorAll('.ed-step button')[1].click());
-        else if (c.kind === 'seg') note = await row.evaluate((e) => { const bs = [...e.querySelectorAll('.ed-seg button,.ed-chips button,.ed-lays button,.ed-fontcards button')]; const t = bs.reverse().find((x) => x.getAttribute('aria-checked') !== 'true'); t?.click(); return t?.textContent; });
-        else if (c.kind === 'multi') note = await row.evaluate((e) => { const t = e.querySelector('.ed-multi button'); t.click(); return t.textContent; });
+        else if (c.kind === 'seg') note = await row.evaluate((e) => { const bs = [...e.querySelectorAll('.ed-seg button,.ed-lays button,.ed-opt')]; const t = bs.reverse().find((x) => x.getAttribute('aria-checked') !== 'true'); t?.click(); return t?.textContent; });
+        else if (c.kind === 'multi') note = await row.evaluate((e) => { const t = e.querySelector('.ed-opt'); t.click(); return t.textContent; });
         else if (c.kind === 'range') note = await row.evaluate((e) => { const r = e.querySelector('.ed-range'); r.value = Number(r.value) >= (Number(r.min) + Number(r.max)) / 2 ? r.min : r.max; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); return r.value; });
         else if (c.kind === 'color') { await row.evaluate((e) => e.click()); await p.waitForTimeout(200); await p.evaluate(() => { const x = document.querySelector('.ed-picker .ed-hex'); x.value = '#ff00aa'; x.dispatchEvent(new Event('change')); }); }
         else if (c.kind === 'text') await row.evaluate((e) => { const x = e.querySelector('textarea,input.ed-input'); x.value = (x.value || '') + ' Zq'; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); x.dispatchEvent(new Event('blur')); });
@@ -94,7 +92,7 @@ const allow = (c) => { const l = (c.lab || '') + ' ' + c.kind; const A = new Set
       await p.waitForTimeout(1500);
       const after = await p.evaluate(SIG);
       const d = diffs(before, after, noisy), A = allow(c); const bad = Object.keys(d).filter((x) => !A.has(x));
-      console.log(`${bad.length ? '⚠' : '·'}\t${c.cat} › ${c.sec} › ${c.lab} [${c.kind}${note ? ' → ' + note : ''}]` + (bad.length ? '\n' + bad.map((x) => `    ${x}: ${d[x].length} 處，例 ${d[x].slice(0, 2).join(' ; ')}`).join('\n') : ''));
+      console.log(`${bad.length ? '⚠' : '·'}\t${[c.cat, ...c.at, c.lab].join(' › ')} [${c.kind}${note ? ' → ' + note : ''}]` + (bad.length ? '\n' + bad.map((x) => `    ${x}: ${d[x].length} 處，例 ${d[x].slice(0, 2).join(' ; ')}`).join('\n') : ''));
     }
   }
   await b.close();

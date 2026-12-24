@@ -1,6 +1,6 @@
 // Studio 自動檢查（補 studio-effect-check 看不出來的）：自動播放、秒數、預覽、平滑捲動、上傳照片、重新整理後還在
 // 用法跟 studio-effect-check 一樣：node tools/studio-motion-check.cjs [mac|iphone]   BASE=網址 可檢查真網址（假登入，不會存）
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('playwright'), { goPage } = require('./studio-pages.cjs');
 const BASE = process.env.BASE || 'http://localhost:8765/preview/', PHONE = process.argv[2] === 'iphone';
 const JPG = require('path').resolve(__dirname, '../src/assets/uploads', require('fs').readdirSync(require('path').resolve(__dirname, '../src/assets/uploads')).find((f) => /\.jpe?g$/.test(f)));
 const say = (ok, t) => console.log(`${ok ? '✓' : '✗'} ${t}`);
@@ -12,14 +12,13 @@ const say = (ok, t) => console.log(`${ok ? '✓' : '✗'} ${t}`);
     await p.goto(BASE + url, { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(1500); if (name) await panel(p, name); return p;
   };
   const panel = async (p, name) => {
-    if (await p.locator('.ed-back').isVisible().catch(() => false)) await p.locator('.ed-back').click(); else if (PHONE) await p.locator('.ed-mbar').click();
+    if (await p.locator('.ed-back').isVisible().catch(() => false)) await goPage(p, []), await p.locator('.ed-back').click(); else if (PHONE) await p.locator('.ed-mbar').click();
     await p.waitForTimeout(500);
     if (name[0] === '@') await p.locator(`.ed-ptree li[data-file$="/${name.slice(1)}.json"] > .prow .nm`).first().click();
     else await p.locator('.ed-side .srow .nm').filter({ hasText: new RegExp('^' + name + '$') }).first().click();
-    await p.waitForTimeout(1200); await p.waitForSelector('.ed-dbody .ed-row'); await p.waitForTimeout(1200);
-    await p.evaluate(() => { for (let i = 0; i < 4; i++) document.querySelectorAll('.ed-dbody .ed-grp[aria-expanded="false"]').forEach((x) => x.offsetParent && x.click()); });
+    await p.waitForTimeout(1200); await p.waitForSelector('.ed-pg:not([hidden]) .ed-row'); await p.waitForTimeout(1200);
   };
-  const row = (p, l) => p.locator('.ed-dbody .ed-row').filter({ has: p.locator('label', { hasText: new RegExp('^' + l + '$') }) }).first();
+  const row = (p, l) => p.locator('.ed-pg:not([hidden]) .ed-row').filter({ has: p.locator('label', { hasText: new RegExp('^' + l + '$') }) }).first();
   const sw = async (p, l, on) => { const s = row(p, l).locator('.ed-sw'); if ((await s.getAttribute('aria-checked')) !== String(on)) await s.click(); };
   const range = (p, l, v) => row(p, l).locator('.ed-range').evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, v);
   // 幾秒內換了幾次篇
@@ -40,8 +39,8 @@ const say = (ok, t) => console.log(`${ok ? '✓' : '✗'} ${t}`);
       await range(p, 'Height', 130); await row(p, 'Articles group').locator('input').fill('words'); await row(p, 'Articles group').locator('input').blur();
       await panel(p, 'Cover'); await row(p, 'Title layout').getByText('Centered').click(); await pick('Title color', '#ff00aa', 50);
       await panel(p, "What's new!"); await row(p, 'View').getByText('Grid').click(); await panel(p, 'All articles'); await pick('Color', '#335577');
-      await panel(p, 'Footer'); await range(p, 'Size', 140); await panel(p, 'General'); await row(p, 'Date format').locator('[role=radio]').nth(1).click();
-      await panel(p, '@text'); await row(p, 'Show in').getByText('All articles').click(); await p.waitForTimeout(3500);
+      await panel(p, 'Footer'); await range(p, 'Size', 140); await panel(p, 'General'); await goPage(p, ['Date format']); await p.locator('.ed-pg:not([hidden]) .ed-opt').nth(1).click();
+      await panel(p, '@text'); await goPage(p, ['Show in']); await p.locator('.ed-pg:not([hidden]) .ed-opt', { hasText: 'All articles' }).click(); await p.waitForTimeout(3500);
       await p.goto(BASE, { waitUntil: 'load' }); await p.waitForTimeout(2500);
       const r = await p.evaluate(() => ({ height: /77px|62px|57px/.test(document.getElementById('ed-look').textContent), group: [...document.querySelectorAll('[data-group=article]')].every((x) => x.textContent === 'words'), layout: document.querySelector('.hero').dataset.layout === 'center', title: document.querySelector('.hero').style.getPropertyValue('--hero-text'), view: document.querySelector('[data-sec=latest]').dataset.view, aa: document.querySelector('.section.allart').style.getPropertyValue('--aa-bg'), size: document.querySelector('.footer').style.getPropertyValue('--footer-size'), strip: document.querySelector('[data-sec=s-text]').classList.contains('ed-off') }));
       say(r.height && r.group && r.layout && r.title === '#ff00aa80' && r.view === 'grid' && r.aa === '#335577' && r.size === '1.4' && r.strip, '重新整理後還在：' + JSON.stringify(r));

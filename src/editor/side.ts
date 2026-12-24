@@ -3,6 +3,7 @@
 // iPhone（窄螢幕）：最下面一條「後台」，點一下從下面升起整張（像 iPhone 的分享選單）
 // 內容由上到下：發佈列｜（文章）｜網站的四個部位，照網站由上到下：頁首／首頁／資料夾／頁尾｜全站共用：外觀（配色、字型、圓角）／設定（網站資料、瀏覽方式）
 // 規則：每一列都是一個東西的名字；每個東西只出現一次；每一組只放同一類東西
+import { leaveTo } from './store';
 import { CFG } from './config';
 import { h, initBar, canEdit, statusDot, icon } from './ui';
 import { openPanel, openPart, panelBlk, close, secEl, saveSectionOrder, removeBlock, showBlock, blockBase, BLOCK_NAMES, focusField } from './panels';
@@ -37,7 +38,7 @@ function openHome(what: string, el: () => HTMLElement | null) {
   const target = el();
   if (target) { sheet(false); return openPanel(target); }
   sessionStorage.setItem(OPEN_LATER, what);
-  location.href = CFG.base + '/';
+  leaveTo(CFG.base + '/');
 }
 
 // ---- 右鍵／⋯ 選單（首頁區塊用；頁面清單用 nav.ts 自己的，長得一樣）----
