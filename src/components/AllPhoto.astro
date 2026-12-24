@@ -2,7 +2,7 @@
 // 首頁「All photograph」：左邊列出所有相簿，右邊一張正方形大封面（照 Ann 選的 Rinko Kawauchi 網站）
 //   Mac：滑鼠移到名字上，大圖流暢淡入那本的封面；點名字或大圖＝進那本相簿
 //   iPhone 直拿（Ann 12/25 選）：一次一張大照片，相簿名字疊在照片左下角、跟著照片一起走，不另外列名單；滑＝換一本，點照片＝進那本相簿
-//   動畫是自己的慢推（src/push.ts）、方向可選，跟 All articles 不同（Ann 12/24）：每張停幾秒再推下一張、頭尾相接，也可以用手滑或滑鼠拖；滑鼠移到封面上微微放大
+//   動畫是自己的（src/push.ts：覆蓋／揭開／推，Studio 的 Animation）、方向可選，跟 All articles 不同（Ann 12/24）：每張停幾秒再推下一張、頭尾相接，也可以用手滑或滑鼠拖；滑鼠移到封面上微微放大
 import { Image } from 'astro:assets';
 import { url, ed } from '../site';
 import { getImage, albumPhotos, type Post } from '../media';
@@ -81,9 +81,12 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
       if (!reduce) {
         const old = document.createElement('div');
         old.className = 'ap-old';
-        for (const m of all) if (run.at(m) < p + size && run.at(m) + size > p) {
+        const w = win.getBoundingClientRect();
+        for (const m of all) {
+          const r = m.getBoundingClientRect(), d = x ? r.left - w.left : r.top - w.top;
+          if (d >= size || d <= -size || m.style.visibility) continue;
           const c = m.cloneNode(true) as HTMLElement;
-          c.style.cssText = `position:absolute;${x ? 'top:0;left' : 'left:0;top'}:${run.at(m) - p}px;width:100%;height:100%`;
+          c.style.cssText = `position:absolute;${x ? 'top:0;left' : 'left:0;top'}:${d}px;width:100%;height:100%;z-index:${m.style.zIndex || 'auto'}`;
           c.querySelector('img')?.setAttribute('decoding', 'sync');
           old.append(c);
         }
@@ -113,7 +116,7 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
       e.preventDefault(); run.step(dx < 0 ? 1 : -1, 900);
     });
 
-    // 照名單現在的順序、顯示幾本排好封面，從第一本開始（Studio 改了順序、Max albums、Direction 會發出 ame:photos）
+    // 照名單現在的順序、顯示幾本排好封面，從第一本開始（Studio 改了順序、Max albums、Direction、Animation 會發出 ame:photos）
     const redo = () => {
       const row = ([...box.children] as HTMLElement[]).filter((l) => !l.hidden);
       names = row.map((l) => l.querySelector<HTMLAnchorElement>('.ap-name')!);
@@ -127,7 +130,7 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
       win.classList.toggle('single', names.length < 2);
       run.aim(); box.scrollTop = 0; mark(0); run.set(home(0));
     };
-    sec.addEventListener('ame:photos', (e) => { redo(); if ((e as CustomEvent).detail === 'dir' && names.length > 1) requestAnimationFrame(() => run.step()); }); // 改 Direction：馬上推一次給你看
+    sec.addEventListener('ame:photos', (e) => { redo(); if ((e as CustomEvent).detail === 'dir' && names.length > 1) requestAnimationFrame(() => run.step()); }); // 改 Direction、Animation：馬上走一次給你看
     redo();
     new ResizeObserver(() => { run.set(home(cur)); }).observe(win); // 大小變了（或剛顯示出來）：停回現在這本
     // 快捲到這一區時先把全部封面讀好，滑過名字才不會空白
@@ -170,10 +173,13 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
   .ap-win.x .ap-img { height: 100%; }
   .ap-win.rev .ap-set { flex-direction: column-reverse; }
   .ap-win.x.rev .ap-set { flex-direction: row-reverse; }
+  /* 覆蓋、揭開（src/push.ts）：手指和滾輪都由程式帶著走 */
+  .ap-win.layered { overflow: hidden; touch-action: none; }
+  .ap-win.layered.x { touch-action: pan-y; }
   .ap-img :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
   @media (hover: hover) { .ap-stage:hover .ap-img :global(img) { transform: scale(1.035); } } /* 滑過微微放大：跟 All articles 的卡片一樣 */
   .ap-cap { display: none; } /* 名字疊在照片上：只有 iPhone 直拿 */
-  .ap-stage :global(.ap-old) { position: absolute; inset: 0; pointer-events: none; }
+  .ap-stage :global(.ap-old) { position: absolute; inset: 0; isolation: isolate; pointer-events: none; }
 
   /* 一區一個畫面：標題以外的高度全給大封面 */
   :global(html.snap) .ap-body { --side: calc(100dvh - var(--nav-h, 49px) - 2 * var(--vpad) - var(--headh)); --headh: calc(var(--fs-sec) * 0.74 + clamp(20px, 3vw, 36px)); max-height: var(--side); }

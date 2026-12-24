@@ -668,6 +668,7 @@ function sectionPanel(k: SecKey, d: Doc, theme: Doc): Node[] {
   };
   const cornerRow = corners(L, { latest: 'latest', all: 'allart', photos: 'photos' }[k], theme);
   const videos = C.toggle('Autoplay videos', o.video !== false, (on) => put('video', on));
+  const motionRow = !photos ? null : C.seg('Animation', [['over', 'Slide over'], ['reveal', 'Reveal'], ['push', 'Push']], o.motion || 'over', (v) => put('motion', v)); // 換照片的動畫（src/push.ts）：只有 All photograph 有
   const dirRow = !photos ? null : C.seg('Direction', [['up', 'Up'], ['down', 'Down'], ['left', 'Left'], ['right', 'Right']], o.dir || 'up', (v) => put('dir', v)); // 慢推的方向（src/push.ts）：只有 All photograph 有
   const subAuto = C.sub(true, ...toggleWith('Autoplay', o.auto === true, (on) => put('auto', on),
     C.slider('Speed', o.speed, { min: 1, max: 6, def: SECTIONS[k].speed, step: 0.5, unit: 's' }, (n) => put('speed', n, false), (n) => put('speed', n))), videos);
@@ -693,7 +694,7 @@ function sectionPanel(k: SecKey, d: Doc, theme: Doc): Node[] {
       C.textInput('Title', String(o.title), name, (v) => { title(v); set('title', v); }, '', title),
       sortRow, subCustom, countBox,
     ),
-    D('Style', photos ? null : cards, cornerRow, dirRow, subAuto),
+    D('Style', photos ? null : cards, cornerRow, motionRow, dirRow, subAuto),
   ].filter(Boolean) as Node[];
 }
 

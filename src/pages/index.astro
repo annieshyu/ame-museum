@@ -222,7 +222,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     return null;
   })}
   {albums.length > 0 && albumHall && (
-    <section class:list={['section psec allphoto', { toned: !!photoOpt.bg }]} style={photoOpt.bg ? toneVars(photoOpt.bg) : undefined} data-auto={photoOpt.auto ? 'on' : 'off'} data-speed={photoOpt.speed} data-dir={photoOpt.dir}>
+    <section class:list={['section psec allphoto', { toned: !!photoOpt.bg }]} style={photoOpt.bg ? toneVars(photoOpt.bg) : undefined} data-auto={photoOpt.auto ? 'on' : 'off'} data-speed={photoOpt.speed} data-dir={photoOpt.dir} data-motion={photoOpt.motion}>
       <AllPhoto title={photoOpt.title} titleAttrs={ed(FILES.home, 'photos.title', 'All photograph')} albums={albums} count={Number(photoOpt.count) || 50} hall={albumHall.key} />
     </section>
   )}
