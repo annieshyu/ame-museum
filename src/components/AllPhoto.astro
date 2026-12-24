@@ -1,7 +1,7 @@
 ---
 // 首頁「All photograph」：左邊列出所有相簿，右邊一張正方形大封面（照 Ann 選的 Rinko Kawauchi 網站）
 //   Mac：滑鼠移到名字上，大圖流暢淡入那本的封面；點名字或大圖＝進那本相簿
-//   iPhone：大圖在上、名單在下；點名字或在大圖上左右滑＝換封面，點大圖或已選的名字＝進那本相簿
+//   iPhone 直拿（Ann 12/25 選）：一次一張大照片，相簿名字疊在照片左下角、跟著照片一起走，不另外列名單；滑＝換一本，點照片＝進那本相簿
 //   動畫是自己的慢推（src/push.ts）、方向可選，跟 All articles 不同（Ann 12/24）：每張停幾秒再推下一張、頭尾相接，也可以用手滑或滑鼠拖；滑鼠移到封面上微微放大
 import { Image } from 'astro:assets';
 import { url, ed } from '../site';
@@ -34,7 +34,9 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
         {[0, 1].map(() => (
           <div class="ap-set">
             {list.map(({ p, href, img }, i) => (
-              <a class="ap-img" data-id={p.id} href={href} tabindex="-1" hidden={i >= count} draggable="false">{img && <Image src={img} alt="" widths={[500, 900, 1400]} sizes="(max-width: 833px) 100vw, 680px" draggable="false" />}</a>
+              <a class="ap-img" data-id={p.id} href={href} tabindex="-1" hidden={i >= count} draggable="false">{img && <Image src={img} alt="" widths={[500, 900, 1400]} sizes="(max-width: 833px) 100vh, 680px" draggable="false" />}
+                <span class="ap-cap" data-tag={p.data.draft ? 'Hidden' : undefined}><span {...ed(p.filePath, 'title')}>{p.data.title}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
+              </a>
             ))}
           </div>
         ))}
@@ -125,7 +127,7 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
       win.classList.toggle('single', names.length < 2);
       run.aim(); box.scrollTop = 0; mark(0); run.set(home(0));
     };
-    sec.addEventListener('ame:photos', redo);
+    sec.addEventListener('ame:photos', (e) => { redo(); if ((e as CustomEvent).detail === 'dir' && names.length > 1) requestAnimationFrame(() => run.step()); }); // 改 Direction：馬上推一次給你看
     redo();
     new ResizeObserver(() => { run.set(home(cur)); }).observe(win); // 大小變了（或剛顯示出來）：停回現在這本
     // 快捲到這一區時先把全部封面讀好，滑過名字才不會空白
@@ -170,6 +172,7 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
   .ap-win.x.rev .ap-set { flex-direction: row-reverse; }
   .ap-img :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
   @media (hover: hover) { .ap-stage:hover .ap-img :global(img) { transform: scale(1.035); } } /* 滑過微微放大：跟 All articles 的卡片一樣 */
+  .ap-cap { display: none; } /* 名字疊在照片上：只有 iPhone 直拿 */
   .ap-stage :global(.ap-old) { position: absolute; inset: 0; pointer-events: none; }
 
   /* 一區一個畫面：標題以外的高度全給大封面 */
@@ -178,13 +181,17 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
 
   @media (max-width: 833px) and (min-height: 501px) {
     .longgo svg { width: 14px; height: 18px; margin-left: -13px; }
-    .ap-body { flex-direction: column-reverse; justify-content: flex-end; gap: 20px; }
-    .ap-stage, :global(html.snap) .ap-stage { width: 100%; }
-    .ap-list { flex: 0 1 auto; min-height: 0; }
-    .ap-name { justify-content: space-between; padding: 9px 0; font-size: var(--fs-card); }
-    .ap-name svg { display: block; flex: none; order: 2; width: 18px; height: 18px; opacity: 0; transition: opacity 0.3s ease; } /* 選到的名字：箭頭＝再點一下進去 */
-    .ap-name[data-tag]::after { margin-right: auto; }
-    .ap-name.on svg { opacity: 1; }
+    /* 一張大照片放滿標題下面；名單只留給讀螢幕 */
+    .ap-body { display: block; position: relative; }
+    :global(html.snap) .ap-body { flex: 1; min-height: 0; max-height: none; }
+    .ap-list { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .ap-stage { width: 100%; aspect-ratio: 4 / 5; container-type: size; }
+    :global(html.snap) .ap-stage { width: 100%; height: 100%; aspect-ratio: auto; }
+    .ap-img, .ap-win.x .ap-img { position: relative; width: 100cqw; height: 100cqh; aspect-ratio: auto; }
+    .ap-cap { position: absolute; inset: auto 0 0; display: flex; align-items: baseline; gap: 10px; padding: 90px 18px 28px; color: #fff; font-size: 24px; font-weight: var(--fw-card); letter-spacing: -0.01em; line-height: 1.25; background: linear-gradient(transparent, rgb(11 19 32 / 0.62)); }
+    .ap-cap > span { min-width: 0; overflow-wrap: anywhere; }
+    .ap-cap[data-tag]::after { content: attr(data-tag); order: 1; font-size: var(--fs-label); opacity: 0.8; }
+    .ap-cap svg { order: 2; flex: none; align-self: center; width: 20px; height: 20px; margin-left: auto; }
   }
   @media (max-height: 500px) {
     .ap-head { margin-bottom: 14px; }

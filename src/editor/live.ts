@@ -207,7 +207,7 @@ export async function applySec(k: SecKey, change: any = {}) {
       const ul = sec.querySelector<HTMLElement>('.ap-list')!, rows = [...ul.children] as HTMLElement[];
       rows.forEach((r) => (r.hidden = !ids.includes(r.dataset.id!)));
       ids.forEach((id) => { const r = rows.find((x) => x.dataset.id === id); if (r) ul.append(r); });
-      sec.dispatchEvent(new Event('ame:photos'));
+      sec.dispatchEvent(new CustomEvent('ame:photos', { detail: 'dir' in change ? 'dir' : '' }));
     }
     dispatchEvent(new Event('ame:tone'));
     return;
