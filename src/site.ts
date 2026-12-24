@@ -60,7 +60,7 @@ export const settings = {
     {
       titleFont: 'system', bodyFont: 'system',
       articleFont: 'chocolate', // 文章內文和文章簡介的字（FONTS 的 key；body＝跟 Body font 一樣）
-      photoText: 'article', // 照片說明的樣子（theme-css.ts 的 PHOTO_TEXT）：article 跟內文同字（Ann 12/24 選）｜serif 明體｜geometric 幾何細字置中
+      photoText: 'sung', // 照片說明的樣子（theme-css.ts 的 PHOTO_TEXT）：sung 明體 Chiron Sung（Ann 12/24）｜article 跟內文同字｜serif 明體｜geometric 幾何細字置中
       logo: true, // Site name 用 AME museum 字樣（Outfit、A 是星芒；只在名稱是 AME museum 時）
       look: {} as Record<string, any>, // 各區的 Font、Size、Color、Corners，Header／Footer 的 Background、Opacity、Height（Studio 的 Content／Layout）
       radius: 10 as number | string, // 照片圓角（%，100＝22px；Ann 12/23：全站 10）
