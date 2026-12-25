@@ -174,8 +174,8 @@ export function initSide() {
     foldersGroup(),
     generalRow(),
   );
-  // 快速分享：Photos＝選照片、Article＝寫文章，直接進編輯頁（放哪個資料夾在編輯頁裡改）
-  const quick = h('div.ed-quick', {}, ...([['Photos', true], ['Article', false]] as const).map(([n, album]) => h('button', { type: 'button', onclick: () => { sheet(false); dispatchEvent(new CustomEvent('ame:new-post', { detail: album })); } }, icon('plus'), n)));
+  // 快速分享（順序跟網站選單一樣）：Article＝寫文章、Photos＝選照片，直接進編輯頁（放哪個資料夾在編輯頁裡改）
+  const quick = h('div.ed-quick', {}, ...([['Article', false], ['Photos', true]] as const).map(([n, album]) => h('button', { type: 'button', onclick: () => { sheet(false); dispatchEvent(new CustomEvent('ame:new-post', { detail: album })); } }, icon('plus'), n)));
   const grab = h('div.ed-grab');
   const side = h('aside.ed-side', { 'aria-label': 'Studio' },
     grab,
