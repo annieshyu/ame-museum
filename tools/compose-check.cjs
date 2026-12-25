@@ -40,7 +40,7 @@ const back = (s, r) => { const x = s.blobs[Number(r.request().url().match(/blobs
     await s.p.locator('.ed-side li, .ed-side .prow').filter({ hasText: title }).last().locator('button.more').last().evaluate((e) => e.click());
     await s.p.locator('.ed-ctx button', { hasText: /^Edit$/ }).click(); await s.p.waitForTimeout(1500);
   };
-  const newPost = async (s, files, hall = ALBUM) => { const r = s.p.locator('.ed-side .prow').filter({ hasText: hall }).first(); const [f] = await Promise.all([s.p.waitForEvent('filechooser'), r.locator('button[title="New post"], button[aria-label="New post"]').first().evaluate((e) => e.click())]); await f.setFiles(files); await s.p.waitForTimeout(1500); };
+  const newPost = async (s, files, hall = ALBUM) => { const r = s.p.locator('.ed-side .prow').filter({ hasText: hall }).first(); const plus = () => r.locator('button[title="New post"], button[aria-label="New post"]').first().evaluate((e) => e.click()); if (hall !== ALBUM) { await plus(); await s.p.waitForTimeout(900); } /* 文章：先開始寫，照片從格式列放 */ const [f] = await Promise.all([s.p.waitForEvent('filechooser'), hall === ALBUM ? plus() : s.p.locator('.ed-art-bar button[title="Photo"]').click()]); await f.setFiles(files); await s.p.waitForTimeout(1500); };
   const saved = async (s) => { await s.p.locator('.ed-cmp-foot .sv').click(); await s.p.waitForTimeout(150); await s.p.waitForFunction(() => !document.querySelector('.ed-cmp-foot')?.classList.contains('busy'), null, { timeout: 30000 }); await s.p.waitForTimeout(300); return s.blobs.filter((x) => x.encoding === 'utf-8').map((x) => x.content).pop() || ''; };
   const imgs = (t) => (t.match(/!\[[^\]]*\]\([^)\s]+/g) || []).map((x) => x.split('](')[1]).join();
   const cover = (t) => (t.match(/^cover: (.*)$/m) || [])[1];
@@ -65,7 +65,7 @@ const back = (s, r) => { const x = s.blobs[Number(r.request().url().match(/blobs
   const jobs = [];
   // 改舊的，只動標題：封面、照片、內文一個字都不能變（切到 Photo 再回來也一樣）
   for (const phone of [false, true]) for (const id of ['hello-museum', 'morning-light', 'test-barn', 'test-album-light', 'test-album-windows']) jobs.push(async () => {
-    const s = await start('', phone); await edit(s, id); await setName(s, 'New title'); await tab(s, 'Photo'); await s.p.locator('.ed-cmp-edit > .of button').first().click(); const t = await saved(s), o = orig(id);
+    const s = await start('', phone); await edit(s, id); await setName(s, 'New title'); if (imgs(orig(id))) { await tab(s, 'Photo'); await s.p.locator('.ed-cmp-edit > .of button').first().click(); } else say(!await s.p.locator('.ed-cmp-edit > .of').count(), `${id} 沒有照片：沒有 Photo 切換`); const t = await saved(s), o = orig(id);
     say(/^title: New title$/m.test(t) && cover(t) === cover(o) && imgs(t) === imgs(o) && body(t) === body(o), `${phone ? 'iPhone' : 'Mac'} 改舊的 ${id}：封面 ${cover(t)}、照片 ${imgs(t).split(',').filter(Boolean).length} 張、內文都一樣`); await s.c.close();
   });
   jobs.push(async () => { // 舊相冊：裁一張、拿掉一張，其他留著
@@ -195,6 +195,23 @@ const back = (s, r) => { const x = s.blobs[Number(r.request().url().match(/blobs
     for (const phone of [false, true]) { const s = await start('', phone); const [f] = await Promise.all([s.p.waitForEvent('filechooser'), s.p.locator('.ed-quick button', { hasText: 'Photos' }).click()]); await f.setFiles(T + 'p0.jpg'); await s.p.waitForTimeout(1000); const a = await at(s);
       let ok = true; if (phone) { const drag = (d) => s.p.locator('.ed-cmp-head').evaluate((e, d) => { const y = e.getBoundingClientRect().top + 30, ev = (n, y) => { const t = new Touch({ identifier: 1, target: e, clientX: 100, clientY: y }); e.dispatchEvent(new TouchEvent(n, { bubbles: true, cancelable: true, touches: n === 'touchend' ? [] : [t], changedTouches: [t] })); }; ev('touchstart', y); ev('touchmove', y + d / 2); ev('touchmove', y + d); ev('touchend', y + d); }, d); await drag(60); await s.p.waitForTimeout(300); const x = await s.p.locator('.ed-cmp-box.pvon').count(); await drag(-60); await s.p.waitForTimeout(300); ok = x === 1 && await s.p.locator('.ed-cmp-box.pvon').count() === 0; }
       await s.c.close(); const z = await start('', phone); z.p.on('filechooser', () => {}); await z.p.locator('.ed-quick button', { hasText: 'Article' }).click(); await z.p.waitForTimeout(1000); say(a === 'album' && ok && await at(z) === 'post', `${phone ? 'iPhone' : 'Mac'} ＋ Photos 開相冊、＋ Article 開文章${phone ? '；拖把手看整頁、拉回來' : ''}`); await z.c.close(); }
+  });
+  jobs.push(async () => { // ＋ Article 不叫出選照片；沒有照片就沒有 Photo 切換
+    for (const phone of [false, true]) { const s = await start('', phone); let asked = 0; s.p.on('filechooser', () => asked++); await s.p.locator('.ed-quick button', { hasText: 'Article' }).click(); await s.p.waitForTimeout(900);
+      const of = s.p.locator('.ed-cmp-edit > .of'), n0 = await of.count(); await s.p.locator('.ed-art-body').click(); await s.p.keyboard.type('Before'); s.p.removeAllListeners('filechooser');
+      await choose(s, () => s.p.locator('.ed-art-bar button[title="Photo"]').click(), T + 'p0.jpg'); const n1 = await of.count(); await tab(s, 'Photo'); const a = await at(s); await tab(s, 'Article');
+      say(asked === 0 && n0 === 0 && n1 === 1 && a === 'photo' && (await s.p.locator('.ed-art-body').innerText()).includes('Before'), `${phone ? 'iPhone' : 'Mac'} ＋ Article 直接寫字、不跳出選照片；放了照片才有 Photo 切換`); await s.c.close(); }
+  });
+  jobs.push(async () => { // iPhone 打字：用假的鍵盤高度，面板剛好在鍵盤上面、格式列不移位、打的那行看得到
+    const s = await start('', true, false); await s.p.addInitScript(() => { const v = Object.assign(new EventTarget(), { scale: 1, offsetTop: 0, offsetLeft: 0 }); Object.defineProperty(v, 'height', { get: () => innerHeight - (window.__kb || 0) }); Object.defineProperty(v, 'width', { get: () => innerWidth }); Object.defineProperty(window, 'visualViewport', { get: () => v }); });
+    await s.p.reload(); await s.p.waitForTimeout(1500); await s.p.locator('.ed-mbar').click(); await s.p.waitForTimeout(500); await s.p.locator('.ed-quick button', { hasText: 'Article' }).click(); await s.p.waitForTimeout(900);
+    const kb = async (n, top = 0) => { await s.p.evaluate(([n, top]) => { window.__kb = n; visualViewport.offsetTop = top; visualViewport.dispatchEvent(new Event('resize')); }, [n, top]); await s.p.waitForTimeout(450); };
+    const y = (q) => s.p.locator(q).evaluate((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; });
+    const H = await s.p.evaluate(() => innerHeight), pv0 = await y('.ed-cmp-pv'); await s.p.locator('.ed-art-body').click(); await kb(300, 40); const box1 = await y('.ed-cmp-box'), bars = new Set();
+    for (let i = 0; i < 14; i++) { await s.p.keyboard.type('Line ' + i); await s.p.keyboard.press('Enter'); if (i > 4) bars.add((await y('.ed-art-bar'))[0]); }
+    await s.p.keyboard.type('Last'); await s.p.waitForTimeout(400); const last = await y('.ed-art-body > :last-child'), form = await y('.ed-cmp-edit'); await shot(s, 'iPhone_打字');
+    await kb(0); const pv1 = await y('.ed-cmp-pv');
+    say(box1[0] === 40 && box1[1] === H - 260 && bars.size === 1 && last[1] <= form[1] && last[0] >= form[0] && pv1.join() === pv0.join(), `iPhone 打字：面板 ${box1}（鍵盤上緣 ${H - 260}）、格式列位置 ${[...bars]} 不動、最後一行 ${last} 在 ${form} 裡；收鍵盤回原樣`); await s.c.close();
   });
   jobs.push(async () => { // 地點晚回來：正在打的字不會不見
     const s = await start(); await s.p.route('https://nominatim.openstreetmap.org/**', async (r) => { await new Promise((x) => setTimeout(x, 4000)); return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: '{"address":{"city":"Taipei","country":"Taiwan"}}' }); });
