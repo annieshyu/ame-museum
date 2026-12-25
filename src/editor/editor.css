@@ -585,6 +585,39 @@ html.ed-cmp-open { overflow: hidden; }
 .ed-cmp-al b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-cmp-al small { font-size: var(--es-sub); color: var(--ed-muted); }
 .ed-cmp-al i { font-style: normal; color: var(--ed-blue); font-weight: 600; }
+/* 編輯頁的設定：一組一張卡片，每列中間一條細線（跟 Studio 的設定同一款） */
+.ed-cmp-g { margin: 0 16px 16px; border-radius: 12px; background: var(--ed-field); overflow: hidden; }
+.ed-cmp-g > * + * { border-top: 1px solid var(--ed-line); }
+.ed-cmp-g > .ed-cmp-f { padding: 0 14px; min-height: 48px; width: 100%; box-sizing: border-box; }
+.ed-cmp-g .ed-cmp-f .k { width: 76px; font-weight: 500; text-align: left; }
+.ed-cmp-g .ed-cmp-f .k.w { flex: 1; }
+.ed-cmp-f.go { border: 0; background: none; color: var(--ed-text); font: var(--es-body) var(--ed-font); }
+.ed-cmp-g > .ed-cmp-f.go + .ed-cmp-f.go { border-top: 1px solid var(--ed-line); }
+.ed-cmp-f.go em { font-style: normal; color: var(--ed-muted); }
+.ed-cmp-f.go img { width: 34px; height: 34px; object-fit: cover; border-radius: 5px; display: block; margin: -3px 0; }
+.ed-cmp-f .chev { font-style: normal; font-size: 20px; color: var(--ed-muted); }
+.ed-cmp-f .n { flex: none; min-width: 34px; text-align: right; color: var(--ed-muted); }
+.ed-cmp-f .ed-range { flex: 1; width: auto; min-width: 0; margin: 0; }
+.ed-cmp-g .ed-range::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--ed-blue) var(--p), var(--ed-line) var(--p)); }
+.ed-cmp-tabs.lk { flex: 1; background: var(--ed-line); }
+.ed-cmp-tabs.lk button { flex: 1; padding: 6px 4px; }
+.ed-cmp-back { border: 0; background: none; color: var(--ed-blue); font: 600 var(--es-body) var(--ed-font); padding: 6px 16px 14px; }
+.ed-cmp-h { margin: 6px 30px 8px; font: 500 var(--es-sub) var(--ed-font); color: var(--ed-muted); }
+.ed-cmp-cvs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 16px; }
+.ed-cmp-cvs button { border: 0; padding: 0; background: none; border-radius: 8px; outline: 3px solid transparent; outline-offset: 2px; }
+.ed-cmp-cvs button.on { outline-color: var(--ed-blue); }
+.ed-cmp-cvs img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+/* 快速分享：Mac 在 Studio 標題右邊，iPhone 在 Studio 鈕旁邊 */
+.ed-shead .ed-new { border: 0; border-radius: 8px; background: var(--ed-field); color: var(--ed-text); font: 600 var(--es-sub) var(--ed-font); padding: 7px 11px; }
+.ed-mplus { display: none; }
+.ed-newm { position: fixed; z-index: 1400; min-width: 150px; border-radius: 12px; overflow: hidden; background: #2c2c2e; box-shadow: 0 10px 34px rgba(0, 0, 0, .45); }
+.ed-newm button { display: block; width: 100%; border: 0; background: none; color: #fff; font: 500 var(--es-body) var(--ed-font); text-align: left; padding: 13px 16px; }
+.ed-newm button + button { border-top: 1px solid rgba(255, 255, 255, .12); }
+@media (max-width: 833px) and (min-height: 501px) {
+  .ed-mplus { display: grid; place-items: center; position: fixed; z-index: 1001; right: 16px; bottom: calc(10px + env(safe-area-inset-bottom)); width: 44px; height: 44px; border: 0; border-radius: 50%; background: #2997ff; color: #fff; }
+  .ed-mplus svg { width: 20px; height: 20px; }
+  html.ed-sheet-open .ed-mplus, html.ed-drawer-open .ed-mplus, html.menu-open .ed-mplus, html:has(.ed-cmp) .ed-mplus { display: none; }
+}
 /* 大圖：跟訪客全螢幕看照片同一個樣子（深藍底、白色半透明圓鈕、標籤在下面） */
 .ed-cmp-stage { background: #0b1320; }
 .ed-cmp-area { position: relative; height: min(32dvh, 300px); border: solid #0b1320; border-width: 10px 0; box-sizing: border-box; display: grid; place-items: center; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
@@ -636,6 +669,8 @@ html.ed-cmp-open { overflow: hidden; }
 .ed-cmp-form { padding: 10px 0 16px; }
 /* 最上面切換 Album／Photo（文章是 Article／Photo） */
 .ed-cmp-edit > .of { display: flex; margin: 12px 16px; }
+.ed-cmp-head .of { min-width: 250px; }
+.ed-cmp-head .of button { flex: 1; padding: 6px 10px; }
 .ed-cmp-edit > .of button { flex: 1; }
 .ed-cmp-form > .t, .ed-cmp-form > .cap { display: block; width: 100%; box-sizing: border-box; border: 0; background: none; color: var(--ed-text); outline: none; padding: 4px 16px; resize: none; }
 .ed-cmp-form > .t { font: 600 var(--es-big) var(--ed-font); }

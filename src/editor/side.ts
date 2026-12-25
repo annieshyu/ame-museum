@@ -164,6 +164,17 @@ function sheet(on: boolean) {
   html.classList.toggle('ed-sheet-open', on);
 }
 
+// 快速分享：＋ → Photos／Article，直接進編輯頁（放哪個資料夾在編輯頁裡改）
+function newMenu(e: Event) {
+  const old = document.querySelector('.ed-newm'); if (old) return old.remove();
+  const at = (e.currentTarget as HTMLElement).getBoundingClientRect();
+  const pick = (album: boolean) => { m.remove(); sheet(false); dispatchEvent(new CustomEvent('ame:new-post', { detail: album })); };
+  const m = h('div.ed-newm', { role: 'menu' }, h('button', { type: 'button', role: 'menuitem', onclick: () => pick(true) }, 'Photos'), h('button', { type: 'button', role: 'menuitem', onclick: () => pick(false) }, 'Article'));
+  m.style.cssText = at.top > innerHeight / 2 ? `right:${innerWidth - at.right}px;bottom:${innerHeight - at.top + 10}px` : `left:${at.left}px;top:${at.bottom + 8}px`;
+  document.body.append(m);
+  setTimeout(() => document.addEventListener('click', (x) => { if (!m.contains(x.target as Node)) m.remove(); }, { once: true }));
+}
+
 export function initSide() {
   const bar = initBar();
   const collapse = btn('ed-scollapse', 'Hide Studio', '«', () => setCollapsed(true));
@@ -177,7 +188,7 @@ export function initSide() {
   const grab = h('div.ed-grab');
   const side = h('aside.ed-side', { 'aria-label': 'Studio' },
     grab,
-    h('div.ed-shead', {}, h('b', {}, 'Studio'), collapse, closeSheet),
+    h('div.ed-shead', {}, h('b', {}, 'Studio'), h('button.ed-new', { type: 'button', onclick: newMenu }, '＋ New'), collapse, closeSheet),
     bar,
     body,
   );
@@ -189,7 +200,8 @@ export function initSide() {
   mbar.addEventListener('click', () => { close(); sheet(true); });
   const dim = h('div.ed-sdim');
   dim.addEventListener('click', () => sheet(false));
-  document.body.append(side, reopen, mbar, dim);
+  const plus = h('button.ed-mplus', { type: 'button', 'aria-label': 'New', onclick: newMenu }, icon('plus'));
+  document.body.append(side, reopen, mbar, plus, dim);
   // iPhone：往下滑就關，後面的暗色跟著變淡
   swipeSheet(side, { grab, close: () => sheet(false), follow: (p) => { dim.style.opacity = p < 0 ? '' : String(1 - p); } });
   // iPhone 底部的小圓點跟著存檔狀態變色
