@@ -658,7 +658,6 @@ html.ed-cmp-open { overflow: hidden; }
 .ed-cmp-f .ed-cmp-link { flex: none; white-space: nowrap; }
 /* 文章內文：格式列＋文字和照片在同一個框（article.ts） */
 .ed-art-bar { position: sticky; top: 0; z-index: 3; margin: 6px 16px 10px; background: var(--ed-field); border-radius: 10px; padding: 3px; }
-.ed-art-bar.kb { position: fixed; left: 0; right: 0; top: auto; margin: 0; border-radius: 0; z-index: 5; } /* iPhone 打字時：貼在鍵盤上面 */
 .ed-art-bar .tl, .ed-art-bar .lk { display: flex; align-items: center; gap: 2px; }
 .ed-art-bar [hidden] { display: none; }
 .ed-art-bar button { flex: 1; min-width: 0; height: 38px; border: 0; border-radius: 8px; background: none; color: var(--ed-text); font: 500 var(--es-body)/1 var(--ed-font); display: grid; place-items: center; padding: 0; }
@@ -780,6 +779,12 @@ html.ed-cmp-open { overflow: hidden; }
   .ed-cmp-box, .ed-cmp-box.nopv { width: 100vw; height: 100dvh; grid-template: 32dvh auto minmax(0, 1fr) auto / minmax(0, 1fr); transition: grid-template-rows .3s cubic-bezier(.2, .7, .2, 1); }
   .ed-cmp-box.onphoto { grid-template-rows: 9dvh auto minmax(0, 1fr) auto; } /* 改一張照片時，面板拉高：大圖就在面板裡 */
   .ed-cmp-box.pvon { grid-template-rows: minmax(0, 1fr) auto 0 auto; }
+  /* 打字時（compose.ts 的 typingFit）：只留標題列和正在打的地方，格式列固定在最上面，不跟著鍵盤移位 */
+  .ed-cmp.kb { bottom: auto; background: var(--ed-page); box-shadow: 0 0 0 100vmax var(--ed-page); } /* 鍵盤升起來的那一下，旁邊不露出後面的網頁 */
+  .ed-cmp.kb .ed-cmp-box { height: 100%; padding-bottom: 0; grid-template-rows: 22px auto minmax(0, 1fr) 0; transition: none; }
+  .ed-cmp.kb .ed-cmp-foot { visibility: hidden; height: 0; min-height: 0; padding: 0; overflow: hidden; }
+  .ed-cmp.kb .ed-cmp-pv { visibility: hidden; }
+  .ed-cmp.kb .ed-cmp-edit { scroll-padding: 60px 0 28px; padding-bottom: 28px; } /* 打字的那行不貼著邊 */
   .ed-cmp-box > .ed-cmp-pv, .ed-cmp-box:not(.pvon) > .ed-cmp-pv { display: block; grid-area: 1 / 1; margin-bottom: -22px; }
   .ed-cmp-box > .ed-cmp-head { grid-area: 2 / 1; position: relative; z-index: 1; height: auto; min-height: 62px; padding: 14px 16px 0; border-radius: 22px 22px 0 0; background: var(--ed-page); }
   .ed-cmp-box > .ed-cmp-edit { grid-area: 3 / 1; }

@@ -131,8 +131,8 @@ const LOOKS: [string, string][] = [['rows', 'Rows'], ['gallery', 'Gallery'], ['s
 export async function openCompose(opt: { hall?: string; file?: string; shared?: Shared; kept?: Kept }, onDone?: (d: Done) => void): Promise<void> {
   if (open || !canEdit()) return;
   open = true;
-  // iPhone：要在按 ＋ 的當下打開「照片」
-  const first: Promise<File[]> | null = opt.file || opt.shared || opt.kept ? null : pickMany(IMAGE_TYPES);
+  // iPhone：要在按 ＋ 的當下打開「照片」。只有相冊才先選照片；文章直接開始寫
+  const first: Promise<File[]> | null = opt.file || opt.shared || opt.kept || !isAlbum(keyOf(opt.hall || '')) ? null : pickMany(IMAGE_TYPES);
   let doc: Doc | null = null;
   const kept = opt.kept?.state;
   if (kept?.path) try { doc = await load(kept.path); if (!Object.keys(doc.fm || {}).length) doc = null; } catch { open = false; toast('Cannot open your unsaved changes. Check the connection and try again'); return; }
@@ -169,7 +169,7 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
     replace: (k) => pickMany(IMAGE_TYPES).then(([f]) => { const p = all.get(k); if (f && p) { Object.assign(p, { ratio: 'orig', v: undefined, z: 1, cx: .5, cy: .5, md: undefined, md0: undefined, at: undefined, cut: undefined, sha: undefined, name: undefined, raw: undefined, mini: undefined, w: 1, h: 1 }); p.job = upload(p, f); live(); } }),
     pick: (put, max) => pickMany(IMAGE_TYPES).then((fs) => put(take(fs.slice(0, max)).map((p) => p.key))),
     paste: (fs, put) => put(take(fs).map((p) => p.key)),
-    changed: () => { pull(); live(); },
+    changed: () => { const had = P.length; pull(); if (!had !== !P.length) topTabs(); live(); },
     src: (md) => { if (!url0.has(md)) url0.set(md, rawUrl(md, doc?.path || file0)); return url0.get(md)!; },
   });
   // 文章：照片的順序就是內文裡的順序
@@ -244,7 +244,7 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
   const snap = () => JSON.stringify([st.title, st.summary, st.tags, st.noPlace, st.look, st.play && st.speed, st.hall, st.date, st.featured, st.audio, st.audioLink, st.video, st.cover, st.join, album() ? '' : art.md((k) => `[${k}]`), P.map((q) => [q.key, q.ratio, q.v ?? null, q.z, q.cx, q.cy, q.title, q.about, q.day, q.place])]);
   let savedSnap = snap();
   const dirty = () => st.step !== 'done' && snap() !== savedSnap;
-  const shut = (drop = true) => { gone = true; clearTimeout(keepTimer); if (drop) keepDrop(keepKey); free?.(); document.removeEventListener('visibilitychange', onHide); removeEventListener('pagehide', keepNow); root.remove(); document.documentElement.classList.remove('ed-cmp-open'); removeEventListener('keydown', onKey, true); removeEventListener('resize', onResize); art.off(); open = false; shareDone(); document.removeEventListener('click', onSide, true); const t = after; after = null; if (t?.isConnected) t.click(); };
+  const shut = (drop = true) => { gone = true; clearTimeout(keepTimer); vv?.removeEventListener('resize', typingFit); vv?.removeEventListener('scroll', typingFit); if (drop) keepDrop(keepKey); free?.(); document.removeEventListener('visibilitychange', onHide); removeEventListener('pagehide', keepNow); root.remove(); document.documentElement.classList.remove('ed-cmp-open'); removeEventListener('keydown', onKey, true); removeEventListener('resize', onResize); open = false; shareDone(); document.removeEventListener('click', onSide, true); const t = after; after = null; if (t?.isConnected) t.click(); };
   const pvSize = new ResizeObserver(() => fit()); // iPhone 面板拉高、收下去時，預覽跟著變高
   const onResize = () => { fit(); if (phone !== isPhone()) render(); else paint(); };
   // 關閉（✕、往下滑、Esc、點視窗外面）：有還沒存的改動就像 Word 一樣問：Save／Don't Save／Cancel
@@ -463,9 +463,11 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
   }
   const postDay = () => st.date || P.find((q) => q.day)?.day || today();
 
-  // 最上面切換：Album（Article）｜Photo
-  const tabs = () => h('div.ed-seg.of', { role: 'radiogroup' }, ...([['post', album() ? 'Album' : 'Article'], ['photo', 'Photo']] as const).map(([k, n]) =>
+  // 最上面切換：Album（Article）｜Photo；還沒有照片就不用切
+  const tabs = () => !P.length ? '' : h('div.ed-seg.of', { role: 'radiogroup' }, ...([['post', album() ? 'Album' : 'Article'], ['photo', 'Photo']] as const).map(([k, n]) =>
     h('button', { type: 'button', role: 'radio', 'aria-checked': String(st.tab === k), onclick: () => { st.view = 'edit'; st.tab = k; render(); box.querySelector('.ed-cmp-edit')!.scrollTop = 0; } }, n)));
+  // 文章放進第一張照片、刪掉最後一張：只換最上面的切換，不重畫（正在打字）
+  const topTabs = () => { const e = box.querySelector('.ed-cmp-edit'); if (!e) return; e.querySelector(':scope > .of')?.remove(); e.prepend(tabs()); };
   const status = () => (ui.status = h('p.ed-cmp-status', { role: 'status' }));
   const titleBox = (v: string, ph: string, set: (v: string) => void) => h('input.t', { value: v, placeholder: ph, oninput: (e: Event) => set((e.target as HTMLInputElement).value) });
   const textBox = (v: string, ph: string, set: (v: string) => void) => h('textarea.cap', { rows: '2', placeholder: ph, oninput: (e: Event) => set((e.target as HTMLTextAreaElement).value) }, v);
@@ -616,11 +618,10 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
   const upBar = () => h('div.ed-cmp-up', { hidden: true }, h('span'), h('em', {}, h('i')));
   const drop = () => h('div.ed-cmp-drop', {},
     h('b', {}, 'Add photos'),
-    h('p', {}, 'Choose up to 20 at once. On a Mac you can also drag them here from Finder or Photos.'),
+    h('p', {}, isPhone() ? 'Up to 20 at once' : 'Choose up to 20 at once, or drag them here from Finder or Photos.'),
     h('button.ed-btn', { type: 'button', onclick: () => pickMany(IMAGE_TYPES).then(add) }, 'Choose photos'));
   function photoSide() {
     const p = P[st.sel];
-    if (!p) return drop();
     const many = P.length > 1;
     const area = h('div.ed-cmp-area', {}, frame = h('div.ed-cmp-frame', {}, img = h('img', { alt: '', draggable: 'false' }) as HTMLImageElement, h('i.grid')),
       many ? arrow(-1) : null, many ? arrow(1) : null, many ? h('span.n', {}, `${st.sel + 1} / ${P.length}`) : null);
@@ -643,7 +644,8 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
     stripEl = null; frame = null; img = null; ui = {};
     phone = isPhone();
     if (!phone) st.view = 'edit';
-    const page = st.tab === 'photo' ? [photoSide(), P[st.sel] ? photoForm(P[st.sel]) : null] : [album() ? albumForm() : articleForm()];
+    if (!P.length) st.tab = 'post';
+    const page = st.tab === 'photo' ? [photoSide(), photoForm(P[st.sel])] : [album() ? albumForm() : articleForm()];
     // 存檔都在下面：Save draft＝先存著、別人看不到；Share＝公開。已經公開的只有一個 Save
     const pub = !!doc && !st.draft && !st.join;
     const go = (cls: string, name: string, sub: string, act: () => void) => h(`button.${cls}`, { type: 'button', onclick: act }, h('b', {}, name), sub ? h('small', {}, sub) : null) as HTMLButtonElement;
@@ -738,12 +740,30 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
     fit(); paint(); live();
   }
   pvSize.observe(pv);
+  // iPhone 打字時：整個面板剛好放在鍵盤上面看得到的地方，網頁預覽先收起來；鍵盤收掉就回原樣
+  const vv = window.visualViewport;
+  const typingFit = () => {
+    if (!vv) return;
+    const on = isPhone() && vv.scale < 1.05 && innerHeight - vv.height > 150, was = root.classList.contains('kb');
+    root.classList.toggle('kb', on);
+    root.style.top = on ? `${vv.offsetTop}px` : ''; root.style.height = on ? `${vv.height}px` : '';
+    if (on && !was) requestAnimationFrame(seeCaret);
+  };
+  // 面板變矮後，正在打的那一行要看得到
+  function seeCaret() {
+    const e = box.querySelector<HTMLElement>('.ed-cmp-edit'), a = document.activeElement as HTMLElement | null;
+    if (!e || !a || !e.contains(a)) return;
+    const s = getSelection(), c = a.isContentEditable && s?.rangeCount ? s.getRangeAt(0).getClientRects()[0] || (s.anchorNode instanceof Element ? s.anchorNode : s.anchorNode?.parentElement)?.getBoundingClientRect() : a.getBoundingClientRect();
+    const r = e.getBoundingClientRect(); if (!c) return;
+    if (c.bottom > r.bottom - 24) e.scrollTop += c.bottom - r.bottom + 60; else if (c.top < r.top + 60) e.scrollTop -= r.top + 60 - c.top;
+  }
+  vv?.addEventListener('resize', typingFit); vv?.addEventListener('scroll', typingFit);
   // 打字、選項、放大和挪位置：都會更新預覽
   for (const ev of ['input', 'change', 'pointerup', 'wheel']) box.addEventListener(ev, live, { passive: true });
   // Mac：網站用電腦寬度排，再縮小放進視窗；iPhone 直接照手機寬度
   function fit() {
     const w = pv, fr = w.querySelector('iframe');
-    if (!fr || !w.clientWidth) return;
+    if (!fr || !w.clientWidth || root.classList.contains('kb')) return; // 打字時預覽收起來，回來時停在原來的地方
     const s = isPhone() ? 1 : Math.min(1, w.clientWidth / 1280);
     fr.style.cssText = `width:${w.clientWidth / s}px;height:${w.clientHeight / s}px;transform:scale(${s})`;
   }
@@ -754,6 +774,7 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
     const pic = (i: number, k = '') => once(`${k}${P[i].key}|${urls[i]}`, () => Object.assign(d.createElement('img'), { src: urls[i] }));
     const isAl = album(), title = st.title.trim() || P[0]?.title || 'Untitled', text = st.summary.trim();
     d.documentElement.classList.remove('ed-side-on');
+    d.querySelector('.totop')?.remove(); // 預覽很矮，回到最上面的按鈕會蓋住畫面
     const hd = d.querySelector('.head')!;
     hd.classList.remove('ed-off'); hd.removeAttribute('data-tag');
     const h1 = hd.querySelector('h1')!; (h1.querySelector('span') || h1).textContent = title;

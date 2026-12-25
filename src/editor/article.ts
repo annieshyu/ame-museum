@@ -152,16 +152,6 @@ export function articleEditor(host: Host) {
     tool('Link', ic('<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1.6 1.6M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1.6-1.6"/>'), () => { keep(); if (!saved || saved.collapsed) { toast('Select some words first'); return; } tools.hidden = true; linkBox.hidden = false; linkIn.focus(); }));
   const bar = h('div.ed-art-bar', { 'data-noswipe': '' }, tools, linkBox);
 
-  // iPhone：打字時格式列貼在鍵盤正上方
-  const vv = window.visualViewport;
-  const stick = () => {
-    if (!vv) return;
-    const kb = innerHeight - vv.height - vv.offsetTop, on = kb > 80 && (el.contains(document.activeElement) || bar.contains(document.activeElement));
-    bar.classList.toggle('kb', on); bar.style.bottom = on ? `${kb}px` : '';
-  };
-  vv?.addEventListener('resize', stick); vv?.addEventListener('scroll', stick);
-  el.addEventListener('focus', stick); el.addEventListener('blur', () => setTimeout(stick, 50));
-
   el.addEventListener('focus', () => { try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch {} });
   for (const ev of ['keyup', 'pointerup', 'input']) el.addEventListener(ev, keep);
   el.addEventListener('input', () => { if (!el.firstElementChild) el.append(blank()); done(); });
@@ -233,6 +223,5 @@ export function articleEditor(host: Host) {
       if (n.matches('pre.raw')) return [{ html: marked.parse(raws.get(n)?.md || n.textContent!, { async: false }) as string }];
       return [{ html: n.outerHTML }];
     }),
-    off() { vv?.removeEventListener('resize', stick); vv?.removeEventListener('scroll', stick); },
   };
 }
