@@ -10,7 +10,7 @@
 // 照片一選好就先傳到 GitHub（看得到進度）；按 Share 才一起存進網站（一次存好，約 1 分鐘後網站更新）
 import { workTitle, workMeta } from '../work-label.mjs';
 import { CFG } from './config';
-import { h, toast, canEdit } from './ui';
+import { h, toast, canEdit, icon } from './ui';
 import { seg, slider } from './controls';
 import { save, flush, load, getStatus, serialize, type Doc } from './store';
 import { uploadBlob, readBlob } from './gh';
@@ -491,19 +491,32 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
   const group = (...kids: (Node | null)[]) => h('div.ed-cmp-g', {}, ...kids);
   const head3 = (n: string) => h('h3.ed-dh', {}, n);
   const sw = (k: string, on: boolean, set: (v: boolean) => void) => h('label.ed-cmp-f', {}, h('span.k.w', {}, k), h('input', { type: 'checkbox', role: 'switch', checked: on || undefined, onchange: (e: Event) => { set((e.target as HTMLInputElement).checked); render(); } }));
-  // 相簿名稱只有這一列：框裡打字＝取名、改名；右邊 ⌄ 在下面展開清單，選已有的或開新的（只有新照片才有）
-  let openList = false;
-  const albumRow = () => {
+  // Album 列：跟 Folder 一樣點了才選；＋ New album、選中那本的鉛筆 → 那一格才變成打字（return 完成）
+  let openList = false, naming = false;
+  const albumRow = (): HTMLElement => {
     const list = CFG.posts.filter((x) => x.file && x.hall === st.hall && x.file !== file0), can = !file0 && !made && list.length > 0;
-    const name = h('input.v', { value: st.title, placeholder: st.join || file0 ? 'Untitled' : 'New album', 'aria-label': 'Album name', enterkeyhint: 'done', oninput: (e: Event) => { st.title = (e.target as HTMLInputElement).value; },
-      onfocus: (e: Event) => { if (!openList) return; openList = false; const m = (e.target as HTMLElement).closest('.ed-cmp-many')!; m.querySelector('.als')?.remove(); m.querySelector('.pk')?.setAttribute('aria-expanded', 'false'); }, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.isComposing) (e.target as HTMLElement).blur(); } });
-    // 清單第一個＝這次新開的這本：取了名字就顯示那個名字，還沒取＝＋ New album；打勾的永遠跟框裡的名稱一樣
-    const mineT = (st.join ? mine?.title || '' : st.title).trim(), p0 = P.find((p) => !p.old);
-    const pick = (file: string, pic: Node, t: string, d = '') => h(`button.al${st.join === file ? '.on' : ''}`, { type: 'button', onclick: async () => { openList = false; await setJoin(file); render(); } }, pic, h('span', {}, t, d ? h('small', {}, d) : null), st.join === file ? h('i', {}, '✓') : null);
-    return h('div.ed-cmp-many', {},
-      h('div.ed-cmp-f.nmr', {}, h('span.k', {}, 'Album'), name, can ? h('button.pk', { type: 'button', 'aria-label': 'Choose album', 'aria-expanded': String(openList), onclick: () => { openList = !openList; render(); } }) : null),
-      can && openList ? h('div.als', {}, mineT ? pick('', p0 ? h('img', { src: p0.url, alt: '' }) : h('b', {}, '＋'), mineT, 'New album') : pick('', h('b', {}, '＋'), 'New album'),
+    const again = () => { const n = albumRow(); box.replaceWith(n); n.querySelector('input')?.focus(); live(); };
+    const name = () => {
+      let done = false; const end = (shut: boolean) => { if (done) return; done = true; naming = false; if (shut) openList = false; again(); };
+      return h('input.v', { value: st.title, placeholder: 'Album name', 'aria-label': 'Album name', enterkeyhint: 'done', oninput: (e: Event) => { st.title = (e.target as HTMLInputElement).value; },
+        onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.isComposing) end(true); }, onblur: () => { if (box.isConnected) end(false); } });
+    };
+    const pen = () => { naming = true; again(); };
+    const now = st.title.trim() || (st.join || file0 ? 'Untitled' : 'New album'), p0 = P.find((p) => !p.old);
+    const fresh = (st.join ? mine?.title || '' : st.title).trim(); // 這次新開的那本的名字；還沒取＝＋ New album
+    const pick = (file: string, pic: Node, t: string, d = '') => {
+      const on = st.join === file, plus = !file && !fresh;
+      return h(`div.al${on && !plus ? '.on' : ''}`, {}, pic,
+        on && naming ? name() : h('button.t', { type: 'button', onclick: async () => { naming = plus; openList = plus; await setJoin(file); render(); document.querySelector<HTMLInputElement>('.als input')?.focus(); } }, t, d ? h('small', {}, d) : null),
+        on && !plus && !naming ? h('button.pen', { type: 'button', 'aria-label': 'Rename', onclick: pen }, icon('pen')) : null, on && !plus ? h('i', {}, '✓') : null);
+    };
+    const box: HTMLElement = h('div.ed-cmp-many', {},
+      h('div.ed-cmp-f.nmr', {}, h('span.k', {}, 'Album'),
+        naming && !can ? name() : h('button.v', { type: 'button', 'aria-label': 'Album', 'aria-expanded': can ? String(openList) : undefined, onclick: () => { if (!can) return pen(); openList = !openList; naming = false; again(); } }, now, can ? h('i') : icon('pen'))),
+      can && openList ? h('div.als', { onmousedown: (e: Event) => { if (!(e.target as HTMLElement).closest('input')) e.preventDefault(); } },
+        pick('', fresh && p0 ? h('img', { src: p0.url, alt: '' }) : h('b', {}, fresh ? '' : '＋'), fresh || 'New album', fresh ? 'New album' : ''),
         ...list.map((x) => pick(x.file!, x.thumb ? h('img', { src: x.thumb, alt: '' }) : h('b', {}), (st.join === x.file ? st.title.trim() : x.title) || 'Untitled', x.date ? fmtIso(x.date, CFG.dateFormat) : ''))) : null);
+    return box;
   };
   // Tags：打字按 return（或逗號）就加一個，點 ✕ 拿掉；打字時會出現用過的 tag
   const tagsRow = () => {
@@ -803,6 +816,11 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
   async function persist(draft: boolean, how: 'done' | 'stay' | 'close'): Promise<boolean> {
     if (st.busy) return false;
     if (!st.title.trim() && !P.length && !st.summary.trim() && !art.md().trim()) { toast('Add a photo or write something first'); return false; }
+    if (!draft && album() && !st.title.trim()) { // 相簿要公開，先取名字
+      setView('edit'); naming = true; openList = true; render();
+      const i = box.querySelector<HTMLInputElement>('.nmr input, .als input'); i?.scrollIntoView({ block: 'center' }); i?.focus();
+      toast('Name this album first'); return false;
+    }
     const set = (t: string) => { st.busy = t; sync(); };
     try {
       if (P.some((q) => q.state === 'up')) { set('Waiting for photos to finish uploading…'); await Promise.all(P.map((q) => q.job)); }

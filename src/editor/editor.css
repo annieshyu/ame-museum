@@ -789,17 +789,19 @@ html.ed-cmp-open { overflow: hidden; }
 }
 .ed-cmp-g .ed-cmp-many > .ed-cmp-f { padding: 0 16px; min-height: 51px; }
 .ed-cmp-form > .t, .ed-art-body { padding-left: 32px; padding-right: 32px; }
-/* Album 列：名稱是看得出可以打字的框，右邊 ⌄ 展開清單 */
-.ed-cmp-g .ed-cmp-f.nmr .v { flex: 1; min-width: 0; padding: 8px 12px; margin: 7px 0; border-radius: 9px; background: var(--ed-field); color: var(--ed-text); text-align: left; }
-.ed-cmp-f.nmr .v:focus { box-shadow: 0 0 0 2px var(--ed-blue); }
-.ed-cmp-f .pk { flex: none; position: relative; width: 36px; height: 36px; border: 0; border-radius: 9px; background: var(--ed-field); cursor: pointer; }
-.ed-cmp-f .pk::before { content: ''; position: absolute; left: 14px; top: 12px; width: 8px; height: 8px; box-sizing: border-box; border: solid var(--ed-blue); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.ed-cmp-f .pk[aria-expanded='true']::before { top: 16px; transform: rotate(225deg); }
-.als { max-height: 270px; overflow-y: auto; padding: 0 8px 8px; }
-.als .al { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 4px 8px; border: 0; border-radius: 9px; background: none; color: var(--ed-text); font: var(--es-body) var(--ed-font); text-align: left; cursor: pointer; }
+/* Album 列：跟 Folder 一樣的選單列，點了在下面展開清單 */
+.ed-cmp-g .ed-cmp-f.nmr button.v { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 7px; border: 0; background: none; text-align: right; cursor: pointer; }
+.ed-cmp-f.nmr button.v i { flex: none; width: 7px; height: 7px; margin: -4px 3px 0 0; box-sizing: border-box; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.ed-cmp-f.nmr button.v[aria-expanded='true'] i { margin-top: 4px; transform: rotate(225deg); }
+.ed-cmp-f.nmr .ed-ic, .als .ed-ic { flex: none; width: 17px; height: 17px; color: var(--ed-blue); }
+.als { max-height: 330px; overflow-y: auto; padding: 0 8px 8px; }
+.als .al { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 12px 0 8px; border-radius: 9px; }
 .als .al.on { background: var(--ed-field); }
-.als .al :is(img, b) { flex: none; width: 40px; height: 40px; border-radius: 6px; object-fit: cover; background: var(--ed-field); display: grid; place-items: center; color: var(--ed-blue); font-weight: 400; }
-.als .al span { flex: 1; min-width: 0; }
+.als .al > :is(img, b) { flex: none; width: 40px; height: 40px; border-radius: 6px; object-fit: cover; background: var(--ed-field); display: grid; place-items: center; color: var(--ed-blue); font-weight: 400; }
+.als .al button { border: 0; background: none; color: var(--ed-text); font: var(--es-body) var(--ed-font); text-align: left; cursor: pointer; padding: 6px 0; }
+.als .al .t { flex: 1; min-width: 0; min-height: 52px; }
+.als .al .pen { flex: none; width: 36px; height: 40px; display: grid; place-items: center; }
+.als .al input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--ed-page); color: var(--ed-text); font: var(--es-body) var(--ed-font); outline: 2px solid var(--ed-blue); }
 .als .al small { display: block; color: var(--ed-gray); font-size: var(--es-sub); }
 .als .al i { font-style: normal; color: var(--ed-blue); }
 /* Tags */
