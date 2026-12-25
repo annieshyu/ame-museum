@@ -445,7 +445,7 @@ function fontTab(theme: Doc): Node[] {
     seeOn('titleFont', '.sections h2, h1.title, [data-head] .display, h1.line, .headline', undefined, fontCards('Heading font', opts, t.titleFont || 'system', (v) => setT('titleFont', v))),
     seeOn('bodyFont', '.sections .gmeta, .sections .cap, .hlist .tx, .footer-in, .meta', undefined, fontCards('Body font', opts, t.bodyFont || 'system', (v) => setT('bodyFont', v))),
     // 文章內文：像金萱的免費中文字，第一個是 Ann 選的
-    seeOn('articleFont', '.post-body > p:not(:has(> img)):not(:has(> em:only-child))', article?.href, fontCards('Article font', Object.entries(ARTICLE_NAMES), t.articleFont || 'chocolate', (v) => setT('articleFont', v), (v) => (CFG.fonts[v] ?? CFG.fonts[t.bodyFont] ?? CFG.fonts.system).css, '文')),
+    seeOn('articleFont', '.post-body > p:not(:has(> img)):not(:has(> em:only-child))', article?.href, fontCards('Article font', Object.entries(ARTICLE_NAMES), t.articleFont || 'chiron-hei', (v) => setT('articleFont', v), (v) => (CFG.fonts[v] ?? CFG.fonts[t.bodyFont] ?? CFG.fonts.system).css, '文')),
     // 照片說明：四種樣子
     seeOn('photoText', PHOTO_TEXT_AT, (CFG.posts.find((p) => p.cap && p.href) ?? article)?.href, fontCards('Photo text', Object.entries(PHOTO_TEXT).map(([k, x]) => [k, x.label]), t.photoText || 'sung', (v) => setT('photoText', v), (v) => PHOTO_TEXT[v].font)),
   ];
@@ -495,7 +495,7 @@ function lookIO(theme: Doc) {
 type LookIO = ReturnType<typeof lookIO>;
 const FONT_NAMES: Record<string, string> = { system: 'System', 'noto-sans': 'Noto Sans TC', 'noto-serif': 'Noto Serif TC', wenkai: 'LXGW WenKai', huninn: 'Huninn', outfit: 'Outfit', sora: 'Sora', archivo: 'Archivo', 'plus-jakarta': 'Plus Jakarta Sans' };
 // 文章內文的選項：FONTS 裡內文專用的那幾個；body＝跟 Body font 一樣
-const ARTICLE_NAMES: Record<string, string> = { chocolate: 'Chocolate', 'chiron-sung': 'Chiron Sung', cactus: 'Cactus', iansui: 'Iansui', goround: 'GoRound', body: 'Same as Body' };
+const ARTICLE_NAMES: Record<string, string> = { 'chiron-hei': 'Chiron Hei', 'chiron-sung': 'Chiron Sung', chocolate: 'Chocolate', cactus: 'Cactus', iansui: 'Iansui', goround: 'GoRound', body: 'Same as Body' };
 const PHOTO_TEXT_AT = '.lb:not([hidden]) .lb-label, .post-body .plabel, .post-body p:has(> img) + p:has(> em:only-child), .mb-cap:not(.ed-empty)'; // 看得到照片說明的地方
 const FONT_OPTS: [string, string][] = [['', 'Default'], ...Object.entries(FONT_NAMES)];
 // Font、Size、Color 三個細項（同一種設定在哪裡都長一樣）

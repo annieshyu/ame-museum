@@ -29,7 +29,7 @@ html { touch-action: pan-x pan-y; }
   --fw-title: 600; --fw-card: 500; --ls-title: -0.03em;
 }
 @media (min-width: 834px) and (min-height: 501px) {
-  :root { --fs-page: clamp(64px, 6.2vw, 88px); --fs-sec: clamp(44px, 3.9vw, 56px); --fs-card: 23px; --fs-lead: 19px; --fs-sum: 15px; --fs-body: 17px; --fs-h2: 26px; --fs-quote: 32px; }
+  :root { --fs-page: clamp(64px, 6.2vw, 88px); --fs-sec: clamp(44px, 3.9vw, 56px); --fs-card: 23px; --fs-lead: 19px; --fs-sum: 15px; --fs-body: 18px; --fs-h2: 26px; --fs-quote: 32px; }
 }
 @media (max-height: 500px) { :root { --fs-page: 64px; --fs-card: 16px; } } /* iPhone 橫拿：畫面矮 */
 
