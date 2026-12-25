@@ -1,6 +1,6 @@
 // ===== 搜尋（像 Apple 官網）：按放大鏡從上面展開，打字馬上出結果 =====
 // 資料是建置時產生的 /search.json（src/pages/search.json.ts），第一次打開才下載
-type Item = { t: string; h: string; d: string; s: string; x: string; u: string; i: string };
+type Item = { t: string; h: string; d: string; s: string; g: string[]; x: string; u: string; i: string };
 type Data = { posts: Item[]; links: { t: string; u: string }[] };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -43,21 +43,28 @@ export function initSearch() {
         + d.posts.slice(0, 4).map((p) => row(p, '')).join('');
       return;
     }
+    // #開頭＝只找有這個 tag 的（點文章、相冊上的 tag 就是這樣打開）
+    if (k.startsWith('#')) {
+      const hits = d.posts.filter((p) => p.g.some((x) => `#${x.toLowerCase()}` === k));
+      out.innerHTML = hits.length ? hits.map((p) => row(p, '')).join('') : `<p class="snone">${esc(box!.dataset.empty || 'No results')}</p>`;
+      return;
+    }
     // 標題找到的排前面
-    const score = (p: Item) => (p.t.toLowerCase().includes(k) ? 3 : 0) + ((p.h + ' ' + p.s).toLowerCase().includes(k) ? 2 : 0) + (p.x.toLowerCase().includes(k) ? 1 : 0);
+    const score = (p: Item) => (p.g.some((x) => x.toLowerCase().includes(k)) ? 2 : 0) + (p.t.toLowerCase().includes(k) ? 3 : 0) + ((p.h + ' ' + p.s).toLowerCase().includes(k) ? 2 : 0) + (p.x.toLowerCase().includes(k) ? 1 : 0);
     const hits = d.posts.map((p) => [score(p), p] as const).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0]).map(([, p]) => p);
     const links = d.links.filter((l) => l.t.toLowerCase().includes(k));
     out.innerHTML = links.map((l) => `<a class="res link" href="${l.u}"><span>${mark(l.t, k)}</span></a>`).join('')
       + (hits.length ? hits.slice(0, 30).map((p) => row(p, k)).join('') : links.length ? '' : `<p class="snone">${esc(box!.dataset.empty || 'No results')}</p>`);
   }
-  const open = () => {
+  const open = (q?: string) => {
     // 選單開著就先收起來
     const mb = document.querySelector<HTMLButtonElement>('[data-menu-btn][aria-expanded="true"]');
     mb?.click();
     box.hidden = false;
     document.documentElement.classList.add('search-open');
     dispatchEvent(new Event('ame:lock'));
-    input.focus(); // iPhone 要在點擊當下 focus 才會出現鍵盤
+    if (q != null) input.value = q; // 點 tag 進來的：不叫出鍵盤，直接看結果
+    else input.focus(); // iPhone 要在點擊當下 focus 才會出現鍵盤
     show();
   };
   const close = () => {
@@ -77,6 +84,7 @@ export function initSearch() {
   addEventListener('ame:search-draw', () => { if (!box.hidden) show(); });
   addEventListener('ame:search-hide', () => { if (!box.hidden) { input.value = ''; close(); } });
   document.querySelectorAll('[data-search-btn]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); open(); }));
+  document.addEventListener('click', (e) => { const t = (e.target as Element).closest?.<HTMLElement>('[data-find]'); if (t) open(`#${t.dataset.find}`); });
   box.querySelector('.sclose')!.addEventListener('click', close);
   box.addEventListener('click', (e) => { if (e.target === box) close(); });
   out.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a')) setTimeout(close, 50); });

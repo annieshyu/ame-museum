@@ -22,7 +22,7 @@ export type Cfg = {
   dateFormat: string; // 日期顯示方式
   defaultHero: string; // 預設封面照片
   goatcounter: string; // 瀏覽數服務的代碼（空白＝還沒設定）
-  posts: { id: string; title: string; hall: string; draft?: boolean; pin?: boolean; vid?: boolean; href?: string; file?: string; cap?: boolean }[]; // cap＝內文裡有照片說明
+  posts: { id: string; title: string; hall: string; draft?: boolean; pin?: boolean; vid?: boolean; href?: string; file?: string; cap?: boolean; date?: string; thumb?: string; tags?: string[] }[]; // cap＝內文裡有照片說明
   sections: { latest: Record<string, any>; all: Record<string, any>; photos: Record<string, any> }; // What's new!、All articles 現在的設定
   blocks: { id: string; type: string; name: string; show: boolean; hall: string }[]; // 首頁區塊
   postBg: string;

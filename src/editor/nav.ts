@@ -345,6 +345,10 @@ function newPost(x: NavItem) {
 }
 
 export function initNav() {
+  addEventListener('ame:new-post', (e) => { // Studio 的 ＋ New：照片進第一個相簿資料夾，文章進第一個文章資料夾
+    const album = (e as CustomEvent).detail, x = CFG.hallInfo.find((k) => !k.book && !!k.album === album);
+    if (canEdit() && x) openCompose({ hall: x.key }, savedPost);
+  });
   // 剛整理過、網站還沒重建好：先用這台裝置記住的樣子
   const m = JSON.parse(sessionStorage.getItem(MODEL) || 'null');
   if (m && Date.now() - m.at < 15 * 60_000 && recentDocsList().some((d) => d.path === NAV)) { tree = m.tree; render(); }

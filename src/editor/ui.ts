@@ -224,6 +224,7 @@ function resumePublish() {
 
 // 後台用的小圖示：全部同一種線條風格（不用表情符號，每台裝置長得不一樣）
 const ICONS: Record<string, string> = {
+  pen: '<path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5z"/>',
   home: '<path d="M4 11l8-7 8 7v9H4z"/>',
   folder: '<path d="M3 7h7l2 2h9v10H3z"/>',
   doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',

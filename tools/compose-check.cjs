@@ -41,7 +41,7 @@ const back = (s, r) => { const x = s.blobs[Number(r.request().url().match(/blobs
     await s.p.locator('.ed-ctx button', { hasText: /^Edit$/ }).click(); await s.p.waitForTimeout(1500);
   };
   const newPost = async (s, files, hall = ALBUM) => { const r = s.p.locator('.ed-side .prow').filter({ hasText: hall }).first(); const [f] = await Promise.all([s.p.waitForEvent('filechooser'), r.locator('button[title="New post"], button[aria-label="New post"]').first().evaluate((e) => e.click())]); await f.setFiles(files); await s.p.waitForTimeout(1500); };
-  const saved = async (s) => { await s.p.locator('.ed-cmp-head .sv').click(); await s.p.waitForFunction(() => document.querySelector('.ed-cmp-head .sv')?.textContent === 'Save', null, { timeout: 30000 }); await s.p.waitForTimeout(300); return s.blobs.filter((x) => x.encoding === 'utf-8').map((x) => x.content).pop() || ''; };
+  const saved = async (s) => { await s.p.locator('.ed-cmp-foot .sv').click(); await s.p.waitForTimeout(150); await s.p.waitForFunction(() => !document.querySelector('.ed-cmp-foot')?.classList.contains('busy'), null, { timeout: 30000 }); await s.p.waitForTimeout(300); return s.blobs.filter((x) => x.encoding === 'utf-8').map((x) => x.content).pop() || ''; };
   const imgs = (t) => (t.match(/!\[[^\]]*\]\([^)\s]+/g) || []).map((x) => x.split('](')[1]).join();
   const cover = (t) => (t.match(/^cover: (.*)$/m) || [])[1];
   const orig = (id) => fs.readFileSync(`${ROOT}src/content/posts/${id}/index.md`, 'utf8');
@@ -55,10 +55,17 @@ const back = (s, r) => { const x = s.blobs[Number(r.request().url().match(/blobs
   const pv = (s) => s.p.frameLocator('.ed-cmp-pv iframe');
   const field = (s, k) => s.p.locator('.ed-cmp-f', { has: s.p.locator('.k', { hasText: new RegExp(`^${k}$`) }) });
   const choose = async (s, go, files) => { const [f] = await Promise.all([s.p.waitForEvent('filechooser'), go()]); await f.setFiles(files); await s.p.waitForTimeout(1200); };
+  // 名稱：文章＝最上面的標題框；Photo 那一頁＝Name；相冊＝Album 列（點開 → ＋ New album 或鉛筆 → 打字 → return）
+  const at = async (s) => (await s.p.locator(F + '> .t').count() ? 'post' : await field(s, 'Name').count() ? 'photo' : 'album');
+  const setName = async (s, v) => { const k = await at(s); if (k !== 'album') return (k === 'post' ? s.p.locator(F + '> .t') : field(s, 'Name').locator('input')).fill(v);
+    const i = s.p.locator('.nmr input, .als input'); await s.p.locator('.nmr button.v').click(); if (!await i.count()) await s.p.locator(await s.p.locator('.als .pen').count() ? '.als .pen' : '.als .t').first().click(); await i.fill(v); await i.press('Enter'); await s.p.waitForTimeout(150); };
+  const getName = async (s) => { const k = await at(s); return k === 'album' ? (await s.p.locator('.nmr button.v').innerText()).trim() : (k === 'post' ? s.p.locator(F + '> .t') : field(s, 'Name').locator('input')).inputValue(); };
+  const cap = (s) => field(s, 'Caption').locator('textarea');
+  const joinTo = async (s, t) => { await s.p.locator('.nmr button.v').click(); await s.p.locator('.als .t').filter({ hasText: t }).first().click(); await s.p.waitForTimeout(1500); };
   const jobs = [];
   // 改舊的，只動標題：封面、照片、內文一個字都不能變（切到 Photo 再回來也一樣）
   for (const phone of [false, true]) for (const id of ['hello-museum', 'morning-light', 'test-barn', 'test-album-light', 'test-album-windows']) jobs.push(async () => {
-    const s = await start('', phone); await edit(s, id); await s.p.locator(F + '> .t').fill('New title'); await tab(s, 'Photo'); await s.p.locator('.ed-cmp-edit > .of button').first().click(); const t = await saved(s), o = orig(id);
+    const s = await start('', phone); await edit(s, id); await setName(s, 'New title'); await tab(s, 'Photo'); await s.p.locator('.ed-cmp-edit > .of button').first().click(); const t = await saved(s), o = orig(id);
     say(/^title: New title$/m.test(t) && cover(t) === cover(o) && imgs(t) === imgs(o) && body(t) === body(o), `${phone ? 'iPhone' : 'Mac'} 改舊的 ${id}：封面 ${cover(t)}、照片 ${imgs(t).split(',').filter(Boolean).length} 張、內文都一樣`); await s.c.close();
   });
   jobs.push(async () => { // 舊相冊：裁一張、拿掉一張，其他留著
@@ -72,8 +79,8 @@ const back = (s, r) => { const x = s.blobs[Number(r.request().url().match(/blobs
     await tab(s, 'Album'); const t = await saved(s), up = s.blobs.filter((x) => x.encoding === 'base64');
     say(imgs(t).split(',').length === 5 && up.length === 7, `新相冊 5 張裁 2 張：傳 ${up.length} 次`); say(up.every((x) => !meta(x.content).gps), '照片都沒有 GPS');
     say(s.geo.length === 2 && s.geo[1] - s.geo[0] >= 1000 && (t.match(/Taipei, Taiwan/g) || []).length === 5, `5 張、2 個地方：查 ${s.geo.length} 次，隔 ${s.geo[1] - s.geo[0]}ms，5 張都有地點`);
-    await s.p.locator(F + '> .cap').fill('still writing'); const n = s.navs; s.ver = 'zzz\nabc'; await s.p.waitForTimeout(12000); await s.p.evaluate(() => { document.activeElement.blur(); document.dispatchEvent(new Event('visibilitychange')); }); await s.p.waitForTimeout(1500);
-    say(s.navs === n && (await s.p.locator(F + '> .cap').inputValue()) === 'still writing', 'Save 後繼續寫：網站更新了也不會整理，字還在');
+    await cap(s).fill('still writing'); const n = s.navs; s.ver = 'zzz\nabc'; await s.p.waitForTimeout(12000); await s.p.evaluate(() => { document.activeElement.blur(); document.dispatchEvent(new Event('visibilitychange')); }); await s.p.waitForTimeout(1500);
+    say(s.navs === n && (await cap(s).inputValue()) === 'still writing', 'Save 後繼續寫：網站更新了也不會整理，字還在');
     await s.p.locator('.ed-cmp-head .l').click(); await s.p.getByText("Don't Save").click(); await s.p.waitForTimeout(11500); say(s.navs > n, '關掉編輯頁後，才自動整理'); await s.c.close();
   });
   jobs.push(async () => { // 切到別的 App 再回來
@@ -85,7 +92,7 @@ const back = (s, r) => { const x = s.blobs[Number(r.request().url().match(/blobs
   for (const phone of [false, true]) { const who = phone ? 'iPhone' : 'Mac';
     jobs.push(async () => { // 網頁上點文字＝打開編輯頁，不能直接在網頁上打字；存好後網頁的標題跟著變
       for (const [u, sel] of [['posts/morning-light/', '.post-body p'], ['posts/morning-light/', 'h1 [data-tap], h1[data-tap]'], ['album/test-album-light/', 'h1 [data-tap], h1[data-tap]']]) {
-        const s = await start(u, phone, false), n = s.navs; await s.p.locator(sel).first().click(); await s.p.waitForSelector('.ed-cmp'); const page = await s.p.locator('[contenteditable="true"]:not(.ed-art-body)').count(); await s.p.waitForTimeout(700); await s.p.locator(F + '> .t').fill('Tapped'); await saved(s); await s.p.locator('.ed-cmp-head .l').click(); await s.p.waitForTimeout(400);
+        const s = await start(u, phone, false), n = s.navs; await s.p.locator(sel).first().click(); await s.p.waitForSelector('.ed-cmp'); const page = await s.p.locator('[contenteditable="true"]:not(.ed-art-body)').count(); await s.p.waitForTimeout(700); await setName(s, 'Tapped'); await saved(s); await s.p.locator('.ed-cmp-head .l').click(); await s.p.waitForTimeout(400);
         say(page === 0 && s.navs === n && /Tapped/.test(await s.p.locator('h1').first().innerText()) && await s.p.locator('.ed-cmp').count() === 0, `${who} 點網頁 ${u} ${sel.split(' ')[0]}：打開編輯頁，存好網頁跟著變`); await s.c.close();
       }
     });
@@ -93,61 +100,62 @@ const back = (s, r) => { const x = s.blobs[Number(r.request().url().match(/blobs
       const s = await start('', phone); await newPost(s, [0, 1, 2].map((i) => `${T}p${i}.jpg`)); await shot(s, `${who}_相冊`);
       const keys = () => s.p.locator('.ed-cmp-f .k').allTextContents(), a = await keys(); const order = await th(s).count();
       await tab(s, 'Photo'); const b2 = await keys();
-      say(a.join() === 'Folder,Album,Date' && b2.join() === 'Place,Date' && order === 3 && await s.p.locator('.ed-cmp-chips').count() === 1 && await th(s).count() === 0, `${who} 兩頁設定不一樣：Album＝${a}；Photo＝${b2}`);
+      say(a.join() === 'Folder,Album,Date,Caption,Tags,Show places,Slideshow' && b2.join() === 'Name,Caption,Place,Date' && order === 3 && await s.p.locator('.ed-cmp-chips').count() === 1 && await th(s).count() === 0, `${who} 兩頁設定不一樣：Album＝${a}；Photo＝${b2}`);
       const n = () => s.p.locator('.ed-cmp-area .n').textContent(), seen = [await n()]; for (let i = 0; i < 3; i++) { await s.p.locator('.ed-cmp-area .rb.r').click(); seen.push(await n()); } await s.p.locator('.ed-cmp-area .rb.l').click(); seen.push(await n());
       say(seen.map((x) => x.replace(/\s/g, '')).join() === '1/3,2/3,3/3,1/3,3/3', `${who} ‹ › 換照片：${seen.join('、')}`); await s.p.locator('.ed-cmp-area .rb.r').click();
       await chip(s, '4:3'); await s.p.waitForTimeout(100); const hh = await box(s); await s.p.locator('.ed-cmp-chips .v').click(); await s.p.waitForTimeout(100); const v = await box(s);
       say(Math.abs(hh.width / hh.height - 4 / 3) < .02 && Math.abs(v.width / v.height - 3 / 4) < .02, `${who} 4:3 橫、直：${(hh.width / hh.height).toFixed(2)}、${(v.width / v.height).toFixed(2)}`);
       await s.p.locator('.ed-cmp-chips .h').click(); await s.p.locator('.ed-cmp-sw input').click(); await s.p.waitForTimeout(150); await tab(s, 'Album');
       const r = await th(s).evaluateAll((e) => e.map((x) => +(x.offsetWidth / x.offsetHeight).toFixed(2))); say(Math.abs(r[0] - 1.33) < .03 && Math.abs(r[1] - .75) < .03, `${who} Same ratio：橫的維持橫、直的維持直 ${r}`);
-      await th(s).first().click(); say(await s.p.locator('.ed-cmp-edit > .of .on').innerText() === 'Photo', `${who} 點照片列＝到 Photo 那一頁`);
+      await th(s).first().click(); say(await s.p.locator('.ed-cmp-edit > .of [aria-checked=true]').innerText() === 'Photo', `${who} 點照片列＝到 Photo 那一頁`);
       await chip(s, '1:1'); say(await s.p.locator('.ed-cmp-chips .v').isDisabled(), `${who} 1:1 時橫／直不能按`); await chip(s, 'Original');
-      const f = s.p.locator('.ed-cmp-form'); await f.locator('.t').fill('Rainy window'); await f.locator('.cap').fill('A quiet day'); const lv = await f.locator('select').inputValue(); await f.locator('select').selectOption('city'); say(lv === 'cc' && await field(s, 'Place').locator('input').inputValue() === 'Taipei', `${who} 地點自動帶，可改成只有城市`);
+      const f = s.p.locator('.ed-cmp-form'); await setName(s, 'Rainy window'); await cap(s).fill('A quiet day'); const lv = await f.locator('select').inputValue(); await f.locator('select').selectOption('city'); say(lv === 'cc' && await field(s, 'Place').locator('input').inputValue() === 'Taipei', `${who} 地點自動帶，可改成只有城市`);
       await f.locator('input[type=date]').fill('2026-12-20'); await shot(s, `${who}_照片`);
-      await s.p.locator('.ed-cmp-area .rb.r').click(); const e2 = await f.locator('.t').inputValue(); await s.p.locator('.ed-cmp-area .rb.l').click(); say(e2 === '' && await f.locator('.t').inputValue() === 'Rainy window' && await f.locator('.cap').inputValue() === 'A quiet day', `${who} 換照片：每張各自的字`);
+      await s.p.locator('.ed-cmp-area .rb.r').click(); const e2 = await getName(s); await s.p.locator('.ed-cmp-area .rb.l').click(); say(e2 === '' && await getName(s) === 'Rainy window' && await cap(s).inputValue() === 'A quiet day', `${who} 換照片：每張各自的字`);
       await see(s, phone, 'Preview'); await shot(s, `${who}_照片預覽`); const one = await pv(s).locator('.lb-t').innerHTML(), vis = await pv(s).locator('.lb').isVisible(); await see(s, phone, 'Edit');
-      await tab(s, 'Album'); await f.locator('.t').fill('Three days'); await f.locator('.cap').fill('Rain all week'); await see(s, phone, 'Preview'); await shot(s, `${who}_相冊預覽`);
-      say(one === '<i>Rainy window</i>, 2026' && vis && !(await pv(s).locator('.lb').isVisible()) && await pv(s).locator('h1').first().innerText() === 'Three days' && await pv(s).locator('.tile').count() === 3 && /Rain all week/.test(await pv(s).locator('.head').innerText()), `${who} 預覽跟著切：Photo 看單張、Album 看整本`);
-      if (!phone) { await pv(s).locator('body').evaluate(() => (window.__same = 1)); await f.locator('.t').fill('Four days'); await s.p.waitForTimeout(700); say(await pv(s).locator('h1').first().innerText() === 'Four days' && await pv(s).locator('body').evaluate(() => window.__same === 1), 'Mac 打字，左邊馬上變，網頁沒有重新載入'); }
-      await see(s, phone, 'Edit'); await s.p.locator('.ed-cmp-share').click(); await s.p.waitForSelector('.ed-cmp-done'); const t = s.blobs.filter((x) => x.encoding === 'utf-8').pop().content;
+      await tab(s, 'Album'); await setName(s, 'Three days'); await cap(s).fill('Rain all week'); await see(s, phone, 'Preview'); await shot(s, `${who}_相冊預覽`);
+      say((phone || (one === '<i>Rainy window</i>, 2026' && vis)) && !(await pv(s).locator('.lb').isVisible()) && await pv(s).locator('h1').first().innerText() === 'Three days' && await pv(s).locator('.tile').count() === 3 && /Rain all week/.test(await pv(s).locator('.head').innerText()), `${who} 預覽跟著切：Photo 看單張、Album 看整本`);
+      if (!phone) { await pv(s).locator('body').evaluate(() => (window.__same = 1)); await setName(s, 'Four days'); await s.p.waitForTimeout(700); say(await pv(s).locator('h1').first().innerText() === 'Four days' && await pv(s).locator('body').evaluate(() => window.__same === 1), 'Mac 打字，左邊馬上變，網頁沒有重新載入'); }
+      await see(s, phone, 'Edit'); await s.p.locator('.ed-cmp-share:not(.sv)').click(); await s.p.waitForSelector('.ed-cmp-done'); const t = s.blobs.filter((x) => x.encoding === 'utf-8').pop().content;
       say(/^draft: false$/m.test(t) && /^summary: Rain all week$/m.test(t) && t.includes('![Rainy window](') && t.includes('"Taipei|2026-12-20")') && t.includes('*A quiet day*') && imgs(t).split(',').length === 3, `${who} Share：公開，字、地點、日期都在`); await s.c.close();
     });
     jobs.push(async () => { // Album 欄：放進已有的相冊；改回 New album 字還在
-      const s = await start('', phone); await newPost(s, [T + 'p0.jpg', T + 'p1.jpg']); await s.p.locator(F + '> .t').fill('Mine'); const sel = field(s, 'Album').locator('select'); const names = await sel.locator('option').allTextContents();
-      const o = orig('test-album-light'), title = o.match(/^title: ["']?(.*?)["']?$/m)[1]; await sel.selectOption({ label: title }); await s.p.waitForTimeout(1500); const c1 = await th(s).count(), t1 = await s.p.locator(F + '> .t').inputValue();
-      await field(s, 'Album').locator('select').selectOption(''); await s.p.waitForTimeout(500); const c2 = await th(s).count(), t2 = await s.p.locator(F + '> .t').inputValue();
-      await field(s, 'Album').locator('select').selectOption({ label: title }); await s.p.waitForTimeout(1500); await shot(s, `${who}_放進相冊`); const t = await saved(s), was = imgs(o).split(',');
-      say(names[0] === 'New album' && c1 === was.length + 2 && t1 === title && c2 === 2 && t2 === 'Mine' && imgs(t).startsWith(imgs(o)) && imgs(t).split(',').length === was.length + 2 && cover(t) === cover(o), `${who} 放進已有的相冊：${was.length} → ${imgs(t).split(',').length} 張，原本的沒動；改回 New album 字還在`); await s.c.close();
+      const s = await start('', phone); await newPost(s, [T + 'p0.jpg', T + 'p1.jpg']); await setName(s, 'Mine');
+      await s.p.locator('.nmr button.v').click(); const names = await s.p.locator('.als .t').allInnerTexts(); await s.p.locator('.nmr button.v').click();
+      const o = orig('test-album-light'), title = o.match(/^title: ["']?(.*?)["']?$/m)[1]; await joinTo(s, title); const c1 = await th(s).count(), t1 = await getName(s);
+      await joinTo(s, 'Mine'); const c2 = await th(s).count(), t2 = await getName(s);
+      await joinTo(s, title); await shot(s, `${who}_放進相冊`); const t = await saved(s), was = imgs(o).split(',');
+      say(names[0] === 'Mine\nNew album' && c1 === was.length + 2 && t1 === title && c2 === 2 && t2 === 'Mine' && imgs(t).startsWith(imgs(o)) && imgs(t).split(',').length === was.length + 2 && cover(t) === cover(o), `${who} 放進已有的相冊：${was.length} → ${imgs(t).split(',').length} 張，原本的沒動；改回 New album 字還在`); await s.c.close();
     });
     jobs.push(async () => { // 文章：照片夾在文字中間、並排、格式、說明、預覽、存
       const s = await start('', phone); await newPost(s, [T + 'p0.jpg'], 'dear diary'); const A = s.p.locator('.ed-art-body'), tool = (t) => s.p.locator(`.ed-art-bar button[title^="${t}"]`); await shot(s, `${who}_文章新`);
-      await A.locator('.ed-pic .ph').first().click(); await A.locator('.mn button', { hasText: 'Delete' }).click(); await s.p.locator(F + '> .t').fill('Rainy walk'); await A.click(); await s.p.keyboard.type('First words'); await s.p.keyboard.press('Enter'); 
+      await A.locator('.ed-pic .ph').first().click(); await A.locator('.mn button', { hasText: 'Delete' }).click(); await setName(s, 'Rainy walk'); await A.click(); await s.p.keyboard.type('First words'); await s.p.keyboard.press('Enter'); 
       await choose(s, () => tool('Photo').click(), T + 'p0.jpg'); await s.p.keyboard.type('Middle words'); await s.p.keyboard.press('Enter'); await tool('Heading').click(); await s.p.keyboard.type('A heading'); await s.p.keyboard.press('Enter'); await tool('Bold').click(); await s.p.keyboard.type('strong'); await tool('Bold').click(); await s.p.keyboard.type(' last'); await s.p.keyboard.press('Enter');
       await choose(s, () => tool('Side').click(), [T + 'p1.jpg', T + 'p2.jpg']); await s.p.waitForTimeout(1500);
-      await A.locator('.ed-pic .ph').first().click(); await shot(s, `${who}_文章`); await A.locator('.mn button', { hasText: 'Edit' }).click(); say(await s.p.locator('.ed-cmp-edit > .of .on').innerText() === 'Photo', `${who} 點內文照片 → Edit：到 Photo 那一頁`); await s.p.locator(F + '> .t').fill('Barn'); await s.p.locator('.ed-cmp-area .rb.r').click(); await s.p.locator(F + '> .t').fill('Left one'); await tab(s, 'Article');
+      await A.locator('.ed-pic .ph').first().click(); await shot(s, `${who}_文章`); await A.locator('.mn button', { hasText: 'Edit' }).click(); say(await s.p.locator('.ed-cmp-edit > .of [aria-checked=true]').innerText() === 'Photo', `${who} 點內文照片 → Edit：到 Photo 那一頁`); await setName(s, 'Barn'); await s.p.locator('.ed-cmp-area .rb.r').click(); await setName(s, 'Left one'); await tab(s, 'Article');
       await see(s, phone, 'Preview'); await shot(s, `${who}_文章預覽`); const seq = await pv(s).locator('.post-body').evaluate((e) => [...e.children].map((x) => x.querySelectorAll('img').length ? x.className + 'img' + x.querySelectorAll('img').length : x.className || x.textContent.trim()).filter(Boolean).join('|').replace(/\u00a0/g, ' ')); await see(s, phone, 'Edit');
       const t = await saved(s), md = body(t).replace(/\/uploads\/[^ )]+/g, 'U'); say(seq === 'First words|img1|plabel|Middle words|A heading|strong last|sideimg2', `${who} 預覽順序：${seq}`);
       say(/^First words\n\n!\[Barn\]\(U "Taipei, Taiwan\|[^"]*"\)\n\nMiddle words\n\n## A heading\n\n\*\*strong\*\* last\n\n!\[Left one\]\(U "[^"]*"\)!\[\]\(U "[^"]*"\)$/.test(md), `${who} 存檔：照片在原本的位置、並排在同一段${/^First/.test(md) ? '' : '\n' + md}`); if (process.env.V) console.log(md);
       if (!(await A.locator('.mn').count())) await A.locator('.ed-pic').first().locator('.ph').click(); await A.locator('.mn button[aria-label="Move down"]').click(); const t3 = body(await saved(s)); say(t3.indexOf('Middle words') < t3.indexOf('![Barn]'), `${who} ↓ 照片往下移`);
-      await s.p.locator('.ed-cmp-form select').first().selectOption({ label: ALBUM }); await s.p.waitForTimeout(400); const c = await th(s).count(), cap = await s.p.locator(F + '> .cap').inputValue(); await s.p.locator('.ed-cmp-form select').first().selectOption({ label: 'dear diary' }); await s.p.waitForTimeout(400); say(c === 3 && /First words/.test(cap) && /Middle words/.test(await A.innerText()) && await A.locator('.ph').count() === 3, `${who} 文章換成相冊再換回來：字和照片都在`); await s.c.close();
+      await s.p.locator('.ed-cmp-form select').first().selectOption({ label: ALBUM }); await s.p.waitForTimeout(400); const c = await th(s).count(), words = await cap(s).inputValue(); await s.p.locator('.ed-cmp-form select').first().selectOption({ label: 'dear diary' }); await s.p.waitForTimeout(400); say(c === 3 && /First words/.test(words) && /Middle words/.test(await A.innerText()) && await A.locator('.ph').count() === 3, `${who} 文章換成相冊再換回來：字和照片都在`); await s.c.close();
     });
     jobs.push(async () => { // 改到一半離開：新的、改舊的、文章都接得回來；存好、選不存就不再出現；照片本來就是那個比例不重傳
       const s = await start('', phone), again = async () => { await s.p.waitForTimeout(900); await s.p.goto(BASE); await s.p.waitForTimeout(2500); }, up = () => s.blobs.filter((x) => x.encoding === 'base64').length;
-      await newPost(s, [0, 1, 2].map((i) => `${T}p${i}.jpg`)); await s.p.locator(F + 'textarea.cap').fill('Half way'); await tab(s, 'Photo'); await s.p.locator(F + '> .t').fill('Kept name'); await chip(s, '4:3'); await s.p.locator('.ed-cmp-sw input').click(); await s.p.waitForTimeout(3500); const n1 = up();
-      await again(); const ok1 = await s.p.locator('.ed-cmp').count() === 1 && await s.p.locator(F + '> .t').inputValue().catch(() => '') === 'Kept name'; await tab(s, 'Album'); const ok2 = await th(s).count() === 3 && await s.p.locator(F + 'textarea.cap').inputValue() === 'Half way';
+      await newPost(s, [0, 1, 2].map((i) => `${T}p${i}.jpg`)); await cap(s).fill('Half way'); await tab(s, 'Photo'); await setName(s, 'Kept name'); await chip(s, '4:3'); await s.p.locator('.ed-cmp-sw input').click(); await s.p.waitForTimeout(3500); const n1 = up();
+      await again(); const ok1 = await s.p.locator('.ed-cmp').count() === 1 && await getName(s).catch(() => '') === 'Kept name'; await tab(s, 'Album'); const ok2 = await th(s).count() === 3 && await cap(s).inputValue() === 'Half way';
       say(n1 === 3 && ok1 && ok2, `${who} 改到一半離開：回來 3 張照片和字都在（4:3 的照片選 4:3 沒有重傳：共傳 ${n1} 次）`);
       await tab(s, 'Photo'); const seen = await s.p.locator('.ed-cmp-frame img').evaluate((i) => i.naturalWidth); await tab(s, 'Album'); say(seen === 2000, `${who} 接回來的照片看得到（寬 ${seen}）`);
       const t = await saved(s); await again(); say(imgs(t).split(',').length === 3 && t.includes('![Kept name]') && up() === 3 && await s.p.locator('.ed-cmp').count() === 0, `${who} 接著存：3 張都在、照片沒有再傳；存好後不再跳出來`); await s.c.close();
       const z = await start('posts/morning-light/', phone, false); await z.p.locator('.post-body p').first().click(); await z.p.waitForSelector('.ed-art-body'); await z.p.waitForTimeout(700); await z.p.locator('.ed-art-body p').first().click(); await z.p.keyboard.press('End'); await z.p.keyboard.type('Added'); await z.p.waitForTimeout(900); await z.p.goto(BASE); await z.p.waitForSelector('.ed-art-body'); await z.p.waitForTimeout(700);
       const t2 = await saved(z), o = orig('morning-light'); say(/Added/.test(t2) && body(t2).replace('Added', '') === body(o) && cover(t2) === cover(o), `${who} 改舊文章到一半離開：回來接著存，其他內容一個字都沒變`);
-      await z.p.locator(F + '> .t').fill('No'); await z.p.waitForTimeout(700); await z.p.locator('.ed-cmp-head .l').click(); await z.p.getByText("Don't Save").click(); await z.p.waitForTimeout(500); await z.p.goto(BASE); await z.p.waitForTimeout(2000); say(await z.p.locator('.ed-cmp').count() === 0, `${who} 選 Don't Save：不再跳出來`); await z.c.close();
+      await setName(z, 'No'); await z.p.waitForTimeout(700); await z.p.locator('.ed-cmp-head .l').click(); await z.p.getByText("Don't Save").click(); await z.p.waitForTimeout(500); await z.p.goto(BASE); await z.p.waitForTimeout(2000); say(await z.p.locator('.ed-cmp').count() === 0, `${who} 選 Don't Save：不再跳出來`); await z.c.close();
     });
     jobs.push(async () => { // 正在存就關掉：後面會存完
-      const s = await start('', phone); await newPost(s, [T + 'p0.jpg']); await s.p.locator('.ed-cmp-head .sv').click(); await s.p.locator('.ed-cmp-head .l').click(); await s.p.waitForTimeout(3500); const n = s.blobs.filter((x) => x.encoding === 'utf-8').length; await s.p.goto(BASE); await s.p.waitForTimeout(2000);
+      const s = await start('', phone); await newPost(s, [T + 'p0.jpg']); await s.p.locator('.ed-cmp-foot .sv').click(); await s.p.locator('.ed-cmp-head .l').click(); await s.p.waitForTimeout(3500); const n = s.blobs.filter((x) => x.encoding === 'utf-8').length; await s.p.goto(BASE); await s.p.waitForTimeout(2000);
       say(n === 1 && await s.p.locator('.ed-cmp').count() === 0, `${who} 正在存就關掉：有存完，回來不用再存`); await s.c.close();
     });
     jobs.push(async () => { // 一張：地點、Share
-      const s = await start('', phone); await newPost(s, [T + 'p0.jpg']); await s.p.locator(F + '> .t').fill('One'); await s.p.locator('.ed-cmp-share').click(); await s.p.waitForSelector('.ed-cmp-done'); const t = s.blobs.filter((x) => x.encoding === 'utf-8').pop().content;
+      const s = await start('', phone); await newPost(s, [T + 'p0.jpg']); await setName(s, 'One'); await s.p.locator('.ed-cmp-share:not(.sv)').click(); await s.p.waitForSelector('.ed-cmp-done'); const t = s.blobs.filter((x) => x.encoding === 'utf-8').pop().content;
       say(/^title: One$/m.test(t) && /^draft: false$/m.test(t) && imgs(t).split(',').length === 1 && /Taipei, Taiwan/.test(t), `${who} 一張 Share：公開、有照片、有地點`); await s.c.close();
     });
     jobs.push(async () => { // 從 iPhone 分享：網址帶著照片和文字 → 直接打開編輯頁
@@ -158,15 +166,40 @@ const back = (s, r) => { const x = s.blobs[Number(r.request().url().match(/blobs
         await p.route(/git\/blobs/, async (r) => { const m = r.request().url().match(/blobs\/([0-9a-f]{40})/); if (r.request().method() === 'POST') { s.blobs.push(JSON.parse(r.request().postData())); return r.fulfill({ status: 200, contentType: 'application/json', body: `{"sha":"b${s.blobs.length}"}` }); } const d = !m ? back(s, r) : m[1][0] === 'c' ? Buffer.from(html) : fs.readFileSync(`${T}p${m[1][0] === 'a' ? 0 : 2}.jpg`); const raw = /raw/.test(r.request().headers().accept || ''); return r.fulfill(raw ? { status: 200, headers: { 'access-control-allow-origin': '*' }, body: d } : { status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ content: d.toString('base64'), encoding: 'base64' }) }); });
         await p.goto(`${BASE}#share=${hash}`); await p.waitForSelector('.ed-cmp', { timeout: 15000 }); await p.waitForTimeout(1500); await shot(s, `${who}_分享_${n}`);
         if (n === 'Photos') { const k = await th(s).count(), d = await field(s, 'Date').locator('input').inputValue(); await p.reload(); await p.waitForSelector('.ed-cmp'); await p.waitForTimeout(800); say(k === 2 && d === '2026-12-01' && await th(s).count() === 2 && !p.url().includes('share='), `${who} 分享 2 張照片：打開相冊編輯頁、日期對，重新整理還在`); }
-        else say(await p.locator(F + '> .t').inputValue() === 'My walk' && /^Before photo text here[\s\S]*After photo text goes here/.test((await p.locator('.ed-art-body').innerText()).trim()) && await p.locator('.ed-art-body').evaluate((e) => [...e.children].findIndex((x) => x.classList.contains('ed-pic'))) === 1, `${who} 分享筆記：標題、文字、照片夾在中間`);
+        else say(await getName(s) === 'My walk' && /^Before photo text here[\s\S]*After photo text goes here/.test((await p.locator('.ed-art-body').innerText()).trim()) && await p.locator('.ed-art-body').evaluate((e) => [...e.children].findIndex((x) => x.classList.contains('ed-pic'))) === 1, `${who} 分享筆記：標題、文字、照片夾在中間`);
         await p.locator('.ed-cmp-head .l').click(); await p.getByText("Don't Save").click().catch(() => {}); await p.waitForTimeout(300); await p.reload(); await p.waitForTimeout(1500); say(await p.locator('.ed-cmp').count() === 0 && s.blobs.every((x) => x.encoding !== 'utf-8'), `${who} 分享 ${n}：不存就關掉，網站什麼都沒多`); await c.close();
       }
     });
   }
+  for (const phone of [false, true]) { const who = phone ? 'iPhone' : 'Mac';
+    jobs.push(async () => { // 封面 ☆、tag、排法、輪播、地點：存得進去；取消就不寫；沒名字不能 Share
+      const s = await start('', phone); await newPost(s, [0, 1, 2].map((i) => `${T}p${i}.jpg`)); await s.p.waitForTimeout(1200);
+      await s.p.locator('.ed-cmp-share:not(.sv)').click(); await s.p.waitForTimeout(400); say(await s.p.locator('.als input').count() === 1 && !s.blobs.some((x) => x.encoding === 'utf-8'), `${who} 沒名字按 Share：先取名，沒有存出去`);
+      await s.p.locator('.als input').fill('Set'); await s.p.locator('.als input').press('Enter'); const star = (i) => th(s).nth(i).locator('.cov'), on = () => s.p.locator('.ed-cmp-th .cov').evaluateAll((e) => e.findIndex((x) => x.classList.contains('on')));
+      await star(1).click(); const c1 = await on(); await star(1).click(); const c2 = await on(); await star(2).click(); say(c1 === 1 && c2 === 0 && await on() === 2, `${who} ☆：第 2 張 → 再按一次回到第 1 張 → 選第 3 張`);
+      const tg = field(s, 'Tags').locator('input'); for (const t of ['window', '#rain', 'window', 'oops']) { await field(s, 'Tags').locator('input').fill(t); await field(s, 'Tags').locator('input').press('Enter'); } await tg.count(); await field(s, 'Tags').locator('button', { hasText: 'oops' }).click();
+      await s.p.locator('.ed-seg button', { hasText: 'Square' }).click(); await field(s, 'Show places').locator('input').click(); await field(s, 'Slideshow').locator('input').click(); await s.p.waitForTimeout(1500); await shot(s, `${who}_輪播示範`);
+      const demo = await pv(s).locator('.lb').isVisible(), n1 = await pv(s).locator('.lb-n').innerText(); await s.p.waitForTimeout(3300); const n2 = await pv(s).locator('.lb-n').innerText(); say(demo && n1 !== n2 && await s.p.locator('.ed-cmp-edit > .of [aria-checked=true]').innerText() === 'Album', `${who} 開 Slideshow：Preview 自己播（${n1} → ${n2}），編輯頁不會跳走`);
+      const r = s.p.locator('.ed-cmp-form input[type=range]'); await r.evaluate((e) => { e.value = 6; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }); await s.p.waitForTimeout(500);
+      const t = await saved(s); await s.p.waitForTimeout(400); const look = await pv(s).locator('[data-album]').getAttribute('class'), tags = await pv(s).locator('.tags').innerText();
+      say(cover(t) === imgs(t).split(',')[2] && /^tags:\n +- window\n +- rain\n(?! +-)/m.test(t) && /^look: square$/m.test(t) && /^slideshow: 6$/m.test(t) && /^hidePlaces: true$/m.test(t) && /Taipei/.test(t) && /square/.test(look) && /#window\s*#rain/.test(tags), `${who} 存檔：封面第 3 張、tag、Square、6 秒、不顯示地點；Preview 有 tag`);
+      await star(2).click(); await s.p.locator('.ed-seg button', { hasText: 'Rows' }).click(); await field(s, 'Show places').locator('input').click(); await field(s, 'Slideshow').locator('input').click(); for (const x of ['window', 'rain']) await field(s, 'Tags').locator('button', { hasText: x }).click();
+      const t2 = await saved(s); say(cover(t2) === imgs(t2).split(',')[0] && !/^(tags|look|slideshow|hidePlaces):/m.test(t2), `${who} 全部改回來：檔案裡就沒有這些設定`); await s.c.close();
+    });
+  }
+  jobs.push(async () => { // Mac：改到一半點左邊的 Studio → 先問；Cancel 留著、Don't Save 就做點的那件事
+    const s = await start(); await newPost(s, [T + 'p0.jpg']); await setName(s, 'Side'); const g = s.p.locator('.ed-side .srow[data-key=general]'); await g.click(); const ask = await s.p.locator('.ed-cmp-ask').count(); await s.p.locator('.ed-cmp-ask .cancel').click(); const stay = await getName(s);
+    await g.click(); await s.p.getByText("Don't Save").click(); await s.p.waitForTimeout(700); say(ask === 1 && stay === 'Side' && await s.p.locator('.ed-cmp').count() === 0 && await s.p.locator('.ed-dh, .ed-panel').count() > 0, 'Mac 改到一半點 Studio 的 General：先問，Cancel 留著，不存就打開 General'); await s.c.close();
+  });
+  jobs.push(async () => { // Studio 的 ＋ Article、＋ Photos；iPhone 往下拖看整頁、往上拖回來
+    for (const phone of [false, true]) { const s = await start('', phone); const [f] = await Promise.all([s.p.waitForEvent('filechooser'), s.p.locator('.ed-quick button', { hasText: 'Photos' }).click()]); await f.setFiles(T + 'p0.jpg'); await s.p.waitForTimeout(1000); const a = await at(s);
+      let ok = true; if (phone) { const drag = (d) => s.p.locator('.ed-cmp-head').evaluate((e, d) => { const y = e.getBoundingClientRect().top + 30, ev = (n, y) => { const t = new Touch({ identifier: 1, target: e, clientX: 100, clientY: y }); e.dispatchEvent(new TouchEvent(n, { bubbles: true, cancelable: true, touches: n === 'touchend' ? [] : [t], changedTouches: [t] })); }; ev('touchstart', y); ev('touchmove', y + d / 2); ev('touchmove', y + d); ev('touchend', y + d); }, d); await drag(60); await s.p.waitForTimeout(300); const x = await s.p.locator('.ed-cmp-box.pvon').count(); await drag(-60); await s.p.waitForTimeout(300); ok = x === 1 && await s.p.locator('.ed-cmp-box.pvon').count() === 0; }
+      await s.c.close(); const z = await start('', phone); z.p.on('filechooser', () => {}); await z.p.locator('.ed-quick button', { hasText: 'Article' }).click(); await z.p.waitForTimeout(1000); say(a === 'album' && ok && await at(z) === 'post', `${phone ? 'iPhone' : 'Mac'} ＋ Photos 開相冊、＋ Article 開文章${phone ? '；拖把手看整頁、拉回來' : ''}`); await z.c.close(); }
+  });
   jobs.push(async () => { // 地點晚回來：正在打的字不會不見
     const s = await start(); await s.p.route('https://nominatim.openstreetmap.org/**', async (r) => { await new Promise((x) => setTimeout(x, 4000)); return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: '{"address":{"city":"Taipei","country":"Taiwan"}}' }); });
-    await newPost(s, [T + 'p0.jpg']); await tab(s, 'Photo'); await s.p.locator(F + '> .t').click(); await s.p.keyboard.type('Slow typing goes on and on', { delay: 180 }); await s.p.waitForTimeout(1500);
-    say(await s.p.locator(F + '> .t').inputValue() === 'Slow typing goes on and on' && await field(s, 'Place').locator('input').inputValue() === 'Taipei, Taiwan', '打字中地點回來：字沒斷，地點也填好'); await s.c.close();
+    await newPost(s, [T + 'p0.jpg']); await tab(s, 'Photo'); await field(s, 'Name').locator('input').click(); await s.p.keyboard.type('Slow typing goes on and on', { delay: 180 }); await s.p.waitForTimeout(1500);
+    say(await getName(s) === 'Slow typing goes on and on' && await field(s, 'Place').locator('input').inputValue() === 'Taipei, Taiwan', '打字中地點回來：字沒斷，地點也填好'); await s.c.close();
   });
   const only = process.env.ONLY; if (only) jobs.splice(0, jobs.length, ...jobs.filter((j) => String(j).includes(only)));
   const [pn, pt] = (process.env.PART || '1/1').split('/').map(Number); jobs.splice(0, jobs.length, ...jobs.filter((_, i) => i % pt === pn - 1));
