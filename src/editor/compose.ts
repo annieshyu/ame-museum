@@ -12,7 +12,6 @@ import { workTitle, workMeta } from '../work-label.mjs';
 import { CFG } from './config';
 import { h, toast, canEdit } from './ui';
 import { seg, slider } from './controls';
-import { popMenu } from './menu';
 import { save, flush, load, getStatus, serialize, type Doc } from './store';
 import { uploadBlob, readBlob } from './gh';
 import { pickMany, uploadAudio, uploadVideo, uploadImage, stamp, IMAGE_TYPES } from './files';
@@ -334,10 +333,8 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
     stripEl.replaceChildren(...P.map((p, i) => {
       const t = h('div.ed-cmp-th', { 'data-i': i, style: `aspect-ratio:${Math.min(1.9, Math.max(.56, aspect(p)))}` },
         h('img', { src: p.url, alt: '', draggable: 'false', style: `object-position:${p.cx * 100}% ${p.cy * 100}%` }),
-        i === coverAt() && P.length > 1 ? h('span.cov', {}, 'Cover') : null,
-        h('button.x', { type: 'button', 'aria-label': 'More', onclick: (e: Event) => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); popMenu([
-          ...(i !== coverAt() ? [['Make cover', () => { st.cover = p.md || p.key; render(); }] as [string, () => void]] : []),
-          ['Delete', () => { P.splice(i, 1); if (st.cover === (p.md || p.key)) st.cover = ''; if (st.sel >= P.length) st.sel = Math.max(0, P.length - 1); render(); }, '.red']], { x: r.left, y: r.bottom + 4 }); } }, '•••'),
+        P.length > 1 ? h(`button.cov${i === coverAt() ? '.on' : ''}`, { type: 'button', 'aria-label': 'Cover', 'aria-pressed': String(i === coverAt()), onclick: (e: Event) => { e.stopPropagation(); const k = p.md || p.key; st.cover = st.cover === k ? '' : k; render(); } }, i === coverAt() ? '★' : '☆') : null,
+        h('button.x', { type: 'button', 'aria-label': 'Delete photo', onclick: (e: Event) => { e.stopPropagation(); P.splice(i, 1); if (st.cover === (p.md || p.key)) st.cover = ''; if (st.sel >= P.length) st.sel = Math.max(0, P.length - 1); render(); } }, '✕'),
         p.state === 'ok' ? null : p.state === 'up' ? h('span.prog') : h('span.bad', {}, h('b', {}, '!'), 'Retry'));
       return t;
     }), P.length < MAX ? h('button.ed-cmp-th.add', { type: 'button', 'aria-label': 'Add photos', onclick: () => pickMany(IMAGE_TYPES).then(add) }, '＋') : '');
@@ -347,7 +344,7 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
     let drag: { i: number; el: HTMLElement; x0: number; to: number; on: boolean; timer: number } | null = null;
     el.addEventListener('pointerdown', (e) => {
       const t = (e.target as HTMLElement).closest<HTMLElement>('.ed-cmp-th[data-i]');
-      if (!t || (e.target as HTMLElement).closest('.x')) return;
+      if (!t || (e.target as HTMLElement).closest('.x, .cov')) return;
       const i = Number(t.dataset.i);
       drag = { i, el: t, x0: e.clientX, to: i, on: false, timer: 0 };
       const start = () => { if (!drag) return; drag.on = true; t.classList.add('lift'); el.classList.add('dragging'); t.setPointerCapture(e.pointerId); };
@@ -494,14 +491,16 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
   const group = (...kids: (Node | null)[]) => h('div.ed-cmp-g', {}, ...kids);
   const head3 = (n: string) => h('h3.ed-dh', {}, n);
   const sw = (k: string, on: boolean, set: (v: boolean) => void) => h('label.ed-cmp-f', {}, h('span.k.w', {}, k), h('input', { type: 'checkbox', role: 'switch', checked: on || undefined, onchange: (e: Event) => { set((e.target as HTMLInputElement).checked); render(); } }));
-  // 相簿名稱只有這一列：直接打字＝取名、改名；右邊 ⌄ 是系統選單，換放進哪一本（只有新照片才有）
+  // 相簿名稱只有這一列：框裡打字＝取名、改名；右邊 ⌄ 在下面展開清單，選已有的或開新的（只有新照片才有）
+  let openList = false;
   const albumRow = () => {
     const list = CFG.posts.filter((x) => x.file && x.hall === st.hall && x.file !== file0), can = !file0 && !made && list.length > 0;
     const name = h('input.v', { value: st.title, placeholder: st.join || file0 ? 'Untitled' : 'New album', 'aria-label': 'Album name', enterkeyhint: 'done', oninput: (e: Event) => { st.title = (e.target as HTMLInputElement).value; }, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.isComposing) (e.target as HTMLElement).blur(); } });
-    const pick = can ? h('span.pk', {}, h('select', { 'aria-label': 'Choose album', onchange: async (e: Event) => { await setJoin((e.target as HTMLSelectElement).value); render(); } },
-      h('option', { value: '', selected: !st.join || undefined }, 'New album'),
-      ...list.map((x) => h('option', { value: x.file!, selected: st.join === x.file || undefined }, [x.title || 'Untitled', x.date ? fmtIso(x.date, CFG.dateFormat) : ''].filter(Boolean).join(' · '))))) : null;
-    return h('div.ed-cmp-f', {}, h('span.k', {}, 'Album'), name, pick);
+    const pick = (file: string, pic: Node, t: string, d = '') => h(`button.al${st.join === file ? '.on' : ''}`, { type: 'button', onclick: async () => { openList = false; await setJoin(file); render(); } }, pic, h('span', {}, t, d ? h('small', {}, d) : null), st.join === file ? h('i', {}, '✓') : null);
+    return h('div.ed-cmp-many', {},
+      h('div.ed-cmp-f.nmr', {}, h('span.k', {}, 'Album'), name, can ? h('button.pk', { type: 'button', 'aria-label': 'Choose album', 'aria-expanded': String(openList), onclick: () => { openList = !openList; render(); } }) : null),
+      can && openList ? h('div.als', {}, pick('', h('b', {}, '＋'), 'New album'),
+        ...list.map((x) => pick(x.file!, x.thumb ? h('img', { src: x.thumb, alt: '' }) : h('b', {}), x.title || 'Untitled', x.date ? fmtIso(x.date, CFG.dateFormat) : ''))) : null);
   };
   // Tags：打字按 return（或逗號）就加一個，點 ✕ 拿掉；打字時會出現用過的 tag
   const tagsRow = () => {
@@ -517,7 +516,7 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
     box.append(h('span.k', {}, 'Tags'), h('div.tgs', {}, ...st.tags.map((t) => h('button', { type: 'button', 'aria-label': `Remove ${t}`, onclick: () => { st.tags = st.tags.filter((x) => x !== t); again(); } }, t, h('i', {}, '✕'))), inp), h('datalist', { id: 'ed-tags' }, ...used.map((t) => h('option', { value: t }))));
     return box;
   };
-  // 封面：照片右上角 ⋯ → Make cover（沒選＝第一張）
+  // 封面：照片左下角的 ☆（再按一次取消；沒選＝第一張）
   const coverAt = () => Math.max(0, P.findIndex((p) => st.cover && (p.md === st.cover || p.key === st.cover)));
   const LOOKS: [string, string][] = [['rows', 'Rows'], ['gallery', 'Gallery'], ['square', 'Square']];
   const speedRow = () => slider('Speed', st.speed, { min: 1, max: 10, def: 3, unit: 's', step: .5 }, (v) => { st.speed = v; }, () => live());
@@ -529,9 +528,10 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
     if (!P.length) stripEl = null; else { stripEl = h('div.ed-cmp-strip', { 'data-noswipe': '' }); wireStrip(stripEl); }
     return h('div.ed-cmp-form', {}, upBar(), stripEl ?? drop(),
       head3('Content'),
-      group(albumRow(),
+      // 順序跟網頁上看到的一樣：資料夾、名稱、日期、介紹、tag
+      group(folderRow(), albumRow(), dateRow(),
         field('Caption', h('textarea.v', { rows: '1', placeholder: 'About this album', oninput: (e: Event) => { st.summary = (e.target as HTMLTextAreaElement).value; } }, st.summary)),
-        tagsRow(), dateRow(), folderRow(), placesRow()),
+        tagsRow(), placesRow()),
       head3('Style'),
       group(seg('Layout', LOOKS, st.look, (v) => { st.look = v; live(); }),
         sw('Slideshow', st.play, (v) => { st.play = v; }), st.play ? speedRow() : null),
@@ -564,7 +564,7 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
       titleBox(st.title, 'Title', (v) => (st.title = v)),
       art.bar, art.el,
       head3('Content'),
-      group(field('Summary', input(st.summary, 'One line about this post', (v) => (st.summary = v))), tagsRow(), cover(), dateRow(), folderRow()),
+      group(folderRow(), dateRow(), field('Summary', input(st.summary, 'One line about this post', (v) => (st.summary = v))), tagsRow(), cover()),
       head3('Media'),
       group(video(), music(), field('SoundCloud', input(st.audioLink, 'Paste a link', (v) => (st.audioLink = v.trim()), 'url'))),
       group(sw('Featured', st.featured, (v) => { st.featured = v; })),
@@ -728,13 +728,16 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
     const name = CFG.allHalls.find((x) => x.key === st.hall)?.name || st.hall;
     const back = hd.querySelector('.back, .eyebrow a');
     if (back) back.textContent = isAl ? `‹ ${name}` : name;
-    // tag：在日期下面一行；點了到那個 tag 的頁
-    hd.querySelector('.tags')?.remove();
-    if (st.tags.length) { const t = d.createElement('p'); t.className = 'tags'; t.style.cssText = 'display:flex;gap:14px;flex-wrap:wrap;margin:4px 0 0;font-size:var(--fs-date);color:var(--muted)' + (isAl ? ';justify-content:center' : ''); t.append(...st.tags.map((x) => Object.assign(d.createElement('a'), { textContent: `#${x}`, href: '#' }))); hd.append(t); }
     const labels = P.map((p) => ({ title: titleOf(p), work: workTitle(titleOf(p), p.day), meta: workMeta(titleOf(p), st.noPlace ? '' : p.place, p.day), about: p.about.trim() }));
     const lead = hd.querySelector<HTMLElement>('.intro, .lead');
+    // tag：標題區最後一行（介紹下面）；點了打開網站的搜尋，找到有這個 tag 的文章和相簿
+    hd.querySelector('.tags')?.remove();
+    const tags = Object.assign(d.createElement('p'), { className: 'tags' });
+    tags.style.cssText = `display:flex;gap:14px;flex-wrap:wrap;margin:14px 0 0;font-size:var(--fs-date);color:var(--muted)${isAl ? ';justify-content:center' : ''}`;
+    tags.append(...st.tags.map((x) => Object.assign(d.createElement('a'), { textContent: `#${x}`, href: '#' })));
     if (isAl) {
       if (lead) { lead.textContent = text; lead.hidden = !text; } else if (text) hd.append(Object.assign(d.createElement('p'), { className: 'lead intro', textContent: text }));
+      if (st.tags.length) hd.append(tags);
       const wall = d.querySelector('[data-album]')!, tile = (page!.tile ||= wall.querySelector<HTMLElement>('.tile') || undefined);
       if (!tile) throw new Error('no tile');
       const tiles = P.map((p, i) => {
@@ -751,7 +754,8 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
       wall.dispatchEvent(new (d.defaultView as any).Event('ame:photos')); // 相冊頁照現在選的看法重排
       return tiles;
     }
-    if (lead) { lead.textContent = text; lead.hidden = !text; }
+    if (lead) { lead.textContent = text; lead.hidden = !text; lead.classList.remove('ed-empty'); }
+    if (st.tags.length) lead ? lead.after(tags) : hd.append(tags);
     d.querySelectorAll('.pw > .media, .pw > .pv, .endband').forEach((x) => x.remove());
     const cv = d.querySelector<HTMLElement>('figure.cover'), src = st.cover ? coverUrl(st.cover) : urls[0];
     if (cv) { cv.hidden = !src; cv.classList.remove('ed-addimg'); if (src) cv.replaceChildren(once(`c${src}`, () => Object.assign(d.createElement('img'), { src }))); }

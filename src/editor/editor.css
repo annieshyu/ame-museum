@@ -583,7 +583,7 @@ html.ed-cmp-open { overflow: hidden; }
 .ed-cmp-f .ed-range { flex: 1; width: auto; min-width: 0; margin: 0; }
 .ed-cmp-g .ed-range::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--ed-blue) var(--p), var(--ed-line) var(--p)); }
 /* 快速分享：Publish 下面兩顆 */
-.ed-quick { flex: none; display: grid; padding: 8px 12px 4px; }
+.ed-quick { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 12px 4px; }
 .ed-quick button { display: flex; align-items: center; justify-content: center; gap: 6px; height: 38px; border: 0; border-radius: 10px; background: var(--ed-field); color: var(--ed-text); font: 600 var(--es-body) var(--ed-font); cursor: pointer; }
 .ed-quick button > .ed-ic { flex: none; width: 15px; height: 15px; color: var(--ed-blue); }
 .ed-quick svg { display: block; width: 15px; height: 15px; }
@@ -789,10 +789,19 @@ html.ed-cmp-open { overflow: hidden; }
 }
 .ed-cmp-g .ed-cmp-many > .ed-cmp-f { padding: 0 16px; min-height: 51px; }
 .ed-cmp-form > .t, .ed-art-body { padding-left: 32px; padding-right: 32px; }
-/* Album 列右邊的 ⌄：系統選單蓋在箭頭上 */
-.ed-cmp-f .pk { flex: none; position: relative; width: 26px; height: 34px; margin-right: -5px; border-radius: 8px; }
-.ed-cmp-f .pk::before { content: ''; position: absolute; left: 9px; top: 11px; width: 8px; height: 8px; box-sizing: border-box; border: solid var(--ed-blue); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.ed-cmp-f .pk select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+/* Album 列：名稱是看得出可以打字的框，右邊 ⌄ 展開清單 */
+.ed-cmp-g .ed-cmp-f.nmr .v { flex: 1; min-width: 0; padding: 8px 12px; margin: 7px 0; border-radius: 9px; background: var(--ed-field); color: var(--ed-text); text-align: left; }
+.ed-cmp-f.nmr .v:focus { box-shadow: 0 0 0 2px var(--ed-blue); }
+.ed-cmp-f .pk { flex: none; position: relative; width: 36px; height: 36px; border: 0; border-radius: 9px; background: var(--ed-field); cursor: pointer; }
+.ed-cmp-f .pk::before { content: ''; position: absolute; left: 14px; top: 12px; width: 8px; height: 8px; box-sizing: border-box; border: solid var(--ed-blue); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.ed-cmp-f .pk[aria-expanded='true']::before { top: 16px; transform: rotate(225deg); }
+.als { max-height: 270px; overflow-y: auto; padding: 0 8px 8px; }
+.als .al { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 4px 8px; border: 0; border-radius: 9px; background: none; color: var(--ed-text); font: var(--es-body) var(--ed-font); text-align: left; cursor: pointer; }
+.als .al.on { background: var(--ed-field); }
+.als .al :is(img, b) { flex: none; width: 40px; height: 40px; border-radius: 6px; object-fit: cover; background: var(--ed-field); display: grid; place-items: center; color: var(--ed-blue); font-weight: 400; }
+.als .al span { flex: 1; min-width: 0; }
+.als .al small { display: block; color: var(--ed-gray); font-size: var(--es-sub); }
+.als .al i { font-style: normal; color: var(--ed-blue); }
 /* Tags */
 .ed-cmp-f.tg .tgs { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; padding: 9px 0; }
 .ed-cmp-f.tg button { border: 0; border-radius: 99px; background: var(--ed-field); color: var(--ed-text); font: var(--es-sub) var(--ed-font); padding: 7px 10px; display: flex; gap: 6px; align-items: center; }
@@ -800,7 +809,7 @@ html.ed-cmp-open { overflow: hidden; }
 .ed-cmp-g .ed-cmp-f.tg .v { flex: 1 0 76px; max-width: 100%; padding: 6px 0; }
 .ed-cmp-g .ed-cmp-f.tg button ~ .v { flex: 0 0 32px; min-width: 0; }
 .ed-cmp-g .ed-cmp-f.tg button ~ .v:focus { flex-basis: 90px; }
-/* 照片右上角的 ⋯ */
-.ed-cmp-th .x { top: 4px; right: 4px; width: 26px; height: 20px; border-radius: 10px; font-size: 8px; letter-spacing: .5px; background: rgba(0, 0, 0, .55); }
-.ed-cmp-th .cov { top: auto; bottom: 4px; }
-.ed-ctx { z-index: 2100; }
+/* 照片左下角的 ☆＝封面 */
+.ed-cmp-th button.cov { top: auto; bottom: 4px; border: 0; width: 24px; height: 24px; padding: 0; border-radius: 50%; font: 600 13px/24px var(--ed-font); cursor: pointer; }
+.ed-cmp-th button.cov::after { content: ''; position: absolute; inset: -12px -6px -6px; }
+.ed-cmp-th button.cov.on { background: var(--ed-blue); }
