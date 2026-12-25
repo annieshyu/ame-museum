@@ -317,7 +317,7 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
     isPhone() && template() && st.step !== 'done' ? h('button.ed-cmp-grab', { type: 'button', 'aria-label': st.view === 'preview' ? 'Edit' : 'Preview', onclick: () => setView(st.view === 'preview' ? 'edit' : 'preview') }) : null,
     h('button.l', { type: 'button', 'aria-label': 'Close', onclick: close }, '‹ Studio'),
     h('b', {}, st.step === 'done' ? '' : `${doc ? 'Edit' : 'New'} ${album() ? 'album' : 'post'}`),
-    h('span.rs'));
+    h('span.rs', {}, isPhone() && template() && st.step !== 'done' ? h('button.r', { type: 'button', onclick: () => setView(st.view === 'preview' ? 'edit' : 'preview') }, st.view === 'preview' ? 'Edit' : 'Preview') : null));
 
   // ---- 照片列：拖曳排順序、✕ 刪、狀態 ----
   let stripEl: HTMLElement | null = null;
@@ -495,12 +495,15 @@ export async function openCompose(opt: { hall?: string; file?: string; shared?: 
   let openList = false;
   const albumRow = () => {
     const list = CFG.posts.filter((x) => x.file && x.hall === st.hall && x.file !== file0), can = !file0 && !made && list.length > 0;
-    const name = h('input.v', { value: st.title, placeholder: st.join || file0 ? 'Untitled' : 'New album', 'aria-label': 'Album name', enterkeyhint: 'done', oninput: (e: Event) => { st.title = (e.target as HTMLInputElement).value; }, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.isComposing) (e.target as HTMLElement).blur(); } });
+    const name = h('input.v', { value: st.title, placeholder: st.join || file0 ? 'Untitled' : 'New album', 'aria-label': 'Album name', enterkeyhint: 'done', oninput: (e: Event) => { st.title = (e.target as HTMLInputElement).value; },
+      onfocus: (e: Event) => { if (!openList) return; openList = false; const m = (e.target as HTMLElement).closest('.ed-cmp-many')!; m.querySelector('.als')?.remove(); m.querySelector('.pk')?.setAttribute('aria-expanded', 'false'); }, onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' && !e.isComposing) (e.target as HTMLElement).blur(); } });
+    // 清單第一個＝這次新開的這本：取了名字就顯示那個名字，還沒取＝＋ New album；打勾的永遠跟框裡的名稱一樣
+    const mineT = (st.join ? mine?.title || '' : st.title).trim(), p0 = P.find((p) => !p.old);
     const pick = (file: string, pic: Node, t: string, d = '') => h(`button.al${st.join === file ? '.on' : ''}`, { type: 'button', onclick: async () => { openList = false; await setJoin(file); render(); } }, pic, h('span', {}, t, d ? h('small', {}, d) : null), st.join === file ? h('i', {}, '✓') : null);
     return h('div.ed-cmp-many', {},
       h('div.ed-cmp-f.nmr', {}, h('span.k', {}, 'Album'), name, can ? h('button.pk', { type: 'button', 'aria-label': 'Choose album', 'aria-expanded': String(openList), onclick: () => { openList = !openList; render(); } }) : null),
-      can && openList ? h('div.als', {}, pick('', h('b', {}, '＋'), 'New album'),
-        ...list.map((x) => pick(x.file!, x.thumb ? h('img', { src: x.thumb, alt: '' }) : h('b', {}), x.title || 'Untitled', x.date ? fmtIso(x.date, CFG.dateFormat) : ''))) : null);
+      can && openList ? h('div.als', {}, mineT ? pick('', p0 ? h('img', { src: p0.url, alt: '' }) : h('b', {}, '＋'), mineT, 'New album') : pick('', h('b', {}, '＋'), 'New album'),
+        ...list.map((x) => pick(x.file!, x.thumb ? h('img', { src: x.thumb, alt: '' }) : h('b', {}), (st.join === x.file ? st.title.trim() : x.title) || 'Untitled', x.date ? fmtIso(x.date, CFG.dateFormat) : ''))) : null);
   };
   // Tags：打字按 return（或逗號）就加一個，點 ✕ 拿掉；打字時會出現用過的 tag
   const tagsRow = () => {
