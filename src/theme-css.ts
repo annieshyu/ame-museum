@@ -129,6 +129,8 @@ export function lookCss(look: Look = {}, fontCss: (k: string) => string = () => 
 const LATIN = ['Outfit', 'Sora', 'Archivo', 'Plus Jakarta Sans'];
 const WEIGHTS: Record<string, string> = {
   Huninn: '', 'Chocolate Classical Sans': '', 'Cactus Classical Serif': '', Iansui: '', // 只有一種粗細
+  'Chiron Hei HK': ':wght@350..700', // 內文用 350（細一點）
+  'Source Sans 3': ':ital,wght@1,350..700', 'Source Serif 4': ':ital,wght@1,350..700', // 內文斜體只給英文用
   'Chiron Sung HK': ':ital,wght@0,400..700;1,400..700', Jost: ':ital,wght@0,400..700;1,400..700', // 作品名稱要真的斜體
   'LXGW WenKai TC': ':wght@400;700', Newsreader: ':ital,opsz,wght@0,6..72,400..700;1,6..72,400..700',
 }; // 其他都是可變粗細
@@ -147,10 +149,13 @@ export const PHOTO_TEXT: Record<string, { label: string; fonts: string[]; font: 
 };
 type FontInfo = { name: string; css: string };
 export function readingCss(t: { articleFont?: string; photoText?: string }, body: FontInfo, get: (k: string) => FontInfo | undefined) {
-  const own = t.articleFont === 'body' ? undefined : get(t.articleFont || 'chocolate');
+  const own = t.articleFont === 'body' ? undefined : get(t.articleFont || 'chiron-hei');
+  // 斜體：英文用真的斜體字，中文不斜（中文沒有斜體，硬斜很醜）→ 中文接一個沒有斜體的字
+  const serif = ['chiron-sung', 'cactus'].includes(t.articleFont || '');
+  const em = serif ? ['Source Serif 4', 'Noto Serif TC'] : ['Source Sans 3'];
   const p = PHOTO_TEXT[t.photoText || ''] ?? PHOTO_TEXT.sung;
   return {
-    css: `:root{--article-font:${(own ?? body).css};${own ? '--article-ls:.03em;--article-lh:1.9;' : ''}--pt-font:${p.font};${p.css}}`,
-    fonts: [(own ?? body).name, ...p.fonts].filter(Boolean),
+    css: `:root{--article-font:${(own ?? body).css};--article-em:${em.map((f) => `'${f}'`).join(',')},${serif ? 'serif' : (own ?? body).css};${own?.name === 'Chiron Hei HK' ? '--article-w:350;' : ''}--pt-font:${p.font};${p.css}}`,
+    fonts: [(own ?? body).name, ...em, ...p.fonts].filter(Boolean),
   };
 }
