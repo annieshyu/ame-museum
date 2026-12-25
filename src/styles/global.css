@@ -190,3 +190,9 @@ body:has(main.page-toned) .nav.nav.nav.nav { background: var(--bg); backdrop-fil
 
 /* 照片作品名稱開頭的〈：字的左半邊是空的，往左靠才跟下一行對齊（src/work-label.mjs） */
 .wt-q { margin-left: -0.5em; }
+
+/* tag（文章、相冊的介紹下面，Tags.astro）；Studio 的 Preview 也用這個 */
+.tags { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 14px 0 0; font-size: var(--fs-date); }
+.tags.center { justify-content: center; }
+.tags button { border: 0; background: none; padding: 4px 0; font: inherit; color: var(--muted); cursor: pointer; transition: color 0.3s ease; }
+@media (hover: hover) { .tags button:hover { color: var(--text); } }

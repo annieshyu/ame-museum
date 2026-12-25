@@ -18,6 +18,10 @@ const posts = defineCollection({
     audioLink: z.string().optional(), // SoundCloud 網址（後台另一個欄位）
     draft: z.boolean().default(false), // true = 先不公開
     featured: z.boolean().default(false), // true = 放進分類頁最上面的精選輪播
+    tags: z.array(z.coerce.string()).nullish().transform((v) => v ?? []), // tag：顯示在介紹下面，點了打開搜尋
+    look: z.enum(['rows', 'gallery', 'square']).default('rows').catch('rows'), // 相冊：一進來的排法
+    slideshow: z.coerce.number().default(0).catch(0), // 相冊：點開照片後幾秒自動換下一張；0＝不自動換
+    hidePlaces: z.boolean().default(false), // 相冊：網站上不顯示照片的地點
     pin: z.boolean().default(false), // true = 置頂：在資料夾裡排最前面（後台文章「⋯」→ Pin）
   }),
 });

@@ -3,7 +3,7 @@
 import type { APIRoute } from 'astro';
 import { getImage } from 'astro:assets';
 import { getHall, HALL_LIST, url, formatDate } from '../site';
-import { getPosts, isAlbum, getImage as postImage } from '../media';
+import { getPosts, isAlbum, albumPhotos, getImage as postImage } from '../media';
 
 // Markdown → 純文字
 const plain = (md = '') =>
@@ -13,12 +13,13 @@ const plain = (md = '') =>
 export const GET: APIRoute = async () => {
   const posts = await getPosts({ albums: true }); // 相冊也找得到
   const items = await Promise.all(posts.map(async (p) => {
-    const img = postImage(p, p.data.cover);
+    const img = postImage(p, p.data.cover) ?? (isAlbum(p) ? albumPhotos(p)[0]?.img : undefined);
     return {
       t: p.data.title,
       h: getHall(p.data.hall).name,
       d: p.data.date ? formatDate(p.data.date) : '',
       s: p.data.summary || '',
+      g: p.data.tags,
       x: plain(p.body),
       u: url(isAlbum(p) ? `album/${p.id}/` : `posts/${p.id}/`),
       i: img ? (await getImage({ src: img, width: 160, format: 'webp' })).src : '',

@@ -43,7 +43,7 @@ const config = {
   postBg: settings.theme.postBg || '', // General 的 Post background
   hallInfo: HALL_LIST.map((h) => ({ file: h.file, key: h.key, album: !!h.album, book: !!h.book, bg: h.bg || '', onCover: (h.onCover ?? h.nav) !== false })),
   // 文章清單：What's new!「自訂順序」、頁面設定裡的文章清單用（hall＝放在哪一頁的檔名）
-  posts: await Promise.all((await getPosts({ albums: true })).map(async (p) => ({ id: p.id, date: isAlbum(p) ? p.data.date.toISOString().slice(0, 10) : undefined, thumb: isAlbum(p) ? await thumb(p) : undefined, title: p.data.title, hall: String((p.data.hall as any)?.id ?? p.data.hall ?? '').split('/').pop()!.replace(/\.json$/, ''), draft: !!p.data.draft, pin: !!p.data.pin, vid: !!cardVideo(p), href: url(isAlbum(p) ? `album/${p.id}/` : `posts/${p.id}/`), file: p.filePath, cap: !isAlbum(p) && /!\[[^\]]*\]\([^)]*("[^"]*\|[^"]*"\)|\)\s*\n\s*\*[^*])/.test(p.body ?? '') }))), // 相冊的頁面在 /album/
+  posts: await Promise.all((await getPosts({ albums: true })).map(async (p) => ({ id: p.id, date: isAlbum(p) ? p.data.date.toISOString().slice(0, 10) : undefined, thumb: isAlbum(p) ? await thumb(p) : undefined, title: p.data.title, tags: p.data.tags.length ? p.data.tags : undefined, hall: String((p.data.hall as any)?.id ?? p.data.hall ?? '').split('/').pop()!.replace(/\.json$/, ''), draft: !!p.data.draft, pin: !!p.data.pin, vid: !!cardVideo(p), href: url(isAlbum(p) ? `album/${p.id}/` : `posts/${p.id}/`), file: p.filePath, cap: !isAlbum(p) && /!\[[^\]]*\]\([^)]*("[^"]*\|[^"]*"\)|\)\s*\n\s*\*[^*])/.test(p.body ?? '') }))), // 相冊的頁面在 /album/
 };
 ---
 <script type="application/json" id="ed-config" set:html={JSON.stringify(config)}></script>

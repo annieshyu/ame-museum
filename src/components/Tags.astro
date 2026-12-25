@@ -1,0 +1,6 @@
+---
+// tag 一行小字（文章、相冊的介紹下面）；點了打開網站的搜尋，列出有這個 tag 的文章和相冊（src/search.ts）
+interface Props { tags?: string[]; center?: boolean; }
+const { tags = [], center = false } = Astro.props;
+---
+{tags.length > 0 && <p class:list={['tags', { center }]}>{tags.map((t) => <button type="button" data-find={t}>#{t}</button>)}</p>}

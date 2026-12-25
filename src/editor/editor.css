@@ -809,8 +809,7 @@ html.ed-cmp-open { overflow: hidden; }
 .ed-cmp-f.tg button { border: 0; border-radius: 99px; background: var(--ed-field); color: var(--ed-text); font: var(--es-sub) var(--ed-font); padding: 7px 10px; display: flex; gap: 6px; align-items: center; }
 .ed-cmp-f.tg i { font-style: normal; font-size: 9px; color: var(--ed-gray); }
 .ed-cmp-g .ed-cmp-f.tg .v { flex: 1 0 76px; max-width: 100%; padding: 6px 0; }
-.ed-cmp-g .ed-cmp-f.tg button ~ .v { flex: 0 0 32px; min-width: 0; }
-.ed-cmp-g .ed-cmp-f.tg button ~ .v:focus { flex-basis: 90px; }
+.ed-cmp-g .ed-cmp-f.tg button ~ .v { flex: 0 0 64px; min-width: 0; } /* 寬度固定：打字前後不變，點 ✕ 時不會跑位 */
 /* 照片左下角的 ☆＝封面 */
 .ed-cmp-th button.cov { top: auto; bottom: 4px; border: 0; width: 24px; height: 24px; padding: 0; border-radius: 50%; font: 600 13px/24px var(--ed-font); cursor: pointer; }
 .ed-cmp-th button.cov::after { content: ''; position: absolute; inset: -12px -6px -6px; }

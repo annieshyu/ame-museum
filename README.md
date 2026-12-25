@@ -20,7 +20,8 @@
 | 新增文章 | 側欄「資料夾」點那個資料夾 → 內容 →「＋ 新增文章」（先不公開，寫好再到文章設定打開） |
 | 改這篇文章 | 打開那篇文章後，側欄最上面多一組「文章」 |
 | 從 iPhone 分享進來（試做中） | Notes 或 Photos 按 Share → **AME** → 直接打開後台的編輯頁，看過、改過再按 Share。捷徑由 `tools/share-shortcut.py` 產生，`src/editor/share.ts` 打開。舊捷徑還在用的時候留著（新的裝好後刪）：`.github/workflows/share.yml`、`tools/share-in.mjs`、`src/pages/share.txt.ts` |
-| 編輯頁（文章和相冊只在這裡改） | 後台按 ＋、文章的 ⋯ → Edit、在網頁上點文章的字，都打開同一頁；最上面切 Album／Photo（文章是 Article／Photo），預覽跟著切。程式 `src/editor/compose.ts`、內文 `src/editor/article.ts` |
+| 編輯頁（文章和相冊只在這裡改） | Studio 裡的一頁：Mac 在右邊、iPhone 從下面升起，網站就是預覽（iPhone 按 Preview 看整頁）。Studio 上面的 ＋ Article／＋ Photos、資料夾的 ＋、文章的 ⋯ → Edit、在網頁上點文章的字，都打開同一頁；最上面切 Album／Photo（文章是 Article／Photo）。程式 `src/editor/compose.ts`、內文 `src/editor/article.ts` |
+| 文章、相冊的 tag；相冊的封面、排法、輪播、地點 | 編輯頁的 Tags；照片左下的 ☆、Layout、Slideshow、Show places。存在文章檔案的 `tags`、`cover`、`look`、`slideshow`、`hidePlaces`；tag 顯示 `src/components/Tags.astro`，點了打開搜尋 `src/search.ts` |
 | 改文章內文 | 按住內文約半秒 → 下面出現工具列（標題、粗體、引用、清單、連結、插入照片）→ 完成 |
 | 大小、程度（圓角、文字大小、高度…） | 滑桿，旁邊顯示 %，每 5% 一格；「原本」回到預設 |
 | 發佈到正式網站 | 側欄最上面 **Publish** → 再按一次確認；有修改還沒發佈時，上面會出現藍點和 Changes not published（發佈時會保留最近 2 天的舊檔，開著的舊網頁不會跑版；`.github/workflows/deploy.yml`） |
