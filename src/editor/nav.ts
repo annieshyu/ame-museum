@@ -262,7 +262,6 @@ function menu(x: NavItem, at: { x: number; y: number }) {
   ctx = h('div.ed-ctx', { role: 'menu' },
     real ? item('Open page', () => leaveTo(x.href)) : null,
     real ? item(allOff(x) ? 'Show' : 'Hide', () => hide(x)) : null,
-    real ? item('Rename', () => rename(x)) : null,
     real ? item('Duplicate', () => copy(x)) : null,
     real ? h('hr') : null,
     real ? item('Delete', () => remove(x), '.red') : null,
@@ -283,7 +282,6 @@ function postMenu(p: P, at: { x: number; y: number }) {
     return b;
   };
   ctx = h('div.ed-ctx', { role: 'menu' },
-    item('Edit', () => editPost(p)),
     item('Open page', () => leaveTo(p.href!)),
     item(p.draft ? 'Show' : 'Hide', () => setDraft(p, !p.draft)),
     item(p.pin ? 'Unpin' : 'Pin', () => setPin(p, !p.pin)),

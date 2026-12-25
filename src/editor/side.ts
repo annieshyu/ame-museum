@@ -6,6 +6,7 @@
 import { leaveTo } from './store';
 import { CFG } from './config';
 import { h, initBar, canEdit, statusDot, icon } from './ui';
+import { popMenu } from './menu';
 import { openPanel, openPart, panelBlk, close, secEl, saveSectionOrder, removeBlock, showBlock, blockBase, BLOCK_NAMES, focusField } from './panels';
 import { pageTree, openPage } from './nav';
 import { sortable } from './drag';
@@ -42,25 +43,6 @@ function openHome(what: string, el: () => HTMLElement | null) {
 }
 
 // ---- 右鍵／⋯ 選單（首頁區塊用；頁面清單用 nav.ts 自己的，長得一樣）----
-let ctx: HTMLElement | null = null;
-const closeCtx = () => { ctx?.remove(); ctx = null; };
-addEventListener('pointerdown', (e) => { if (ctx && !ctx.contains(e.target as Node)) closeCtx(); }, true);
-addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCtx(); });
-function popMenu(items: ([string, () => void, string?] | null)[], at: { x: number; y: number }) {
-  closeCtx();
-  ctx = h('div.ed-ctx', { role: 'menu' });
-  for (const it of items) {
-    if (!it) { ctx.append(h('hr')); continue; }
-    const [label, act, cls] = it;
-    const b = h(`button${cls || ''}`, { type: 'button' }, h('span', {}, label));
-    b.addEventListener('click', () => { closeCtx(); act(); });
-    ctx.append(b);
-  }
-  document.body.append(ctx);
-  const r = ctx.getBoundingClientRect();
-  ctx.style.left = Math.max(8, Math.min(at.x, innerWidth - r.width - 8)) + 'px';
-  ctx.style.top = Math.max(8, Math.min(at.y, innerHeight - r.height - 8)) + 'px';
-}
 
 // ---- 首頁：封面；另外加在首頁的文字／照片／影片／卡片區（不屬於任何資料夾）也列在這裡 ----
 const blockName = (b: (typeof CFG.blocks)[number]) => b.name || BLOCK_NAMES[b.type] || 'Section';
@@ -138,8 +120,7 @@ const homeOnly = {
 };
 // Folders：標題列右邊「＋」＝新資料夾（放在最上面）
 function foldersGroup() {
-  const add = btn('addin', 'New folder', icon('plus'), () => dispatchEvent(new Event('ame:new-folder')));
-  return h('section.sgroup', {}, h('h5.l1.shd', {}, h('span', {}, 'Folders'), add), pageTree());
+  return h('section.sgroup', {}, h('h5.l1.shd', {}, h('span', {}, 'Folders')), pageTree());
 }
 // General：跟 Home、Folders 同一層；整列可以點，右邊 ›
 const general = h('div', { 'data-blk': 'general', 'data-name': 'General', hidden: true });
@@ -174,8 +155,9 @@ export function initSide() {
     foldersGroup(),
     generalRow(),
   );
-  // 快速分享（順序跟網站選單一樣）：Article＝寫文章、Photos＝選照片，直接進編輯頁（放哪個資料夾在編輯頁裡改）
-  const quick = h('div.ed-quick', {}, ...([['Article', false], ['Photos', true]] as const).map(([n, album]) => h('button', { type: 'button', onclick: () => { sheet(false); dispatchEvent(new CustomEvent('ame:new-post', { detail: album })); } }, icon('plus'), n)));
+  // 所有新增都從這一顆：Article、Album、Folder（順序跟網站選單一樣）；放哪個資料夾在編輯頁裡改
+  const plus = h('button', { type: 'button', onclick: () => { const r = plus.getBoundingClientRect(), make = (album: boolean) => () => { sheet(false); dispatchEvent(new CustomEvent('ame:new-post', { detail: album })); }; popMenu([['Article', make(false)], ['Album', make(true)], null, ['Folder', () => dispatchEvent(new Event('ame:new-folder'))]], { x: r.left, y: r.bottom + 6 }); } }, icon('plus'), 'New');
+  const quick = h('div.ed-quick', {}, plus);
   const grab = h('div.ed-grab');
   const side = h('aside.ed-side', { 'aria-label': 'Studio' },
     grab,
