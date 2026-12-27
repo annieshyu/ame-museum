@@ -7,7 +7,7 @@ const until = async (f, ms = 6000) => { const t = Date.now(); while (Date.now() 
 (async () => {
   const br = await chromium.launch(); let good = 0; const bad = [];
   const ok = (n, v, x = '') => { v ? good++ : bad.push(n); console.log(v ? '✓' : '✗', n, v ? '' : x); };
-  const HOME = 'src/data/home.json', posts = fs.readdirSync(R + 'src/content/posts'), hallOf = (n) => fs.readdirSync(R + 'src/content/halls').map((f) => 'src/content/halls/' + f).find((f) => JSON.parse(fs.readFileSync(R + f)).name === n);
+  const HOME = 'src/data/home.json', posts = fs.readdirSync(R + 'src/content/posts').filter((x) => x[0] !== '_'), hallOf = (n) => fs.readdirSync(R + 'src/content/halls').map((f) => 'src/content/halls/' + f).find((f) => JSON.parse(fs.readFileSync(R + f)).name === n);
   const row = (p, n) => p.locator('.ed-ptree .prow', { has: p.locator('.nm', { hasText: new RegExp(`^${n}$`) }) }).first();
   const pick = async (p, r, name) => { await r.locator('.more').click({ force: true }); await p.locator('.ed-ctx button', { hasText: new RegExp(`^${name}$`) }).click(); };
   const names = (p) => p.evaluate(() => [...document.querySelectorAll('.ed-ptree .prow')].map((r) => r.innerText.replace(/[≡▶\s]+/g, ' ').trim()));
@@ -46,7 +46,8 @@ const until = async (f, ms = 6000) => { const t = Date.now(); while (Date.now() 
     } catch (e) { ok(`${name}｜${how}`, false, e.message.split('\n')[0]); }
     await ctx.close();
   };
-  const jobs = Object.entries(cases).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY)).flatMap(([n, c]) => ['馬上重新整理', '馬上關掉再打開', '存好後重新整理'].map((h) => () => one(n, c, h)));
+  if (!posts.length) console.log('○ 網站現在沒有文章：Hide／Pin／Duplicate／Delete 文章 沒檢查');
+  const jobs = Object.entries(cases).filter(([, c]) => !c.post || posts.length).filter(([n]) => !process.env.ONLY || n.includes(process.env.ONLY)).flatMap(([n, c]) => ['馬上重新整理', '馬上關掉再打開', '存好後重新整理'].map((h) => () => one(n, c, h)));
   // 其他情況
   const S2 = async (f, opt = {}) => { const S = hub(), ctx = await br.newContext({ viewport: { width: 1440, height: 900 }, ...opt }); await ctx.addInitScript(() => localStorage.setItem('ame-token', 'x')); await ctx.route('https://api.github.com/**', S.route); const open = async () => { const p = await ctx.newPage(); await p.goto(B); await p.waitForSelector('.ed-ptree li', { state: 'attached' }); await wait(p, 500); return p; }; try { await f(S, open); } catch (e) { ok('其他情況', false, e.message.split('\n')[0]); } await ctx.close(); };
   if (!process.env.ONLY) jobs.push(
