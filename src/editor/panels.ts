@@ -571,13 +571,14 @@ async function headPanel(): Promise<Node[]> {
     D('Content',
       C.textInput('Site name', String(getField(siteDoc, 'title') || ''), 'AME museum', (v) => { nameLive(v); saveField(siteDoc.path, 'title', v, 'Site name'); }, '', nameLive),
       logoRow,
-      searchPage,
+      phone ? searchPage : null, // iPhone 的 ≡ 裡搜尋在最上面，Mac 在最右邊
       // 分組的名字（Header、Footer、iPhone 側欄一起改）：article＝放文章的資料夾，photo＝相冊集
       ...(['navArticle', 'navPhoto'] as const).map((k) => {
         const g = k === 'navArticle' ? 'article' : 'photo';
         const now = (v: string) => { CFG.groups[g] = v || g; document.querySelectorAll<HTMLElement>(`[data-group="${g}"]`).forEach((a) => (a.textContent = v || g)); };
         return at('menu', C.textInput(k === 'navArticle' ? 'Articles group' : 'Photograph group', String(getField(labels, k) || ''), g, (v) => { now(v); saveField(labels.path, k, v, 'Header'); }, '', now))[0];
       }),
+      phone ? null : searchPage,
     ),
     D('Style',
       C.page('look:name', 'Site name', null, nameFont, ...nameRest),
@@ -694,7 +695,7 @@ function sectionPanel(k: SecKey, d: Doc, theme: Doc): Node[] {
       C.textInput('Title', String(o.title), name, (v) => { title(v); set('title', v); }, '', title),
       sortRow, subCustom, countBox,
     ),
-    D('Style', photos ? null : cards, cornerRow, motionRow, dirRow, subAuto),
+    D('Style', cornerRow, photos ? null : cards, motionRow, dirRow, subAuto),
   ].filter(Boolean) as Node[];
 }
 
@@ -755,7 +756,7 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
   const art = !book && !getField(d, 'album'); // 放文章的資料夾：可以放進 What's new!、All articles
   const strip = () => topicBlock(key); // 在 All articles 的那一塊
   const navOn = getField(d, 'nav') !== false;
-  const places: [string, string][] = [['nav', 'Header'], ['onCover', 'Cover'], ...(art ? [['latest', "What's new!"], ['all', 'All articles']] as [string, string][] : []), ['footer', 'Footer']];
+  const places: [string, string][] = [['onCover', 'Cover'], ['nav', 'Header'], ...(art ? [['latest', "What's new!"], ['all', 'All articles']] as [string, string][] : []), ['footer', 'Footer']];
   const cur = { nav: navOn, onCover: (getField(d, 'onCover') ?? navOn) !== false, footer: getField(d, 'footer') !== false, latest: secHalls('latest').includes(key), all: !!strip()?.show } as Record<string, boolean>;
   const showIn = C.multi('Show in', places, places.map((p) => p[0]).filter((k) => cur[k]), () => {}, (k, on) => {
     if (k === 'nav') { set('nav', on); dispatchEvent(new CustomEvent('ame:hide', { detail: { file: d.path, off: !on } })); requestAnimationFrame(() => lookAt('menu')); }
@@ -806,14 +807,14 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
   return [
     D('', showIn),
     D('Background', C.swatches('Color', String(getField(d, 'bg') || ''), (c) => { applyPageBg(d.path, c); set('bg', c); }, '', baseBg(CFG.hallInfo.find((x) => x.file === d.path)) || siteBg())),
-    D('Content',
-      name,
+    D('Content', // 照頁面由上到下：Subtitle 在大標題上面
       words('Subtitle', 'en'),
+      name,
       words('Intro', 'intro', true),
     ),
     // 文章／相冊固定顯示（Ann 12/23：關掉整頁就沒有意義，所以沒有這個開關；不想給人看用 ⋯ › Hide）
     album ? D('Albums',
-      ...at('section.list', label('allAlbums', 'All albums'), ...at('.aw', cards([['showDate', 'Date']]), corners(L, 'album', theme))),
+      ...at('section.list', label('allAlbums', 'All albums'), ...at('.aw', corners(L, 'album', theme), cards([['showDate', 'Date']]))),
     ) : D('Posts',
       ...at('[data-list]', cards([['showDate', 'Date'], ['showSummary', 'Summary']])),
       ...at('.hfwrap .hlab', C.switchPage('hall:featured', 'Featured', getField(d, 'showFeatured') !== false, (on) => { set('showFeatured', on); document.querySelector('[data-featured]')?.classList.toggle('ed-off', !on); },
@@ -824,8 +825,9 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
       ...at('.hbar', C.page('hall:stories', 'All stories', null, label('allStories', 'All stories'), ...at('[data-list]', corners(L, 'stories', theme)))),
     ),
     D('Style',
+      styles.en,
       typeGroup(L, 'hallName', 'Name'),
-      styles.en, styles.intro,
+      styles.intro,
     ),
   ];
 }
