@@ -126,7 +126,7 @@ function homeGroup() {
   const setInside = (on: boolean) => { kids.hidden = !on; inside.classList.toggle('open', on); inside.setAttribute('aria-expanded', String(on)); localStorage.setItem(INSIDE_OFF, on ? '' : '1'); };
   setInside(!localStorage.getItem(INSIDE_OFF));
   const footer = srow(null, 'Footer', 'footer:', () => { sheet(false); openPart(document.querySelector<HTMLElement>('[data-blk="footer"]')!, '', 'Footer'); });
-  return h('section.sgroup', {}, h('h5.l1', {}, 'Home'), header, hero, inside, kids, footer);
+  return h('section.sgroup', {}, h('h5.l1', {}, 'Home'), hero, header, inside, kids, footer);
 }
 const INSIDE_OFF = 'ame-inside-off';
 
@@ -168,7 +168,7 @@ export function initSide() {
   const bar = initBar();
   const collapse = btn('ed-scollapse', 'Hide Studio', '«', () => setCollapsed(true));
   const closeSheet = btn('ed-sclose', 'Close', '✕', () => sheet(false));
-  // 由上到下（Ann 12/21 定的層級）：Home（Header → Cover → Inside → Footer）→ Folders → General
+  // 由上到下照首頁的順序（Ann 12/28）：Home（Cover → Header → Inside → Footer；封面滑過去 Header 才出現）→ Folders → General
   const body = h('div.ed-sbody', {},
     homeGroup(),
     foldersGroup(),
