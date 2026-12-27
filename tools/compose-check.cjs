@@ -22,8 +22,7 @@ const back = (s, r) => { const x = s.blobs[Number(r.request().url().match(/blobs
   const start = async (sub = '', phone = false, side = true) => {
     const c = await b.newContext(phone ? { ...devices['iPhone 13'] } : { viewport: { width: 1440, height: 900 } }), p = await c.newPage(); p.setDefaultTimeout(10000);
     p.on('pageerror', (e) => say(false, '程式錯誤 ' + e.message));
-    await require('./studio-mock-login.cjs')(p);
-    const s = { p, c, blobs: [], geo: [], ver: null, navs: 0 };
+    const s = { p, c, gh: await require('./studio-mock-login.cjs')(p), blobs: [], geo: [], ver: null, navs: 0 };
     await p.route('**/git/blobs/b*', (r) => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: back(s, r) }));
     await p.route('**/git/blobs', async (r) => { s.blobs.push(JSON.parse(r.request().postData())); const n = s.blobs.length; await new Promise((x) => setTimeout(x, 100)); await r.fulfill({ status: 200, contentType: 'application/json', body: `{"sha":"b${n}"}` }); });
     await p.route('https://raw.githubusercontent.com/**', (r) => { const f = ROOT + decodeURIComponent(new URL(r.request().url()).pathname.split('/main/')[1]); return fs.existsSync(f) ? r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(f), contentType: 'image/jpeg' }) : r.fulfill({ status: 404 }); });
@@ -79,7 +78,7 @@ const back = (s, r) => { const x = s.blobs[Number(r.request().url().match(/blobs
     await tab(s, 'Album'); const t = await saved(s), up = s.blobs.filter((x) => x.encoding === 'base64');
     say(imgs(t).split(',').length === 5 && up.length === 7, `新相冊 5 張裁 2 張：傳 ${up.length} 次`); say(up.every((x) => !meta(x.content).gps), '照片都沒有 GPS');
     say(s.geo.length === 2 && s.geo[1] - s.geo[0] >= 1000 && (t.match(/Taipei, Taiwan/g) || []).length === 5, `5 張、2 個地方：查 ${s.geo.length} 次，隔 ${s.geo[1] - s.geo[0]}ms，5 張都有地點`);
-    await cap(s).fill('still writing'); const n = s.navs; s.ver = 'zzz\nabc'; await s.p.waitForTimeout(12000); await s.p.evaluate(() => { document.activeElement.blur(); document.dispatchEvent(new Event('visibilitychange')); }); await s.p.waitForTimeout(1500);
+    await cap(s).fill('still writing'); const n = s.navs; s.ver = 'zzz\n' + s.gh.head; await s.p.waitForTimeout(12000); await s.p.evaluate(() => { document.activeElement.blur(); document.dispatchEvent(new Event('visibilitychange')); }); await s.p.waitForTimeout(1500);
     say(s.navs === n && (await cap(s).inputValue()) === 'still writing', 'Save 後繼續寫：網站更新了也不會整理，字還在');
     await s.p.locator('.ed-cmp-head .l').click(); await s.p.getByText("Don't Save").click(); await s.p.waitForTimeout(11500); say(s.navs > n, '關掉編輯頁後，才自動整理'); await s.c.close();
   });

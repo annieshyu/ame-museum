@@ -37,28 +37,19 @@ export function openPanel(blk: HTMLElement) { show(blk); }
 export const secEl = (id: string) => [...document.querySelectorAll<HTMLElement>('[data-sec]')].find((x) => x.dataset.sec === id) ?? null;
 
 // ---- 首頁區塊清單（home.json 的 blocks）----
-// 舊版沒有 blocks：照畫面上現在的區塊建一份
-function ensureBlocks(json: any): any[] {
-  if (!Array.isArray(json.blocks)) {
-    json.blocks = CFG.blocks.map((b) => ({ id: b.id, type: b.type }));
-    delete json.order;
-  }
-  return json.blocks;
-}
+// 舊版沒有 blocks：照畫面上現在的區塊建一份（base）
+const baseBlocks = () => CFG.blocks.map((b) => ({ id: b.id, type: b.type }));
 export function saveSectionOrder(ids: string[]) {
-  save({ kind: 'edit', path: FILES.home, fn: (d) => {
-    const bl = ensureBlocks(d.json);
-    d.json.blocks = [...ids.map((id) => bl.find((b) => b.id === id)).filter(Boolean), ...bl.filter((b) => !ids.includes(b.id))];
-  } }, '首頁區塊順序');
+  save({ kind: 'blocks', path: FILES.home, act: 'order', ids, base: baseBlocks() }, '首頁區塊順序');
 }
-// 刪除一區：先從畫面拿掉，下一個動作才真的刪（之前都可以按「復原」）；done＝畫面要跟著還原或拿掉時呼叫
+// 刪除一區：馬上刪，下一個動作前都可以按「Undo」；done＝畫面要跟著還原或拿掉時呼叫
 export function removeBlock(id: string, name: string, hideIt: (gone: boolean) => void) {
   if (open?.blk.dataset.sec === id) close();
   hideIt(true);
   const el = secEl(id);
   if (el) el.hidden = true;
   undoToast(`Deleted “${name}”`, () => { hideIt(false); if (el) el.hidden = false; }, () => {
-    save({ kind: 'edit', path: FILES.home, fn: (d) => { d.json.blocks = ensureBlocks(d.json).filter((b) => b.id !== id); } }, '刪除首頁區塊');
+    save({ kind: 'blocks', path: FILES.home, act: 'remove', ids: [id], base: baseBlocks() }, '刪除首頁區塊');
   });
 }
 // 顯示／隱藏一區（網站上那一塊跟著出現或消失）
@@ -74,10 +65,7 @@ export const BLOCK_NAMES: Record<string, string> = { posts: "What's new!" };
 export function createBlock(hall: string): string {
   const have = CFG.blocks.map((b) => b.id);
   const id = have.includes(`s-${hall}`) ? `s-${hall}-${stamp().slice(-4)}` : `s-${hall}`;
-  save({ kind: 'edit', path: FILES.home, fn: (d) => {
-    const bl = ensureBlocks(d.json).filter((b) => b.id !== id);
-    d.json.blocks = [...bl, { id, type: 'posts', hall, show: true, layout: 'strip' }];
-  } }, '新增首頁區塊');
+  save({ kind: 'blocks', path: FILES.home, act: 'add', ids: [id], hall, base: baseBlocks() }, '新增首頁區塊');
   return id;
 }
 // 某一頁在首頁有沒有自己的一區（頁面設定的「首頁分區」開關用）
