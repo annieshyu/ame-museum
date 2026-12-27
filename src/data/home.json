@@ -55,6 +55,6 @@
     "count": 50
   },
   "all": {
-    "layout": "grid"
+    "layout": "strip"
   }
 }
