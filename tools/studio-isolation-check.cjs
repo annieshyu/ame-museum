@@ -18,6 +18,8 @@ function diff(a, b, masks = []) {
   return n;
 }
 const PANELS = (process.argv[2] || 'Header,Cover,What\'s new!,All articles,Footer,General,@photo,@diary').split(',');
+// PART=1/3：只跑第 1 份（共 3 份），可以同時跑；PORT＝本機網站的埠；ONLY=文字：只跑名稱有這個字的
+const ROOT = `http://localhost:${process.env.PORT || 8765}/preview/`, [PI, PN] = (process.env.PART || '1/1').split('/').map(Number);
 const W = +(process.argv[3] || 1440), H = +(process.argv[4] || 900);
 const SIG = () => {
   const P = ['color', 'background-color', 'opacity', 'font-family', 'font-weight', 'font-style', 'letter-spacing', 'border-radius', 'backdrop-filter', 'filter', 'text-transform', '-webkit-text-fill-color'];
@@ -56,10 +58,10 @@ const LIST = () => {
 };
 (async () => {
   const b = await chromium.launch();
-  const p = await b.newPage({ viewport: { width: W, height: H } }); await require('./studio-mock-login.cjs')(p); await p.addInitScript(() => { if (!sessionStorage.getItem('ame-open')) sessionStorage.removeItem('ame-recent-docs'); });
+  const p = await b.newPage({ viewport: { width: W, height: H } }); const gh = await require('./studio-mock-login.cjs')(p); await p.addInitScript(() => { if (!sessionStorage.getItem('ame-open')) for (const k of ['ame-recent', 'ame-unsaved', 'ame-base']) localStorage.removeItem(k); });
   const open = async (name) => {
     const hall = name.startsWith('@') ? name.slice(1) : '';
-    await p.goto(hall ? `http://localhost:8765/preview/hall/${hall}/` : ['Header', 'Footer', 'General'].includes(name) ? 'http://localhost:8765/preview/hall/photo/' : 'http://localhost:8765/preview/', { waitUntil: 'load' });
+    gh.head = 'c0'; await p.goto(hall ? `${ROOT}hall/${hall}/` : ['Header', 'Footer', 'General'].includes(name) ? ROOT + 'hall/photo/' : ROOT, { waitUntil: 'load' });
     await p.evaluate(() => sessionStorage.clear()); await p.waitForTimeout(1200);
     if (hall) await p.locator(`.ed-ptree li[data-file*="${hall}"] > .prow .nm`).first().click();
     else if (name === 'Footer') await p.locator('.ed-side .srow[data-key="footer:"]').first().click();
@@ -73,6 +75,7 @@ const LIST = () => {
     await walk(p, async (at) => { await show(); for (const c of await p.evaluate(LIST)) ctrls.push({ ...c, at }); }); // 每一頁（› 進去的也算）
     console.log(`== ${name}: ${ctrls.length} 個設定`);
     for (let i = 0; i < ctrls.length; i++) {
+      if (i % PN !== PI - 1 || !`${ctrls[i].cat} ${ctrls[i].lab}`.includes(process.env.ONLY || '')) continue;
       if (i) await open(name);
       const c = ctrls[i];
       await goPage(p, c.at); await show(); await p.evaluate(LIST);

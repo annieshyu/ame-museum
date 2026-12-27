@@ -9,7 +9,7 @@
 import { CFG, type NavItem } from './config';
 import { h, canEdit, toast, icon } from './ui';
 import { openPanel, panelBlk, secEl, showBlock, blockBase, topicBlock, refresh } from './panels';
-import { save, saveField, load, recentDocsList, leaveTo } from './store';
+import { save, saveField, leaveTo, type Doc } from './store';
 import { stamp } from './files';
 import { openCompose, type Done } from './compose';
 import { nameInput } from './add';
@@ -18,7 +18,6 @@ import { textHooks, applyText, applySec } from './live';
 import { HOLD, MOVE, undoToast, commitPending } from './gesture';
 
 const NAV = 'src/data/nav.json';
-const MODEL = 'ame-nav-model'; // 這台裝置剛整理過的選單（網站重建好之前先用它）
 
 const LATEST = '@latest'; // What's new!：排在資料夾清單裡，但不是連結（頁首、頁尾不出現）
 const latestBlock = () => CFG.blocks.find((b) => b.id === 'latest') ?? null;
@@ -51,7 +50,6 @@ const clone = (t: NavItem[]): NavItem[] => JSON.parse(JSON.stringify(t));
 function saveNav(label = '選單順序') {
   const items = tree.map((x) => ({ file: x.file, ...(x.children.length ? { children: x.children.map((c) => c.file) } : {}) }));
   save({ kind: 'put', path: NAV, text: JSON.stringify({ items }, null, 2) + '\n' }, label);
-  sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree }));
   syncHome();
 }
 // 首頁各區的順序＝這份清單的順序：網站上馬上跟著換
@@ -239,7 +237,6 @@ export function renameTo(x: NavItem, v: string) {
   saveField(x.file, x.field, v, '改名');
   applyText(`${x.file}#${x.field}`, v); // 網站上這一頁的名字（標題、卡片、導覽列）跟著換
   x.label = v;
-  sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree }));
   render();
 }
 
@@ -325,7 +322,7 @@ function copyPost(p: P) {
   if (!canEdit() || !p.file) return;
   const dir = p.file.replace(/\/index\.md$/, '');
   const to = `src/content/posts/${stamp()}`;
-  save({ kind: 'copyDir', from: dir, to, fn: (d) => { d.fm.title = `${d.fm.title || ''} copy`.trim(); d.fm.draft = true; d.fm.pin = false; } }, '複製文章');
+  save({ kind: 'copyDir', from: dir, to, fields: { title: `${p.title || ''} copy`.trim(), draft: true, pin: false } }, '複製文章');
   const q: P = { ...p, id: to.split('/').pop()!, title: `${p.title || ''} copy`.trim(), draft: true, pin: false, file: `${to}/index.md`, href: undefined };
   CFG.posts.unshift(q);
   renderSide();
@@ -344,19 +341,54 @@ function newPost(x: NavItem) {
   openCompose({ hall: hallKey(x) }, savedPost);
 }
 
+// 網站上還看不到的修改（重新整理、換頁後）：資料夾的名稱、隱藏、順序、新增、刪除，文章的 Hide、Pin、新增、刪除，都套到清單和選單上
+export function applyNavDocs(docs: Map<string, Doc | null>) {
+  let hit = false;
+  for (const [path, d] of docs) {
+    const hall = path.match(/^src\/content\/halls\/(.+)\.json$/), post = path.match(/^src\/content\/posts\/([^/]+)\/index\.md$/);
+    if (hall) {
+      hit = true;
+      const key = hall[1], f = find(path);
+      if (!d) { if (f) f.list.splice(f.list.indexOf(f.item), 1, ...f.item.children); continue; }
+      const j = d.json, on = { label: String(j.name || ''), off: j.nav === false, foot: j.footer !== false };
+      if (f) Object.assign(f.item, on);
+      else tree.unshift({ href: `${CFG.base}/hall/${key}/`, file: path, field: 'name', kind: 'hall', children: [], ...on });
+      const a = CFG.allHalls.find((x) => x.file === path);
+      if (a) a.name = on.label; else CFG.allHalls.push({ file: path, key, name: on.label });
+    } else if (post) {
+      hit = true;
+      const list = CFG.posts as P[], i = list.findIndex((p) => p.id === post[1]);
+      if (!d) { if (i >= 0) list.splice(i, 1); continue; }
+      const m = d.fm || {}, hk = String(m.hall || '').split('/').pop()!.replace(/\.json$/, '');
+      const v = { title: String(m.title || ''), draft: m.draft === true, pin: m.pin === true, hall: hk };
+      if (i >= 0) Object.assign(list[i], v);
+      else list.unshift({ id: post[1], file: path, href: `${CFG.base}/${CFG.hallInfo.find((x) => x.key === hk)?.album ? 'album' : 'posts'}/${post[1]}/`, ...v });
+    }
+  }
+  // 順序（What's new! 也在裡面）；清單裡沒寫到的接在後面
+  const nav = docs.get(NAV)?.json;
+  if (nav && Array.isArray(nav.items)) {
+    hit = true;
+    const all = new Map(tree.flatMap((x) => [x, ...x.children]).map((x) => [x.file, x]));
+    all.forEach((x) => (x.children = []));
+    const take = (f: string) => { const x = all.get(f); all.delete(f); return x; };
+    const out: NavItem[] = [];
+    for (const it of nav.items) { const x = it && take(it.file); if (!x) continue; for (const c of it.children || []) { const y = take(c); if (y) x.children.push(y); } out.push(x); }
+    tree = [...out, ...all.values()];
+    syncHome();
+  }
+  if (hit) render();
+}
 export function initNav() {
   addEventListener('ame:new-post', (e) => { // Studio 的 ＋ New：照片進第一個相簿資料夾，文章進第一個文章資料夾
     const album = (e as CustomEvent).detail, x = CFG.hallInfo.find((k) => !k.book && !!k.album === album);
     if (canEdit() && x) openCompose({ hall: x.key }, savedPost);
   });
-  // 剛整理過、網站還沒重建好：先用這台裝置記住的樣子
-  const m = JSON.parse(sessionStorage.getItem(MODEL) || 'null');
-  if (m && Date.now() - m.at < 15 * 60_000 && recentDocsList().some((d) => d.path === NAV)) { tree = m.tree; render(); }
   // 資料夾設定裡開關「頁尾」：頁尾的連結馬上跟著變
   addEventListener('ame:foot', (e) => {
     const { file, on } = (e as CustomEvent).detail;
     const f = find(file);
-    if (f) { f.item.foot = on; sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree })); render(); }
+    if (f) { f.item.foot = on; render(); }
   });
   // What's new! 在它的設定裡開關、刪除：清單跟著變
   addEventListener('ame:blocks', () => {
@@ -369,16 +401,16 @@ export function initNav() {
   textHooks.push((key, value) => {
     const [file, field] = key.split('#');
     const f = find(file);
-    if (f && f.item.field === field && f.item.label !== value) { f.item.label = value; sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree })); render(); }
+    if (f && f.item.field === field && f.item.label !== value) { f.item.label = value; render(); }
     // What's new! 的標題（首頁那一區的 latest.title）改了：側欄清單裡的名字也一起換
     const l = tree.find((x) => x.file === LATEST);
-    if (l && file === 'src/data/home.json' && field === 'latest.title' && l.label !== (value || "What's new!")) { l.label = value || "What's new!"; sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree })); render(); }
+    if (l && file === 'src/data/home.json' && field === 'latest.title' && l.label !== (value || "What's new!")) { l.label = value || "What's new!"; render(); }
   });
   // 頁面設定裡開關「導覽列」：清單跟著變淡或恢復
   addEventListener('ame:hide', (e) => {
     const { file, off } = (e as CustomEvent).detail;
     const f = find(file);
-    if (f) { f.item.off = off; sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree })); render(); }
+    if (f) { f.item.off = off; render(); }
   });
 }
 
@@ -398,30 +430,28 @@ function hide(x: NavItem) {
     const t = topicOf(x);
     x.off = !on;
     x.foot = on;
-    save({ kind: 'edit', path: x.file, fn: (d) => { d.json.nav = on; d.json.footer = on; d.json.onCover = on; } }, on ? '顯示資料夾' : '隱藏資料夾');
+    save({ kind: 'set', path: x.file, fields: { nav: on, footer: on, onCover: on } }, on ? '顯示資料夾' : '隱藏資料夾');
     const ca = document.querySelector<HTMLElement>(`.cover-nav a[data-href="${x.href}"]`);
     if (ca) { ca.hidden = !on; dispatchEvent(new Event('ame:remeasure')); }
     if (t && t.show !== on) { t.show = on; showBlock(t.id, blockBase(t.id), on); applySec('all'); }
-    sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree }));
+   
     render();
     refresh();
     return toast(on ? 'Shown' : 'Hidden everywhere on the live site');
   }
   saveField(x.file, 'draft', x.off, x.off ? '隱藏資料夾' : '顯示資料夾');
-  sessionStorage.setItem(MODEL, JSON.stringify({ at: Date.now(), tree }));
   render();
   toast(x.off ? 'Hidden' : 'Shown');
 }
 
-async function copy(x: NavItem) {
+function copy(x: NavItem) {
   if (!canEdit()) return;
   const id = stamp();
-  const d = await load(x.file);
   const name = `${x.label || 'Untitled'} copy`;
   // 複製資料夾（舊式「分頁」已拿掉，只剩資料夾）
   if (x.kind !== 'hall') return;
   const path = `src/content/halls/${id}.json`;
-  save({ kind: 'put', path, text: JSON.stringify({ ...d.json, name }, null, 2) + '\n' }, '複製資料夾');
+  save({ kind: 'copyFile', from: x.file, to: path, fields: { name } }, '複製資料夾');
   const item: NavItem = { ...x, file: path, label: name, href: `${CFG.base}/hall/${id}/`, children: [] };
   const f = find(x.file)!;
   f.list.splice(f.list.indexOf(f.item) + 1, 0, item);
@@ -442,7 +472,7 @@ function remove(x: NavItem) {
   const sec = secId ? document.querySelector<HTMLElement>(`[data-sec="${secId}"]`) : null;
   if (sec) sec.hidden = true;
   undoToast(`Deleted “${x.label || 'Untitled'}”`, () => { tree = before; render(); if (sec) sec.hidden = false; }, () => {
-    if (secId) save({ kind: 'edit', path: 'src/data/home.json', fn: (d) => { if (Array.isArray(d.json.blocks)) d.json.blocks = d.json.blocks.filter((b: any) => b?.id !== secId); } }, '刪除資料夾');
+    if (secId) save({ kind: 'blocks', path: 'src/data/home.json', act: 'remove', ids: [secId], base: CFG.blocks.map((b) => ({ id: b.id, type: b.type })) }, '刪除資料夾');
     if (x.kind === 'hall') save({ kind: 'remove', path: x.file }, '刪除資料夾');
     else save({ kind: 'removeDir', dir: x.file.replace(/\/index\.md$/, '') }, '刪除資料夾');
     saveNav('刪除');

@@ -1,12 +1,8 @@
-// 測試用：假 token＋把 GitHub API 換成讀本機 repo（不會存到 GitHub）
-const fs = require('fs'); const R = require('path').resolve(__dirname, '..') + '/';
+// 測試用：假 token＋假 GitHub（不會存到 GitHub）；log＝記下每次呼叫
+const hub = require('./studio-mock-hub.cjs');
 module.exports = async (p, log) => {
+  const S = hub(); S.delay = 0;
   await p.addInitScript(() => localStorage.setItem('ame-token', 'test'));
-  await p.route('https://api.github.com/**', async (r) => {
-    const u = new URL(r.request().url()); const m = u.pathname.match(/\/contents\/(.+)$/);
-    log && log.push(r.request().method() + ' ' + u.pathname);
-    if (m) { const f = R + decodeURIComponent(m[1]); if (fs.existsSync(f) && fs.statSync(f).isFile()) return r.fulfill({ status: 200, body: fs.readFileSync(f) }); return r.fulfill({ status: 404, body: '{}' }); }
-    if (/\/git\/ref/.test(u.pathname)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ object: { sha: 'abc' } }) });
-    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ sha: 'abc', tree: [], object: { sha: 'abc' }, commit: { sha: 'abc' } }) });
-  });
+  await p.route('https://api.github.com/**', (r) => { log && log.push(r.request().method() + ' ' + new URL(r.request().url()).pathname); return S.route(r); });
+  return S;
 };

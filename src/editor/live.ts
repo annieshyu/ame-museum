@@ -61,7 +61,7 @@ export function applyTheme(t: any) {
   let link = document.getElementById('ed-fontlink') as HTMLLinkElement | null;
   if (fams.length) {
     if (!link) { link = document.createElement('link'); link.rel = 'stylesheet'; link.id = 'ed-fontlink'; document.head.append(link); }
-    link.onload = () => document.fonts.ready.then(() => dispatchEvent(new Event('ame:remeasure'))); // 字型載好：封面大字重新量
+    link.onload = () => document.fonts.ready.then(() => { dispatchEvent(new Event('ame:remeasure')); dispatchEvent(new Event('resize')); }); // 字型載好：封面大字、What's new! 大標題重新量
     link.href = googleFonts(fams);
   }
   applyLook(t.look || {});
@@ -319,6 +319,7 @@ export function paintPage() {
 // 資料夾頁：剛存的設定重新整理後先套回來（網站要一兩分鐘才重建好）
 export function applyHall(j: any) {
   const l = document.querySelector<HTMLElement>('section.list');
+  document.querySelector('[data-featured]')?.classList.toggle('ed-off', j.showFeatured === false);
   l?.classList.toggle('no-date', j.showDate === false); l?.classList.toggle('no-sum', j.showSummary === false);
   document.querySelectorAll<HTMLElement & { _wheel?: { refresh: () => void } }>('.hfx [data-wheel]').forEach((w) => { w.toggleAttribute('data-auto', j.auto !== false); w.dataset.speed = String(j.speed ?? 2.5); w._wheel?.refresh(); });
 }

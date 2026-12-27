@@ -25,6 +25,8 @@ async function api(path: string, init: RequestInit = {}, raw = false): Promise<a
       ...(init.body ? { 'Content-Type': 'application/json' } : {}),
     },
   });
+  // 403 有兩種：太密集被 GitHub 請等一下（不是登入問題，稍後重試就好）；其他才是要重新登入
+  if (r.status === 403 && (r.headers.get('retry-after') || r.headers.get('x-ratelimit-remaining') === '0' || /rate limit/i.test(await r.clone().text()))) throw new Error('GitHub busy');
   if (r.status === 401 || r.status === 403) throw new AuthError(String(r.status));
   if (!r.ok) {
     const e: any = new Error(`GitHub ${r.status}`);
@@ -108,16 +110,19 @@ export async function commit(build: (ref: string) => Promise<Change[]>, message:
         method: 'POST',
         body: JSON.stringify(c.base64 != null ? { content: c.base64, encoding: 'base64' } : { content: c.text ?? '', encoding: 'utf-8' }),
       });
+      c.sha = blob.sha;
       return { ...at, sha: blob.sha };
     }));
     const [tree, pc] = await Promise.all([files, pcJob]);
     const t = await api(`${repo()}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: pc.tree.sha, tree }) });
+    if (t.sha === pc.tree.sha) return parent; // 內容完全一樣：不用再存一次、網站也不用重建
     const c = await api(`${repo()}/git/commits`, { method: 'POST', body: JSON.stringify({ message, tree: t.sha, parents: [parent] }) });
     try {
       await api(`${repo()}/git/refs/heads/${CFG.branch}`, { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) });
       return c.sha;
     } catch (e: any) {
-      if (e.status !== 422 && e.status !== 409) throw e; // 422＝別人剛好也存了，重來一次
+      if (e.status !== 422 && e.status !== 409) throw e; // 422＝別人剛好也存了（或 GitHub 還沒給最新版本），等一下重來一次
+      await new Promise((ok) => setTimeout(ok, 800 * (attempt + 1)));
     }
   }
   throw new Error('存檔衝突');
