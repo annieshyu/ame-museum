@@ -2,7 +2,7 @@
   "hero": {
     "style": "mist",
     "color": "#1d1d1f",
-    "textColor": "#d2d2d7",
+    "textColor": "#d2d2d780",
     "height": 100,
     "arrow": false,
     "ripple": 165,
@@ -53,5 +53,8 @@
   ],
   "photos": {
     "count": 50
+  },
+  "all": {
+    "layout": "strip"
   }
 }
