@@ -11,9 +11,9 @@ const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? '✓' : '✗', n, 
     p.setDefaultTimeout(9000);
     p.on('pageerror', (e) => ok(n + ' 沒有程式錯誤', false, e.message));
     const log = [];
-    await require('./studio-mock-login.cjs')(p, log);
+    const gh = await require('./studio-mock-login.cjs')(p, log);
     let live = 'old', liveBuild = '1';
-    await p.route('**/version.txt*', (r) => r.fulfill({ status: 200, body: r.request().url().includes('/preview/') ? '9\nabc' : `${liveBuild}\n${live}` })); // 假登入的 main 最新版＝abc
+    await p.route('**/version.txt*', (r) => r.fulfill({ status: 200, body: r.request().url().includes('/preview/') ? `9\n${gh.head}` : `${liveBuild}\n${live}` })); // gh.head＝假 GitHub 的 main 最新版
     const text = () => p.locator('.ed-st span').textContent();
     const sent = () => log.filter((x) => x.includes('dispatches')).length;
     await p.goto(B, { waitUntil: 'load' }); await p.waitForTimeout(1500);
@@ -26,7 +26,7 @@ const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? '✓' : '✗', n, 
     // 真的按一次 Publish（假的）：發佈完提示要消失
     await p.locator('.ed-pub').click(); await p.locator('.ed-pub').click(); await p.waitForTimeout(800);
     ok(n + ' 按兩下有發佈', sent() === 1, await text());
-    live = 'abc'; liveBuild = '2';
+    live = gh.head; liveBuild = '2';
     await p.waitForTimeout(8500);
     ok(n + ' 發佈完成', /Live site updated/.test(await text()), await text());
     await p.waitForTimeout(6800);

@@ -4,7 +4,7 @@
 // hall 頁面、post 文章、page 舊式頁面、footer 頁尾
 // 網站本身不放任何後台按鈕：所有入口都在左邊的後台側欄（side.ts）
 import { CFG } from './config';
-import { h, requireLogin, toast } from './ui';
+import { h, requireLogin, toast, saveBar } from './ui';
 import { socialSvg } from '../social';
 import { load, save, saveField, getField, flush, leaveTo, type Doc } from './store';
 import { uploadImage, stamp } from './files';
@@ -98,6 +98,7 @@ async function show(blk: HTMLElement) {
         hrefOf(blk) ? h('a.ed-openlink', { href: hrefOf(blk) }, 'Open ↗') : null,
         h('button.ed-close', { type: 'button', 'aria-label': 'Close', onclick: () => close() }, '✕'))),
     body,
+    saveBar(),
   );
   document.body.append(panel);
   // 碰到 Search、Accent：打開搜尋框示範；碰到別的設定就收起來

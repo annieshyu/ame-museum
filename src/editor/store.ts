@@ -91,6 +91,9 @@ let status: Status = queue.length ? 'saving' : 'idle';
 const setStatus = (s: Status) => { status = s; listeners.forEach((f) => f(s)); };
 export const getStatus = () => status;
 export const hasPending = () => queue.length > 0 || !!running;
+export const isSending = () => !!running;
+// 按 Save：不等了（可以 Undo 的也算），馬上存
+export const saveNow = () => { queue.forEach((x) => delete x.wait); return flush(); };
 
 // 這次在這台裝置存過的版本號（判斷網站重建好了沒）
 export const myShas: string[] = JSON.parse(sessionStorage.getItem('ame-shas') || '[]');
@@ -190,7 +193,7 @@ export function undoable(act: () => void): { back: () => void; go: () => void } 
   };
 }
 // 切到別的 App、關分頁前：不等了，馬上存（來不及存完的，記在裝置上，下次打開接著存）
-const sendAll = () => { queue.forEach((x) => delete x.wait); if (queue.length) flush(); };
+const sendAll = () => { if (queue.length) saveNow(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) sendAll(); });
 addEventListener('pagehide', sendAll);
 // 裝置上記不住的（照片還在傳、整篇文章正在存）才問「確定要離開嗎？」
@@ -271,6 +274,7 @@ export async function flush(): Promise<void> {
       running = null;
     }
   });
+  if (isSending()) setStatus('saving'); // Save 鍵變成 Saving…
   await running;
   if (ready() && status !== 'error' && status !== 'auth') return flush();
 }

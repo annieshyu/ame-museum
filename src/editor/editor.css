@@ -170,7 +170,14 @@ html.ed-dragmode, html.ed-dragmode * { cursor: grabbing !important; -webkit-user
 .ed-dhead { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; }
 .ed-dhead b { font-size: var(--es-big); font-weight: 600; }
 .ed-close { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--ed-field); color: var(--ed-muted) !important; font-size: 14px !important; display: grid; place-items: center; }
-.ed-dbody { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(90px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling: touch; }
+.ed-dbody { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 24px; -webkit-overflow-scrolling: touch; }
+/* 最下面的 Save 鍵：有修改＝藍、存好＝灰、沒存到＝紅 */
+.ed-save { flex: none; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border-top: .5px solid var(--ed-line); }
+.ed-save button { width: 100%; min-height: 44px; border: 0; border-radius: 10px; font: 600 var(--es-body) var(--ed-font) !important; background: var(--ed-blue); color: #fff !important; cursor: pointer; transition: background .2s, color .2s; }
+.ed-save .ok, .ed-save .busy { background: var(--ed-field); color: var(--ed-muted) !important; cursor: default; }
+.ed-save .bad { background: #d70015; }
+.ed-side .ed-save { padding: 10px 12px 12px; }
+html.ed-drawer-open .ed-side .ed-save { display: none; } /* 設定面板開著時只留面板那一顆 */
 .ed-grab { width: 40px; height: 5px; border-radius: 3px; background: var(--ed-line); margin: 8px auto 0; flex-shrink: 0; touch-action: none; cursor: grab; position: relative; }
 .ed-grab::after { content: ''; position: absolute; inset: -12px -40px; }
 @media (max-width: 833px), (max-height: 500px) {
@@ -255,7 +262,7 @@ html.ed-flash-card :is(.card, .hall, .footer),
 html.ed-flash-muted :is(.eyebrow, time, .date, .hall-count, .copyright) { outline: 3px solid transparent; outline-offset: 3px; animation: ed-flash 1.2s; }
 .ed-done { width: auto; margin: 0; }
 @media (min-width: 834px) and (min-height: 501px) { html.ed-drawer-open body { margin-right: 400px; } } /* 寬螢幕：網站讓出右邊的位置 */
-.ed-toast { z-index: 1001; }
+.ed-toast { z-index: 1003; } /* 蓋在側欄上面：iPhone 刪除後才按得到 Undo */
 .ed-lays { align-items: start; }
 .ed-lays button { align-content: start; height: auto; }
 .ed-row.col { flex-wrap: nowrap; }

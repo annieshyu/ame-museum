@@ -5,7 +5,7 @@
 // 規則：每一列都是一個東西的名字；每個東西只出現一次；每一組只放同一類東西
 import { leaveTo } from './store';
 import { CFG } from './config';
-import { h, initBar, canEdit, statusDot, icon } from './ui';
+import { h, initBar, saveBar, canEdit, statusDot, icon } from './ui';
 import { openPanel, openPart, panelBlk, close, secEl, saveSectionOrder, removeBlock, showBlock, blockBase, BLOCK_NAMES, focusField } from './panels';
 import { pageTree, openPage } from './nav';
 import { sortable } from './drag';
@@ -183,6 +183,7 @@ export function initSide() {
     bar,
     quick,
     body,
+    saveBar(),
   );
   // Mac：收起後，左上角一顆「後台」打開
   const reopen = h('button.ed-sopen', { type: 'button', 'aria-label': 'Show Studio' }, 'Studio »');
