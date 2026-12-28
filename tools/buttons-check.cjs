@@ -27,8 +27,8 @@ const WATCH = () => { window.__t = 0; window.__at = 0; window.__f = document.act
 async function press(p, where, it, say) {
   const el = p.locator(`[data-bk="${it.id}"]`).first();
   if (!(await el.count())) return;
-  // 頁首的東西：回到最上面按（往下捲時頁首會收起來）；其他捲到畫面中間，等捲動停好
-  await el.evaluate((e) => { if (e.closest('.nav')) scrollTo({ top: 0, behavior: 'instant' }); else if (e.closest('.footer')) scrollTo({ top: 1e6, behavior: 'instant' }); else { const r = e.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 20) e.scrollIntoView({ block: 'center', behavior: 'instant' }); } }); await p.waitForTimeout(250);
+  // 頁首的東西：回到最上面按（往下捲時頁首會收起來）；其他（被最下面 Save 鍵擋住的也算）捲到畫面中間，等捲動停好
+  await el.evaluate((e) => { if (e.closest('.nav')) scrollTo({ top: 0, behavior: 'instant' }); else if (e.closest('.footer')) scrollTo({ top: 1e6, behavior: 'instant' }); else { const r = e.getBoundingClientRect(); if (r.top < 60 || (r.bottom > innerHeight - 90 && !e.closest('.ed-save'))) e.scrollIntoView({ block: 'center', behavior: 'instant' }); } }); await p.waitForTimeout(250);
   const cover = await el.evaluate((e) => { const r = e.getBoundingClientRect(); for (const [x, y] of [[.5, .5], [.2, .5], [.8, .5]]) { const t = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y); if (t && (e.contains(t) || t.contains(e) || t.closest('label')?.contains(e))) return ''; } const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t ? t.tagName + '.' + t.className : '畫面外'; }).catch(() => '');
   if (cover) return say(false, `${where}　${it.name}：按不到（被 ${String(cover).slice(0, 50)} 蓋住）`);
   if (it.href) { const u = it.href.split('#')[0]; if (!links.has(u)) links.set(u, `${where}　${it.name}`); return 'link'; }

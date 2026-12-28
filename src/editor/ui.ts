@@ -1,7 +1,7 @@
 // ===== 畫面共用的小東西：發佈列（放在後台側欄最上面）、第一次登入卡、提示訊息 =====
 import { CFG } from './config';
 import { token, checkToken, publish, headSha } from './gh';
-import { onStatus, flush, getStatus, type Status } from './store';
+import { onStatus, flush, getStatus, type Status, hasPending, isSending, saveNow } from './store';
 import { swipeSheet } from './swipe';
 
 // 建立元素的小幫手：h('div.class', { 屬性 }, 子元素…)
@@ -135,8 +135,31 @@ function paint(s: Status) {
   if (st) st.disabled = !(s === 'error' || s === 'auth'); // 平常只是文字；存檔失敗、要重新登入時才按得下去
   if (pubState === 'running') return;
   if (s === 'idle' && unpublished) return setBarText('Changes not published', 'new');
+  if (s === 'saving' && !isSending()) return setBarText('Changes not saved', 'new'); // 還沒開始存：跟 Save 鍵說一樣的
   setBarText(TEXT[s], s === 'idle' ? 'ok' : s === 'error' || s === 'auth' ? 'bad' : 'busy');
 }
+
+// ---- Save 鍵：設定面板和側欄最下面各一顆（自動存照樣有；按了就馬上存，也看得到存好了沒）----
+let typed: EventTarget | null = null; // 正在打字的那一格（還沒算進修改）
+function paintSave() {
+  const s = getStatus(), bad = s === 'error' || s === 'auth';
+  const [text, look] = bad ? [TEXT[s], 'bad'] : isSending() ? ['Saving…', 'busy'] : hasPending() || typed ? ['Save', 'new'] : ['Saved', 'ok'];
+  document.querySelectorAll<HTMLElement>('.ed-save button').forEach((b) => { b.textContent = text; b.className = look; });
+}
+async function onSave() {
+  (document.activeElement as HTMLElement | null)?.blur(); // 打到一半的字先算進去
+  typed = null;
+  if (getStatus() === 'auth') { token.clear(); if (!(await requireLogin())) return; }
+  await saveNow();
+  paintSave();
+}
+export function saveBar(): HTMLElement {
+  requestAnimationFrame(paintSave);
+  return h('div.ed-save', {}, h('button', { type: 'button', onclick: onSave }, 'Saved'));
+}
+document.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.matches('.ed-side input:not([type="range"]), .ed-drawer input:not([type="range"]), .ed-drawer textarea')) { typed = t; paintSave(); } });
+document.addEventListener('focusout', (e) => { if (e.target === typed) setTimeout(() => { typed = null; paintSave(); }); }); // 離開那一格時已經算進修改了
+onStatus(() => queueMicrotask(paintSave)); // 等存檔真的收尾了再看
 
 export const statusDot = () => dotEl; // iPhone 底部「後台」鈕旁邊也顯示同一個狀態
 export function initBar(): HTMLElement {
