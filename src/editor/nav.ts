@@ -70,11 +70,13 @@ const finalTree = () => tree.filter(shown).map((x) => ({ ...x, children: x.child
 type G = NavItem & { group?: 'article' | 'photo' };
 const info = (x: NavItem) => CFG.hallInfo.find((i) => i.file === x.file);
 const isArticles = (x: NavItem) => x.kind === 'hall' && !info(x)?.book && !info(x)?.album;
+// 沒有公開文章的資料夾不列在選單、頁尾（側欄照樣看得到）
+const filled = (x: NavItem) => CFG.posts.some((p) => p.hall === hallKey(x) && !p.draft);
 function groups(items: NavItem[]): G[] {
   const out: G[] = [], g = CFG.groups;
   for (const x of items) {
     if (isArticles(x)) {
-      if (!out.some((o) => o.group === 'article')) out.push({ href: g.all, label: g.article, file: 'src/data/labels.json', field: 'navArticle', off: false, foot: true, kind: 'page', children: items.filter(isArticles).flatMap((k) => [k, ...k.children]), group: 'article' });
+      if (!out.some((o) => o.group === 'article')) out.push({ href: g.all, label: g.article, file: 'src/data/labels.json', field: 'navArticle', off: false, foot: true, kind: 'page', children: items.filter(isArticles).flatMap((k) => [k, ...k.children]).filter(filled), group: 'article' });
     } else if (x.kind === 'hall' && info(x)?.album) {
       if (!out.some((o) => o.group === 'photo')) out.push({ ...x, label: g.photo, field: 'navPhoto', group: 'photo', children: g.albums.map((a) => ({ ...a, file: '', field: '', off: false, foot: true, kind: 'page' as const, children: [] })) });
     } else out.push(x);
@@ -302,13 +304,13 @@ export function savedPost(d: Done) {
   else CFG.posts.unshift({ id: d.id, title: d.title, hall: d.hall, draft: d.draft, file: d.file, href: d.href });
   const f = CFG.hallInfo.find((x) => x.key === d.hall)?.file; if (!p && f) opened.add(f);
   applyText(`${d.file}#title`, d.title); applyText(`${d.file}#summary`, d.summary);
-  renderSide();
+  render();
 }
 function setDraft(p: P, on: boolean) {
   if (!canEdit() || !p.file) return;
   p.draft = on;
   saveField(p.file, 'draft', on, on ? '隱藏文章' : '公開文章');
-  renderSide();
+  render();
   toast(on ? 'Hidden on the live site' : 'Shown. It goes live when you Publish');
 }
 function setPin(p: P, on: boolean) {
@@ -325,15 +327,15 @@ function copyPost(p: P) {
   save({ kind: 'copyDir', from: dir, to, fields: { title: `${p.title || ''} copy`.trim(), draft: true, pin: false } }, '複製文章');
   const q: P = { ...p, id: to.split('/').pop()!, title: `${p.title || ''} copy`.trim(), draft: true, pin: false, file: `${to}/index.md`, href: undefined };
   CFG.posts.unshift(q);
-  renderSide();
+  render();
   toast('Duplicated (hidden). Ready in about a minute');
 }
 function removePost(p: P) {
   if (!canEdit() || !p.file) return;
   const i = CFG.posts.indexOf(p);
   CFG.posts.splice(i, 1);
-  renderSide();
-  undoToast(`Deleted “${p.title || 'Untitled'}”`, () => { CFG.posts.splice(i, 0, p); renderSide(); }, () => save({ kind: 'removeDir', dir: p.file!.replace(/\/index\.md$/, '') }, '刪除文章'));
+  render();
+  undoToast(`Deleted “${p.title || 'Untitled'}”`, () => { CFG.posts.splice(i, 0, p); render(); }, () => save({ kind: 'removeDir', dir: p.file!.replace(/\/index\.md$/, '') }, '刪除文章'));
 }
 // 資料夾那一列的「＋」：打開發文畫面（compose.ts：選照片後一頁完成）；發好的文章放在清單最上面
 function newPost(x: NavItem) {

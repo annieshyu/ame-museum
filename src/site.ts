@@ -284,10 +284,13 @@ export const footNav = (tree: NavItem[]) => tree.filter(inFoot).map((x) => ({ ..
 //   小書（about AME）這類自己一項
 const isArticles = (x: NavItem) => x.kind === 'hall' && !HALL_LIST.find((h) => h.file === x.file && (h.book || h.album));
 const isPhoto = (x: NavItem) => x.kind === 'hall' && !!HALL_LIST.find((h) => h.file === x.file && h.album);
+// 裡面有公開文章的資料夾；沒有的不列在選單、頁尾的 article 下面，跟首頁、文章列表一致（Ann 12/31），放了文章就自動出現
+const filled = new Set((await getCollection('posts', (p) => !p.data.draft)).map((p) => p.data.hall));
+const hasPosts = (x: NavItem) => filled.has(HALL_LIST.find((h) => h.file === x.file)?.key ?? '');
 export type NavGroup = NavItem & { all?: boolean; group?: 'article' | 'photo' };
 export function navGroups(items: NavItem[], albums: { href: string; label: string }[] = []): NavGroup[] {
   const out: NavGroup[] = [];
-  const kids = items.filter(isArticles).flatMap((x) => [x, ...x.children]);
+  const kids = items.filter(isArticles).flatMap((x) => [x, ...x.children]).filter(hasPosts);
   const photo = items.find(isPhoto);
   for (const x of items) {
     if (isArticles(x)) {
