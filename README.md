@@ -89,6 +89,7 @@
 | `src/water.ts` | 封面的水波程式：只有 Cover 的背景選 Photo 時才會跑（現在是 Mist，沒有用到） |
 | `src/search.ts`、`src/pages/search.json.ts` | 搜尋（放大鏡）和它用的資料 |
 | `src/components/AllPhoto.astro`、`src/push.ts` | 首頁 All photography：所有相簿的名單＋大封面，和換照片的動畫（Slide over、Reveal、Push） |
+| `src/components/Bookshelf.astro`、`src/bookshelf.ts`、`src/data/books.json` | 書櫃（bookshelf）：版面、抽書動作、書的資料（照順序排）；圖在 `public/img/bookshelf/`，檔名＝書的 `id` |
 | `src/styles/global.css` 的 `@view-transition` | 換頁動畫：舊頁微微縮小淡出、新頁淡入 |
 | `src/phone.ts` | 手機版面的判斷：iPhone 直拿＝手機版面；iPhone 橫拿（畫面高 500 以下）＝電腦版面，但頁首用 ≡ 側欄（Ann 12/22）。CSS 寫成 `(max-width: 833px) and (min-height: 501px)` |
 | `src/peek.ts` | 點文章時展開的大張預覽（General → Theme → Preview 可關）：左右換篇，往下滑打開成完整文章頁，✕ 或點旁邊關掉 |

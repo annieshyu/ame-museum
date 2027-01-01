@@ -47,6 +47,7 @@ const halls = defineCollection({
     speed: z.number().default(2.5), // Featured 幾秒換一篇
     showFeatured: z.boolean().default(true), // Featured 輪播的眼睛
     book: z.boolean().default(false), // 做成一本小書（手撕紙、縫線、便利貼書籤）
+    shelf: z.boolean().default(false), // 書櫃（bookshelf）：要跟 book 一起開（book＝自己一種版面、不放文章的資料夾）；書的資料在 src/data/books.json
     album: z.boolean().default(false), // 相冊集（Header、Footer 的 photo）：裡面每一「篇」是一本相冊，內文的照片就是相冊的照片
     tabs: z.array(z.string()).default([]), // 小書的書籤（每個書籤一頁，數量就是頁數）
   }),

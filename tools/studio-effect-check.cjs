@@ -7,7 +7,7 @@
 // 只照網站現在真的看得到的設定檢查：選項打開後才出現的，會在那個選項開著的時候一起試
 const { chromium, devices } = require('playwright'), { goPage, path } = require('./studio-pages.cjs');
 const BASE = process.env.BASE || 'http://localhost:8765/preview/';
-const ALL = ["Header", 'Cover', "What's new!", 'All articles', 'All photography', 'Footer', 'General', '@diary', '@photo', '@text', '@album'];
+const ALL = ["Header", 'Cover', "What's new!", 'All articles', 'All photography', 'Footer', 'General', '@diary', '@photo', '@text', '@album', '@bookshelf'];
 const PANELS = !process.argv[2] || process.argv[2] === 'all' ? ALL : process.argv[2].split(',');
 const PHONE = process.argv[3] === 'iphone', START = process.argv[4] || '';
 const MOTION = /^(Autoplay|Speed|Autoplay videos|Preview|Smooth scroll)$/, UNSEEN = /^(Description|GoatCounter code)$/;
