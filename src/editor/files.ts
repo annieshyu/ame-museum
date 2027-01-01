@@ -120,13 +120,13 @@ export async function uploadAudio(): Promise<{ name: string; value: string } | n
 }
 
 // 選一段影片並排進上傳佇列（文章卡片、首頁影片區會自動靜音循環播放）
-const VMAX = 25 * 1024 * 1024; // 25MB：大約 15 秒的手機影片；更長的請放 YouTube
+const VMAX = 20 * 1024 * 1024; // 20MB，跟照片、音檔一樣；更長的請放 YouTube
 export async function uploadVideo(): Promise<{ name: string; value: string; url: string } | null> {
   const file = await pick('video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm');
   if (!file) return null;
   const ext = (file.name.split('.').pop() || 'mp4').toLowerCase();
   if (!['mp4', 'mov', 'm4v', 'webm'].includes(ext)) { toast('Use MP4 or MOV'); return null; }
-  if (file.size > VMAX) { toast('Video is over 25 MB. Trim it, or use a YouTube link'); return null; }
+  if (file.size > VMAX) { toast('Video is over 20 MB. Trim it, or use a YouTube link'); return null; }
   // 先拿掉拍攝位置（畫質、聲音不變）；讀不懂的檔案不上傳，免得位置外流
   let clean: Blob = file;
   if (ext !== 'webm') {
