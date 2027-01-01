@@ -6,7 +6,16 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "check:studio": "node tools/check.cjs studio",
+    "check:panel": "node tools/check.cjs panel",
+    "check:buttons": "node tools/check.cjs buttons",
+    "check:save": "node tools/check.cjs save",
+    "check:compose": "node tools/check.cjs compose",
+    "check:cover": "node tools/check.cjs cover",
+    "check:views": "node tools/check.cjs views",
+    "check:links": "node tools/check.cjs links",
+    "check:size": "node tools/check-size.cjs"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.10",

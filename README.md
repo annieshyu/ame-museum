@@ -78,6 +78,8 @@
 
 ## 網站是怎麼組成的
 
+用 Astro 做的靜態網站，放在 GitHub Pages。
+
 | 資料夾／檔案 | 是什麼 |
 |---|---|
 | `src/content/`、`src/data/` | 內容和設定（上面那些表）。後台改的就是這裡 |
@@ -106,6 +108,8 @@
 | `.github/workflows/publish.yml` | 按 Publish 時，把後台的樣子複製到正式網站 |
 | `.github/workflows/share.yml`、`tools/share-in.mjs`、`src/pages/share.txt.ts` | 舊的 iPhone 分享捷徑用的；新捷徑確認可用後刪 |
 | `tools/*-check.cjs` | 交付前跑的自動檢查，用法寫在每個檔案最上面。`BASE=網址` 可以檢查真網址，用假登入、不會存到 GitHub |
+| `tools/check.cjs`、`tools/check-size.cjs` | `npm run check:studio`、`check:panel`、`check:buttons`、`check:save`、`check:compose`、`check:cover`、`check:views`、`check:links` 一次跑完一組檢查；`check:size` 查容量，超過 800 MB 會提醒 |
+| `AGENTS.md`、`CLAUDE.md`、`.claude/` | 給 Claude 看的工作規則、分區規則、固定流程和權限 |
 
 後台存檔會存到 GitHub 的 `main`；按 Publish 會把 `main` 複製到 `live`，正式網站就是 `live` 的樣子。
 
