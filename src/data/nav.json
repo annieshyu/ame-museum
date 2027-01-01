@@ -4,10 +4,7 @@
       "file": "src/content/halls/diary.json"
     },
     {
-      "file": "src/content/halls/photo.json"
-    },
-    {
-      "file": "src/content/halls/text.json"
+      "file": "src/content/halls/article.json"
     },
     {
       "file": "src/content/halls/album.json"

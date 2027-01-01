@@ -47,10 +47,10 @@ const POSTS = {
   hall: '' as string | string[], sort: 'date', custom: [] as string[], count: 7, // 放哪些資料夾（空白＝全部）、排序、最多幾篇（直欄＝每個資料夾各幾篇）
   visible: 3, bigFirst: true, cover: true, showMeta: true, showSummary: true, auto: false, speed: 2.5, video: true,
 };
-export const SECTIONS = {
+export const SECTIONS = { // title 空白＝跟資料夾同名（site.ts 的 NAMES）
   latest: { ...POSTS, title: "What's new!" },
-  all: { ...POSTS, title: 'All articles', layout: 'strip', bg: '#DDCFB5', auto: true, speed: 3 },
-  photos: { ...POSTS, title: 'All photography', layout: 'cover', bg: '#EAEEEE', count: 50, auto: true, speed: 3, motion: 'over', dir: 'left' }, // 所有相簿：名單＋大封面
+  all: { ...POSTS, title: '', layout: 'strip', bg: '#DDCFB5', auto: true, speed: 3 },
+  photos: { ...POSTS, title: '', layout: 'cover', bg: '#EAEEEE', count: 50, auto: true, speed: 3, motion: 'over', dir: 'left' }, // 所有相簿：名單＋大封面
 };
 export const viewOf = (v: unknown) => (['gallery', 'columns', 'grid', 'strip'].includes(String(v)) ? String(v) : 'wheel');
 // 一區自己的底色：底色淺就配深色字、底色深就配淺色字（怎麼選都看得清楚）

@@ -10,7 +10,7 @@ import AllArticles from '../components/AllArticles.astro';
 import AllPhoto from '../components/AllPhoto.astro';
 import Bookshelf from '../components/Bookshelf.astro';
 import VideoBlock from '../components/VideoBlock.astro';
-import { SITE, HALL_LIST, settings, url, IS_PREVIEW, LOGO_ART, LOGO_TEXT, FILES, ed, ph, blk, edImg, homeBlocks, getNavTree, navGroups } from '../site';
+import { SITE, HALL_LIST, settings, url, IS_PREVIEW, LOGO_ART, LOGO_TEXT, FILES, ed, ph, blk, edImg, homeBlocks, getNavTree, navGroups, NAMES, articleHref } from '../site';
 import { getPosts, getAlbums, getImage, getUpload, getFile, embedUrl, sortPosts } from '../media';
 import { heroH, viewOf, toneVars } from '../theme-css';
 import defaultHero from '../assets/hero.jpg'; // 預設首頁大圖
@@ -105,7 +105,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
       // All articles：幾個資料夾併成一區，只在第一個的位置畫一次
       const isAll = o.layout === 'strip' && b.id !== 'latest';
       if (isAll && b !== stripBlocks[0]) return null;
-      const S = isAll ? allOpt : o; // 這一區的設定：What's new!、All articles 同一套（預設值在 theme-css.ts）
+      const S = isAll ? { ...allOpt, title: allOpt.title || NAMES.article } : o; // 這一區的設定：What's new!、All articles 同一套（預設值在 theme-css.ts）
       const view = viewOf(S.layout);
       const on = isAll ? stripBlocks.filter((x) => x.opt.show).map((x) => x.opt.hall) : [S.hall ?? []].flat().filter(Boolean);
       const one = on.length === 1 ? on[0] : ''; // 只放一個資料夾：日期前面不寫它的名字；What's new! 的箭頭直接連到它
@@ -113,8 +113,8 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
       const count = Math.max(1, Number(S.count) || 7);
       const shown = list.slice(0, count);
       if (!shown.length && !IS_PREVIEW) return null;
-      const href = url(one && !isAll ? `hall/${one}/` : 'posts/');
-      const titleAttrs = isAll ? ed(FILES.home, 'all.title', 'All articles') : o.titleFile ? ed(o.titleFile, 'name') : ed(FILES.home, f('title'), "What's new!");
+      const href = one && !isAll ? url(`hall/${one}/`) : articleHref();
+      const titleAttrs = isAll ? ed(FILES.home, 'all.title', NAMES.article) : o.titleFile ? ed(o.titleFile, 'name') : ed(FILES.home, f('title'), "What's new!");
       // Columns：一個資料夾一欄，每欄最多 count 篇。後台把沒選到的也先放好（藏起來），Studio 一改馬上看得到
       const keys = isAll ? [...stripBlocks.map((x) => x.opt.hall), ...artHalls.map((h) => h.key)].filter((k, i, a) => a.indexOf(k) === i) : artHalls.map((h) => h.key);
       const byDate = sortPosts(posts, { ...S, hall: '' }); // 全部文章，照這一區的排序
@@ -224,7 +224,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   })}
   {albums.length > 0 && albumHall && (
     <section class:list={['section psec allphoto', { toned: !!photoOpt.bg }]} style={photoOpt.bg ? toneVars(photoOpt.bg) : undefined} data-auto={photoOpt.auto ? 'on' : 'off'} data-speed={photoOpt.speed} data-dir={photoOpt.dir} data-motion={photoOpt.motion}>
-      <AllPhoto title={photoOpt.title} titleAttrs={ed(FILES.home, 'photos.title', 'All photography')} albums={albums} count={Number(photoOpt.count) || 50} hall={albumHall.key} />
+      <AllPhoto title={photoOpt.title || NAMES.photo} titleAttrs={ed(FILES.home, 'photos.title', NAMES.photo)} albums={albums} count={Number(photoOpt.count) || 50} hall={albumHall.key} />
     </section>
   )}
   {shelfHall && (shelfHall.onHome !== false || IS_PREVIEW) && (

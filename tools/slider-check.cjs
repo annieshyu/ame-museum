@@ -6,7 +6,7 @@ let bad = 0, n = 0; const say = (ok, t) => { if (!ok) bad++; if (!ok || process.
 (async () => {
   const b = await chromium.launch();
   // '#1'＝第 2 個資料夾（名稱 Ann 會改，所以照順序找）
-  const jobs = ['Header', 'Cover', "What's new!", 'All articles', 'All photography', 'Footer', 'General', '#1', '#2', '#3'];
+  const jobs = ['Header', 'Cover', "What's new!", 'article', 'photography', 'Footer', 'General', '#1', '#2', '#3'];
   await Promise.all([0, 1, 2, 3].map(async () => { let name; while ((name = jobs.shift())) {
     const c = await b.newContext({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 } }), p = await c.newPage(), s = await c.newCDPSession(p);
     p.on('pageerror', (e) => say(false, `${name} 程式錯誤 ${e.message}`)); await require('./studio-mock-login.cjs')(p);

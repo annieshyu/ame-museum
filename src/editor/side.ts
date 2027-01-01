@@ -118,9 +118,11 @@ function homeGroup() {
   const hero = srow(null, 'Cover', 'hero', () => openHome('hero', () => document.querySelector<HTMLElement>('.hero[data-blk]')));
   // Inside：What's new!、All articles（加在首頁的其他區塊也放在這裡）；▶ 收合，記在這台裝置
   const latest = srow(null, "What's new!", 'sec:latest', () => openHome('sec:latest', () => secEl('latest')));
-  const allArt = srow(null, 'All articles', 'allart', () => openHome('allart', () => (onHome() ? homeOnly.allart : null)));
-  const allPhoto = srow(null, 'All photography', 'allphoto', () => openHome('allphoto', () => (onHome() ? homeOnly.allphoto : null)));
-  const kids = h('div.sindent', {}, latest, allArt, allPhoto, list);
+  const allArt = srow(null, CFG.groups.article, 'allart', () => openHome('allart', () => (onHome() ? homeOnly.allart : null)));
+  const allPhoto = srow(null, CFG.groups.photo, 'allphoto', () => openHome('allphoto', () => (onHome() ? homeOnly.allphoto : null)));
+  // 書櫃：首頁那一區的設定就是它的資料夾設定（Show in › Home）
+  const sh = CFG.hallInfo.find((x) => x.shelf), shelf = sh && srow(null, CFG.allHalls.find((x) => x.key === sh.key)?.name || 'bookshelf', 'shelf', () => openPage(sh.file));
+  const kids = h('div.sindent', {}, latest, allArt, allPhoto, shelf || null, list);
   const tri = h('span.car', { 'aria-hidden': 'true' }, '▶');
   const inside = srow(tri, 'Inside', 'inside', () => setInside(!!kids.hidden), [], false, false);
   const setInside = (on: boolean) => { kids.hidden = !on; inside.classList.toggle('open', on); inside.setAttribute('aria-expanded', String(on)); localStorage.setItem(INSIDE_OFF, on ? '' : '1'); };
@@ -133,8 +135,8 @@ const INSIDE_OFF = 'ame-inside-off';
 // Home 裡沒有自己一區的設定（All articles 共用設定）：在首頁才打開
 const homeOnly = {
   head: h('div', { 'data-blk': 'head', 'data-name': 'Header', hidden: true }),
-  allart: h('div', { 'data-blk': 'allart', 'data-name': 'All articles', hidden: true }),
-  allphoto: h('div', { 'data-blk': 'allphoto', 'data-name': 'All photography', hidden: true }),
+  allart: h('div', { 'data-blk': 'allart', hidden: true }),
+  allphoto: h('div', { 'data-blk': 'allphoto', hidden: true }),
 };
 // Folders：標題列右邊「＋」＝新資料夾（放在最上面）
 function foldersGroup() {

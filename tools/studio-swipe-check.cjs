@@ -55,7 +55,7 @@ let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log(`${ok ? '✓' 
     },
     async () => { // 每一個面板都能滑掉
       const { p, swipe, mid, panel, list, st, c } = await open(); const ok = [], no = [];
-      for (const n of ['Header', "What's new!", 'All articles', 'Footer', 'General']) { await panel(n); await swipe(...await mid('.ed-dhead b'), 300); (shut(await st()) ? ok : no).push(n); }
+      for (const n of ['Header', "What's new!", 'article', 'Footer', 'General']) { await panel(n); await swipe(...await mid('.ed-dhead b'), 300); (shut(await st()) ? ok : no).push(n); }
       for (const k of [0, 1, 2, 3]) { await list(); const r = p.locator('.ed-ptree > li > .prow .nm, .ed-ptree > ul > li > .prow .nm').nth(k); const n = await r.textContent().catch(() => ''); if (!n) { await p.locator('.ed-sclose').click(); continue; } await r.click(); await p.waitForTimeout(3500); await p.waitForSelector('.ed-pg:not([hidden]) .ed-row'); await swipe(...await mid('.ed-dhead b'), 300); (shut(await st()) ? ok : no).push(n); }
       say(!no.length && ok.length >= 9, `每個面板都能滑掉：${ok.join('、')}${no.length ? '｜不行：' + no.join('、') : ''}`); await c.close();
     },

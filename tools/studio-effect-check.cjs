@@ -1,13 +1,13 @@
 // Studio 自動檢查：每個設定的每個選項都真的點一次，看網站上「看得到的地方」有沒有馬上變。
 // 用法：先 SITE_BASE=/preview npm run build，dist 放在 http://localhost:8765/preview/，再
-//   node tools/studio-effect-check.cjs [面板,面板…|all] [mac|iphone] [從哪一頁打開，例如 hall/photo/]
+//   node tools/studio-effect-check.cjs [面板,面板…|all] [mac|iphone] [從哪一頁打開，例如 hall/article/]
 // BASE=網址 可以改成檢查真網址（一樣用假登入，不會存到 GitHub）
 // ≠＝顯示的值跟畫面不一致：把每個設定改掉、再設回它原本顯示的值，畫面要跟一開始一模一樣（沒存過的預設值也查得到）
 // ✓＝馬上變而且畫面上看得到；✗＝沒變，或變的地方不在畫面上；○＝只有動作才看得出來（要另外試）
 // 只照網站現在真的看得到的設定檢查：選項打開後才出現的，會在那個選項開著的時候一起試
 const { chromium, devices } = require('playwright'), { goPage, path } = require('./studio-pages.cjs');
 const BASE = process.env.BASE || 'http://localhost:8765/preview/';
-const ALL = ["Header", 'Cover', "What's new!", 'All articles', 'All photography', 'Footer', 'General', '@diary', '@photo', '@text', '@album', '@bookshelf'];
+const ALL = ["Header", 'Cover', "What's new!", 'article', 'photography', 'Footer', 'General', '@diary', '@article', '@album', '@bookshelf'];
 const PANELS = !process.argv[2] || process.argv[2] === 'all' ? ALL : process.argv[2].split(',');
 const PHONE = process.argv[3] === 'iphone', START = process.argv[4] || '';
 const MOTION = /^(Autoplay|Speed|Autoplay videos|Preview|Smooth scroll)$/, UNSEEN = /^(Description|GoatCounter code)$/;

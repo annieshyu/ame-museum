@@ -2,7 +2,7 @@
 // 首頁文章區塊的「Columns」排法（All articles 用這個；What's new! 也能選）：大標題＋長箭頭（點了到全部文章），下面一個資料夾一直欄，文章自己慢慢往上輪播、頭尾相接
 // 照 Ann 給的 Möbius 截圖；一直欄＝首頁「樣子」選「直欄輪播」的資料夾，連在一起的會併成同一區
 import { Image } from 'astro:assets';
-import { url, formatDate, getHall, ed, when, IS_PREVIEW } from '../site';
+import { url, articleHref, formatDate, getHall, ed, when, IS_PREVIEW } from '../site';
 import { getImage, type Post } from '../media';
 
 interface Strip { name: string; nameAttrs: Record<string, string>; hall: string; posts: Post[]; attrs: Record<string, any>; off: boolean; hide?: boolean; }
@@ -11,7 +11,7 @@ const { title, titleAttrs, strips, speed, auto = true, ids } = Astro.props;
 ---
 <div class="wrap aa-head">
   <h2 class="headline reveal" {...titleAttrs}>{title}</h2>
-  <a class="longgo reveal" href={url('posts/')} aria-label={`${title} — all`}>
+  <a class="longgo reveal" href={articleHref()} aria-label={`${title} — all`}>
     <span class="ln"></span>
     <svg viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l16 10-16 10" /></svg>
   </a>
@@ -19,7 +19,7 @@ const { title, titleAttrs, strips, speed, auto = true, ids } = Astro.props;
 <div class="wrap strips" style={`--n:${Math.max(1, strips.filter((s) => !s.hide).length)}`}>
   {strips.map((s, si) => (
     <div class:list={['strip', { 'ed-off': s.off }]} {...s.attrs} hidden={s.hide} data-hall={IS_PREVIEW ? s.hall : undefined}>
-      <a class="sname" href={url(`hall/${s.hall}/`)}><span {...s.nameAttrs}>{s.name}</span></a>
+      <a class="sname" hidden={strips.length === 1 && s.name === title} href={url(`hall/${s.hall}/`)}><span {...s.nameAttrs}>{s.name}</span></a>
       <div class="win aa-win">
         {/* 同一組文章放兩次，往上捲到一半時剛好接回開頭（看起來無限循環）；第二組只是畫面，讀螢幕和 Tab 都跳過 */}
         <div class="rail" data-speed={speed} data-auto={auto ? undefined : 'off'}>
@@ -140,6 +140,7 @@ const { title, titleAttrs, strips, speed, auto = true, ids } = Astro.props;
   @media (max-width: 833px) and (min-height: 501px) { .strips { grid-template-columns: repeat(min(var(--n), 2), minmax(0, 1fr)); } }
   .strip { display: flex; flex-direction: column; min-height: 0; }
   .sname { display: block; margin: 0 0 24px; font-size: var(--fs-date); font-weight: 500; letter-spacing: 0.02em; text-transform: none; color: var(--muted); } /* 類別名照原樣大小寫（Ann 12/14） */
+  .sname[hidden] { display: none; } /* 只有一欄、跟大標題同名：不重複寫 */
   .sname:hover { text-decoration: none; color: var(--text); }
   /* 看得到的窗：上下邊緣淡出 */
   /* 看得到的窗：邊緣切齊（不淡出）；可以上下滑，捲軸藏起來 */

@@ -10,7 +10,7 @@ const posts = defineCollection({
     title: z.string().default(''), // 標題
     date: z.coerce.date().optional(), // 日期，例如 2026-11-13
     // 展廳（分類）：填分類的英文檔名，例如 diary；後台會存成檔案路徑，這裡只取檔名
-    hall: z.string().default('text').transform((v) => v.split('/').pop()!.replace(/\.json$/, '')),
+    hall: z.string().default('article').transform((v) => v.split('/').pop()!.replace(/\.json$/, '')),
     summary: z.string().optional(), // 一句話簡介
     cover: z.string().optional(), // 封面照片，例如 ./cover.jpg
     video: z.union([z.string(), z.array(z.string())]).optional(), // YouTube / Vimeo 網址，或 ./clip.mp4（可放多個）
