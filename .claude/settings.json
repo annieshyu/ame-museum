@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/*.key)",
+      "Read(**/*.pem)",
+      "Edit(**/.env)",
+      "Edit(**/.env.*)",
+      "Edit(**/*.key)",
+      "Edit(**/*.pem)",
+      "Bash(git push * live)",
+      "Bash(git push * live *)",
+      "Bash(git push *:live*)",
+      "Bash(git push *refs/heads/live*)",
+      "Bash(gh workflow run publish*)",
+      "Bash(gh api *publish.yml/dispatches*)"
+    ],
+    "ask": [
+      "Edit(/src/content/**)",
+      "Bash(rm *)",
+      "Bash(git rm *)",
+      "Bash(git clean *)",
+      "Bash(git reset --hard*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f *)",
+      "Bash(git push * --force*)",
+      "Bash(git branch -D *)"
+    ]
+  }
+}
