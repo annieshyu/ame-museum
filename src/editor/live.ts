@@ -265,13 +265,8 @@ export async function applySec(k: SecKey, change: any = {}) {
   requestAnimationFrame(() => { dispatchEvent(new Event('resize')); if (!calm) dispatchEvent(new Event('ame:strip')); dispatchEvent(new Event('ame:tone')); });
 }
 
-// ---- 封面那一排：每個資料夾要不要出現；article 底下的資料夾全部關掉才不見 ----
-export function applyCoverNav() {
-  document.querySelectorAll<HTMLElement>('.cover-nav a').forEach((a) => {
-    a.hidden = a.dataset.group === 'article' ? !CFG.hallInfo.some((x) => !x.album && !x.book && x.onCover) : CFG.hallInfo.find((x) => x.file === a.dataset.file)?.onCover === false;
-  });
-  dispatchEvent(new Event('ame:remeasure'));
-}
+// ---- 封面那一排：跟頁首、頁尾同一份清單，由 nav.ts 一起重畫 ----
+export const applyCoverNav = () => dispatchEvent(new Event('ame:cover'));
 
 // ---- Site name：Header、封面大字、頁尾 © 一起換；AME museum 而且 Logo 開著才用字樣 ----
 export function applyName(name: string, logo: boolean) {

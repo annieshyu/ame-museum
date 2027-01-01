@@ -92,6 +92,17 @@ function stampCid(root: HTMLElement | null) {
   if (!root || !cid) return;
   root.querySelectorAll('*').forEach((el) => el.setAttribute(cid, ''));
 }
+// 封面那一排：規則跟 pages/index.astro 的 coverNav 一樣；沒變就不動，封面大字才不用重量
+function renderCover() {
+  const el = document.querySelector<HTMLElement>('.cover-nav');
+  if (!el) return;
+  const list = groups(tree.filter((x) => x.kind === 'hall' && !!x.label && (info(x)?.onCover ?? !x.off)));
+  const old = [...el.querySelectorAll('a')];
+  if (old.length === list.length && old.every((a, i) => a.getAttribute('href') === list[i].href && a.textContent === list[i].label)) return;
+  const mark = [...el.attributes].filter((a) => a.name.startsWith('data-astro-cid')).map((a) => a.name); // 首頁自己的樣式記號
+  el.replaceChildren(...list.map((x) => { const a = siteLink(x); a.dataset.href = x.href; mark.forEach((m) => a.setAttribute(m, '')); return a; }));
+  dispatchEvent(new Event('ame:remeasure'));
+}
 let side: HTMLElement | null = null; // 側欄裡的清單（打開時才有）
 let collapse: boolean | null = null;
 function render() {
@@ -132,6 +143,7 @@ function render() {
     }));
     stampCid(fl);
   }
+  renderCover();
   renderSide();
 }
 // ---- 後台側欄的資料夾清單 ----
@@ -392,6 +404,7 @@ export function initNav() {
     const f = find(file);
     if (f) { f.item.foot = on; render(); }
   });
+  addEventListener('ame:cover', renderCover); // 資料夾設定裡開關「Cover」
   // What's new! 在它的設定裡開關、刪除：清單跟著變
   addEventListener('ame:blocks', () => {
     const b = latestBlock(), f = find(LATEST);
@@ -433,8 +446,8 @@ function hide(x: NavItem) {
     x.off = !on;
     x.foot = on;
     save({ kind: 'set', path: x.file, fields: { nav: on, footer: on, onCover: on } }, on ? '顯示資料夾' : '隱藏資料夾');
-    const ca = document.querySelector<HTMLElement>(`.cover-nav a[data-href="${x.href}"]`);
-    if (ca) { ca.hidden = !on; dispatchEvent(new Event('ame:remeasure')); }
+    const me = info(x);
+    if (me) me.onCover = on; // 封面跟著 render() 一起換
     if (t && t.show !== on) { t.show = on; showBlock(t.id, blockBase(t.id), on); applySec('all'); }
    
     render();
@@ -457,6 +470,8 @@ function copy(x: NavItem) {
   const item: NavItem = { ...x, file: path, label: name, href: `${CFG.base}/hall/${id}/`, children: [] };
   const f = find(x.file)!;
   f.list.splice(f.list.indexOf(f.item) + 1, 0, item);
+  const me = info(x);
+  if (me) CFG.hallInfo.push({ ...me, file: path, key: id }); // 複製的相簿、小書也要認得，才不會被當成文章資料夾
   saveNav('複製');
   render();
   toast('Duplicated. Ready in about a minute');

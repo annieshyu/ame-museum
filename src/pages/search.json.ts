@@ -2,7 +2,7 @@
 // 網站建置時產生 /search.json，按放大鏡時才下載
 import type { APIRoute } from 'astro';
 import { getImage } from 'astro:assets';
-import { getHall, HALL_LIST, url, formatDate } from '../site';
+import { getHall, getNavTree, navGroups, url, formatDate } from '../site';
 import { getPosts, isAlbum, albumPhotos, getImage as postImage } from '../media';
 
 // Markdown → 純文字
@@ -25,8 +25,7 @@ export const GET: APIRoute = async () => {
       i: img ? (await getImage({ src: img, width: 160, format: 'webp' })).src : '',
     };
   }));
-  const links = [
-    ...HALL_LIST.filter((h) => h.name && h.nav).map((h) => ({ t: h.name, u: url(`hall/${h.key}/`) })),
-  ];
+  // Quick links：跟頁首選單同一份清單（article 下面只列有文章的資料夾）
+  const links = navGroups(await getNavTree()).flatMap((g) => [g, ...g.children]).map((x) => ({ t: x.label, u: x.href }));
   return new Response(JSON.stringify({ posts: items, links }), { headers: { 'Content-Type': 'application/json' } });
 };
