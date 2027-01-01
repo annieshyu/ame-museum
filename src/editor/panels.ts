@@ -745,11 +745,12 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
   const art = !book && !getField(d, 'album'); // 放文章的資料夾：可以放進 What's new!、All articles
   const strip = () => topicBlock(key); // 在 All articles 的那一塊
   const navOn = getField(d, 'nav') !== false;
-  const places: [string, string][] = [['onCover', 'Cover'], ['nav', 'Header'], ...(art ? [['latest', "What's new!"], ['all', 'All articles']] as [string, string][] : []), ['footer', 'Footer']];
-  const cur = { nav: navOn, onCover: (getField(d, 'onCover') ?? navOn) !== false, footer: getField(d, 'footer') !== false, latest: secHalls('latest').includes(key), all: !!strip()?.show } as Record<string, boolean>;
+  const places: [string, string][] = [['onCover', 'Cover'], ['nav', 'Header'], ...(getField(d, 'shelf') ? [['onHome', 'Home']] as [string, string][] : []), ...(art ? [['latest', "What's new!"], ['all', 'All articles']] as [string, string][] : []), ['footer', 'Footer']];
+  const cur = { nav: navOn, onCover: (getField(d, 'onCover') ?? navOn) !== false, footer: getField(d, 'footer') !== false, onHome: getField(d, 'onHome') !== false, latest: secHalls('latest').includes(key), all: !!strip()?.show } as Record<string, boolean>;
   const showIn = C.multi('Show in', places, places.map((p) => p[0]).filter((k) => cur[k]), () => {}, (k, on) => {
     if (k === 'nav') { set('nav', on); dispatchEvent(new CustomEvent('ame:hide', { detail: { file: d.path, off: !on } })); requestAnimationFrame(() => lookAt('menu')); }
     if (k === 'footer') { set('footer', on); dispatchEvent(new CustomEvent('ame:foot', { detail: { file: d.path, on } })); requestAnimationFrame(() => lookAt('.footer')); }
+    if (k === 'onHome') { set('onHome', on); const s = document.querySelector<HTMLElement>('.section.allshelf'); if (s) s.hidden = !on; if (on) requestAnimationFrame(() => lookAt('.section.allshelf')); seeHome(on ? 'On Home now.' : 'Off Home now.'); } // 首頁的書櫃那一區
     if (k === 'onCover') {
       set('onCover', on);
       const me = CFG.hallInfo.find((x) => x.file === d.path);

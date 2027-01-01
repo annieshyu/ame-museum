@@ -37,6 +37,7 @@ const halls = defineCollection({
     order: z.number().default(1), // 排序，數字小的在前
     nav: z.boolean().default(true), // 是否顯示在導覽列
     footer: z.boolean().default(true), // 是否顯示在頁尾的連結
+    onHome: z.boolean().optional(), // 書櫃：首頁要不要有書櫃那一區（沒設定＝有）
     onCover: z.boolean().optional(), // 是否顯示在封面名稱下面那一排（沒設定＝跟頁首一樣）
     home: z.boolean().default(true), // 是否顯示在首頁的分類卡
     intro: z.string().default(''), // 頁面上的文字（標題下面）

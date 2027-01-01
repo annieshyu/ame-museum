@@ -430,9 +430,11 @@ function hide(x: NavItem) {
     x.off = !x.off; // 上面先反過來了，這裡照「全部」重新算
     const on = allOff(x);
     const t = topicOf(x);
+    const shelf = CFG.hallInfo.some((i) => i.file === x.file && i.shelf); // 書櫃：首頁那一區也一起
+    if (shelf) document.querySelector<HTMLElement>('.section.allshelf')?.toggleAttribute('hidden', !on);
     x.off = !on;
     x.foot = on;
-    save({ kind: 'set', path: x.file, fields: { nav: on, footer: on, onCover: on } }, on ? '顯示資料夾' : '隱藏資料夾');
+    save({ kind: 'set', path: x.file, fields: { nav: on, footer: on, onCover: on, ...(shelf ? { onHome: on } : {}) } }, on ? '顯示資料夾' : '隱藏資料夾');
     const ca = document.querySelector<HTMLElement>(`.cover-nav a[data-href="${x.href}"]`);
     if (ca) { ca.hidden = !on; dispatchEvent(new Event('ame:remeasure')); }
     if (t && t.show !== on) { t.show = on; showBlock(t.id, blockBase(t.id), on); applySec('all'); }

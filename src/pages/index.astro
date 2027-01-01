@@ -228,8 +228,8 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
       <AllPhoto title={photoOpt.title} titleAttrs={ed(FILES.home, 'photos.title', 'All photography')} albums={albums} count={Number(photoOpt.count) || 50} hall={albumHall.key} />
     </section>
   )}
-  {shelfHall && (
-    <section class="section allshelf">
+  {shelfHall && (shelfHall.onHome !== false || IS_PREVIEW) && (
+    <section class="section allshelf" hidden={shelfHall.onHome === false}>
       <div class="wrap sh-head">
         <h2 class="headline reveal" {...ed(shelfHall.file, 'name')}>{shelfHall.name}</h2>
         <a class="longgo reveal" href={url(`hall/${shelfHall.key}/`)} aria-label={`${shelfHall.name} — all`}>
@@ -466,6 +466,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     :global(html.snap) .section.is-gallery { --vfix: 12px; }
   }
   /* 書櫃那一區：標題跟 All photograph 同一種排法，下面整個是書櫃，貼齊左右和畫面底 */
+  .section.allshelf[hidden] { display: none !important; }
   .section.allshelf { --vpad: 51px; --gap: 54px; height: 100svh; height: 100dvh; min-height: 0; justify-content: flex-start; display: flex; flex-direction: column; padding-top: calc(var(--nav-h, 49px) + var(--vpad)); padding-bottom: 0; }
   :global(html.snap) .section.allshelf { height: 100dvh; min-height: 0; justify-content: flex-start; padding-top: calc(var(--nav-h, 49px) + var(--vpad)); padding-bottom: 0; }
   .allshelf .sh-head { display: flex; align-items: center; gap: clamp(20px, 3vw, 40px); margin-bottom: var(--gap); }
