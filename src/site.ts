@@ -96,7 +96,7 @@ export const settings = {
       latest: { ...BLOCK_DEFAULTS.posts, ...SECTIONS.latest },
       // All articles（資料夾樣子選「直欄輪播」的併成這一區）：標題、停在這區時的底色／字色／淡字色
       all: { ...SECTIONS.all }, // 設定跟 What's new! 同一套（預設值在 theme-css.ts）；speed：All articles 自己的秒數，比精選慢（Ann 12/13：文章量是兩倍，要慢一點）
-      photos: { ...SECTIONS.photos }, // All photograph（所有相簿）
+      photos: { ...SECTIONS.photos }, // All photography（所有相簿）
     },
     homeRaw,
   ),
@@ -112,7 +112,7 @@ export const settings = {
     footerRaw,
   ),
   labels: merge(
-    { allPosts: 'All articles', emptyHall: 'Nothing here yet.', backHome: 'Home', prev: 'Previous', next: 'Next', menu: 'Menu', dateFormat: 'en', search: 'Search', noResults: 'No results', quickLinks: 'Quick links', views: 'views', featured: 'Featured', allStories: 'All stories', navArticle: 'article', navPhoto: 'photograph', allAlbums: 'All albums', allPhotos: 'All photos', notFound: 'page not found,', notFoundText: 'except this one' }, // featured／allStories：分類頁的兩個小標
+    { allPosts: 'All articles', emptyHall: 'Nothing here yet.', backHome: 'Home', prev: 'Previous', next: 'Next', menu: 'Menu', dateFormat: 'en', search: 'Search', noResults: 'No results', quickLinks: 'Quick links', views: 'views', featured: 'Featured', allStories: 'All stories', navArticle: 'article', navPhoto: 'photography', allAlbums: 'All albums', allPhotos: 'All photos', notFound: 'page not found,', notFoundText: 'except this one' }, // featured／allStories：分類頁的兩個小標
     labelsRaw,
   ),
   // 選單順序和子分頁：items 依序排，children 是放在它底下的子分頁（最多兩層）；沒列到的照預設順序接在後面
@@ -245,7 +245,7 @@ export const HALL_LIST: Hall[] = (await getCollection('halls'))
   .sort((a, b) => rank(a.file) - rank(b.file) || a.order - b.order);
 
 // 用檔名找分類；找不到（例如分類被刪掉）時回傳空名字，網站不會壞掉
-// 內頁的底色（Ann 12/23：內頁用各自的主題色）：資料夾自己選的 → 沒選就跟首頁那一區一樣（文章＝All articles、相冊＝All photograph）；about AME 用全站底色
+// 內頁的底色（Ann 12/23：內頁用各自的主題色）：資料夾自己選的 → 沒選就跟首頁那一區一樣（文章＝All articles、相冊＝All photography）；about AME 用全站底色
 export const pageBg = (h?: { bg?: string; album?: boolean; book?: boolean }): string => h?.bg || (h?.book ? '' : h?.album ? settings.home.photos.bg : settings.home.all.bg);
 export const postBg = (hall: string): string => settings.theme.postBg || pageBg(getHall(hall)); // 文章頁
 export function getHall(key: string): Hall {
@@ -299,7 +299,7 @@ export function navGroups(items: NavItem[], albums: { href: string; label: strin
     } else if (isPhoto(x)) {
       if (x !== photo) continue;
       const children = albums.map((a) => ({ href: a.href, label: a.label, file: '', field: '', off: false, foot: true, kind: 'page' as const, children: [] }));
-      out.push({ ...x, label: settings.labels.navPhoto || 'photograph', field: 'navPhoto', children, group: 'photo' }); // file 留著相冊集資料夾：Studio 的 Show in 關掉時馬上藏起來
+      out.push({ ...x, label: settings.labels.navPhoto || 'photography', field: 'navPhoto', children, group: 'photo' }); // file 留著相冊集資料夾：Studio 的 Show in 關掉時馬上藏起來
     } else out.push(x);
   }
   return out;
