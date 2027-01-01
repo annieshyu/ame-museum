@@ -21,7 +21,7 @@
 | 放上正式網站 | Studio 最上面 **Publish** → 再按一次確認。有修改還沒發佈時顯示 Changes not published |
 | 從 iPhone 分享進來（試做中） | Notes 或 Photos 按 Share → **AME** → 打開編輯頁，看過再按 Share |
 
-- 沒有公開文章的資料夾不列在選單和頁尾，放了文章就自動出現；Studio 裡一直看得到。
+- 文章刪光了，資料夾還是留在封面、選單、頁尾和搜尋；要拿掉就在 Studio 把資料夾 Hide 或刪掉。
 - Hide 的東西正式網站看不到，Studio 裡還在。
 - 第一次在一台裝置上改東西時，會請你登入 GitHub 一次。
 - iPhone 建議用 Safari 的 **Share > Add to Home Screen** 把後台加到主畫面，登入才不會因為太久沒開被清掉。

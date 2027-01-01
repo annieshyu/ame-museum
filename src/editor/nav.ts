@@ -70,13 +70,11 @@ const finalTree = () => tree.filter(shown).map((x) => ({ ...x, children: x.child
 type G = NavItem & { group?: 'article' | 'photo' };
 const info = (x: NavItem) => CFG.hallInfo.find((i) => i.file === x.file);
 const isArticles = (x: NavItem) => x.kind === 'hall' && !info(x)?.book && !info(x)?.album;
-// 沒有公開文章的資料夾不列在選單、頁尾（側欄照樣看得到）
-const filled = (x: NavItem) => CFG.posts.some((p) => p.hall === hallKey(x) && !p.draft);
 function groups(items: NavItem[]): G[] {
   const out: G[] = [], g = CFG.groups;
   for (const x of items) {
     if (isArticles(x)) {
-      if (!out.some((o) => o.group === 'article')) out.push({ href: g.all, label: g.article, file: 'src/data/labels.json', field: 'navArticle', off: false, foot: true, kind: 'page', children: items.filter(isArticles).flatMap((k) => [k, ...k.children]).filter(filled), group: 'article' });
+      if (!out.some((o) => o.group === 'article')) out.push({ href: g.all, label: g.article, file: 'src/data/labels.json', field: 'navArticle', off: false, foot: true, kind: 'page', children: items.filter(isArticles).flatMap((k) => [k, ...k.children]), group: 'article' });
     } else if (x.kind === 'hall' && info(x)?.album) {
       if (!out.some((o) => o.group === 'photo')) out.push({ ...x, label: g.photo, field: 'navPhoto', group: 'photo', children: g.albums.map((a) => ({ ...a, file: '', field: '', off: false, foot: true, kind: 'page' as const, children: [] })) });
     } else out.push(x);
@@ -91,6 +89,17 @@ let cid = '';
 function stampCid(root: HTMLElement | null) {
   if (!root || !cid) return;
   root.querySelectorAll('*').forEach((el) => el.setAttribute(cid, ''));
+}
+// 封面那一排：規則跟 pages/index.astro 的 coverNav 一樣；沒變就不動，封面大字才不用重量
+function renderCover() {
+  const el = document.querySelector<HTMLElement>('.cover-nav');
+  if (!el) return;
+  const list = groups(tree.filter((x) => x.kind === 'hall' && !!x.label && (info(x)?.onCover ?? !x.off)));
+  const old = [...el.querySelectorAll('a')];
+  if (old.length === list.length && old.every((a, i) => a.getAttribute('href') === list[i].href && a.textContent === list[i].label)) return;
+  const mark = [...el.attributes].filter((a) => a.name.startsWith('data-astro-cid')).map((a) => a.name); // 首頁自己的樣式記號
+  el.replaceChildren(...list.map((x) => { const a = siteLink(x); a.dataset.href = x.href; mark.forEach((m) => a.setAttribute(m, '')); return a; }));
+  dispatchEvent(new Event('ame:remeasure'));
 }
 let side: HTMLElement | null = null; // 側欄裡的清單（打開時才有）
 let collapse: boolean | null = null;
@@ -132,6 +141,7 @@ function render() {
     }));
     stampCid(fl);
   }
+  renderCover();
   renderSide();
 }
 // ---- 後台側欄的資料夾清單 ----
@@ -392,6 +402,7 @@ export function initNav() {
     const f = find(file);
     if (f) { f.item.foot = on; render(); }
   });
+  addEventListener('ame:cover', renderCover); // 資料夾設定裡開關「Cover」
   // What's new! 在它的設定裡開關、刪除：清單跟著變
   addEventListener('ame:blocks', () => {
     const b = latestBlock(), f = find(LATEST);
@@ -433,8 +444,8 @@ function hide(x: NavItem) {
     x.off = !on;
     x.foot = on;
     save({ kind: 'set', path: x.file, fields: { nav: on, footer: on, onCover: on } }, on ? '顯示資料夾' : '隱藏資料夾');
-    const ca = document.querySelector<HTMLElement>(`.cover-nav a[data-href="${x.href}"]`);
-    if (ca) { ca.hidden = !on; dispatchEvent(new Event('ame:remeasure')); }
+    const me = info(x);
+    if (me) me.onCover = on; // 封面跟著 render() 一起換
     if (t && t.show !== on) { t.show = on; showBlock(t.id, blockBase(t.id), on); applySec('all'); }
    
     render();
@@ -457,6 +468,8 @@ function copy(x: NavItem) {
   const item: NavItem = { ...x, file: path, label: name, href: `${CFG.base}/hall/${id}/`, children: [] };
   const f = find(x.file)!;
   f.list.splice(f.list.indexOf(f.item) + 1, 0, item);
+  const me = info(x);
+  if (me) CFG.hallInfo.push({ ...me, file: path, key: id }); // 複製的相簿、小書也要認得，才不會被當成文章資料夾
   saveNav('複製');
   render();
   toast('Duplicated. Ready in about a minute');
