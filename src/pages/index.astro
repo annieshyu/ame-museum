@@ -8,6 +8,7 @@ import PostGallery from '../components/PostGallery.astro';
 import PostColumns from '../components/PostColumns.astro';
 import AllArticles from '../components/AllArticles.astro';
 import AllPhoto from '../components/AllPhoto.astro';
+import Bookshelf from '../components/Bookshelf.astro';
 import VideoBlock from '../components/VideoBlock.astro';
 import { SITE, HALL_LIST, settings, url, IS_PREVIEW, LOGO_ART, LOGO_TEXT, FILES, ed, ph, blk, edImg, homeBlocks, getNavTree, navGroups } from '../site';
 import { getPosts, getAlbums, getImage, getUpload, getFile, embedUrl, sortPosts } from '../media';
@@ -57,6 +58,7 @@ const artHalls = HALL_LIST.filter((h) => !h.album && !h.book);
 // All photography：所有相簿（設定在 home.json 的 photos）；一本公開的相簿都沒有就不出現
 const photoOpt = settings.home.photos as any;
 const albumHall = HALL_LIST.find((h) => h.album);
+const shelfHall = HALL_LIST.find((h) => h.shelf); // 書櫃那一區：標題＝資料夾的名稱
 const albums = sortPosts(await getAlbums(), { sort: photoOpt.sort, custom: photoOpt.custom }).slice(0, IS_PREVIEW ? undefined : Number(photoOpt.count) || 50);
 // 每一區共用的外框屬性：後台加上 ⋮、拖曳用的 id、已隱藏標籤
 const secAttrs = (b: (typeof blocks)[number]) => ({
@@ -224,6 +226,18 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   {albums.length > 0 && albumHall && (
     <section class:list={['section psec allphoto', { toned: !!photoOpt.bg }]} style={photoOpt.bg ? toneVars(photoOpt.bg) : undefined} data-auto={photoOpt.auto ? 'on' : 'off'} data-speed={photoOpt.speed} data-dir={photoOpt.dir} data-motion={photoOpt.motion}>
       <AllPhoto title={photoOpt.title} titleAttrs={ed(FILES.home, 'photos.title', 'All photography')} albums={albums} count={Number(photoOpt.count) || 50} hall={albumHall.key} />
+    </section>
+  )}
+  {shelfHall && (
+    <section class="section allshelf">
+      <div class="wrap sh-head">
+        <h2 class="headline reveal" {...ed(shelfHall.file, 'name')}>{shelfHall.name}</h2>
+        <a class="longgo reveal" href={url(`hall/${shelfHall.key}/`)} aria-label={`${shelfHall.name} — all`}>
+          <span class="ln"></span>
+          <svg viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l16 10-16 10" /></svg>
+        </a>
+      </div>
+      <Bookshelf home />
     </section>
   )}
   </div>
@@ -451,6 +465,18 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     :global(html.snap) .section.is-gallery, :global(html.snap) .section.is-strip, :global(html.snap) .section.allphoto { --vpad: 28px; }
     :global(html.snap) .section.is-gallery { --vfix: 12px; }
   }
+  /* 書櫃那一區：標題跟 All photograph 同一種排法，下面整個是書櫃，貼齊左右和畫面底 */
+  .section.allshelf { --vpad: 51px; --gap: 54px; height: 100svh; height: 100dvh; min-height: 0; justify-content: flex-start; display: flex; flex-direction: column; padding-top: calc(var(--nav-h, 49px) + var(--vpad)); padding-bottom: 0; }
+  :global(html.snap) .section.allshelf { height: 100dvh; min-height: 0; justify-content: flex-start; padding-top: calc(var(--nav-h, 49px) + var(--vpad)); padding-bottom: 0; }
+  .allshelf .sh-head { display: flex; align-items: center; gap: clamp(20px, 3vw, 40px); margin-bottom: var(--gap); }
+  .allshelf .sh-head .headline { margin: 0; white-space: nowrap; line-height: 0.74; }
+  .allshelf .longgo { flex: 1; display: flex; align-items: center; color: var(--text); min-width: 40px; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+  .allshelf .longgo:hover { text-decoration: none; transform: translateX(6px); }
+  .allshelf .longgo .ln { flex: 1; height: 1.5px; background: currentColor; }
+  .allshelf .longgo svg { flex: none; width: 20px; height: 24px; margin-left: -19px; }
+  .allshelf :global(.bks) { flex: 1; min-height: 0; overflow: hidden; }
+  @media (max-width: 833px) and (min-height: 501px) { .section.allshelf { --vpad: 28px; --gap: 42px; } .allshelf .longgo svg { width: 14px; height: 18px; margin-left: -13px; } }
+  @media (max-height: 500px) { .section.allshelf { --vpad: 20px; --gap: 14px; } }
   .section .headline { margin-bottom: 32px; }
   .is-wheel .headline { margin-bottom: 8px; }
   /* 標題列：名稱和圓形箭頭同一列，下面一條細線（線色＝文字色 30%，跟 What's new! 卡片的細框一樣） */
