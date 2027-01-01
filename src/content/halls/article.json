@@ -1,9 +1,11 @@
 {
-  "name": "dear diary",
+  "name": "article",
   "en": "",
   "tint": "#e8915a",
   "cover": "",
   "order": 1,
   "nav": true,
+  "footer": true,
+  "posts": true,
   "book": false
 }

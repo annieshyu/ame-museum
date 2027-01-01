@@ -59,7 +59,7 @@ async function press(p, where, it, say) {
   });
   const at = (u) => async (p) => { await p.goto('about:blank'); await p.goto(BASE + u, { waitUntil: 'load' }); await p.waitForTimeout(900); };
   if (WHAT === 'site') {
-    const pages = { '首頁': '', '全部文章': 'posts/', 'about AME': 'hall/diary/', 'dear diary': 'hall/photo/', 'reviews': 'hall/text/', 'album': 'hall/album/', '一本相冊': 'album/test-album-light/', '文章': 'posts/test-cafe/', '404': '404.html' };
+    const pages = { '首頁': '', '全部文章': 'posts/', 'about AME': 'hall/diary/', 'article': 'hall/article/', 'album': 'hall/album/', '一本相冊': 'album/test-album-light/', '文章': 'posts/test-cafe/', '404': '404.html' };
     for (const [n, u] of Object.entries(pages)) scene(n, false, at(u), 'body > :not([class^="ed-"])');
     const nav = PHONE ? '[data-pd-btn]' : '.search-btn';
     scene(PHONE ? '選單' : '搜尋', false, async (p) => { await at('posts/')(p); await p.locator(nav).first().click(); await p.waitForTimeout(700); }, PHONE ? '[data-pdraw], .pdraw' : '.search');
@@ -68,7 +68,7 @@ async function press(p, where, it, say) {
     const side = async (p, u = '') => { await at(u)(p); if (PHONE) { await p.locator('.ed-mbar').click(); await p.waitForTimeout(450); } };
     scene('Studio 目錄', true, side, '.ed-side');
     const panel = (n, folder) => async (p) => { await side(p); await (folder ? p.locator('.ed-ptree .prow .nm').nth(n) : p.locator('.ed-side .srow .nm').filter({ hasText: new RegExp(`^${n}$`) }).first()).click(); await p.waitForSelector('.ed-pg:not([hidden]) .ed-row'); await p.waitForTimeout(700); await p.waitForTimeout(250); };
-    for (const n of ['Header', 'Cover', "What's new!", 'All articles', 'All photography', 'Footer', 'General']) scene(n, true, panel(n), '.ed-panel');
+    for (const n of ['Header', 'Cover', "What's new!", 'article', 'photography', 'Footer', 'General']) scene(n, true, panel(n), '.ed-panel');
     for (const n of [0, 1, 2, 3]) scene(`第 ${n + 1} 個資料夾`, true, panel(n, true), '.ed-panel'); // 名稱 Ann 會改，照順序找
     // ⋯ 選單：資料夾、文章
     const more = (li, name) => scene(`⋯ ${name}`, true, async (p) => { await side(p); if (/文章/.test(name)) { await p.locator('.ed-ptree .car').nth(0).click(); await p.waitForTimeout(400); } await p.locator(li).first().click(); await p.waitForTimeout(350); }, '.ed-ctx');

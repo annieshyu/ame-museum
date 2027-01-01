@@ -16,13 +16,14 @@ const B = process.env.BASE || 'http://127.0.0.1:8765/ame-museum/preview/';
     const cfg = await (await p.goto(B), p.evaluate(() => JSON.parse(document.getElementById('ed-config').textContent)));
     await p.waitForTimeout(1500);
     const want = () => cfg.nav.filter((x) => { const i = cfg.hallInfo.find((h) => h.file === x.file); return i && !i.book && !i.album; });
-    const same = async (n, posts) => { const r = await look(), w = want(posts), m = w.filter((x) => !x.off).map((x) => x.label).sort().join('/'), f = w.filter((x) => x.foot !== false).map((x) => x.label).sort().join('/'); ok(n, r.menu === m && r.side === m && r.foot === f, JSON.stringify(r)); };
+    const group = want().length > 1; // 兩個以上文章資料夾才收成一組
+    const same = async (n, posts) => { const r = await look(); if (!group) { ok(n + '：沒有多一層', !r.menu && !r.side && !r.foot, JSON.stringify(r)); return; } const w = want(posts), m = w.filter((x) => !x.off).map((x) => x.label).sort().join('/'), f = w.filter((x) => x.foot !== false).map((x) => x.label).sort().join('/'); ok(n, r.menu === m && r.side === m && r.foot === f, JSON.stringify(r)); };
     await same('一打開', cfg.posts);
     // 封面、頁首、頁尾的大項：同一份清單、同順序；沒有文章也要有 article（Ann 1/2）。資料夾在 Show in 分開設定時才會不同
     const three = async (n) => { const r = await look(); ok(n, r.cover === r.head && r.head === r.top && !!r.cover, `${r.cover}｜${r.head}｜${r.top}`); };
     await three('封面＝頁首＝頁尾');
     { const r = await look(), q = await p.evaluate(async (u) => (await (await fetch(u)).json()).links.map((l) => l.t), B + 'search.json'); const tops = q.filter((t) => r.head.split('/').includes(t)).join('/'); ok('搜尋的 Quick links＝頁首', tops === r.head && q.every((t) => r.head.split('/').includes(t) || r.menu.split('/').includes(t)), q.join('/')); }
-    for (const u of ['posts/', 'hall/photo/']) { await p.goto(B + u); await p.waitForTimeout(1200); await same(u, cfg.posts); }
+    for (const u of ['posts/', 'hall/article/']) { await p.goto(B + u); await p.waitForTimeout(1200); await same(u, cfg.posts); }
     await p.goto(B); await p.waitForTimeout(1500);
     if (phone) { await p.locator('.ed-mbar').tap(); await p.waitForTimeout(800); }
     const flip = async (file, name) => { const m = p.locator(`.ed-ptree li[data-file="${file}"] .more`).first(); await m.scrollIntoViewIfNeeded(); await (phone ? m.tap() : m.click()); const i = p.locator('.ed-ctx button', { hasText: new RegExp(`^${name}$`) }); await (phone ? i.tap() : i.click()); await p.waitForTimeout(300); };
@@ -41,6 +42,16 @@ const B = process.env.BASE || 'http://127.0.0.1:8765/ame-museum/preview/';
     await same(`${first.label} 的文章都藏起來或刪掉：資料夾還在`, left);
     if (mine.length > 1) { await tap(p.locator('.ed-undo')); await p.waitForTimeout(300); await same('Undo 後一樣', [...left, mine.at(-1)]); await act(mine.at(-1).id, 'Delete'); }
     await p.reload(); await p.waitForTimeout(2500); await same('重新整理後一樣', left);
+    // 改一次名：選單、封面、頁尾、首頁那一區、Inside 一起變；重新整理後也一樣（Ann 1/2）
+    if (!group) {
+      await p.evaluate(() => 0); if (phone) { await p.locator('.ed-mbar').tap(); await p.waitForTimeout(800); }
+      for (const [x, k, sel] of [[first, 'allart', '.section.allart h2'], [cfg.nav.find((y) => cfg.hallInfo.find((h) => h.file === y.file)?.album), 'allphoto', '.section.allphoto h2'], [cfg.nav.find((y) => cfg.hallInfo.find((h) => h.file === y.file)?.shelf), 'shelf', '.section.allshelf h2']]) {
+        await flip(x.file, 'Rename'); await p.keyboard.press('Control+A'); await p.keyboard.type('zz ' + k); await p.keyboard.press('Enter'); await p.waitForTimeout(400);
+        const see = async (n) => { const r = await look(), h2 = await p.evaluate((q) => [...document.querySelectorAll(q)].map((e) => e.textContent), sel), side = await p.locator(`.ed-side .srow[data-key="${k}"] .nm`).textContent(); ok(n, [r.cover, r.head, r.top].every((t) => t.split('/').includes('zz ' + k)) && h2.every((t) => t === 'zz ' + k) && side === 'zz ' + k, JSON.stringify([r.cover, r.head, r.top, h2, side])); };
+        await see(`${x.label} 改名全部一起變`); await p.waitForTimeout(1200); await p.reload(); await p.waitForTimeout(2500); await see(`${x.label} 改名重新整理後`); if (phone) { await p.locator('.ed-mbar').tap(); await p.waitForTimeout(800); }
+      }
+      await p.locator('.shd .addin').click(); await p.keyboard.type('trips'); await p.keyboard.press('Enter'); await p.waitForTimeout(500); ok('加第二個文章資料夾：收成一組', /trips/.test((await look()).foot), JSON.stringify(await look()));
+    }
     await c.close();
   }));
   await b.close(); console.log(bad ? `✗ ${bad} 項沒過` : '✓ 全部通過'); process.exitCode = bad ? 1 : 0;

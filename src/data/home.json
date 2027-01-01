@@ -37,17 +37,10 @@
       "type": "posts"
     },
     {
-      "id": "s-photo",
+      "id": "s-article",
       "type": "posts",
-      "hall": "photo",
+      "hall": "article",
       "show": true,
-      "layout": "strip"
-    },
-    {
-      "id": "s-text",
-      "type": "posts",
-      "hall": "text",
-      "show": false,
       "layout": "strip"
     }
   ],

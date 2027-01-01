@@ -112,7 +112,7 @@ export const settings = {
     footerRaw,
   ),
   labels: merge(
-    { allPosts: 'All articles', emptyHall: 'Nothing here yet.', backHome: 'Home', prev: 'Previous', next: 'Next', menu: 'Menu', dateFormat: 'en', search: 'Search', noResults: 'No results', quickLinks: 'Quick links', views: 'views', featured: 'Featured', allStories: 'All stories', navArticle: 'article', navPhoto: 'photography', allAlbums: 'All albums', allPhotos: 'All photos', notFound: 'page not found,', notFoundText: 'except this one' }, // featured／allStories：分類頁的兩個小標
+    { allPosts: '', emptyHall: 'Nothing here yet.', backHome: 'Home', prev: 'Previous', next: 'Next', menu: 'Menu', dateFormat: 'en', search: 'Search', noResults: 'No results', quickLinks: 'Quick links', views: 'views', featured: 'Featured', allStories: 'All stories', navArticle: 'article', allAlbums: 'All albums', allPhotos: 'All photos', notFound: 'page not found,', notFoundText: 'except this one' }, // featured／allStories：分類頁的兩個小標
     labelsRaw,
   ),
   // 選單順序和子分頁：items 依序排，children 是放在它底下的子分頁（最多兩層）；沒列到的照預設順序接在後面
@@ -284,20 +284,29 @@ export const footNav = (tree: NavItem[]) => tree.filter(inFoot).map((x) => ({ ..
 //   小書（about AME）這類自己一項
 const isArticles = (x: NavItem) => x.kind === 'hall' && !HALL_LIST.find((h) => h.file === x.file && (h.book || h.album));
 const isPhoto = (x: NavItem) => x.kind === 'hall' && !!HALL_LIST.find((h) => h.file === x.file && h.album);
+// 一類一個名字（Ann 1/2）：選單、封面、頁尾、首頁那一區、頁面標題都用這裡，改資料夾的名稱就全部一起變
+//   文章只有一個資料夾＝直接用它的名稱、點進它的頁面；兩個以上才收成一組（名稱＝Header 的 Articles group）
+const artFolders = HALL_LIST.filter((h) => !h.book && !h.album);
+export const ONE_ARTICLE = artFolders.length === 1 ? artFolders[0] : null;
+export const NAMES = {
+  article: ONE_ARTICLE?.name || settings.labels.navArticle || 'article',
+  photo: HALL_LIST.find((h) => h.album)?.name || 'photography',
+};
+export const articleHref = () => url(ONE_ARTICLE ? `hall/${ONE_ARTICLE.key}/` : 'posts/');
 // 資料夾在不在選單只看它自己有沒有 Hide、刪除；文章刪光了資料夾還是留著（Ann 1/2）
 export type NavGroup = NavItem & { all?: boolean; group?: 'article' | 'photo' };
 export function navGroups(items: NavItem[], albums: { href: string; label: string }[] = []): NavGroup[] {
   const out: NavGroup[] = [];
-  const kids = items.filter(isArticles).flatMap((x) => [x, ...x.children]);
+  const kids = items.filter(isArticles).flatMap((x) => [x, ...x.children]).filter((x) => x.label !== NAMES.article); // 跟整組同名的不重複列
   const photo = items.find(isPhoto);
   for (const x of items) {
-    if (isArticles(x)) {
+    if (isArticles(x) && !ONE_ARTICLE) {
       if (out.some((o) => o.group === 'article')) continue;
-      out.push({ href: url('posts/'), label: settings.labels.navArticle || 'article', file: FILES.labels, field: 'navArticle', off: false, foot: true, kind: 'page', children: kids, all: true, group: 'article' });
+      out.push({ href: url('posts/'), label: NAMES.article, file: FILES.labels, field: 'navArticle', off: false, foot: true, kind: 'page', children: kids, all: true, group: 'article' });
     } else if (isPhoto(x)) {
       if (x !== photo) continue;
       const children = albums.map((a) => ({ href: a.href, label: a.label, file: '', field: '', off: false, foot: true, kind: 'page' as const, children: [] }));
-      out.push({ ...x, label: settings.labels.navPhoto || 'photography', field: 'navPhoto', children, group: 'photo' }); // file 留著相冊集資料夾：Studio 的 Show in 關掉時馬上藏起來
+      out.push({ ...x, label: NAMES.photo, children, group: 'photo' }); // file 留著相冊集資料夾：Studio 的 Show in 關掉時馬上藏起來
     } else out.push(x);
   }
   return out;

@@ -1,7 +1,7 @@
 ---
 // 後台編輯程式：只有預覽網站（/preview）會放進頁面，正式網站完全沒有
 // 這裡把編輯時要用的資料（100 色、原本顏色、分類與分頁清單…）寫進頁面，程式在 src/editor/
-import { BUILD_ID, BASE_COLORS, FONTS, HALL_LIST, getNavTree, url, settings, homeBlocks, SITE } from '../site';
+import { BUILD_ID, BASE_COLORS, FONTS, HALL_LIST, getNavTree, url, settings, NAMES, homeBlocks, SITE } from '../site';
 import { getPosts, getAlbums, isAlbum, cardVideo, albumPhotos, getImage as postImage } from '../media';
 import { COLOR_LIST } from '../colors';
 import { getImage } from 'astro:assets';
@@ -31,7 +31,7 @@ const config = {
   logo: settings.theme.logo !== false,
   // Header、Footer 的分組：名字、photo 底下的相冊（重畫連結時照同一套分組）
   groups: {
-    article: settings.labels.navArticle || 'article', photo: settings.labels.navPhoto || 'photography', all: url('posts/'),
+    article: NAMES.article, photo: NAMES.photo, all: url('posts/'), group: settings.labels.navArticle || 'article', // group＝兩個以上文章資料夾時那一組的名稱
     albums: (await getAlbums()).slice(0, 3).map((p) => ({ href: url(`album/${p.id}/`), label: p.data.title })),
   },
   dateFormat: String(settings.labels.dateFormat || ''),

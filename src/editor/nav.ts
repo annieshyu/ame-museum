@@ -70,13 +70,32 @@ const finalTree = () => tree.filter(shown).map((x) => ({ ...x, children: x.child
 type G = NavItem & { group?: 'article' | 'photo' };
 const info = (x: NavItem) => CFG.hallInfo.find((i) => i.file === x.file);
 const isArticles = (x: NavItem) => x.kind === 'hall' && !info(x)?.book && !info(x)?.album;
+// 只有一個文章資料夾＝不收成一組，直接用它的名稱和頁面
+const halls = () => tree.flatMap((x) => [x, ...x.children]).filter((x) => x.kind === 'hall');
+const oneArticle = () => { const a = halls().filter(isArticles); return a.length === 1 ? a[0] : null; };
+// 一類一個名字（跟 site.ts 的 NAMES 同一套）：資料夾改名，首頁那一區、頁面標題、Studio 的 Inside 一起換；自己另外取過標題的不動
+function syncNames() {
+  const g = CFG.groups, one = oneArticle();
+  const now = { article: one?.label || g.group, photo: halls().find((x) => info(x)?.album)?.label || 'photography' };
+  const at = { article: ['src/data/home.json#all.title', 'src/data/labels.json#allPosts'], photo: ['src/data/home.json#photos.title'] };
+  for (const k of ['article', 'photo'] as const) {
+    g[k] = now[k];
+    at[k].forEach((key) => document.querySelectorAll<HTMLElement>(`[data-ed="${key}"]`).forEach((el) => {
+      if (el.textContent === el.dataset.def) el.textContent = now[k];
+      el.dataset.def = now[k];
+    }));
+  }
+  const go = document.querySelector<HTMLAnchorElement>('.section.allart .longgo'); if (go) go.href = one?.href || g.all;
+  const names: Record<string, string | undefined> = { allart: g.article, allphoto: g.photo, shelf: halls().find((x) => info(x)?.shelf)?.label };
+  for (const [k, v] of Object.entries(names)) { const el = document.querySelector(`.ed-side .srow[data-key="${k}"] .nm`); if (el && v) el.textContent = v; }
+}
 function groups(items: NavItem[]): G[] {
-  const out: G[] = [], g = CFG.groups;
+  const out: G[] = [], g = CFG.groups, one = oneArticle();
   for (const x of items) {
-    if (isArticles(x)) {
-      if (!out.some((o) => o.group === 'article')) out.push({ href: g.all, label: g.article, file: 'src/data/labels.json', field: 'navArticle', off: false, foot: true, kind: 'page', children: items.filter(isArticles).flatMap((k) => [k, ...k.children]), group: 'article' });
+    if (isArticles(x) && !one) {
+      if (!out.some((o) => o.group === 'article')) out.push({ href: g.all, label: g.article, file: 'src/data/labels.json', field: 'navArticle', off: false, foot: true, kind: 'page', children: items.filter(isArticles).flatMap((k) => [k, ...k.children]).filter((k) => k.label !== g.article), group: 'article' });
     } else if (x.kind === 'hall' && info(x)?.album) {
-      if (!out.some((o) => o.group === 'photo')) out.push({ ...x, label: g.photo, field: 'navPhoto', group: 'photo', children: g.albums.map((a) => ({ ...a, file: '', field: '', off: false, foot: true, kind: 'page' as const, children: [] })) });
+      if (!out.some((o) => o.group === 'photo')) out.push({ ...x, label: g.photo, group: 'photo', children: g.albums.map((a) => ({ ...a, file: '', field: '', off: false, foot: true, kind: 'page' as const, children: [] })) });
     } else out.push(x);
   }
   return out;
@@ -105,6 +124,7 @@ let side: HTMLElement | null = null; // 側欄裡的清單（打開時才有）
 let collapse: boolean | null = null;
 function render() {
   if (!cid) cid = [...(document.querySelector('.menu a, .links a, .menu .wrap')?.attributes || [])].find((a) => a.name.startsWith('data-astro-cid'))?.name || '';
+  syncNames();
   const ft = groups(finalTree());
   const bar = document.querySelector<HTMLElement>('.nav .links');
   bar?.replaceChildren(...ft.map((x) =>
@@ -402,6 +422,7 @@ export function initNav() {
     const f = find(file);
     if (f) { f.item.foot = on; render(); }
   });
+  addEventListener('ame:names', render); // Header 的 Articles group 改了
   addEventListener('ame:cover', renderCover); // 資料夾設定裡開關「Cover」
   // What's new! 在它的設定裡開關、刪除：清單跟著變
   addEventListener('ame:blocks', () => {

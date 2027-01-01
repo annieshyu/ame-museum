@@ -18,7 +18,7 @@ export type Cfg = {
   allHalls: { file: string; key: string; name: string }[]; // 文章選分類用
   siteTitle: string; // 網站名稱
   logo: boolean; // Header 的 Logo 開關
-  groups: { article: string; photo: string; all: string; albums: { href: string; label: string }[] }; // 分組
+  groups: { article: string; photo: string; all: string; group: string; albums: { href: string; label: string }[] }; // 分組
   dateFormat: string; // 日期顯示方式
   defaultHero: string; // 預設封面照片
   goatcounter: string; // 瀏覽數服務的代碼（空白＝還沒設定）

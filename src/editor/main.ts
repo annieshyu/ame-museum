@@ -50,9 +50,8 @@ function start() {
         for (const b of (Array.isArray(j.blocks) ? j.blocks : [])) if (b?.type === 'posts' && b.hall && !CFG.blocks.some((x) => x.id === b.id)) CFG.blocks.push({ id: b.id, type: 'posts', name: '', show: b.show !== false, hall: b.hall });
         applySec('latest', j.latest || {}); applySec('all', j.all || {}); applySec('photos', j.photos || {});
       }
-      if (d.path === 'src/data/labels.json') for (const [k, g] of [['navArticle', 'article'], ['navPhoto', 'photo']] as const) if (k in j) {
-        CFG.groups[g] = j[k] || g;
-        document.querySelectorAll<HTMLElement>(`[data-group="${g}"]`).forEach((x) => (x.textContent = j[k] || g));
+      if (d.path === 'src/data/labels.json') if ('navArticle' in j) {
+        CFG.groups.group = j.navArticle || 'article'; dispatchEvent(new Event('ame:names'));
       }
       document.querySelectorAll<HTMLElement>('[data-ed]').forEach((el) => {
         const [p, f] = el.dataset.ed!.split('#');

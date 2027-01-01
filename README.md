@@ -9,14 +9,14 @@
 
 | 想做的事 | 怎麼做 |
 |---|---|
-| 改某一區的設定 | Studio 點那一列（Cover、Header、What's new!、All articles、All photography、Footer、資料夾、General）→ 網站跳到那一區並打開設定，改了馬上看得到 |
+| 改某一區的設定 | Studio 點那一列（Cover、Header、What's new!、article、photography、bookshelf、Footer、資料夾、General）→ 網站跳到那一區並打開設定，改了馬上看得到 |
 | 寫文章 | Studio 上面的 **＋ Article**，或資料夾那一列的 **＋** |
 | 發照片 | Studio 上面的 **＋ Photos**，或相簿資料夾那一列的 **＋** |
 | 改文章、相冊 | 那一列的 **⋯ → Edit**，或直接點網頁上文章的字。都是同一個編輯頁：Mac 在右邊、左邊是預覽；iPhone 從下面升起，上面切 Edit／Preview |
 | 文章的其他動作 | **⋯**：Edit、Open page、Hide、Pin、Duplicate、Delete |
 | 新增資料夾 | Studio 的 Folders 標題右邊 **＋** |
 | 資料夾的其他動作 | 按住 **≡** 拖曳排順序；**⋯**：Open page、Hide、Rename、Duplicate、Delete |
-| 資料夾出現在哪裡 | 點資料夾 → **Show in**（Cover、Header、What's new!、All articles、Footer） |
+| 資料夾出現在哪裡 | 點資料夾 → **Show in**（Cover、Header、Home、Footer；文章資料夾有兩個以上時多 What's new!） |
 | 存檔 | 會自動存；最下面的 **Save** 可以馬上存：有修改變藍、存好顯示 Saved、沒存到變紅（再按一次） |
 | 放上正式網站 | Studio 最上面 **Publish** → 再按一次確認。有修改還沒發佈時顯示 Changes not published |
 | 從 iPhone 分享進來（試做中） | Notes 或 Photos 按 Share → **AME** → 打開編輯頁，看過再按 Share |
@@ -37,7 +37,7 @@
 | 網站名稱、Logo 字樣開關 | Home → Header → Site name、Logo | [`src/data/site.json`](src/data/site.json) `title`、[`src/data/theme.json`](src/data/theme.json) `logo`（字樣圖 `public/img/ame-logo.svg`） |
 | Header 的排法、高度、底色、透明度、毛玻璃、選單分組名稱、搜尋 | Home → Header | [`src/data/theme.json`](src/data/theme.json) `navLayout`、`navAlign`、`navGap`、`navBg`、`navClear`、`search`、`look.head`；字在 [`src/data/labels.json`](src/data/labels.json) |
 | Cover 的排法、背景（照片／純色／霧光）、副標題、標題大小和顏色 | Home → Cover | [`src/data/home.json`](src/data/home.json) `hero` |
-| What's new!、All articles、All photography（View、Color、Title、Sort、Max、Card shows、Corners、Autoplay、Speed；All photography 另有 Animation、Direction） | Home → Inside → 各區 | [`src/data/home.json`](src/data/home.json) `latest`、`all`、`photos`（預設值在 `src/theme-css.ts` 的 `SECTIONS`） |
+| What's new!、article、photography（View、Color、Title、Sort、Max、Card shows、Corners、Autoplay、Speed；photography 另有 Animation、Direction） | Home → Inside → 各區 | [`src/data/home.json`](src/data/home.json) `latest`、`all`、`photos`（預設值在 `src/theme-css.ts` 的 `SECTIONS`） |
 | Footer 的排法、留白、分隔線、底色、照片、文字、連結、© | Home → Footer | [`src/data/footer.json`](src/data/footer.json) |
 | 資料夾的名稱、副標題、介紹、底色、Featured、卡片顯示什麼 | Folders → 資料夾 | [`src/content/halls/`](src/content/halls/)（底色沒選＝跟首頁那一區一樣，`src/site.ts` 的 `pageBg`） |
 | 資料夾的順序 | Folders 拖曳 ≡ | [`src/data/nav.json`](src/data/nav.json) |
@@ -53,8 +53,7 @@
 | 檔案 | 是什麼 |
 |---|---|
 | `diary.json` | about AME（翻頁小書 `book`；紙的圖在 `public/img/book/`，翻頁工具在 `public/dflip/`） |
-| `photo.json` | dear diary |
-| `text.json` | reviews |
+| `article.json` | article |
 | `album.json` | 相簿（`album`）：裡面每一篇是一本相冊，內文的照片就是相冊的照片 |
 
 ### 文章和相冊
@@ -88,7 +87,7 @@
 | `src/components/` | 小零件：文章卡片、輪播（`PostWheel.astro`、`PostGallery.astro`）、`AllArticles.astro`、資料夾頁的文章（`HallPosts.astro`）、相簿牆（`AlbumWall.astro`）、tag、影片、音樂播放器 |
 | `src/water.ts` | 封面的水波程式：只有 Cover 的背景選 Photo 時才會跑（現在是 Mist，沒有用到） |
 | `src/search.ts`、`src/pages/search.json.ts` | 搜尋（放大鏡）和它用的資料 |
-| `src/components/AllPhoto.astro`、`src/push.ts` | 首頁 All photography：所有相簿的名單＋大封面，和換照片的動畫（Slide over、Reveal、Push） |
+| `src/components/AllPhoto.astro`、`src/push.ts` | 首頁 photography：所有相簿的名單＋大封面，和換照片的動畫（Slide over、Reveal、Push） |
 | `src/components/Bookshelf.astro`、`src/bookshelf.ts`、`src/data/books.json` | 書櫃（bookshelf）：版面、抽書動作、書的資料（照順序排）；圖在 `public/img/bookshelf/`，檔名＝書的 `id` |
 | `src/styles/global.css` 的 `@view-transition` | 換頁動畫：舊頁微微縮小淡出、新頁淡入 |
 | `src/phone.ts` | 手機版面的判斷：iPhone 直拿＝手機版面；iPhone 橫拿（畫面高 500 以下）＝電腦版面，但頁首用 ≡ 側欄（Ann 12/22）。CSS 寫成 `(max-width: 833px) and (min-height: 501px)` |

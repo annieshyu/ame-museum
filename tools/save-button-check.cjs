@@ -18,7 +18,7 @@ const HOME = 'src/data/home.json', wait = (ms) => new Promise((k) => setTimeout(
       ok('側欄有一顆，沒改時是 Saved', await btn().count() === 1 && await is('Saved')); await shot('side');
       const box = await btn().boundingBox(), vh = p.viewportSize().height; ok('在最下面、按得到', box.height >= 44 && box.y + box.height <= vh && vh - box.y - box.height < 40, JSON.stringify(box));
       // 刪資料夾有 Undo 等著：按 Save 就馬上存
-      const r = p.locator('.ed-ptree .prow', { has: p.locator('.nm', { hasText: /^dear diary$/ }) }).first();
+      const r = p.locator('.ed-ptree .prow', { has: p.locator('.nm', { hasText: /^article$/ }) }).first();
       await tap(r.locator('.more')); await tap(p.locator('.ed-ctx button', { hasText: /^Delete$/ })); ok('刪除後變 Save', await is('Save')); await shot('side changed');
       ok('Undo 看得到、按得到', await p.locator('.ed-undo').evaluate((e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }));
       await tap(btn()); ok('按了就存好', await is('Saved') && S.log.length === 1, String(S.log));

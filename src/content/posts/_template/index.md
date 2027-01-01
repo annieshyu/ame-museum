@@ -1,7 +1,7 @@
 ---
 title: 新的展覽
 date: 2026-11-13
-hall: photo
+hall: article
 summary: 一句話介紹這篇。
 cover: ./cover.jpg
 ---

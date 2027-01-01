@@ -72,9 +72,9 @@ export function createBlock(hall: string): string {
 export const topicBlock = (key: string) => CFG.blocks.find((b) => b.type === 'posts' && b.id !== 'latest' && b.hall === key) ?? null;
 
 // 抽屜的標題
-const TITLE: Record<string, string> = { hero: 'Cover', posts: "What's new!", hall: 'Folder', page: 'Folder', footer: 'Footer', head: 'Header', general: 'General', allart: 'All articles', allphoto: 'All photography' };
-const FIXED_NAME = ['hero', 'footer', 'head', 'general', 'allart', 'allphoto']; // 這幾個一律用 Studio 的名稱
-const titleOf = (blk: HTMLElement) => (FIXED_NAME.includes(blk.dataset.blk!) ? TITLE[blk.dataset.blk!] : blk.dataset.name) || TITLE[blk.dataset.blk!] || 'Studio';
+const TITLE: Record<string, string> = { hero: 'Cover', posts: "What's new!", hall: 'Folder', page: 'Folder', footer: 'Footer', head: 'Header', general: 'General' };
+const FIXED_NAME = ['hero', 'footer', 'head', 'general']; // 這幾個一律用 Studio 的名稱；文章、照片那兩區＝資料夾的名稱
+const titleOf = (blk: HTMLElement) => blk.dataset.blk === 'allart' ? CFG.groups.article : blk.dataset.blk === 'allphoto' ? CFG.groups.photo : (FIXED_NAME.includes(blk.dataset.blk!) ? TITLE[blk.dataset.blk!] : blk.dataset.name) || TITLE[blk.dataset.blk!] || 'Studio';
 
 // 打開設定：寬螢幕從右邊滑出、窄螢幕從下面升起一半；網站露在旁邊／上面，改了馬上看得到
 // 按 Esc 關；iPhone 往下滑、按 ✕ 關（swipe.ts），小橫條往上拉＝放大
@@ -314,7 +314,7 @@ function postsSec(blk: HTMLElement, d: Doc): Node[] {
   const auto = layout === 'gallery' || layout === 'wheel';
   return [
     D('Layout',
-      C.choice('View', [['gallery', 'Gallery'], ['columns', 'Staggered'], ...(topic ? [['strip', 'All articles'] as [string, string]] : []), ['wheel', 'Wheel'], ['grid', 'Grid']], layout, (v) => { set('layout', v); later(); rebuild(blk); }),
+      C.choice('View', [['gallery', 'Gallery'], ['columns', 'Staggered'], ...(topic ? [['strip', CFG.groups.article] as [string, string]] : []), ['wheel', 'Wheel'], ['grid', 'Grid']], layout, (v) => { set('layout', v); later(); rebuild(blk); }),
       layout === 'wheel' ? C.slider('Cards per view', get('visible', 3), { min: 1, max: 7, def: 3, step: 1, unit: '' }, (n) => wset('visible', n, false), (n) => wset('visible', n)) : null,
       layout === 'grid' ? C.toggle('Big first card', get('bigFirst', true) !== false, (on) => { set('bigFirst', on); blk.classList.toggle('flat', !on); }) : null,
     ),
@@ -562,11 +562,11 @@ async function headPanel(): Promise<Node[]> {
       logoRow,
       phone ? searchPage : null, // iPhone 的 ≡ 裡搜尋在最上面，Mac 在最右邊
       // 分組的名字（Header、Footer、iPhone 側欄一起改）：article＝放文章的資料夾，photo＝相冊集
-      ...(['navArticle', 'navPhoto'] as const).map((k) => {
-        const g = k === 'navArticle' ? 'article' : 'photo';
-        const now = (v: string) => { CFG.groups[g] = v || g; document.querySelectorAll<HTMLElement>(`[data-group="${g}"]`).forEach((a) => (a.textContent = v || g)); };
-        return at('menu', C.textInput(k === 'navArticle' ? 'Articles group' : 'Photography group', String(getField(labels, k) || ''), g, (v) => { now(v); saveField(labels.path, k, v, 'Header'); }, '', now))[0];
-      }),
+      // 只有一個文章資料夾時沒有這一組，名稱就是資料夾的名稱（在 Folders 改）→ 不顯示
+      ...(artHalls().length > 1 ? [(() => {
+        const now = (v: string) => { CFG.groups.group = v || 'article'; dispatchEvent(new Event('ame:names')); };
+        return at('menu', C.textInput('Articles group', String(getField(labels, 'navArticle') || ''), 'article', (v) => { now(v); saveField(labels.path, 'navArticle', v, 'Header'); }, '', now))[0];
+      })()] : []),
       phone ? null : searchPage,
     ),
     D('Style',
@@ -619,7 +619,7 @@ function coverPanel(blk: HTMLElement, d: Doc): Node[] {
 // 首頁放文章的區塊共用這一個面板：What's new!（latest）、All articles（all）→ 設定項目、順序完全一樣
 //   放哪些資料夾在 Folders › 資料夾 › Show in 選（同一件事只有一個地方）
 function sectionPanel(k: SecKey, d: Doc, theme: Doc): Node[] {
-  const name = SECTIONS[k].title, L = lookIO(theme), photos = k === 'photos'; // All photography：名單＋大封面，只有一種排法；其他設定都一樣
+  const name = k === 'all' ? CFG.groups.article : k === 'photos' ? CFG.groups.photo : SECTIONS[k].title, L = lookIO(theme), photos = k === 'photos'; // All photography：名單＋大封面，只有一種排法；其他設定都一樣
   const set = (f: string, v: any) => saveField(d.path, `${k}.${f}`, v, name);
   // 網站上馬上變：改一個就整區重排一次；saveIt＝false 是拖到一半，還不存
   const o: Record<string, any> = { ...SECTIONS[k], ...Object.fromEntries(Object.keys(SECTIONS[k]).map((f) => [f, getField(d, `${k}.${f}`)]).filter(([, v]) => v !== undefined && v !== null && v !== '')) };
@@ -681,7 +681,7 @@ function sectionPanel(k: SecKey, d: Doc, theme: Doc): Node[] {
     ),
     D('Background', C.swatches('Color', String(o.bg || ''), (c) => put('bg', c), '', SECTIONS[k].bg || siteBg())),
     D('Content',
-      C.textInput('Title', String(o.title), name, (v) => { title(v); set('title', v); }, '', title),
+      C.textInput('Title', String(o.title || name), name, (v) => { title(v); set('title', v); }, '', title),
       sortRow, subCustom, countBox,
     ),
     D('Style', cornerRow, photos ? null : cards, motionRow, dirRow, subAuto),
@@ -741,11 +741,11 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
   const set = setter(d, '資料夾');
   const key = d.path.split('/').pop()!.replace(/\.json$/, '');
   const book = !!getField(d, 'book');
-  // Show in：這個資料夾出現在哪裡（一個地方一顆，可以複選）
+  // Show in：這個資料夾出現在哪裡（一個地方一顆，可以複選）；What's new! 至少要有一個資料夾，只有一個時關不掉 → 不列
   const art = !book && !getField(d, 'album'); // 放文章的資料夾：可以放進 What's new!、All articles
   const strip = () => topicBlock(key); // 在 All articles 的那一塊
   const navOn = getField(d, 'nav') !== false;
-  const places: [string, string][] = [['onCover', 'Cover'], ['nav', 'Header'], ...(getField(d, 'shelf') ? [['onHome', 'Home']] as [string, string][] : []), ...(art ? [['latest', "What's new!"], ['all', 'All articles']] as [string, string][] : []), ['footer', 'Footer']];
+  const places: [string, string][] = [['onCover', 'Cover'], ['nav', 'Header'], ...(getField(d, 'shelf') ? [['onHome', 'Home']] as [string, string][] : []), ...(art ? [...(artHalls().length > 1 ? [['latest', "What's new!"]] : []), ['all', 'Home']] as [string, string][] : []), ['footer', 'Footer']];
   const cur = { nav: navOn, onCover: (getField(d, 'onCover') ?? navOn) !== false, footer: getField(d, 'footer') !== false, onHome: getField(d, 'onHome') !== false, latest: secHalls('latest').includes(key), all: !!strip()?.show } as Record<string, boolean>;
   const showIn = C.multi('Show in', places, places.map((p) => p[0]).filter((k) => cur[k]), () => {}, (k, on) => {
     // 封面沒設定過時是跟著頁首的：只關 Header 前先記下封面現在的樣子，重建後封面才不會跟著不見
@@ -774,7 +774,7 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
       if (st) { st.show = on; showBlock(st.id, blockBase(st.id), on); dispatchEvent(new CustomEvent('ame:blocks', { detail: { id: st.id, show: on } })); }
       else if (on) CFG.blocks.push({ id: createBlock(key), type: 'posts', name: '', show: true, hall: key }); // 新的資料夾：第一次放進來
       applySec('all');
-      seeHome(on ? 'In All articles now.' : 'Out of All articles now.');
+      seeHome(on ? 'On Home now.' : 'Off Home now.');
     }
   }, (n) => `${n} place${n > 1 ? 's' : ''}`);
   let was = String(getField(d, 'name') || '');
@@ -868,7 +868,7 @@ async function generalPanel(): Promise<Node[]> {
       C.page('general:text', 'Interface text', null,
         label('prev', 'Previous', 'Previous'),
         label('next', 'Next', 'Next'),
-        label('allPosts', 'All articles page', 'All articles'),
+        artHalls().length > 1 ? label('allPosts', 'All articles page', CFG.groups.article) : null, // 只有一個文章資料夾時沒有連到這一頁
         label('allPhotos', 'Album page', 'All photos'),
         label('emptyHall', 'Empty folder', 'Nothing here yet.'),
         label('backHome', 'Back to Home', 'Home'),
