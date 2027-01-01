@@ -163,7 +163,7 @@ function row(x: NavItem, top: boolean): HTMLElement {
 }
 // ---- 資料夾裡的文章（新加的、置頂的在最上面）----
 type P = (typeof CFG.posts)[number] & { pin?: boolean };
-const hasPosts = (x: NavItem) => x.kind === 'hall';
+const hasPosts = (x: NavItem) => x.kind === 'hall' && !info(x)?.shelf; // 書櫃不放文章
 function postsOf(x: NavItem): P[] {
   if (!hasPosts(x)) return [];
   const list = (CFG.posts as P[]).filter((p) => p.hall === hallKey(x));

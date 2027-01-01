@@ -1,0 +1,11 @@
+{
+  "name": "bookshelf",
+  "en": "",
+  "tint": "#5a2a1c",
+  "order": 5,
+  "nav": true,
+  "footer": true,
+  "home": false,
+  "book": true,
+  "shelf": true
+}

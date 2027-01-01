@@ -1,0 +1,121 @@
+---
+// 書櫃：深桃木書櫃＋一本一本的書（Ann 1/2 定案的樣子）。點書抽出來，可以轉封面／書背／封底
+//   書的資料 src/data/books.json（照順序排）；圖在 public/img/bookshelf/（covers 封面、backs 封底、spines 書背、ribs 書籤帶、wall 書櫃）
+//   home＝首頁那一區：只放排得下的幾層，沒有篩選
+import books from '../data/books.json';
+import { url } from '../site';
+interface Props { home?: boolean; }
+const { home = false } = Astro.props;
+const FILTERS = [['all', 'All'], ['read', 'Read'], ['reading', 'Reading'], ['to read', 'To read']];
+---
+<div class:list={['bks', { home }]} data-bks data-base={url('img/bookshelf/')}>
+  <slot />
+  {!home && (
+    <div class="bks-filter" role="group" aria-label="Filter">
+      {FILTERS.map(([v, t]) => <button data-f={v} aria-pressed={String(v === 'all')}>{t}</button>)}
+    </div>
+  )}
+  <div class="bks-wall"></div>
+  <script type="application/json" data-books set:html={JSON.stringify(books).replace(/</g, '\\u003c')}></script>
+</div>
+<div class="bkv" data-bkv role="dialog" aria-modal="true" aria-label="Book">
+  <div class="veil"></div><div class="stage"></div><div class="info"></div>
+  <button class="x" aria-label="Close"><svg viewBox="0 0 16 16"><path d="M2 2l12 12M14 2L2 14" /></svg></button>
+</div>
+
+<script>
+  import { initBookshelf } from '../bookshelf';
+  initBookshelf();
+</script>
+
+<style is:global>
+  .bks { position: relative; background: #120a06; color: #f5f5f7; -webkit-user-select: none; user-select: none; }
+  body:has(.bks:not(.home)) .footer { margin-top: 0; } /* 書櫃直接接到頁尾，中間不留一段底色 */
+  .bks .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bks button, .bkv button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .bks button:focus-visible, .bkv button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  /* 篩選：疊在書櫃上緣的木頭上，往下滑時留在頁首下面 */
+  .bks-filter { position: sticky; top: var(--bks-top, 49px); z-index: 3; display: flex; justify-content: center; gap: 28px; height: 44px; margin-bottom: -44px; }
+  .bks-filter::before { content: ''; position: absolute; inset: 0; background: rgba(18, 10, 6, .94); opacity: 0; transition: opacity .3s; }
+  .bks-filter.on::before { opacity: 1; }
+  .bks-filter button { position: relative; font-size: var(--fs-label, 11px); font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: rgba(245, 245, 247, .66); min-height: 44px; transition: color .3s; text-shadow: 0 1px 6px rgba(0, 0, 0, .7); }
+  .bks-filter button[aria-pressed='true'] { color: #fff; }
+  /* 書櫃：簷口＋一層一層，層高配合那層最高的書；--s＝每公尺幾 px。左右木柱 --pw 寬、貼齊邊緣，中間跟著畫面變寬 */
+  .bks-wall { position: relative; overflow: hidden; }
+  .bks-wall .crown, .bks-wall .row { position: absolute; left: 0; width: 100%; }
+  .bks-wall .crown { top: 0; background: var(--crown) 0 100% / 100% var(--ch) no-repeat; }
+  .bks-wall .row { --hp: calc(100% - var(--bd)); --mw: calc(100% - var(--pw) * 2 + 2px); background: var(--boardL) 0 100% / var(--pw) var(--bd), var(--boardR) 100% 100% / var(--pw) var(--bd), var(--panelL) 0 0 / var(--pw) var(--hp), var(--panelR) 100% 0 / var(--pw) var(--hp), var(--boardM) 50% 100% / var(--mw) var(--bd), var(--panelM) 50% 0 / var(--mw) var(--hp); background-repeat: no-repeat; }
+  .bks-wall .row.first { background-image: var(--boardL), var(--boardR), var(--firstL), var(--firstR), var(--boardM), var(--firstM); }
+  .bks-wall .spine { position: absolute; transition: transform .45s cubic-bezier(.45, .05, .2, 1), opacity .45s; }
+  .bks-wall .spine.off { opacity: .13; }
+  .bks-wall .spine.out { visibility: hidden; }
+  @media (hover: hover) { .bks-wall .spine:not(.off):hover { transform: translateY(-9px); } }
+  /* 書落在背板上的影子（光從左上來） */
+  .bks-wall .cast { position: absolute; border-radius: 2px; box-shadow: calc(var(--s) * .016px) calc(var(--s) * -.002px) calc(var(--s) * .045px) calc(var(--s) * .004px) rgba(8, 4, 2, .62); transition: opacity .45s; }
+  .bks-wall .cast.off { opacity: .12; }
+  /* 書背（書架上和抽出來的是同一種畫法） */
+  .bk-sp { position: absolute; inset: 0; overflow: hidden; background: var(--c); border-radius: 2px 2px 1px 1px; }
+  .bk-sp img { width: 100%; height: 100%; display: block; -webkit-user-drag: none; }
+  .bk-sp::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .22), transparent 10%, transparent 88%, rgba(0, 0, 0, .28)); }
+  /* 去背的書、書籤帶 */
+  .bk-sp.cut { background: none; overflow: visible; } .bk-sp.cut::before { display: none; } .bk-sp.cut img { max-width: none; } .bk-sp .full { position: absolute; top: 0; opacity: 0; }
+  .bks-wall .rib { position: absolute; left: 100%; bottom: 0; height: 100%; width: auto; max-width: none; z-index: 1; pointer-events: none; }
+
+  /* ===== 抽出來 ===== */
+  .bkv { position: fixed; inset: 0; z-index: 95; visibility: hidden; color: #f5f5f7; --muted: #a1a1a6; --line: rgba(255, 255, 255, .12); }
+  .bkv.open { visibility: visible; }
+  .bkv .veil { position: absolute; inset: 0; background: rgba(17, 9, 5, .955); opacity: 0; }
+  .bkv .stage { position: absolute; inset: 0; perspective: 1700px; overflow: hidden; pointer-events: none; }
+  .bkv .box { position: absolute; transform-style: preserve-3d; transform-origin: 50% 100%; will-change: transform; }
+  .bkv .face { position: absolute; backface-visibility: hidden; }
+  .bkv .face img { max-width: none; }
+  /* 直排書：封面在書背左邊；L＝橫排書，封面在右邊 */
+  .bkv .cover { right: 100%; top: 0; height: 100%; transform-origin: 100% 50%; transform: rotateY(-90deg); border-radius: 3px 0 0 3px; overflow: hidden; background: var(--c); color: var(--k); }
+  .bkv .cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(270deg, rgba(0, 0, 0, .2), rgba(255, 255, 255, .1) 2.5%, rgba(0, 0, 0, .12) 5%, transparent 8%); }
+  .bkv .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .bkv .back { left: 100%; top: 0; height: 100%; transform-origin: 0 50%; transform: rotateY(90deg); background: var(--c); filter: brightness(.7); }
+  .bkv .back img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .bkv .L .cover { right: auto; left: 100%; transform-origin: 0 50%; transform: rotateY(90deg); border-radius: 0 3px 3px 0; }
+  .bkv .L .cover::after { transform: scaleX(-1); }
+  .bkv .L .back { left: auto; right: 100%; transform-origin: 100% 50%; transform: rotateY(-90deg); }
+  /* 還沒放封面的書：底色加書名 */
+  .bkv .ct { position: absolute; left: 9%; right: 8%; top: 7%; margin: 0; font-weight: 600; line-height: 1.16; font-size: calc(var(--h) * .082); }
+  .bkv .ct small { display: block; font-size: .62em; font-weight: 500; margin-top: .5em; }
+  .bkv .ca { position: absolute; left: 9%; bottom: 6%; margin: 0; font-size: calc(var(--h) * .036); }
+  .bkv .top { left: 0; bottom: 100%; width: 100%; transform-origin: 50% 100%; transform: rotateX(90deg); background: repeating-linear-gradient(90deg, #efe8da 0 1px, #d3cab8 1px 2.5px); border-inline: 2px solid var(--c); }
+  /* 三面都有照片的書（trio）：可以轉；接縫互相蓋住一點點 */
+  .bkv .trio { cursor: grab; touch-action: pan-y; }
+  .bkv .trio:active { cursor: grabbing; }
+  .bkv .trio .face { pointer-events: auto; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .bkv .trio .bk-sp { border-radius: 0; inset: 0 -.6px; } .bkv .trio .bk-sp::before { display: none; }
+  .bkv .trio .cover { right: calc(100% - 1px); transform-origin: calc(100% - 1px) 50%; border-radius: 0; } .bkv .trio .back { left: calc(100% - 1px); transform-origin: 1px 50%; filter: none; overflow: hidden; }
+  .bkv .trio.L .cover { right: auto; left: calc(100% - 1px); transform-origin: 1px 50%; } .bkv .trio.L .back { left: auto; right: calc(100% - 1px); transform-origin: calc(100% - 1px) 50%; }
+  .bkv .trio .cover::after { display: none; }
+  .bkv .sh { position: absolute; inset: 0; background: #05080f; opacity: 0; pointer-events: none; }
+  .bkv .bag .cover, .bkv .bag .back { background: none; } .bkv .bag .top, .bkv .bag .sh { display: none; } .bkv .bag .bk-sp { inset: 0; }
+  /* 旁邊的文字 */
+  .bkv .info { position: absolute; left: 54%; right: max(22px, calc(50% - 540px)); top: 49px; bottom: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; opacity: 0; }
+  .bkv .info > div { margin: auto 0; padding: 40px 0; width: 100%; max-width: 440px; }
+  .bkv .turn { display: flex; gap: 24px; margin: -14px 0 14px; }
+  .bkv .turn button { font-size: 14px; color: var(--muted); min-height: 44px; transition: color .3s; }
+  .bkv .turn button[aria-pressed='true'] { color: inherit; }
+  .bkv .lab { margin: 0; font-size: var(--fs-label, 11px); font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .bkv h2 { font-size: clamp(34px, 3.4vw, 48px); font-weight: 600; letter-spacing: -.02em; line-height: 1.12; margin: 14px 0 8px; }
+  .bkv .by { margin: 0; color: var(--muted); font-size: 15px; }
+  .bkv .meta { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 16px 0 0; font-size: 14px; }
+  .bkv .meta dt { color: var(--muted); } .bkv .meta dd { margin: 0; }
+  .bkv .rev { border-top: 1px solid var(--line); margin-top: 26px; padding-top: 24px; font-size: 17px; line-height: 1.85; white-space: pre-line; }
+  .bkv .src { margin: 26px 0 0; color: var(--muted); font-size: 13px; }
+  .bkv .x { position: absolute; top: 65px; right: max(22px, calc(50% - 540px)); width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, .5); color: #1b2a4a; display: grid; place-items: center; opacity: 0; z-index: 2; }
+  .bkv .x svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  @media (max-height: 500px) { .bkv .info > div { padding: 28px 0; } }
+  @media (max-width: 833px) and (min-height: 501px) {
+    .bks-filter { gap: 24px; }
+    .bkv .info { left: 22px; right: 22px; top: calc(49px + 47vh); }
+    .bkv .info > div { margin: 0; padding: 0 0 60px; max-width: none; }
+    .bkv h2 { font-size: 30px; margin-top: 10px; }
+    .bkv .x { top: calc(61px + env(safe-area-inset-top)); right: 16px; }
+  }
+  /* 後台：只蓋網站那一塊，不蓋 Studio 側欄 */
+  @media (min-width: 834px) and (min-height: 501px) { html.ed-side-on:not(.ed-side-off) .bkv { left: 260px; } }
+</style>

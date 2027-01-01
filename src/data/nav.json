@@ -11,6 +11,9 @@
     },
     {
       "file": "src/content/halls/album.json"
+    },
+    {
+      "file": "src/content/halls/bookshelf.json"
     }
   ]
 }
