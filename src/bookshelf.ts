@@ -23,8 +23,8 @@ export function initBookshelf() {
   let filter = 'all';
   const dim = () => wall.querySelectorAll<HTMLElement>('.spine, .cast').forEach((e) => e.classList.toggle('off', filter !== 'all' && B[+e.dataset.i!].status !== filter));
   // 從左木柱排到右木柱，一排滿了接下一排
-  function shelves() {
-    const unit = innerWidth < 834 ? 11.4 : 17.5, s = unit * 50, W = root!.clientWidth, kind = W < 1000 ? 'ip' : 'mac', pw = kind === 'ip' ? 22 : Math.round(0.08 * s), pad = phone() ? 8 : 14, room = W - pw * 2 - (phone() ? 18 : 30);
+  function shelves(k = 1): void {
+    const unit = (innerWidth < 834 ? 11.4 : 17.5) * k, s = unit * 50, W = root!.clientWidth, kind = W < 1000 ? 'ip' : 'mac', pw = kind === 'ip' ? 22 : Math.round(0.08 * s), pad = phone() ? 8 : 14, room = W - pw * 2 - (phone() ? 18 : 30);
     let rows: Book[][] = [[]], w = 0;
     for (const b of B) {
       b.H = Math.round(b.height * unit); b.T = Math.round(b.ratio * b.H);
@@ -35,8 +35,10 @@ export function initBookshelf() {
     const high = (r: Book[]) => Math.max(...r.map((b) => b.H)) + head + bd;
     const fill = home ? root!.clientHeight : innerHeight - (nav?.offsetHeight ?? 49); // 首頁：剛好這一區的高；自己一頁：至少到畫面底
     let extra = 0;
+    if (home && k > 0.3 && crown + high(rows[0]) > fill) return shelves(k * 0.96); // 很矮的畫面（iPhone 橫拿）：縮小到一層放得下
     if (home) { // 放得下幾層就放幾層，多的高度平均分給每一層
       let y = crown, n = 0; while (n < rows.length && (n === 0 || y + high(rows[n]) <= fill)) y += high(rows[n++]);
+      if (k >= 1 && k < 1.25 && n === 1 && fill - y > 70) return shelves(k * 1.03); // 只放得下一層又還很空：書放大一點，把高度用滿
       rows = rows.slice(0, n); extra = Math.max(0, (fill - y) / n);
     }
     let y = crown, cast = '', out = '', bg = `<div class="crown" style="height:${crown}px"></div>`;

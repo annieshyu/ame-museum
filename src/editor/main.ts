@@ -37,7 +37,7 @@ function start() {
       if (d.path === 'src/data/site.json' && typeof j.title === 'string') applyName(j.title, CFG.logo);
       // 資料夾的 Show in（Cover、All articles）和 Header 分組名稱
       const hall = CFG.hallInfo.find((x) => x.file === d.path);
-      if (hall) { applyPageBg(hall.file, j.bg || ''); hall.onCover = (j.onCover ?? j.nav) !== false; applyCoverNav(); }
+      if (hall) { applyPageBg(hall.file, j.bg || ''); hall.onCover = (j.onCover ?? j.nav) !== false; applyCoverNav(); if (hall.shelf) document.querySelector('.section.allshelf')?.toggleAttribute('hidden', j.onHome === false); }
       if (hall && (location.pathname.includes(`/hall/${hall.key}/`) || (hall.album && location.pathname.includes('/album/')))) applyHall(j);
       if (d.path === 'src/data/home.json') for (const b of CFG.blocks) {
         const gone = Array.isArray(j.blocks) && !j.blocks.some((x: any) => x?.id === b.id); // 刪掉的區塊
