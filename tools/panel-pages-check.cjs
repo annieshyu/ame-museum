@@ -46,7 +46,7 @@ const LAYOUT = () => { const P = document.querySelector('.ed-panel').getBounding
       if (phone) { const s = await p.context().newCDPSession(p), T = (type, y) => s.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 195, y }] }), r = await p.locator('.ed-dhead b').boundingBox(); await T('touchStart', r.y + 8); for (let i = 1; i <= 12; i++) { await T('touchMove', r.y + 8 + i * 27); await p.waitForTimeout(20); } await T('touchEnd'); await p.waitForTimeout(700); say(!(await p.locator('.ed-dbody').count()), 'iPhone 在下一頁往下滑：關掉 Studio'); }
       await p.context().close();
     });
-    for (const n of ['Header', 'Cover', "What's new!", 'All articles', 'All photograph', 'Footer', 'General', 0, 1, 2, 3]) jobs.push(async () => {
+    for (const n of ['Header', 'Cover', "What's new!", 'All articles', 'All photography', 'Footer', 'General', 0, 1, 2, 3]) jobs.push(async () => {
       const p = await open(phone, n), no = []; let k = 0; await walk(p, async (at) => { k++; await p.waitForFunction(() => !document.querySelector('.ed-panel').getAnimations({ subtree: true }).some((a) => a.playState === 'running')); const r = await p.evaluate(LAYOUT); if (r.length) no.push([...at, r.join('、')].join(' › ')); if (OUT) await p.screenshot({ path: `${OUT}/${W}_${n}_${at.join('_').replace(/[^\w]+/g, '-')}.png` }); });
       say(!no.length, `${W} ${typeof n === 'number' ? '第 ' + (n + 1) + ' 個資料夾' : n}：${k} 頁排版都對齊${no.length ? '　' + no.join('；') : ''}`); await p.context().close();
     });

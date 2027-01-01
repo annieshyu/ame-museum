@@ -72,7 +72,7 @@ export function createBlock(hall: string): string {
 export const topicBlock = (key: string) => CFG.blocks.find((b) => b.type === 'posts' && b.id !== 'latest' && b.hall === key) ?? null;
 
 // 抽屜的標題
-const TITLE: Record<string, string> = { hero: 'Cover', posts: "What's new!", hall: 'Folder', page: 'Folder', footer: 'Footer', head: 'Header', general: 'General', allart: 'All articles', allphoto: 'All photograph' };
+const TITLE: Record<string, string> = { hero: 'Cover', posts: "What's new!", hall: 'Folder', page: 'Folder', footer: 'Footer', head: 'Header', general: 'General', allart: 'All articles', allphoto: 'All photography' };
 const FIXED_NAME = ['hero', 'footer', 'head', 'general', 'allart', 'allphoto']; // 這幾個一律用 Studio 的名稱
 const titleOf = (blk: HTMLElement) => (FIXED_NAME.includes(blk.dataset.blk!) ? TITLE[blk.dataset.blk!] : blk.dataset.name) || TITLE[blk.dataset.blk!] || 'Studio';
 
@@ -565,7 +565,7 @@ async function headPanel(): Promise<Node[]> {
       ...(['navArticle', 'navPhoto'] as const).map((k) => {
         const g = k === 'navArticle' ? 'article' : 'photo';
         const now = (v: string) => { CFG.groups[g] = v || g; document.querySelectorAll<HTMLElement>(`[data-group="${g}"]`).forEach((a) => (a.textContent = v || g)); };
-        return at('menu', C.textInput(k === 'navArticle' ? 'Articles group' : 'Photograph group', String(getField(labels, k) || ''), g, (v) => { now(v); saveField(labels.path, k, v, 'Header'); }, '', now))[0];
+        return at('menu', C.textInput(k === 'navArticle' ? 'Articles group' : 'Photography group', String(getField(labels, k) || ''), g, (v) => { now(v); saveField(labels.path, k, v, 'Header'); }, '', now))[0];
       }),
       phone ? null : searchPage,
     ),
@@ -619,7 +619,7 @@ function coverPanel(blk: HTMLElement, d: Doc): Node[] {
 // 首頁放文章的區塊共用這一個面板：What's new!（latest）、All articles（all）→ 設定項目、順序完全一樣
 //   放哪些資料夾在 Folders › 資料夾 › Show in 選（同一件事只有一個地方）
 function sectionPanel(k: SecKey, d: Doc, theme: Doc): Node[] {
-  const name = SECTIONS[k].title, L = lookIO(theme), photos = k === 'photos'; // All photograph：名單＋大封面，只有一種排法；其他設定都一樣
+  const name = SECTIONS[k].title, L = lookIO(theme), photos = k === 'photos'; // All photography：名單＋大封面，只有一種排法；其他設定都一樣
   const set = (f: string, v: any) => saveField(d.path, `${k}.${f}`, v, name);
   // 網站上馬上變：改一個就整區重排一次；saveIt＝false 是拖到一半，還不存
   const o: Record<string, any> = { ...SECTIONS[k], ...Object.fromEntries(Object.keys(SECTIONS[k]).map((f) => [f, getField(d, `${k}.${f}`)]).filter(([, v]) => v !== undefined && v !== null && v !== '')) };
@@ -658,8 +658,8 @@ function sectionPanel(k: SecKey, d: Doc, theme: Doc): Node[] {
   };
   const cornerRow = corners(L, { latest: 'latest', all: 'allart', photos: 'photos' }[k], theme);
   const videos = C.toggle('Autoplay videos', o.video !== false, (on) => put('video', on));
-  const motionRow = !photos ? null : C.seg('Animation', [['over', 'Slide over'], ['reveal', 'Reveal'], ['push', 'Push']], o.motion || 'over', (v) => put('motion', v)); // 換照片的動畫（src/push.ts）：只有 All photograph 有
-  const dirRow = !photos ? null : C.seg('Direction', [['up', 'Up'], ['down', 'Down'], ['left', 'Left'], ['right', 'Right']], o.dir || 'up', (v) => put('dir', v)); // 慢推的方向（src/push.ts）：只有 All photograph 有
+  const motionRow = !photos ? null : C.seg('Animation', [['over', 'Slide over'], ['reveal', 'Reveal'], ['push', 'Push']], o.motion || 'over', (v) => put('motion', v)); // 換照片的動畫（src/push.ts）：只有 All photography 有
+  const dirRow = !photos ? null : C.seg('Direction', [['up', 'Up'], ['down', 'Down'], ['left', 'Left'], ['right', 'Right']], o.dir || 'up', (v) => put('dir', v)); // 慢推的方向（src/push.ts）：只有 All photography 有
   const subAuto = C.sub(true, ...toggleWith('Autoplay', o.auto === true, (on) => put('auto', on),
     C.slider('Speed', o.speed, { min: 1, max: 6, def: SECTIONS[k].speed, step: 0.5, unit: 's' }, (n) => put('speed', n, false), (n) => put('speed', n))), videos);
   // 目前的設定下沒有作用的先不顯示

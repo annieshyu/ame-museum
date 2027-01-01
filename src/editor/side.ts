@@ -119,7 +119,7 @@ function homeGroup() {
   // Inside：What's new!、All articles（加在首頁的其他區塊也放在這裡）；▶ 收合，記在這台裝置
   const latest = srow(null, "What's new!", 'sec:latest', () => openHome('sec:latest', () => secEl('latest')));
   const allArt = srow(null, 'All articles', 'allart', () => openHome('allart', () => (onHome() ? homeOnly.allart : null)));
-  const allPhoto = srow(null, 'All photograph', 'allphoto', () => openHome('allphoto', () => (onHome() ? homeOnly.allphoto : null)));
+  const allPhoto = srow(null, 'All photography', 'allphoto', () => openHome('allphoto', () => (onHome() ? homeOnly.allphoto : null)));
   const kids = h('div.sindent', {}, latest, allArt, allPhoto, list);
   const tri = h('span.car', { 'aria-hidden': 'true' }, '▶');
   const inside = srow(tri, 'Inside', 'inside', () => setInside(!!kids.hidden), [], false, false);
@@ -134,7 +134,7 @@ const INSIDE_OFF = 'ame-inside-off';
 const homeOnly = {
   head: h('div', { 'data-blk': 'head', 'data-name': 'Header', hidden: true }),
   allart: h('div', { 'data-blk': 'allart', 'data-name': 'All articles', hidden: true }),
-  allphoto: h('div', { 'data-blk': 'allphoto', 'data-name': 'All photograph', hidden: true }),
+  allphoto: h('div', { 'data-blk': 'allphoto', 'data-name': 'All photography', hidden: true }),
 };
 // Folders：標題列右邊「＋」＝新資料夾（放在最上面）
 function foldersGroup() {

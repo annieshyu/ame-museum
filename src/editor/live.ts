@@ -200,7 +200,7 @@ export async function applySec(k: SecKey, change: any = {}) {
   // 底色
   cls('toned', !!o.bg);
   for (const [n, v] of Object.entries(toneVars(o.bg || ''))) o.bg ? sec.style.setProperty(n, v) : sec.style.removeProperty(n);
-  // All photograph：名單＋大封面，只有一種排法
+  // All photography：名單＋大封面，只有一種排法
   if (k === 'photos') {
     sec.dataset.auto = o.auto === true ? 'on' : 'off'; sec.dataset.speed = String(o.speed ?? 3); sec.dataset.dir = String(o.dir || 'up'); sec.dataset.motion = String(o.motion || 'over');
     if ('sort' in change || 'custom' in change || 'count' in change || 'dir' in change || 'motion' in change) {
@@ -286,7 +286,7 @@ export function applyName(name: string, logo: boolean) {
 // ---- 資料夾頁、相簿頁自己的底色（Studio：Folders › 資料夾 › Background）----
 type Info = (typeof CFG.hallInfo)[number];
 const infoOf = (key?: string) => CFG.hallInfo.find((x) => x.key === key);
-// 沒自己選底色時：相冊＝All photograph 的底色、about AME＝全站底色、其他＝All articles 的底色（跟 site.ts 的 pageBg 同一套）
+// 沒自己選底色時：相冊＝All photography 的底色、about AME＝全站底色、其他＝All articles 的底色（跟 site.ts 的 pageBg 同一套）
 export const baseBg = (h?: Info) => (h?.book ? '' : String((h?.album ? cur.photos : cur.all).bg || ''));
 export const pageBg = (h?: Info) => h?.bg || baseBg(h);
 export const postBg = (hall?: string) => CFG.postBg || pageBg(infoOf(hall));
