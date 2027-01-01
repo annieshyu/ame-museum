@@ -70,13 +70,11 @@ const finalTree = () => tree.filter(shown).map((x) => ({ ...x, children: x.child
 type G = NavItem & { group?: 'article' | 'photo' };
 const info = (x: NavItem) => CFG.hallInfo.find((i) => i.file === x.file);
 const isArticles = (x: NavItem) => x.kind === 'hall' && !info(x)?.book && !info(x)?.album;
-// 沒有公開文章的資料夾不列在選單、頁尾（側欄照樣看得到）
-const filled = (x: NavItem) => CFG.posts.some((p) => p.hall === hallKey(x) && !p.draft);
 function groups(items: NavItem[]): G[] {
   const out: G[] = [], g = CFG.groups;
   for (const x of items) {
     if (isArticles(x)) {
-      if (!out.some((o) => o.group === 'article')) out.push({ href: g.all, label: g.article, file: 'src/data/labels.json', field: 'navArticle', off: false, foot: true, kind: 'page', children: items.filter(isArticles).flatMap((k) => [k, ...k.children]).filter(filled), group: 'article' });
+      if (!out.some((o) => o.group === 'article')) out.push({ href: g.all, label: g.article, file: 'src/data/labels.json', field: 'navArticle', off: false, foot: true, kind: 'page', children: items.filter(isArticles).flatMap((k) => [k, ...k.children]), group: 'article' });
     } else if (x.kind === 'hall' && info(x)?.album) {
       if (!out.some((o) => o.group === 'photo')) out.push({ ...x, label: g.photo, field: 'navPhoto', group: 'photo', children: g.albums.map((a) => ({ ...a, file: '', field: '', off: false, foot: true, kind: 'page' as const, children: [] })) });
     } else out.push(x);

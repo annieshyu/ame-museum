@@ -1,4 +1,4 @@
-// 選單、頁尾的資料夾連結檢查：沒有公開文章的資料夾不出現，其他都一致；文章刪除、Undo、隱藏後馬上跟著變，重新整理後還是。用法：BASE=網址 node tools/folder-links-check.cjs
+// 選單、頁尾的資料夾連結檢查：封面、頁首、頁尾、搜尋一致；文章刪光、隱藏後資料夾還在；資料夾 Hide、Show 三個地方一起變。用法：BASE=網址 node tools/folder-links-check.cjs
 const hub = require('./studio-mock-hub.cjs'), { chromium, devices } = require('playwright');
 const B = process.env.BASE || 'http://127.0.0.1:8765/ame-museum/preview/';
 (async () => {
@@ -8,14 +8,14 @@ const B = process.env.BASE || 'http://127.0.0.1:8765/ame-museum/preview/';
     const S = hub(), c = await b.newContext(phone ? { ...devices['iPhone 13'] } : { viewport: { width: 1440, height: 900 } });
     await c.addInitScript(() => localStorage.setItem('ame-token', 'x')); await c.route('https://api.github.com/**', S.route);
     const p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e) => ok('程式錯誤', false, e.message));
-    // 應該出現的＝有公開文章、Header／Footer 有開的文章資料夾
+    // 應該出現的＝Header／Footer 有開的文章資料夾，不管有沒有文章（Ann 1/2）
     const look = () => p.evaluate(() => {
       const kids = (q) => [...document.querySelectorAll(q)].map((a) => a.textContent.trim()).sort().join('/'), tops = (q) => [...document.querySelectorAll(q)].filter((a) => !a.hidden).map((a) => a.textContent.trim()).join('/');
       return { menu: kids('.nav .links li:has(> [data-group="article"]) .drop a'), side: kids('.pd-g:has([data-group="article"]) .pd-c'), foot: kids('.footer-links li:has(> [data-group="article"]) .fsub a'), cover: tops('.cover-nav a'), head: tops('.nav .links > li > a'), top: [...document.querySelectorAll('.footer-links > li > a')].map((a) => a.textContent.trim()).join('/') };
     });
     const cfg = await (await p.goto(B), p.evaluate(() => JSON.parse(document.getElementById('ed-config').textContent)));
     await p.waitForTimeout(1500);
-    const want = (posts) => cfg.nav.filter((x) => { const i = cfg.hallInfo.find((h) => h.file === x.file); return i && !i.book && !i.album && posts.some((q) => q.hall === i.key && !q.draft); });
+    const want = () => cfg.nav.filter((x) => { const i = cfg.hallInfo.find((h) => h.file === x.file); return i && !i.book && !i.album; });
     const same = async (n, posts) => { const r = await look(), w = want(posts), m = w.filter((x) => !x.off).map((x) => x.label).sort().join('/'), f = w.filter((x) => x.foot !== false).map((x) => x.label).sort().join('/'); ok(n, r.menu === m && r.side === m && r.foot === f, JSON.stringify(r)); };
     await same('一打開', cfg.posts);
     // 封面、頁首、頁尾的大項：同一份清單、同順序；沒有文章也要有 article（Ann 1/2）。資料夾在 Show in 分開設定時才會不同
@@ -38,8 +38,8 @@ const B = process.env.BASE || 'http://127.0.0.1:8765/ame-museum/preview/';
     const tap = (l) => (phone ? l.tap() : l.click());
     const act = async (id, name) => { const more = p.locator(`li[data-post="${id}"] .more`).first(); await more.scrollIntoViewIfNeeded(); await tap(more); await tap(p.locator('.ed-ctx button', { hasText: new RegExp(`^${name}$`) })); await p.waitForTimeout(250); };
     for (const [i, q] of mine.entries()) { await act(q.id, i ? 'Delete' : 'Hide'); left = i ? left.filter((x) => x !== q) : left.map((x) => (x === q ? { ...x, draft: true } : x)); }
-    await same(`${first.label} 的文章都藏起來或刪掉：馬上消失`, left);
-    if (mine.length > 1) { await tap(p.locator('.ed-undo')); await p.waitForTimeout(300); await same('Undo：回來了', [...left, mine.at(-1)]); await act(mine.at(-1).id, 'Delete'); }
+    await same(`${first.label} 的文章都藏起來或刪掉：資料夾還在`, left);
+    if (mine.length > 1) { await tap(p.locator('.ed-undo')); await p.waitForTimeout(300); await same('Undo 後一樣', [...left, mine.at(-1)]); await act(mine.at(-1).id, 'Delete'); }
     await p.reload(); await p.waitForTimeout(2500); await same('重新整理後一樣', left);
     await c.close();
   }));

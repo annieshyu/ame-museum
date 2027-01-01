@@ -25,7 +25,7 @@ export const GET: APIRoute = async () => {
       i: img ? (await getImage({ src: img, width: 160, format: 'webp' })).src : '',
     };
   }));
-  // Quick links：跟頁首選單同一份清單（article 下面只列有文章的資料夾）
+  // Quick links：跟頁首選單同一份清單
   const links = navGroups(await getNavTree()).flatMap((g) => [g, ...g.children]).map((x) => ({ t: x.label, u: x.href }));
   return new Response(JSON.stringify({ posts: items, links }), { headers: { 'Content-Type': 'application/json' } });
 };
