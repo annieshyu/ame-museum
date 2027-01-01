@@ -54,7 +54,7 @@ const stripBlocks = blocks.filter((b) => b.type === 'posts' && b.id !== 'latest'
 const allOpt = settings.home.all as any;
 // 放文章的資料夾（相冊、翻頁小書不算）：Columns 一個資料夾一欄
 const artHalls = HALL_LIST.filter((h) => !h.album && !h.book);
-// All photograph：所有相簿（設定在 home.json 的 photos）；一本公開的相簿都沒有就不出現
+// All photography：所有相簿（設定在 home.json 的 photos）；一本公開的相簿都沒有就不出現
 const photoOpt = settings.home.photos as any;
 const albumHall = HALL_LIST.find((h) => h.album);
 const albums = sortPosts(await getAlbums(), { sort: photoOpt.sort, custom: photoOpt.custom }).slice(0, IS_PREVIEW ? undefined : Number(photoOpt.count) || 50);
@@ -223,7 +223,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   })}
   {albums.length > 0 && albumHall && (
     <section class:list={['section psec allphoto', { toned: !!photoOpt.bg }]} style={photoOpt.bg ? toneVars(photoOpt.bg) : undefined} data-auto={photoOpt.auto ? 'on' : 'off'} data-speed={photoOpt.speed} data-dir={photoOpt.dir} data-motion={photoOpt.motion}>
-      <AllPhoto title={photoOpt.title} titleAttrs={ed(FILES.home, 'photos.title', 'All photograph')} albums={albums} count={Number(photoOpt.count) || 50} hall={albumHall.key} />
+      <AllPhoto title={photoOpt.title} titleAttrs={ed(FILES.home, 'photos.title', 'All photography')} albums={albums} count={Number(photoOpt.count) || 50} hall={albumHall.key} />
     </section>
   )}
   </div>

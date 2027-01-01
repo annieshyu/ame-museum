@@ -50,11 +50,11 @@ const POSTS = {
 export const SECTIONS = {
   latest: { ...POSTS, title: "What's new!" },
   all: { ...POSTS, title: 'All articles', layout: 'strip', bg: '#DDCFB5', auto: true, speed: 3 },
-  photos: { ...POSTS, title: 'All photograph', layout: 'cover', bg: '#EAEEEE', count: 50, auto: true, speed: 3, motion: 'over', dir: 'left' }, // 所有相簿：名單＋大封面
+  photos: { ...POSTS, title: 'All photography', layout: 'cover', bg: '#EAEEEE', count: 50, auto: true, speed: 3, motion: 'over', dir: 'left' }, // 所有相簿：名單＋大封面
 };
 export const viewOf = (v: unknown) => (['gallery', 'columns', 'grid', 'strip'].includes(String(v)) ? String(v) : 'wheel');
 // 一區自己的底色：底色淺就配深色字、底色深就配淺色字（怎麼選都看得清楚）
-// 釘在選色最前面的三個主題色（Ann 12/23）：網站的深藍、All articles 的米色、All photograph 的冰藍灰
+// 釘在選色最前面的三個主題色（Ann 12/23）：網站的深藍、All articles 的米色、All photography 的冰藍灰
 export const THEME_COLORS: [string, string][] = [['#0b1320', 'Navy'], ['#ddcfb5', 'Sand'], ['#eaeeee', 'Ice']];
 const MUTED: Record<string, string> = { '#0b1320': '#a1a1a6', '#ddcfb5': '#5d5444', '#eaeeee': '#5b6771' }; // Ann 定的兩個主題色：淡字色也是定好的
 export function toneVars(bg: string): Record<string, string> {

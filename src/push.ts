@@ -1,4 +1,4 @@
-// ===== 輪播「慢推」（Ann 12/24 選）：只給 All photograph 的大封面用；All articles 的動畫是定案的，不用這個 =====
+// ===== 輪播「慢推」（Ann 12/24 選）：只給 All photography 的大封面用；All articles 的動畫是定案的，不用這個 =====
 // 慢慢起步、慢慢停；不縮放、不淡入。三種動畫（Studio：Animation，外層的 data-motion；Ann 12/25 選 1、2，預設 1）：
 //   over 覆蓋：新照片滑進來蓋住舊的，舊的在下面慢慢跟著走　reveal 揭開：舊照片滑走，新的本來就在下面不動　push：一張推一張
 // 方向（Studio：Direction）寫在外層的 data-dir：up／down／left／right
