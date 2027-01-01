@@ -31,9 +31,8 @@ const heroStyle = `--hero-bg:${cover.color};--hero-text:${cover.textColor};--her
 // 封面名稱下面那一排：每個資料夾自己決定要不要出現（Studio → 資料夾 → Show in → Cover；沒設定＝跟頁首一樣）
 const onCover = (file: string) => { const hl = HALL_LIST.find((x) => x.file === file); return hl?.onCover ?? hl?.nav ?? true; };
 // 分組跟頁首一樣（Ann 12/22）：about AME｜article｜photo
-// 分組後的一項要不要出現：article 只要底下有一個資料夾開著就出現
-const coverOn = (l: any) => (l.group === 'article' ? l.children.some((c: any) => onCover(c.file)) : onCover(l.file));
-const coverNav = navGroups((await getNavTree(true)).filter((x) => x.label && (onCover(x.file) || IS_PREVIEW)));
+// 有沒有 article 看資料夾開沒開，不看有沒有文章（跟頁首、頁尾同一個規則）；後台由 editor/nav.ts 的 renderCover 重畫，規則要一樣
+const coverNav = navGroups((await getNavTree(true)).filter((x) => x.label && onCover(x.file)));
 
 const posts = await getPosts();
 const blocks = homeBlocks().filter((b) => b.opt.show || IS_PREVIEW);
@@ -86,9 +85,9 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
       <h1 class="display reveal" {...ed(FILES.home, 'hero.title', SITE.title)} aria-label={LOGO_ART && heroTitle === SITE.title ? heroTitle : undefined}>{LOGO_ART && heroTitle === SITE.title ? LOGO_TEXT : heroTitle}</h1>
       <div class="cover-rule" aria-hidden="true"></div>{/* 版面 c：名稱和三項之間的細線 */}
       {(cover.subtitle || IS_PREVIEW) && <p class:list={['lead hero-sub reveal', { 'ed-empty': !cover.subtitle }]} {...ed(FILES.home, 'hero.subtitle')}>{cover.subtitle}</p>}
-      {coverNav.length > 0 && (
+      {(coverNav.length > 0 || IS_PREVIEW) && (
         <nav class="cover-nav" aria-label="Folders">
-          {coverNav.map((l) => <a href={l.href} data-href={l.href} data-file={IS_PREVIEW ? l.file : undefined} data-group={IS_PREVIEW ? (l as any).group : undefined} hidden={!coverOn(l)}>{l.label}</a>)}
+          {coverNav.map((l) => <a href={l.href} data-href={l.href} data-group={IS_PREVIEW ? l.group : undefined}>{l.label}</a>)}
         </nav>
       )}
     </div>
