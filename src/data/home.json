@@ -45,7 +45,8 @@
     }
   ],
   "photos": {
-    "count": 50
+    "count": 50,
+    "title": "all photography"
   },
   "all": {
     "layout": "strip",
