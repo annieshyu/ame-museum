@@ -1,9 +1,7 @@
 // Studio 存的 Font、Size、Color、Corners、Header／Footer 底色，網站重建後還在不在
 // 做法：複製一份網站，把每一項都設成不是預設的值，重建，再看每一項有沒有寫進網頁。用法：node tools/look-keep-check.cjs
-const fs = require('fs'), os = require('os'), path = require('path'), { execSync } = require('child_process');
-const root = path.join(__dirname, '..'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'keep-'));
-for (const f of ['src', 'public', 'astro.config.mjs', 'package.json', 'tsconfig.json']) if (fs.existsSync(path.join(root, f))) fs.cpSync(path.join(root, f), path.join(tmp, f), { recursive: true });
-fs.symlinkSync(path.join(root, 'node_modules'), path.join(tmp, 'node_modules'));
+const fs = require('fs'), path = require('path'), { execSync } = require('child_process');
+const { SITE, add } = require('./check-env.cjs'), { copy, clean } = require('./check-site.cjs'), root = SITE, tmp = copy({ demo: false, from: SITE });
 const css = fs.readFileSync(path.join(root, 'src/theme-css.ts'), 'utf8');
 const keys = (name) => [...css.slice(css.indexOf(`export const ${name}`)).split('\n};')[0].matchAll(/(?:^|[\s,{])(\w+): '([^']+)'/g)].map((m) => [m[1], m[2]]);
 const type = keys('TYPE'), corners = keys('CORNERS');
@@ -19,6 +17,6 @@ try {
   const out = m ? m[1].replace(/html:root /g, '') : '';
   const bad = want.filter(([, w]) => !(w instanceof RegExp ? w.test(out) : out.includes(w)));
   bad.forEach(([n]) => console.log('✗', n, '存了，重建後不見'));
-  console.log(`✓ ${want.length - bad.length}　✗ ${bad.length}`);
+  add(want.length - bad.length, bad.length); console.log(`✓ ${want.length - bad.length}　✗ ${bad.length}`);
   process.exitCode = bad.length ? 1 : 0;
-} finally { fs.rmSync(tmp, { recursive: true, force: true }); } // 只刪自己剛複製的那一份
+} finally { clean(tmp); } // 只刪自己剛複製的那一份

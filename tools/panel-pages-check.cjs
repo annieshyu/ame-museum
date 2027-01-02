@@ -1,7 +1,7 @@
 // Studio 面板的下一頁（›）檢查：進出、名稱、捲動位置、打到一半的字、右邊的灰字、往下滑關閉、重畫後還在同一頁、排版（對齊、沒有換行）
 // 用法：node tools/panel-pages-check.cjs [截圖資料夾]   BASE=網址 可檢查真網址（假登入，不會存）
 const { chromium, devices } = require('playwright'), { goPage, path, walk } = require('./studio-pages.cjs');
-const BASE = process.env.BASE || 'http://localhost:8765/preview/', OUT = process.argv[2];
+const { BASE } = require('./check-env.cjs'), OUT = process.argv[2];
 let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log(`${ok ? '✓' : '✗'} ${t}`); };
 const PG = '.ed-pg:not([hidden])';
 // 一頁的排版：每一列左右都離邊 16、沒有換行、沒有超出卡片

@@ -1,6 +1,6 @@
 // Save 鍵檢查：側欄、設定面板最下面都有；改了變藍、按了馬上存、存好變 Saved、沒存到變紅再按會存；不按也會自動存。用法：BASE=網址 node tools/save-button-check.cjs
 const hub = require('./studio-mock-hub.cjs'), { chromium, devices } = require('playwright');
-const B = process.env.BASE || 'http://127.0.0.1:8765/ame-museum/preview/', SHOT = process.env.SHOT; // SHOT=資料夾：順便截圖
+const { BASE: B } = require('./check-env.cjs'), SHOT = process.env.SHOT; // SHOT=資料夾：順便截圖
 const HOME = 'src/data/home.json', wait = (ms) => new Promise((k) => setTimeout(k, ms));
 (async () => {
   const b = await chromium.launch(); let bad = 0;

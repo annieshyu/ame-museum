@@ -1,7 +1,7 @@
 // 封面檢查：AME museum 有沒有對準封面標題的位置、有沒有壓到細線（含 iPhone 狀態列晚一步出現、轉向、捲動後回來、字型慢、重新整理）
 // 用法：node tools/cover-check.cjs [截圖資料夾]   BASE=網址 可檢查真網址
 const { chromium, devices } = require('playwright');
-const BASE = process.env.BASE || 'http://localhost:8765/preview/', OUT = process.argv[2];
+const { BASE } = require('./check-env.cjs'), OUT = process.argv[2];
 const UP = { width: 393, height: 852 }, SIDE = { width: 852, height: 393 }, MAC = { width: 1440, height: 900 };
 const A = { top: 59, bottom: 34, left: 0, right: 0 }, L = { top: 0, bottom: 21, left: 59, right: 59 }, NO = { top: 0, bottom: 0, left: 0, right: 0 };
 let bad = 0;

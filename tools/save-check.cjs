@@ -1,7 +1,7 @@
 // 存檔檢查：每種修改做一次，然後「馬上重新整理」「馬上關掉再打開」「存好後重新整理（網站還沒重建）」，看修改還在不在
 // 用有記憶的假 GitHub（存進去的讀得回來），不會存到真的 GitHub。用法：BASE=網址 node tools/save-check.cjs
-const hub = require('./studio-mock-hub.cjs'), fs = require('fs'), path = require('path'), { chromium, devices } = require('playwright');
-const R = path.resolve(__dirname, '..') + '/', B = process.env.BASE || 'http://127.0.0.1:8765/ame-museum/preview/';
+const hub = require('./studio-mock-hub.cjs'), fs = require('fs'), { chromium, devices } = require('playwright');
+const { BASE: B, SITE: R } = require('./check-env.cjs');
 const wait = (p, ms) => new Promise((k) => setTimeout(k, ms));
 const until = async (f, ms = 6000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await wait(0, 100); } return false; };
 (async () => {
@@ -52,7 +52,7 @@ const until = async (f, ms = 6000) => { const t = Date.now(); while (Date.now() 
   const S2 = async (f, opt = {}) => { const S = hub(), ctx = await br.newContext({ viewport: { width: 1440, height: 900 }, ...opt }); await ctx.addInitScript(() => localStorage.setItem('ame-token', 'x')); await ctx.route('https://api.github.com/**', S.route); const open = async () => { const p = await ctx.newPage(); await p.goto(B); await p.waitForSelector('.ed-ptree li', { state: 'attached' }); await wait(p, 500); return p; }; try { await f(S, open); } catch (e) { ok('其他情況', false, e.message.split('\n')[0]); } await ctx.close(); };
   if (!process.env.ONLY) jobs.push(
     () => S2(async (S, open) => { const p = await open(); await pick(p, row(p, 'article'), 'Delete'); await wait(p, 1500); await p.locator('.ed-undo').click(); await wait(p, 1500); ok('Delete 後 Undo：沒有刪、沒有剩', S.file(D) !== null && (await names(p)).some((n) => n.startsWith('article')) && !(await p.evaluate(() => localStorage.getItem('ame-unsaved'))), String(S.log)); }),
-    () => S2(async (S, open) => { const p = await open(); S.fail = 500; await pick(p, row(p, 'article'), 'Hide'); await until(async () => /Not saved/.test(await p.locator('.ed-bar').innerText())); await p.close(); S.fail = 0; const q = await open(); ok('斷線沒存成功 → 關掉 → 再打開會接著存', (await names(q)).includes('article Hidden') && await until(() => S.json(D).nav === false)); }),
+    () => S2(async (S, open) => { const p = await open(); S.fail = 500; await pick(p, row(p, 'article'), 'Hide'); await until(async () => /Not saved/.test(await p.locator('.ed-bar').innerText())); await p.close(); S.fail = 0; const q = await open(); ok('斷線沒存成功 → 關掉 → 再打開會接著存', await until(async () => (await names(q)).includes('article Hidden')) && await until(() => S.json(D).nav === false)); }),
     () => S2(async (S, open) => { const a = await open(), b = await open(); await a.locator('.srow[data-key="hero"]').click(); await b.bringToFront(); S.commits.o = { parent: S.head, files: { ...S.commits[S.head].files, [HOME]: JSON.stringify({ ...S.json(HOME), other: 1 }) } }; await cases['Cover › Dim'].do(a); await until(() => S.json(HOME).hero.dim === 70); const k = 'z' + ++S.n; S.commits[k] = { parent: S.head, files: { ...S.commits[S.head].files, [HOME]: JSON.stringify({ ...S.json(HOME), phone: 1 }) } }; S.head = k; await cases["What's new! › Title"].do(b); await until(() => S.json(HOME).latest?.title === 'hello'); const j = S.json(HOME); ok('另一台裝置剛改的不會被蓋掉', j.phone === 1 && j.hero.dim === 70 && j.latest.title === 'hello', JSON.stringify([j.phone, j.hero.dim, j.latest.title])); }),
   );
   let i = 0; await Promise.all(Array.from({ length: 4 }, async () => { while (i < jobs.length) await jobs[i++](); }));

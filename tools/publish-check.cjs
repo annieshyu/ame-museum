@@ -1,7 +1,7 @@
 // 檢查 Publish 狀態列：有沒發佈的修改要提示、沒有就不提示；已是最新時不重複發佈；文章 ⋯ 沒有重複的 Post
 // 用法：BASE=網址 node tools/publish-check.cjs（假登入，GitHub 的呼叫全部換成假的，不會真的發佈）
 const { chromium, devices } = require('playwright');
-const B = process.env.BASE || 'http://localhost:8765/ame-museum/preview/';
+const { BASE: B } = require('./check-env.cjs');
 let bad = 0;
 const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? '✓' : '✗', n, x); };
 (async () => {
@@ -17,6 +17,7 @@ const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? '✓' : '✗', n, 
     const text = () => p.locator('.ed-st span').textContent();
     const sent = () => log.filter((x) => x.includes('dispatches')).length;
     await p.goto(B, { waitUntil: 'load' }); await p.waitForTimeout(1500);
+    await p.waitForFunction(() => document.querySelector('.ed-st span')?.textContent === 'Changes not published', null, { timeout: 6000 }).catch(() => {}); // 等它問完版本
     ok(n + ' 有修改沒發佈：有提示', (await text()) === 'Changes not published' && await p.locator('.ed-st .ed-dot.new').count() === 1, await text());
     if (n === 'iPhone') {
       ok('iPhone Studio 鈕也有藍點', await p.locator('.ed-mbar .ed-dot.new').count() === 1);
