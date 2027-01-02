@@ -33,7 +33,7 @@ function ballOf(ctx: CanvasRenderingContext2D, src: string) {
 export function initBookshelf() {
   const root = document.querySelector<HTMLElement>('[data-bks]'), view = document.querySelector<HTMLElement>('[data-bkv]');
   if (!root || !view) return;
-  const B: Book[] = JSON.parse(root.querySelector('[data-books]')!.textContent!), base = root.dataset.base!, home = root.classList.contains('home');
+  const B: Book[] = JSON.parse(root.querySelector('[data-books]')!.textContent!), base = root.dataset.base!;
   document.body.append(view); // 放到最外層，才蓋得住頁首
   const wall = root.querySelector<HTMLElement>('.bks-wall')!, bar = root.querySelector<HTMLElement>('.bks-filter');
   const q = (c: string) => view.querySelector<HTMLElement>(c)!, stage = q('.stage'), info = q('.info'), shut = q('.x'), veil = q('.veil');
@@ -46,8 +46,8 @@ export function initBookshelf() {
   let filter = 'all';
   const dim = () => wall.querySelectorAll<HTMLElement>('.spine, .cast').forEach((e) => e.classList.toggle('off', !FIT[filter](B[+e.dataset.i!])));
   // 從左木柱排到右木柱，一排滿了接下一排
-  function shelves(k = 1): void {
-    const unit = (innerWidth < 834 ? 11.4 : 17.5) * k, s = unit * 50, W = root!.clientWidth, kind = W < 1000 ? 'ip' : 'mac', pw = kind === 'ip' ? 22 : Math.round(0.08 * s), pad = phone() ? 8 : 14, room = W - pw * 2 - (phone() ? 18 : 30);
+  function shelves(): void {
+    const unit = innerWidth < 834 ? 11.4 : 17.5, s = unit * 50, W = root!.clientWidth, kind = W < 1000 ? 'ip' : 'mac', pw = kind === 'ip' ? 22 : Math.round(0.08 * s), pad = phone() ? 8 : 14, room = W - pw * 2 - (phone() ? 18 : 30);
     let rows: Book[][] = [[]], w = 0;
     for (const b of B) {
       b.H = Math.round(b.height * unit); b.T = Math.round(b.ratio * b.H);
@@ -56,17 +56,10 @@ export function initBookshelf() {
     }
     const bd = Math.round(0.03 * s), ch = Math.round(0.3 * s * 0.66), crown = Math.round(0.178 * s * 0.66), head = phone() ? 40 : 58;
     const high = (r: Book[]) => Math.max(...r.map((b) => b.H)) + head + bd;
-    const fill = home ? root!.clientHeight : innerHeight - (nav?.offsetHeight ?? 49) - (bar?.offsetHeight ?? 0); // 首頁：剛好這一區的高；自己一頁：至少到畫面底
-    let extra = 0;
-    if (home && k > 0.3 && crown + high(rows[0]) > fill) return shelves(k * 0.96); // 很矮的畫面（iPhone 橫拿）：縮小到一層放得下
-    if (home) { // 放得下幾層就放幾層，多的高度平均分給每一層
-      let y = crown, n = 0; while (n < rows.length && (n === 0 || y + high(rows[n]) <= fill)) y += high(rows[n++]);
-      if (k >= 1 && k < 1.25 && n === 1 && fill - y > 70) return shelves(k * 1.03); // 只放得下一層又還很空：書放大一點，把高度用滿
-      rows = rows.slice(0, n); extra = Math.max(0, (fill - y) / n);
-    }
+    const fill = innerHeight - (nav?.offsetHeight ?? 49) - (bar?.offsetHeight ?? 0); // 書櫃至少到畫面底
     let y = crown, cast = '', out = '', bg = `<div class="crown" style="height:${crown}px"></div>`;
     rows.forEach((r, i) => {
-      const h = high(r) + extra, floor = y + h - bd; let x = pw + pad;
+      const h = high(r), floor = y + h - bd; let x = pw + pad;
       bg += `<div class="row${i ? '' : ' first'}" style="top:${px(y)};height:${px(h)}"></div>`; y += h;
       for (const b of r) {
         const at = B.indexOf(b), pos = `left:${px(x)};top:${px(floor - b.H)};width:${b.T}px;height:${b.H}px`; x += b.T + 1.5;
@@ -75,7 +68,7 @@ export function initBookshelf() {
       }
     });
     const tall = Math.max(...B.map((b) => b.H)) + head + bd;
-    if (!home) for (; y < fill; y += tall) bg += `<div class="row" style="top:${px(y)};height:${tall}px"></div>`; // 書還沒排滿畫面時，往下補空的層架
+    for (; y < fill; y += tall) bg += `<div class="row" style="top:${px(y)};height:${tall}px"></div>`; // 書還沒排滿畫面時，往下補空的層架
     wall.style.cssText = `height:${px(y)};--s:${s};--bd:${bd}px;--ch:${ch}px;--pw:${pw}px;` + PARTS.map((t) => `--${t}:url(${base}wall/${kind}-${t}.webp)`).join(';');
     wall.innerHTML = bg + cast + out; dim();
     near?.disconnect(); near = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { preload(B[+(e.target as HTMLElement).dataset.i!]); near!.unobserve(e.target); } }), { rootMargin: '30% 0px' });
@@ -92,8 +85,6 @@ export function initBookshelf() {
   });
   const stick = () => { if (!bar) return; const h = nav?.offsetHeight ?? 49; root.style.setProperty('--bks-top', h + 'px'); };
   stick();
-  // 首頁：捲到書櫃那一區，頁首換成書櫃的配色
-  if (home) new IntersectionObserver((es) => document.documentElement.classList.toggle('shelf-lit', es.at(-1)!.isIntersecting), { rootMargin: '-49% 0px -50% 0px' }).observe(root.closest('.section')!);
 
   // ---- 抽出來 ----
   let open: { b: Book; el: HTMLElement; p: Path; th: number } | null = null, busy = false, anims: Animation[] = [], wait = false, closing = false; // wait＝還在抽出來時就按了關，抽完馬上放回去
@@ -204,10 +195,13 @@ export function initBookshelf() {
   addEventListener('keydown', (e) => { if (e.key === 'Escape') putBack(); });
 
   // 寬度變了（轉向、拉視窗、打開 Studio 側欄）才重排；書打開時捲軸消失的那幾 px 不算
-  let lastW = 0, lastH = 0;
+  let lastW = 0;
   const fit = () => {
-    const w = root.clientWidth, h = home ? root.clientHeight : 0; if (!w || (w === lastW && h === lastH) || (open && Math.abs(w - lastW) < 24 && h === lastH)) return;
-    lastW = w; lastH = h; if (open) reset(open.b); stick(); shelves();
+    const w = root.clientWidth, narrow = open && Math.abs(w - lastW) < 24; if (!w || w === lastW || narrow) return;
+    lastW = w; if (open) reset(open.b); stick(); shelves();
   };
   new ResizeObserver(fit).observe(root); fit();
+  // 從首頁點某一本進來（#book-編號）：捲到那本，抽出來
+  const want = +(location.hash.match(/^#book-(\d+)$/)?.[1] ?? 0), hit = want && wall.querySelector<HTMLElement>(`.spine[data-i="${B.findIndex((b) => b.id === want)}"]`);
+  if (hit) { history.replaceState(null, '', location.pathname + location.search); hit.scrollIntoView({ block: 'center', behavior: 'instant' }); setTimeout(() => pull(hit), 450); }
 }

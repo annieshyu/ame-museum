@@ -196,3 +196,9 @@ body:has(main.page-toned) .nav.nav.nav.nav { background: var(--bg); backdrop-fil
 .tags.center { justify-content: center; }
 .tags button { border: 0; background: none; padding: 4px 0; font: inherit; color: var(--muted); cursor: pointer; transition: color 0.3s ease; }
 @media (hover: hover) { .tags button:hover { color: var(--text); } }
+
+/* 書櫃的頁首配色：跟木頭同一個色系（書櫃那一頁、首頁捲到書櫃那一區時） */
+html:is(.shelf-lit, :has(.bks)) { --shelf-bg: #1d0d08; --shelf-ink: #f1e6d6; }
+html body .nav.nav.nav.nav { transition: background .45s, border-color .45s; }
+html:is(.shelf-lit, :has(.bks)) body .nav.nav.nav.nav, html:is(.shelf-lit, :has(.bks)) body .nav .drop { background: var(--shelf-bg) !important; backdrop-filter: none !important; border-bottom-color: transparent !important; }
+html:is(.shelf-lit, :has(.bks)) body .nav :is(.brand, .links a, button) { color: var(--shelf-ink) !important; }

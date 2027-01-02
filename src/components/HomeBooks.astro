@@ -1,0 +1,59 @@
+---
+// 首頁的書櫃入口：精選的書封面朝外排在一層木架上（Ann 1/2 選的 C）。點書＝進書櫃並抽出那一本
+//   主角＝books.json 裡 featured 的書；還沒有精選時，先放 DEFAULT 這幾本
+import books from '../data/books.json';
+import { url } from '../site';
+interface Props { href: string; }
+const { href } = Astro.props;
+const DEFAULT = [46, 70, 58, 71], img = url('img/bookshelf/');
+const all = books.filter((b) => b.cover), picked = all.filter((b) => (b as { featured?: boolean }).featured);
+const show = picked.length ? picked : DEFAULT.map((id) => all.find((b) => b.id === id)!).filter(Boolean);
+const tall = Math.max(...show.map((b) => b.height)), wide = show.slice(0, 4).reduce((n, b) => n + b.width, 0);
+---
+<div class="hb" data-hb style={`--tall:${tall};--wide:${wide};--gaps:${Math.min(3, show.length - 1)};--panel:url(${img}wall/mac-panelM.webp);--wood:url(${img}wall/mac-crown.webp)`}>
+  <div class="hb-row" data-hb-row>
+    {show.map((b) => (
+      <a class="hb-book" href={`${href}#book-${b.id}`} aria-label={`${b.title} ${b.sub}`.trim()} style={`--w:${b.width};--h:${b.height}`} draggable="false">
+        <img src={`${img}covers/${b.id}.webp`} alt="" loading="lazy" decoding="async" draggable="false" />
+      </a>
+    ))}
+  </div>
+</div>
+
+<script>
+  // 捲到這一區，頁首換成書櫃的深木色；iPhone 一開始停在中間那本，兩邊都看得到書
+  const hb = document.querySelector<HTMLElement>('[data-hb]');
+  if (hb) {
+    new IntersectionObserver((es) => document.documentElement.classList.toggle('shelf-lit', es.at(-1)!.isIntersecting), { rootMargin: '-49% 0px -50% 0px' }).observe(hb.closest('.section')!);
+    const row = hb.querySelector<HTMLElement>('[data-hb-row]')!; let w = 0;
+    new ResizeObserver(() => {
+      if (row.clientWidth === w || !row.clientWidth) return; w = row.clientWidth;
+      const b = row.children[row.children.length >> 1] as HTMLElement | undefined;
+      row.scrollTo({ left: b && innerWidth < 834 && innerHeight > 500 ? b.offsetLeft + b.offsetWidth / 2 - w / 2 : 0, behavior: 'instant' });
+    }).observe(row);
+  }
+</script>
+
+<style>
+  /* --u＝每公分幾 px：高度放得下最高的書，寬度放得下前四本 */
+  .hb { --f: 84px; --g: 32px; --side: max(22px, calc((100% - 1080px) / 2)); position: relative; flex: 1; min-height: 0; overflow: hidden; container-type: size;
+    background: linear-gradient(rgba(10, 4, 2, .5), rgba(10, 4, 2, 0) 32%), radial-gradient(90% 90% at 50% 40%, transparent 40%, rgba(8, 3, 1, .62)), var(--panel) 50% 0 / auto 130%; }
+  .hb::after { content: ''; position: absolute; inset: auto 0 0; height: var(--f); background: linear-gradient(#0000 60%, #0007), var(--wood) 50% 100% / 2200px auto; box-shadow: 0 -1px 0 #8a4a30, 0 -14px 26px -6px #0009; }
+  .hb-row { --u: min(calc((100cqh - var(--f)) * .8 / var(--tall)), calc((min(1080px, 100cqw - 44px) - var(--g) * var(--gaps)) / var(--wide))); position: absolute; z-index: 1; inset: 0 0 calc(var(--f) - 2px); display: flex; align-items: flex-end; gap: var(--g); padding: 0 var(--side); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; scroll-padding: 0 var(--side); scroll-snap-type: x proximity; }
+  .hb-row::-webkit-scrollbar { display: none; }
+  .hb-book { position: relative; flex: none; width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); scroll-snap-align: start; transition: transform .45s cubic-bezier(.22, 1, .36, 1); -webkit-tap-highlight-color: transparent; }
+  .hb-book:first-child { margin-left: auto; } .hb-book:last-child { margin-right: auto; }
+  .hb-book img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 1px 2px 2px 1px; box-shadow: 0 0 1px #0008, 10px -2px 26px #0009, 0 6px 12px #000a; }
+  /* 書背那一側的壓線和光 */
+  .hb-book::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(0, 0, 0, .22), rgba(255, 255, 255, .12) 1.6%, rgba(0, 0, 0, .14) 3.4%, transparent 6%, transparent 94%, rgba(0, 0, 0, .12)); }
+  .hb-book:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+  @media (hover: hover) { .hb-book:hover { transform: translateY(-10px); } }
+  /* iPhone 直拿：一次一本，兩邊露出前後本 */
+  @media (max-width: 833px) and (min-height: 501px) {
+    .hb { --f: 64px; --g: 28px; --side: 18cqw; }
+    .hb-row { --u: min(calc((100cqh - var(--f)) * .74 / var(--tall)), calc(68cqw / 21)); scroll-snap-type: x mandatory; scroll-padding: 0; }
+    .hb-book { scroll-snap-align: center; }
+  }
+  @media (max-height: 500px) { .hb { --f: 34px; --g: 24px; } .hb-row { --u: calc((100cqh - var(--f)) * .9 / var(--tall)); } }
+  @media (prefers-reduced-motion: reduce) { .hb-book { transition: none; } }
+</style>

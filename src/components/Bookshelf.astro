@@ -1,20 +1,15 @@
 ---
 // 書櫃：深桃木書櫃＋一本一本的書（Ann 1/2 定案的樣子）。點書抽出來，可以轉封面／書背／封底
 //   書的資料 src/data/books.json（照順序排）；圖在 public/img/bookshelf/（covers 封面、backs 封底、spines 書背、ribs 書籤帶、wall 書櫃）
-//   home＝首頁那一區：只放排得下的幾層，沒有篩選
 import books from '../data/books.json';
 import { url } from '../site';
-interface Props { home?: boolean; }
-const { home = false } = Astro.props;
 const FILTERS = [['all', 'All'], ['featured', 'Featured'], ['read', 'Read'], ['unread', 'Unread']];
 ---
-<div class:list={['bks', { home }]} data-bks data-base={url('img/bookshelf/')}>
+<div class="bks" data-bks data-base={url('img/bookshelf/')}>
   <slot />
-  {!home && (
-    <div class="bks-filter" role="group" aria-label="Filter">
-      {FILTERS.map(([v, t]) => <button data-f={v} aria-pressed={String(v === 'all')}>{t}</button>)}
-    </div>
-  )}
+  <div class="bks-filter" role="group" aria-label="Filter">
+    {FILTERS.map(([v, t]) => <button data-f={v} aria-pressed={String(v === 'all')}>{t}</button>)}
+  </div>
   <div class="bks-wall"></div>
   <script type="application/json" data-books set:html={JSON.stringify(books).replace(/</g, '\\u003c')}></script>
 </div>
@@ -30,15 +25,10 @@ const FILTERS = [['all', 'All'], ['featured', 'Featured'], ['read', 'Read'], ['u
 
 <style is:global>
   .bks { position: relative; background: #120a06; color: #f5f5f7; -webkit-user-select: none; user-select: none; }
-  body:has(.bks:not(.home)) .footer { margin-top: 0; } /* 書櫃直接接到頁尾，中間不留一段底色 */
+  body:has(.bks) .footer { margin-top: 0; } /* 書櫃直接接到頁尾，中間不留一段底色 */
   .bks .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bks button, .bkv button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .bks button:focus-visible, .bkv button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-  /* 書櫃的頁首配色：跟木頭同一個色系（書櫃那一頁、首頁捲到書櫃那一區時） */
-  html:is(.shelf-lit, :has(.bks:not(.home))) { --shelf-bg: #1d0d08; --shelf-ink: #f1e6d6; }
-  html body .nav.nav.nav.nav { transition: background .45s, border-color .45s; }
-  html:is(.shelf-lit, :has(.bks:not(.home))) body .nav.nav.nav.nav, html:is(.shelf-lit, :has(.bks:not(.home))) body .nav .drop { background: var(--shelf-bg) !important; backdrop-filter: none !important; border-bottom-color: transparent !important; }
-  html:is(.shelf-lit, :has(.bks:not(.home))) body .nav :is(.brand, .links a, button) { color: var(--shelf-ink) !important; }
   /* 篩選：頁首下面同一條，字跟選單一樣；往下滑時留著 */
   .bks-filter { position: sticky; top: var(--bks-top, 49px); z-index: 3; display: flex; justify-content: center; gap: 32px; height: 42px; background: var(--shelf-bg); color: var(--shelf-ink); }
   .bks-filter button { font-size: 13px; text-transform: lowercase; opacity: .5; min-height: 42px; transition: opacity .3s; }
