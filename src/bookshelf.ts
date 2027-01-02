@@ -1,12 +1,34 @@
-// 書櫃：排書、篩選、抽書、轉三面（版面和樣子在 components/Bookshelf.astro）
-type Book = { id: number; title: string; sub: string; author: string; translator: string; publisher: string; status: string; color: string; ink: string; ratio: number; height: number; width: number; ltr?: boolean; cover?: boolean; coverFrom?: string; back?: boolean; cut?: number[]; ribbon?: boolean; review: string;
+// 書櫃：排書、篩選、抽書、轉四面（版面和樣子在 components/Bookshelf.astro）
+type Book = { id: number; title: string; sub: string; author: string; translator: string; publisher: string; status: string; color: string; ink: string; ratio: number; height: number; width: number; ltr?: boolean; cover?: boolean; coverFrom?: string; back?: boolean; cut?: number[]; ribbon?: boolean; review: string; featured?: boolean;
   H: number; T: number }; // ratio＝書背寬÷高；height、width＝封面的公分；cut＝去背的書（圖比書背寬）；H、T＝畫面上的高和書背寬
-type Path = { H: number; T: number; W: number; cx: number; by: number; pose: (x: number) => string; eye: string[]; frames: (a: number) => Keyframe[] };
+type Path = { mid: number; ey: number; H: number; T: number; W: number; cx: number; by: number; pose: (x: number) => string; eye: string[]; frames: (a: number) => Keyframe[] };
 const PARTS = ['crown', ...['first', 'panel', 'board'].flatMap((t) => ['L', 'M', 'R'].map((c) => t + c))];
-const VIEW = ['Front', 'Spine', 'Back'];
+const VIEW = ['Front', 'Spine', 'Back', 'Pages'];
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const phone = () => innerWidth < 834 && innerHeight > 500; // 跟全站同一條線（iPhone 直拿）
 const px = (v: number) => v.toFixed(2) + 'px';
+
+// 立體的木球：每一點算出對到木紋的哪裡，加上光；轉幾度就畫幾度
+function ballOf(ctx: CanvasRenderingContext2D, src: string) {
+  const N = 256, W = 1024, H = 512, cv = ctx.canvas, im = new Image(), out = ctx.createImageData(N, N), lon = new Float32Array(N * N), row = new Int32Array(N * N), lit = new Float32Array(N * N), spec = new Float32Array(N * N);
+  cv.width = cv.height = N; let tex: Uint8ClampedArray | null = null, last = 0;
+  const tilt = 0.42, R = N / 2 - 1, ct = Math.cos(tilt), st = Math.sin(tilt), l = [-0.46, 0.66, 0.6], h = [-0.26, 0.38, 0.89];
+  for (let j = 0, i = 0; j < N; j++) for (let k = 0; k < N; k++, i++) {
+    const x = (k + 0.5 - N / 2) / R, y = (N / 2 - j - 0.5) / R, r = Math.hypot(x, y); out.data[i * 4 + 3] = 255 * Math.max(0, Math.min(1, (1 - r) * R + 0.5));
+    const z = Math.sqrt(Math.max(0, 1 - r * r)), Y = y * ct + z * st, Z = z * ct - y * st; // 往前傾一點，看得到球頂
+    lon[i] = (Math.atan2(x, Z) / (2 * Math.PI)) * W + W * 4; row[i] = Math.min(H - 1, Math.floor((Math.acos(Math.max(-1, Math.min(1, Y))) / Math.PI) * H)) * W;
+    const d = Math.max(0, x * l[0] + y * l[1] + z * l[2]), s = Math.max(0, x * h[0] + y * h[1] + z * h[2]);
+    lit[i] = 0.2 + 1.12 * d + 0.16 * Math.max(0, x * 0.7 - y * 0.6) * (1 - z); spec[i] = 150 * s ** 90 + 34 * s ** 12 + 46 * (1 - z) ** 4 * Math.max(0, y * 0.5 - x * 0.3 + 0.35);
+  }
+  function draw(deg: number) {
+    last = deg; if (!tex) return; const o = out.data, off = (deg / 360) * W;
+    for (let i = 0, n = N * N; i < n; i++) { if (!o[i * 4 + 3]) continue; const u = (((lon[i] - off) % W) + W) % W, a = u | 0, f = u - a, p = (row[i] + a) * 4, t = (row[i] + ((a + 1) % W)) * 4; for (let c = 0; c < 3; c++) o[i * 4 + c] = (tex[p + c] * (1 - f) + tex[t + c] * f) * lit[i] + spec[i] * (c === 2 ? 0.86 : 1); }
+    ctx.putImageData(out, 0, 0);
+  }
+  im.onload = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!; g.drawImage(im, 0, 0, W, H); tex = g.getImageData(0, 0, W, H).data; draw(last); };
+  if (innerWidth > 833) im.src = src;
+  return { draw };
+}
 
 export function initBookshelf() {
   const root = document.querySelector<HTMLElement>('[data-bks]'), view = document.querySelector<HTMLElement>('[data-bkv]');
@@ -20,8 +42,9 @@ export function initBookshelf() {
 
   // ---- 書架 ----
   const spine = (b: Book, full = false) => `<div class="bk-sp face${b.cut ? ' cut' : ''}"><img src="${img('spines', b)}" alt="" draggable="false"${b.cut ? ` style="margin-left:${-b.cut[0] * 100}%;width:${b.cut[1] * 100}%"` : ''}>${b.cut && full ? `<img class="full" src="${img('spines', b, 'b')}" alt="" draggable="false" style="left:${-b.cut[2] * 100}%;width:${b.cut[3] * 100}%">` : ''}${full ? '<i class="sh"></i>' : ''}</div>`;
+  const FIT: Record<string, (b: Book) => boolean> = { all: () => true, featured: (b) => !!b.featured, read: (b) => b.status === 'read', unread: (b) => b.status !== 'read' };
   let filter = 'all';
-  const dim = () => wall.querySelectorAll<HTMLElement>('.spine, .cast').forEach((e) => e.classList.toggle('off', filter !== 'all' && B[+e.dataset.i!].status !== filter));
+  const dim = () => wall.querySelectorAll<HTMLElement>('.spine, .cast').forEach((e) => e.classList.toggle('off', !FIT[filter](B[+e.dataset.i!])));
   // 從左木柱排到右木柱，一排滿了接下一排
   function shelves(k = 1): void {
     const unit = (innerWidth < 834 ? 11.4 : 17.5) * k, s = unit * 50, W = root!.clientWidth, kind = W < 1000 ? 'ip' : 'mac', pw = kind === 'ip' ? 22 : Math.round(0.08 * s), pad = phone() ? 8 : 14, room = W - pw * 2 - (phone() ? 18 : 30);
@@ -83,14 +106,20 @@ export function initBookshelf() {
   }
   const tf = (x: number, y: number, z: number, s: number, rx: number, ry: number) => `translate3d(${x}px,${y}px,${z}px) scale(${s}) rotateX(${rx}deg) rotateY(${ry}deg)`;
   const front = (b: Book) => (b.ltr ? -68 : 68); // 看封面的角度；書背 0，封底是反方向
-  const views = (b: Book) => [front(b), 0, -front(b)];
+  const views = (b: Book) => [front(b), 0, -front(b), 180];
+  const near360 = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180; // 差幾度：走近的那一邊
+  // 立體球（只有電腦版）：左右拖＝書跟著轉；點左半邊、右半邊＝轉到隔壁那一面
+  const orb = q('.orb'), ink = orb.querySelector('canvas')!.getContext('2d')!;
+  const orbSize = (b: Book, vh: number) => (b.back && innerWidth > 833 && vh > 560 ? Math.round(Math.min(104, vh * 0.115)) : 0);
+  const sphere = ballOf(ink, `${base}wall/ball.webp`);
   // 抽出來的過程：書頂先往外倒 → 往前抽離書架 → 邊移動邊轉成封面
   function path(b: Book, el: HTMLElement): Path {
-    const o = view!.getBoundingClientRect(), r = el.getBoundingClientRect(), vw = o.width, vh = o.height, H = (phone() ? vh * 0.36 : Math.min(vh * 0.62, 520)) * Math.min(1, (0.8 * b.height) / b.width), s = b.H / H, T = b.T / s, W = (H * b.width) / b.height, a0 = front(b), rad = Math.PI / 180;
+    const o = view!.getBoundingClientRect(), r = el.getBoundingClientRect(), vw = o.width, vh = o.height, ball = orbSize(b, vh), H = (phone() ? vh * 0.36 : Math.min(vh * 0.62, 520, ball ? vh - 49 - 88 - ball : 1e4)) * Math.min(1, (0.8 * b.height) / b.width), s = b.H / H, T = b.T / s, W = (H * b.width) / b.height, a0 = front(b), rad = Math.PI / 180;
     const cx = r.left - o.left + r.width / 2, by = r.top - o.top + r.height;
-    const mid = phone() ? vw / 2 : Math.max(vw * 0.3, vw / 2 - 540 + W * 0.62), at = (x: number) => mid + (W * Math.sin(x * rad)) / 2, ey = phone() ? 49 + vh * 0.43 : vh / 2 + 24 + H / 2;
+    const mid = phone() ? vw / 2 : Math.max(vw * 0.3, vw / 2 - 540 + W * 0.62), at = (x: number) => mid + (W * Math.sin(x * rad)) / 2, ey = phone() ? 49 + vh * 0.43 : ball ? 49 + (vh - 49 - H - ball - 40) / 2 + H : vh / 2 + 24 + H / 2;
+    orb.style.cssText = ball ? `left:${px(mid - ball / 2)};top:${px(ey + 40)};width:${ball}px;height:${ball}px` : 'display:none';
     const pose = (x: number) => tf(at(x) - cx, ey - by, (W / 2) * (Math.cos(x * rad) - Math.cos(a0 * rad)), 1, 0, x); // 轉軸在書的正中間，跟拿著真的書轉一樣
-    return { H, T, W, cx, by, pose, eye: [`${cx}px ${by - r.height / 2}px`, '50% 50%'], frames: (a) => [
+    return { H, T, W, cx, by, mid, ey, pose, eye: [`${cx}px ${by - r.height / 2}px`, '50% 50%'], frames: (a) => [
       { transform: tf(0, 0, 0, s, 0, 0), offset: 0 },
       { transform: tf(0, 0, 18, s, -11, 0), offset: 0.2, easing: 'cubic-bezier(.4,0,.5,1)' },
       { transform: tf((at(a) - cx) * 0.06, -14, 210, s, -5, Math.sign(a || a0) * 8), offset: 0.46, easing: 'cubic-bezier(.45,0,.2,1)' },
@@ -99,11 +128,12 @@ export function initBookshelf() {
   }
   function build(b: Book, el: HTMLElement) {
     const p = path(b, el);
-    stage.innerHTML = `<div class="box${b.ltr ? ' L' : ''}${b.back ? ' trio' : ''}${b.cut ? ' bag' : ''}" style="left:${p.cx - p.T / 2}px;top:${p.by - p.H}px;width:${p.T}px;height:${p.H}px;--h:${p.H}px;--c:${b.color};--k:${b.ink}">${spine(b, true)}<div class="face cover" style="width:${p.W}px">${b.cover ? `<img src="${img('covers', b)}" alt="" draggable="false">` : `<p class="ct">${esc(b.title)}<small>${esc(b.sub)}</small></p><p class="ca">${esc(b.author)}</p>`}<i class="sh"></i></div><div class="face back" style="width:${p.W}px">${b.back ? `<img src="${img('backs', b)}" alt="" draggable="false">` : ''}<i class="sh"></i></div><div class="face top" style="height:${p.W}px"></div></div>`;
+    stage.innerHTML = `<div class="box${b.ltr ? ' L' : ''}${b.back ? ' trio' : ''}${b.cut ? ' bag' : ''}" style="left:${p.cx - p.T / 2}px;top:${p.by - p.H}px;width:${p.T}px;height:${p.H}px;--h:${p.H}px;--c:${b.color};--k:${b.ink}">${spine(b, true)}<div class="face cover" style="width:${p.W}px">${b.cover ? `<img src="${img('covers', b)}" alt="" draggable="false">` : `<p class="ct">${esc(b.title)}<small>${esc(b.sub)}</small></p><p class="ca">${esc(b.author)}</p>`}<i class="sh"></i></div><div class="face back" style="width:${p.W}px">${b.back ? `<img src="${img('backs', b)}" alt="" draggable="false">` : ''}<i class="sh"></i></div><div class="face pages" style="transform:translateZ(${-p.W}px) rotateY(180deg);${b.cut ? 'background:#dcd6c8' : `background-image:url(${base}wall/pages.webp)`}"><i class="sh"></i></div><div class="face top" style="height:${p.W}px"></div></div>`;
+    stage.insertAdjacentHTML('beforeend', b.back ? `<div class="grab" style="left:${p.mid - p.W * 0.62}px;top:${p.ey - p.H}px;width:${p.W * 1.24}px;height:${p.H}px"></div>` : ''); // 書轉到很窄的那一面時，旁邊也拖得到
     return p;
   }
-  // 三個面的明暗：正對著是 0，越側面越暗（順序：書背、封面、封底）
-  const shade = (b: Book, x: number) => { const d = (v: number) => 0.5 * (1 - Math.max(0, v)) ** 1.3, k = b.ltr ? -1 : 1, r = (x * Math.PI) / 180; return [d(Math.cos(r)), d(k * Math.sin(r)), d(-k * Math.sin(r))]; };
+  // 三個面的明暗：正對著是 0，越側面越暗（順序：書背、封面、封底、書口）
+  const shade = (b: Book, x: number) => { const d = (v: number) => 0.5 * (1 - Math.max(0, v)) ** 1.3, k = b.ltr ? -1 : 1, r = (x * Math.PI) / 180; return [d(Math.cos(r)), d(k * Math.sin(r)), d(-k * Math.sin(r)), d(-Math.cos(r))]; };
   const light = (b: Book, x: number, out: boolean, o: KeyframeAnimationOptions) => shades().map((e, i) => { const s = shade(b, x)[i], z = shade(b, 0)[i]; return e.animate([{ opacity: out ? z : s }, { opacity: out ? s : z }], { fill: 'both', easing: 'ease-in-out', ...o }); });
   // 先把這本的三面都準備好再抽，途中才不會閃出別的顏色（最多等 0.6 秒）
   const ready = () => Promise.race([Promise.all([...box().querySelectorAll('img')].map((i) => i.decode().catch(() => 0))), new Promise((f) => setTimeout(f, 600))]);
@@ -123,42 +153,48 @@ export function initBookshelf() {
     await ready(); if (open !== mine) return;
     view!.classList.add('open'); el.classList.add('out'); cast(b, false); lock(true);
     const D = still.matches ? 1 : 1250;
-    anims = [box().animate(p.frames(front(b)), { duration: D, fill: 'both' }), eye(p.eye[0], p.eye[1], { duration: D * 0.6, delay: D * 0.4 }), fade(veil, 0, 1, { duration: D * 0.5, delay: D * 0.34 }), fade(info, 0, 1, { duration: D * 0.4, delay: D * 0.76 }), fade(shut, 0, 1, { duration: D * 0.4, delay: D * 0.76 }), ...seam(1, { duration: D * 0.25, delay: D * 0.3 }), ...light(b, front(b), true, { duration: D * 0.5, delay: D * 0.46 })];
+    anims = [box().animate(p.frames(front(b)), { duration: D, fill: 'both' }), eye(p.eye[0], p.eye[1], { duration: D * 0.6, delay: D * 0.4 }), fade(veil, 0, 1, { duration: D * 0.5, delay: D * 0.34 }), fade(info, 0, 1, { duration: D * 0.4, delay: D * 0.76 }), fade(shut, 0, 1, { duration: D * 0.4, delay: D * 0.76 }), fade(orb, 0, 1, { duration: D * 0.4, delay: D * 0.76 }), ...seam(1, { duration: D * 0.25, delay: D * 0.3 }), ...light(b, front(b), true, { duration: D * 0.5, delay: D * 0.46 })];
     try { await Promise.all(anims.map((a) => a.finished)); } catch { return; } // 途中換了畫面大小＝取消
     busy = false; if (wait) return putBack();
     if (b.back) { turn(mine.th); anims.shift()!.cancel(); anims = anims.filter((a) => { const sh = ((a.effect as KeyframeEffect).target as Element).matches('.sh'); if (sh) a.cancel(); return !sh; }); }
     shut.focus({ preventScroll: true });
   }
-  // 三面都有照片的書：左右拖，或按 Front／Spine／Back，轉著看
+  // 三面都有照片的書：左右拖，或按 Front／Spine／Back／Pages，轉著看
   function turn(x: number) {
-    open!.th = x; box().style.transform = open!.p.pose(x);
+    open!.th = x; box().style.transform = open!.p.pose(x); sphere.draw(x); orb.setAttribute('aria-valuenow', String(Math.round(near360(x))));
     const s = shade(open!.b, x); shades().forEach((e, i) => (e.style.opacity = String(s[i])));
-    const v = views(open!.b), n = v.indexOf(v.reduce((a, c) => (Math.abs(c - x) < Math.abs(a - x) ? c : a)));
+    const v = views(open!.b), n = v.indexOf(v.reduce((a, c) => (Math.abs(near360(c - x)) < Math.abs(near360(a - x)) ? c : a)));
     info.querySelectorAll('.turn button').forEach((e, i) => e.setAttribute('aria-pressed', String(i === n)));
   }
   function turnTo(n: number) {
     if (busy || !open) return; cancelAnimationFrame(raf);
-    const from = open.th, to = views(open.b)[n], D = still.matches ? 1 : 420 + Math.abs(to - from) * 6, t0 = performance.now();
+    const from = open.th, to = from + near360(views(open.b)[n] - from), D = still.matches ? 1 : 420 + Math.abs(to - from) * 6, t0 = performance.now();
     const f = (t: number) => { const k = Math.min(1, Math.max(0, (t - t0) / D)); turn(from + ((to - from) * (1 - Math.cos(Math.PI * k))) / 2); if (k < 1) raf = requestAnimationFrame(f); };
     raf = requestAnimationFrame(f);
   }
-  const soft = (x: number) => { const o = Math.abs(x) - 68; return o <= 0 ? x : Math.sign(x) * (68 + 18 * (1 - Math.exp(-o / 18))); }; // 轉到底會越來越緊，不會突然卡住
   // 放手後順著力道再滑一段，停在哪就在哪
   function glide(v: number) {
     cancelAnimationFrame(raf); if (still.matches) return; let t0 = performance.now();
-    const f = (t: number) => { const dt = Math.min(40, Math.max(0, t - t0)); t0 = t; v *= Math.exp(-dt / 260); let x = open!.th + v * dt; if (Math.abs(x) > 68) { v *= Math.exp(-dt / 40); x += (Math.sign(x) * 68 - x) * (1 - Math.exp(-dt / 120)); } turn(x); if (Math.abs(v) > 0.004 || Math.abs(x) > 68.2) raf = requestAnimationFrame(f); };
+    const f = (t: number) => { const dt = Math.min(40, Math.max(0, t - t0)); t0 = t; v *= Math.exp(-dt / 260); turn(open!.th + v * dt); if (Math.abs(v) > 0.004) raf = requestAnimationFrame(f); };
     raf = requestAnimationFrame(f);
   }
   stage.onpointerdown = (e) => { if (busy || !open?.b.back) return; cancelAnimationFrame(raf); drag = { x: e.clientX, th: open.th, id: e.pointerId, v: 0, lx: e.clientX, t: performance.now() }; stage.setPointerCapture(e.pointerId); };
-  stage.onpointermove = (e) => { if (!drag || e.pointerId !== drag.id) return; const n = performance.now(), dt = Math.max(4, n - drag.t); drag.v = 0.6 * drag.v + (0.4 * (e.clientX - drag.lx)) / dt; drag.t = n; drag.lx = e.clientX; turn(soft(drag.th + (e.clientX - drag.x) * (phone() ? 0.42 : 0.3))); };
+  stage.onpointermove = (e) => { if (!drag || e.pointerId !== drag.id) return; const n = performance.now(), dt = Math.max(4, n - drag.t); drag.v = 0.6 * drag.v + (0.4 * (e.clientX - drag.lx)) / dt; drag.t = n; drag.lx = e.clientX; turn(drag.th + (e.clientX - drag.x) * (phone() ? 0.42 : 0.3)); }; // 可以一直轉，繞一圈 360 度
   stage.onpointerup = stage.onpointercancel = (e) => { if (!drag || e.pointerId !== drag.id) return; const v = performance.now() - drag.t > 90 ? 0 : Math.max(-0.5, Math.min(0.5, drag.v * (phone() ? 0.42 : 0.3))); drag = null; glide(v); };
+  let roll: { x: number; x0: number; th: number; v: number; t: number; moved: boolean } | null = null;
+  const step = (d: number) => { const at = views(open!.b), to = at.map((a) => ({ a, g: near360(a - open!.th) * d })).filter((o) => o.g > 8).sort((a, b) => a.g - b.g)[0]; turnTo(at.indexOf(to ? to.a : at[0])); };
+  orb.onpointerdown = (e) => { if (busy || !open) return; cancelAnimationFrame(raf); orb.setPointerCapture(e.pointerId); roll = { x: e.clientX, x0: e.clientX, th: open.th, v: 0, t: performance.now(), moved: false }; };
+  orb.onpointermove = (e) => { if (!roll) return; const n = performance.now(), k = 360 / (Math.PI * orb.clientWidth); if (Math.abs(e.clientX - roll.x0) > 4) roll.moved = true; if (!roll.moved) return; roll.v = 0.6 * roll.v + (0.4 * (e.clientX - roll.x) * k) / Math.max(4, n - roll.t); roll.x = e.clientX; roll.t = n; turn(roll.th + (e.clientX - roll.x0) * k); };
+  orb.onpointerup = (e) => { if (!roll) return; const r = roll, o = orb.getBoundingClientRect(); roll = null; if (r.moved) glide(performance.now() - r.t > 90 ? 0 : Math.max(-0.7, Math.min(0.7, r.v))); else step(e.clientX < o.left + o.width / 2 ? -1 : 1); };
+  orb.onpointercancel = () => (roll = null);
+  orb.onkeydown = (e) => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && open && !busy) { e.preventDefault(); step(d); } };
   info.onclick = (e) => { const n = (e.target as HTMLElement).dataset.v; if (n) turnTo(+n); };
   function reset(b: Book) { view!.classList.remove('open'); clear(); stage.innerHTML = ''; lock(false); cast(b, true); open = null; busy = closing = wait = false; }
   async function putBack() {
     if (busy || !open) { wait = !!open && !closing; return; }
-    busy = closing = true; wait = false; const { b, el, th, p } = open; cancelAnimationFrame(raf); drag = null; clear();
+    busy = closing = true; wait = false; const { b, el, p } = open, th = near360(open.th); cancelAnimationFrame(raf); drag = null; clear();
     const D = still.matches ? 1 : 1000, n = p.frames(th).map((f) => ({ transform: f.transform, offset: 1 - (f.offset as number), easing: 'cubic-bezier(.4,0,.3,1)' })).reverse();
-    anims = [box().animate(n, { duration: D, fill: 'both' }), eye(p.eye[1], p.eye[0], { duration: D * 0.6 }), fade(info, 1, 0, { duration: D * 0.2 }), fade(shut, 1, 0, { duration: D * 0.2 }), fade(veil, 1, 0, { duration: D * 0.5, delay: D * 0.15 }), ...seam(0, { duration: D * 0.25, delay: D * 0.5 }), ...light(b, th, false, { duration: D * 0.5 })];
+    anims = [box().animate(n, { duration: D, fill: 'both' }), eye(p.eye[1], p.eye[0], { duration: D * 0.6 }), fade(info, 1, 0, { duration: D * 0.2 }), fade(shut, 1, 0, { duration: D * 0.2 }), fade(orb, 1, 0, { duration: D * 0.2 }), fade(veil, 1, 0, { duration: D * 0.5, delay: D * 0.15 }), ...seam(0, { duration: D * 0.25, delay: D * 0.5 }), ...light(b, th, false, { duration: D * 0.5 })];
     try { await Promise.all(anims.map((a) => a.finished)); } catch { return; }
     el.classList.remove('out'); reset(b); el.focus({ preventScroll: true });
     requestAnimationFrame(() => { el.style.transition = ''; el.style.transform = ''; });
