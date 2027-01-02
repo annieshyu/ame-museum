@@ -146,7 +146,7 @@ export function initBookshelf() {
     const D = still.matches ? 1 : 1250;
     anims = [box().animate(p.frames(front(b)), { duration: D, fill: 'both' }), eye(p.eye[0], p.eye[1], { duration: D * 0.6, delay: D * 0.4 }), fade(veil, 0, 1, { duration: D * 0.5, delay: D * 0.34 }), fade(info, 0, 1, { duration: D * 0.4, delay: D * 0.76 }), fade(shut, 0, 1, { duration: D * 0.4, delay: D * 0.76 }), fade(orb, 0, 1, { duration: D * 0.4, delay: D * 0.76 }), ...seam(1, { duration: D * 0.25, delay: D * 0.3 }), ...light(b, front(b), true, { duration: D * 0.5, delay: D * 0.46 })];
     try { await Promise.all(anims.map((a) => a.finished)); } catch { return; } // 途中換了畫面大小＝取消
-    busy = false; if (wait) return putBack();
+    busy = false; arrived(); if (wait) return putBack();
     if (b.back) { turn(mine.th); anims.shift()!.cancel(); anims = anims.filter((a) => { const sh = ((a.effect as KeyframeEffect).target as Element).matches('.sh'); if (sh) a.cancel(); return !sh; }); }
     shut.focus({ preventScroll: true });
   }
@@ -182,7 +182,7 @@ export function initBookshelf() {
   info.onclick = (e) => { const n = (e.target as HTMLElement).dataset.v; if (n) turnTo(+n); };
   function reset(b: Book) { view!.classList.remove('open'); clear(); stage.innerHTML = ''; lock(false); cast(b, true); open = null; busy = closing = wait = false; }
   async function putBack() {
-    if (busy || !open) { wait = !!open && !closing; return; }
+    arrived(); if (busy || !open) { wait = !!open && !closing; return; }
     busy = closing = true; wait = false; const { b, el, p } = open, th = near360(open.th); cancelAnimationFrame(raf); drag = null; clear();
     const D = still.matches ? 1 : 1000, n = p.frames(th).map((f) => ({ transform: f.transform, offset: 1 - (f.offset as number), easing: 'cubic-bezier(.4,0,.3,1)' })).reverse();
     anims = [box().animate(n, { duration: D, fill: 'both' }), eye(p.eye[1], p.eye[0], { duration: D * 0.6 }), fade(info, 1, 0, { duration: D * 0.2 }), fade(shut, 1, 0, { duration: D * 0.2 }), fade(orb, 1, 0, { duration: D * 0.2 }), fade(veil, 1, 0, { duration: D * 0.5, delay: D * 0.15 }), ...seam(0, { duration: D * 0.25, delay: D * 0.5 }), ...light(b, th, false, { duration: D * 0.5 })];
@@ -190,18 +190,25 @@ export function initBookshelf() {
     el.classList.remove('out'); reset(b); el.focus({ preventScroll: true });
     requestAnimationFrame(() => { el.style.transition = ''; el.style.transform = ''; });
   }
-  wall.onclick = (e) => { const el = (e.target as HTMLElement).closest<HTMLElement>('.spine'); if (el && !el.classList.contains('off')) pull(el); };
+  wall.onclick = (e) => { const el = (e.target as HTMLElement).closest<HTMLElement>('.spine'); if (el && !el.classList.contains('off')) { arrived(); pull(el); } };
   shut.onclick = veil.onclick = putBack;
   addEventListener('keydown', (e) => { if (e.key === 'Escape') putBack(); });
+
+  // 從首頁點某一本進來（#book-編號）：捲到那本，抽出來。抽到一半寬度變了（Studio 側欄剛打開）會重排，排好再抽一次；抽好了才拿掉網址的編號
+  let want = +(location.hash.match(/^#book-(\d+)$/)?.[1] ?? 0), due = 0;
+  function arrived() { if (want) history.replaceState(null, '', location.pathname + location.search); want = 0; clearTimeout(due); }
+  function arrive() {
+    const at = () => wall.querySelector<HTMLElement>(`.spine[data-i="${B.findIndex((b) => b.id === want)}"]`);
+    if (!want || !at()) return;
+    at()!.scrollIntoView({ block: 'center', behavior: 'instant' }); clearTimeout(due); due = window.setTimeout(() => { const el = at(); if (el) pull(el); }, 450);
+  }
 
   // 寬度變了（轉向、拉視窗、打開 Studio 側欄）才重排；書打開時捲軸消失的那幾 px 不算
   let lastW = 0;
   const fit = () => {
     const w = root.clientWidth, narrow = open && Math.abs(w - lastW) < 24; if (!w || w === lastW || narrow) return;
-    lastW = w; if (open) reset(open.b); stick(); shelves();
+    lastW = w; if (open) reset(open.b); stick(); shelves(); arrive();
   };
   new ResizeObserver(fit).observe(root); fit();
-  // 從首頁點某一本進來（#book-編號）：捲到那本，抽出來
-  const want = +(location.hash.match(/^#book-(\d+)$/)?.[1] ?? 0), hit = want && wall.querySelector<HTMLElement>(`.spine[data-i="${B.findIndex((b) => b.id === want)}"]`);
-  if (hit) { history.replaceState(null, '', location.pathname + location.search); hit.scrollIntoView({ block: 'center', behavior: 'instant' }); setTimeout(() => pull(hit), 450); }
+  arrive();
 }
