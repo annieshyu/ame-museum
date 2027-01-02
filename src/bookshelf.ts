@@ -31,9 +31,9 @@ export function initBookshelf() {
       if (w + b.T + 2 > room) { rows.push([]); w = 0; }
       rows.at(-1)!.push(b); w += b.T + 2;
     }
-    const bd = Math.round(0.03 * s), ch = Math.round(0.3 * s * 0.66), crown = Math.round(0.178 * s * 0.66 + (home ? 0 : 54)), head = phone() ? 40 : 58;
+    const bd = Math.round(0.03 * s), ch = Math.round(0.3 * s * 0.66), crown = Math.round(0.178 * s * 0.66), head = phone() ? 40 : 58;
     const high = (r: Book[]) => Math.max(...r.map((b) => b.H)) + head + bd;
-    const fill = home ? root!.clientHeight : innerHeight - (nav?.offsetHeight ?? 49); // 首頁：剛好這一區的高；自己一頁：至少到畫面底
+    const fill = home ? root!.clientHeight : innerHeight - (nav?.offsetHeight ?? 49) - (bar?.offsetHeight ?? 0); // 首頁：剛好這一區的高；自己一頁：至少到畫面底
     let extra = 0;
     if (home && k > 0.3 && crown + high(rows[0]) > fill) return shelves(k * 0.96); // 很矮的畫面（iPhone 橫拿）：縮小到一層放得下
     if (home) { // 放得下幾層就放幾層，多的高度平均分給每一層
@@ -67,8 +67,10 @@ export function initBookshelf() {
     const f = (e.target as HTMLElement).closest('button')?.dataset.f; if (!f) return; filter = f;
     bar.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.f === f))); dim();
   });
-  const stick = () => { if (!bar) return; const h = nav?.offsetHeight ?? 49; root.style.setProperty('--bks-top', h + 'px'); bar.classList.toggle('on', scrollY > 8); };
-  addEventListener('scroll', stick, { passive: true }); stick();
+  const stick = () => { if (!bar) return; const h = nav?.offsetHeight ?? 49; root.style.setProperty('--bks-top', h + 'px'); };
+  stick();
+  // 首頁：捲到書櫃那一區，頁首換成書櫃的配色
+  if (home) new IntersectionObserver((es) => document.documentElement.classList.toggle('shelf-lit', es.at(-1)!.isIntersecting), { rootMargin: '-49% 0px -50% 0px' }).observe(root.closest('.section')!);
 
   // ---- 抽出來 ----
   let open: { b: Book; el: HTMLElement; p: Path; th: number } | null = null, busy = false, anims: Animation[] = [], wait = false, closing = false; // wait＝還在抽出來時就按了關，抽完馬上放回去
