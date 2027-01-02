@@ -19,7 +19,7 @@ const CASES = [
   ['compose', '照片的地點資料（GPS）沒刪掉', 'src/editor/exif.ts', 'if (!drop) parts.push(', 'parts.push(', /GPS/, { env: { ONLY: '文章插 ' } }],
   ['studio-effect', 'Footer 的字級滑桿沒有作用', 'src/editor/live.ts', "set('--footer-size', String(num(j.size, 100) / 100));", '', /Size .*網站沒有變/, { args: ['Footer', 'mac'], env: { ONLY: 'Size' } }],
   ['studio-isolation', '改 Footer 字級，頁首跟著變淡', 'src/editor/live.ts', "set('--footer-size', String(num(j.size, 100) / 100));", "set('--footer-size', String(num(j.size, 100) / 100)); document.querySelector<HTMLElement>('.nav')!.style.opacity = num(j.size, 100) === 100 ? '' : '.5';", /Size/, { args: ['Footer'], env: { ONLY: 'Size' } }],
-  ['studio-motion', 'Speed 改了還是一樣快', 'src/components/AllArticles.astro', '(Number(rail.dataset.speed) || 4)', '4', /All articles Autoplay/, { args: ['mac'] }],
+  ['studio-motion', 'Speed 改了還是一樣快', 'src/components/AllArticles.astro', 'Number(rail.dataset.speed) || 4', '4', /article.*Autoplay/i, { args: ['mac'] }],
   ['look-keep', '圓角存了，重建後不見', 'src/theme-css.ts', 'out.push(`${sel}{--radius:${radiusCss(c)}}`)', 'void 0', /Corners 存了，重建後不見/],
 ];
 (async () => {

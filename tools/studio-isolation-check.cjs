@@ -34,7 +34,7 @@ const SIG = () => {
   return out;
 };
 // 一直在變的（輪播位置等）不算：前後兩次本來就不一樣的那幾格
-const diffs = (a, b, noisy) => { const d = {}; for (const k in a) if (k in b && a[k] !== b[k] && !noisy.has(k)) { const p = k.split('|').pop(); (d[p] ||= []).push(k.split('|')[0].split('>').slice(-2).join('>') + ` ${a[k]} → ${b[k]}`); } return d; };
+const diffs = (a, b, noisy) => { const d = {}; for (const k in a) if (k in b && a[k] !== b[k] && !noisy.has(k) && !AUTO(k)) { const p = k.split('|').pop(); (d[p] ||= []).push(k.split('|')[0].split('>').slice(-2).join('>') + ` ${a[k]} → ${b[k]}`); } return d; };
 // 每種設定可以動到的外觀屬性；其他的動了＝沒切乾淨
 const allow = (c) => { const l = (c.lab || '') + ' ' + c.kind; const A = new Set();
   if (c.kind === 'color' || /Color|Background|顏色|底色/.test(l)) ['color', 'background-color', '-webkit-text-fill-color'].forEach((x) => A.add(x));
@@ -44,7 +44,12 @@ const allow = (c) => { const l = (c.lab || '') + ' ' + c.kind; const A = new Set
   if (/Blur|毛玻璃/.test(l)) ['backdrop-filter', 'background-color'].forEach((x) => A.add(x));
   if (/Photo (color|tone)|照片/.test(l)) A.add('filter');
   if (/Mist|Dim|暗/.test(l)) ['opacity', 'filter', 'background-color'].forEach((x) => A.add(x));
+  if (/^Photo text/.test(l)) ['color', '-webkit-text-fill-color', 'font-family', 'font-weight', 'font-style', 'letter-spacing'].forEach((x) => A.add(x)); // 整組樣子一起換（theme-css.ts 的 PHOTO_TEXT）
+  if (/^Featured/.test(l)) A.add('opacity'); // 關掉的區塊在 Studio 裡會變淡
+  if (/^Background Color/.test([c.cat, c.lab].join(' '))) A.add('backdrop-filter'); // 底色變淺色時，頁首會改成實心（aa-lit）
   return A; };
+// 相簿名單：輪播換到哪本，那本的名字就變亮（自己在動，不是設定帶的）→ 只有這裡的文字顏色不比
+const AUTO = (k) => (/\.ap-name/.test(k) && /\|(color|-webkit-text-fill-color)$/.test(k)) || /\.totop.*\|opacity$/.test(k); // totop＝回到最上面的鍵，捲動才出現
 // 這一頁的每個設定（藏起來的條件選項也算）
 const LIST = () => {
   const out = []; let cat = '';
@@ -78,10 +83,11 @@ const LIST = () => {
       if (i % PN !== PI - 1 || !`${ctrls[i].cat} ${ctrls[i].lab}`.includes(process.env.ONLY || '')) continue;
       if (i) await open(name);
       const c = ctrls[i];
-      await goPage(p, c.at); await show(); await p.evaluate(LIST);
+      await show(); await goPage(p, c.at); await show(); // 先把藏起來的列打開，不然沒填 Subtitle 時進不去它的下一頁
+      await p.evaluate(LIST);
       const row = await p.evaluateHandle((n) => document.querySelector(`.ed-pg:not([hidden]) [data-n="${n}"]`), c.n);
       if (!(await row.evaluate((e) => !!e))) { add(0, 1); console.log('✗	找不到這一列 ' + c.lab); continue; } await row.evaluate((e) => e.scrollIntoView({ block: 'center' }));
-      const n0 = await p.evaluate(SIG); await p.waitForTimeout(1500); const before = await p.evaluate(SIG); const noisy = new Set(); for (const k in n0) if (n0[k] !== before[k]) noisy.add(k);
+      let before, noisy; const look = async () => { const n0 = await p.evaluate(SIG); await p.waitForTimeout(1500); before = await p.evaluate(SIG); noisy = new Set(); for (const k in n0) if (n0[k] !== before[k]) noisy.add(k); }; await look();
       let note = '';
       try {
         if (c.kind === 'sw') await row.evaluate((e) => e.querySelector('.ed-sw').click());
@@ -89,14 +95,20 @@ const LIST = () => {
         else if (c.kind === 'seg') note = await row.evaluate((e) => { const bs = [...e.querySelectorAll('.ed-seg button,.ed-lays button,.ed-opt')]; const t = bs.reverse().find((x) => x.getAttribute('aria-checked') !== 'true'); t?.click(); return t?.textContent; });
         else if (c.kind === 'multi') note = await row.evaluate((e) => { const t = e.querySelector('.ed-opt'); t.click(); return t.textContent; });
         else if (c.kind === 'range') note = await row.evaluate((e) => { const r = e.querySelector('.ed-range'); r.value = Number(r.value) >= (Number(r.min) + Number(r.max)) / 2 ? r.min : r.max; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); return r.value; });
-        else if (c.kind === 'color') { await row.evaluate((e) => e.click()); await p.waitForTimeout(200); await p.evaluate(() => { const x = document.querySelector('.ed-picker .ed-hex'); x.value = '#ff00aa'; x.dispatchEvent(new Event('change')); }); }
+        else if (c.kind === 'color') {
+          await row.evaluate((e) => e.click()); await p.waitForTimeout(200);
+          if (!(await p.locator('.ed-picker .ed-hex').count())) { // 這一頁看不到效果的，Studio 會先換到看得到的那一頁：到了再記一次、再點
+            await p.waitForTimeout(3500); await goPage(p, c.at); await look();
+            await p.locator('.ed-pg:not([hidden]) .ed-colorrow').filter({ hasText: c.lab }).first().evaluate((e) => e.click()); await p.waitForTimeout(200);
+          }
+          await p.evaluate(() => { const x = document.querySelector('.ed-picker .ed-hex'); x.value = '#ff00aa'; x.dispatchEvent(new Event('change')); }); }
         else if (c.kind === 'text') await row.evaluate((e) => { const x = e.querySelector('textarea,input.ed-input'); x.value = (x.value || '') + ' Zq'; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); x.dispatchEvent(new Event('blur')); });
       } catch (err) { note = 'ERR ' + err.message.slice(0, 60); }
       await p.waitForTimeout(1500);
       const after = await p.evaluate(SIG);
       const d = diffs(before, after, noisy), A = allow(c); const bad = Object.keys(d).filter((x) => !A.has(x));
-      const err = /^ERR /.test(note); add(+!(err || bad.length), +err, 0, +(!err && !!bad.length));
-      console.log(`${err ? '✗' : bad.length ? '⚠' : '·'}\t${[c.cat, ...c.at, c.lab].join(' › ')} [${c.kind}${note ? ' → ' + note : ''}]` + (bad.length ? '\n' + bad.map((x) => `    ${x}: ${d[x].length} 處，例 ${d[x].slice(0, 2).join(' ; ')}`).join('\n') : ''));
+      const err = /^ERR /.test(note); add(+!(err || bad.length), +!!(err || bad.length));
+      console.log(`${err || bad.length ? '✗' : '·'}\t${[c.cat, ...c.at, c.lab].join(' › ')} [${c.kind}${note ? ' → ' + note : ''}]${bad.length ? '：別的地方也跟著變（' + bad.join('、') + '）' : ''}` + (bad.length ? '\n' + bad.map((x) => `    ${x}: ${d[x].length} 處，例 ${d[x].slice(0, 2).join(' ; ')}`).join('\n') : ''));
     }
   }
   await b.close();
