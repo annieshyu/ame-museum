@@ -6,7 +6,7 @@ import books from '../data/books.json';
 import { url } from '../site';
 interface Props { home?: boolean; }
 const { home = false } = Astro.props;
-const FILTERS = [['all', 'All'], ['read', 'Read'], ['reading', 'Reading'], ['to read', 'To read']];
+const FILTERS = [['all', 'All'], ['featured', 'Featured'], ['read', 'Read'], ['unread', 'Unread']];
 ---
 <div class:list={['bks', { home }]} data-bks data-base={url('img/bookshelf/')}>
   <slot />
@@ -19,7 +19,7 @@ const FILTERS = [['all', 'All'], ['read', 'Read'], ['reading', 'Reading'], ['to 
   <script type="application/json" data-books set:html={JSON.stringify(books).replace(/</g, '\\u003c')}></script>
 </div>
 <div class="bkv" data-bkv role="dialog" aria-modal="true" aria-label="Book">
-  <div class="veil"></div><div class="stage"></div><div class="info"></div>
+  <div class="veil"></div><div class="stage"></div><div class="orb" role="slider" tabindex="0" aria-label="Turn the book" aria-valuemin="-180" aria-valuemax="180" aria-valuenow="0"><canvas></canvas></div><div class="info"></div>
   <button class="x" aria-label="Close"><svg viewBox="0 0 16 16"><path d="M2 2l12 12M14 2L2 14" /></svg></button>
 </div>
 
@@ -94,6 +94,14 @@ const FILTERS = [['all', 'All'], ['read', 'Read'], ['reading', 'Reading'], ['to 
   .bkv .trio .cover { right: calc(100% - 1px); transform-origin: calc(100% - 1px) 50%; border-radius: 0; } .bkv .trio .back { left: calc(100% - 1px); transform-origin: 1px 50%; filter: none; overflow: hidden; }
   .bkv .trio.L .cover { right: auto; left: calc(100% - 1px); transform-origin: 1px 50%; } .bkv .trio.L .back { left: auto; right: calc(100% - 1px); transform-origin: calc(100% - 1px) 50%; }
   .bkv .trio .cover::after { display: none; }
+  /* 書口：紙邊，兩側露出一點封面的厚度 */
+  .bkv .pages { inset: 0; background: #e2d6be 50% 0 / 100% 100%; box-sizing: border-box; border-inline: 1.5px solid var(--c); }
+  .bkv .trio .pages { inset: 0 -.6px; } .bkv .box:not(.trio) .pages { display: none; }
+  .bkv .grab { position: absolute; pointer-events: auto; cursor: grab; touch-action: pan-y; } .bkv .grab:active { cursor: grabbing; }
+  /* 立體球 */
+  .bkv .orb { position: absolute; z-index: 2; opacity: 0; cursor: grab; touch-action: none; border-radius: 50%; outline-offset: 6px; } .bkv .orb:active { cursor: grabbing; }
+  .bkv .orb canvas { position: relative; display: block; width: 100%; height: 100%; }
+  .bkv .orb::before { content: ''; position: absolute; left: 6%; right: 6%; bottom: -9%; height: 22%; border-radius: 50%; background: rgba(0, 0, 0, .75); filter: blur(7px); }
   .bkv .sh { position: absolute; inset: 0; background: #05080f; opacity: 0; pointer-events: none; }
   .bkv .bag .cover, .bkv .bag .back { background: none; } .bkv .bag .top, .bkv .bag .sh { display: none; } .bkv .bag .bk-sp { inset: 0; }
   /* 旁邊的文字 */
