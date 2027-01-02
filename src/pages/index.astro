@@ -8,7 +8,7 @@ import PostGallery from '../components/PostGallery.astro';
 import PostColumns from '../components/PostColumns.astro';
 import AllArticles from '../components/AllArticles.astro';
 import AllPhoto from '../components/AllPhoto.astro';
-import Bookshelf from '../components/Bookshelf.astro';
+import HomeBooks from '../components/HomeBooks.astro';
 import VideoBlock from '../components/VideoBlock.astro';
 import { SITE, HALL_LIST, settings, url, IS_PREVIEW, LOGO_ART, LOGO_TEXT, FILES, ed, ph, blk, edImg, homeBlocks, getNavTree, navGroups, NAMES, articleHref } from '../site';
 import { getPosts, getAlbums, getImage, getUpload, getFile, embedUrl, sortPosts } from '../media';
@@ -237,7 +237,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
           <svg viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l16 10-16 10" /></svg>
         </a>
       </div>
-      <Bookshelf home />
+      <HomeBooks href={url(`hall/${shelfHall.key}/`)} />
     </section>
   )}
   </div>
@@ -483,7 +483,6 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   .allshelf .longgo:hover { text-decoration: none; transform: translateX(6px); }
   .allshelf .longgo .ln { flex: 1; height: 1.5px; background: currentColor; }
   .allshelf .longgo svg { flex: none; width: 20px; height: 24px; margin-left: -19px; }
-  .allshelf :global(.bks) { flex: 1; min-height: 0; overflow: hidden; }
   @media (max-width: 833px) and (min-height: 501px) { .section.allshelf { --vpad: 28px; --gap: 42px; } .allshelf .longgo svg { width: 14px; height: 18px; margin-left: -13px; } }
   @media (max-height: 500px) { .section.allshelf { --vpad: 20px; --gap: 14px; } }
   .section .headline { margin-bottom: 32px; }
