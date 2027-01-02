@@ -48,6 +48,7 @@
     "count": 50
   },
   "all": {
-    "layout": "strip"
+    "layout": "strip",
+    "title": "all article"
   }
 }
