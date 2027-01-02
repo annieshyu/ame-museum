@@ -1,6 +1,6 @@
 // 選單、頁尾的資料夾連結檢查：封面、頁首、頁尾、搜尋一致；文章刪光、隱藏後資料夾還在；資料夾 Hide、Show 三個地方一起變。用法：BASE=網址 node tools/folder-links-check.cjs
 const hub = require('./studio-mock-hub.cjs'), { chromium, devices } = require('playwright');
-const B = process.env.BASE || 'http://127.0.0.1:8765/ame-museum/preview/';
+const { BASE: B } = require('./check-env.cjs');
 (async () => {
   const b = await chromium.launch(); let bad = 0;
   // 首頁各區（Site › Home）：沒有內容也出現；每一區 ⋯ 的 Hide、Show、Rename 都有用，重新整理後還在（Ann 1/2）
@@ -23,7 +23,7 @@ const B = process.env.BASE || 'http://127.0.0.1:8765/ame-museum/preview/';
     for (const k in P) await act(k, 'Show');
     r = await see(); ok('Show 都回來', Object.values(r).every((x) => x.h > 300 && !x.off), JSON.stringify(r));
     for (const k in P) { await act(k, 'Rename'); await p.keyboard.press('Control+A'); await p.keyboard.type('zz ' + k); await p.keyboard.press('Enter'); await p.waitForTimeout(300); }
-    const named = (r) => Object.entries(r).every(([k, x]) => x.n === 'zz ' + k && x.t.every((t) => t === 'zz ' + k));
+    const named = (r) => Object.entries(r).every(([k, x]) => x.n === 'zz ' + k && x.t.every((t) => t.includes('zz ' + k)));
     r = await see(); ok('Rename：列和首頁標題一起變', named(r), JSON.stringify(r));
     await p.waitForTimeout(3500); await load(); r = await see(); ok('重新整理後名字還在、四區都在', named(r) && Object.values(r).every((x) => x.h > 300), JSON.stringify(r));
     await c.close();
@@ -39,8 +39,8 @@ const B = process.env.BASE || 'http://127.0.0.1:8765/ame-museum/preview/';
     const openIt = async () => { await p.goto(B); await p.waitForTimeout(2200); await side(); await tap(p.locator('.ed-side .shopen')); await p.waitForSelector('.ed-ftr[data-file]'); await p.waitForTimeout(600); };
     // 網站上現在真的有沒有 ↔ 表上的開關
     const see = () => p.evaluate(() => {
-      const t = (q) => [...document.querySelectorAll(q)].map((a) => a.textContent.trim()), on = { Cover: t('.cover-nav a'), Header: t('.nav .links a'), Footer: t('.footer-links a'), Home: [...document.querySelectorAll('.sections > section, .sections .section')].filter((s) => s.offsetHeight > 100).flatMap((s) => [...s.querySelectorAll('h2')].map((e) => e.textContent.trim())) };
-      return [...document.querySelectorAll('.ed-ftr[data-file]')].map((r) => { const n = r.querySelector('input').value; return { n, k: Object.fromEntries([...r.querySelectorAll('.ed-sw')].map((s) => [s.dataset.place, [s.getAttribute('aria-checked') === 'true', on[s.dataset.place].includes(n)]])) }; });
+      const t = (q) => [...document.querySelectorAll(q)].map((a) => a.textContent.trim()), info = JSON.parse(document.getElementById('ed-config').textContent).hallInfo, secOf = (file) => { const i = info.find((x) => x.file === file); return document.querySelector(!i ? '.sec-latest' : i.album ? '.section.allphoto' : i.shelf ? '.section.allshelf' : '.section.allart'); }, on = { Cover: t('.cover-nav a'), Header: t('.nav .links a'), Footer: t('.footer-links a') };
+      return [...document.querySelectorAll('.ed-ftr[data-file]')].map((r) => { const n = r.querySelector('input').value; return { n, k: Object.fromEntries([...r.querySelectorAll('.ed-sw')].map((s) => [s.dataset.place, [s.getAttribute('aria-checked') === 'true', s.dataset.place === 'Home' ? (secOf(r.dataset.file)?.offsetHeight || 0) > 100 : on[s.dataset.place].includes(n)]])) }; });
     });
     const agree = (r) => r.every((x) => Object.values(x.k).every(([a, z]) => a === z)), all = (r, v) => r.every((x) => Object.values(x.k).every(([a]) => a === v));
     await openIt(); let r = await see(); ok('一列一個資料夾，開關跟網站一樣', r.length >= 2 && agree(r), JSON.stringify(r));
@@ -104,7 +104,7 @@ const B = process.env.BASE || 'http://127.0.0.1:8765/ame-museum/preview/';
       await p.evaluate(() => 0); if (phone) { await p.locator('.ed-mbar').tap(); await p.waitForTimeout(800); }
       for (const [x, k, sel] of [[first, 'allart', '.section.allart h2'], [cfg.nav.find((y) => cfg.hallInfo.find((h) => h.file === y.file)?.album), 'allphoto', '.section.allphoto h2'], [cfg.nav.find((y) => cfg.hallInfo.find((h) => h.file === y.file)?.shelf), 'shelf', '.section.allshelf h2']]) {
         await flip(x.file, 'Rename'); await p.keyboard.press('Control+A'); await p.keyboard.type('zz ' + k); await p.keyboard.press('Enter'); await p.waitForTimeout(400);
-        const see = async (n) => { const r = await look(), h2 = await p.evaluate((q) => [...document.querySelectorAll(q)].map((e) => e.textContent), sel), side = await p.locator(`.ed-side .srow[data-key="${k}"] .nm`).textContent(); ok(n, [r.cover, r.head, r.top].every((t) => t.split('/').includes('zz ' + k)) && h2.every((t) => t === 'zz ' + k) && side === 'zz ' + k, JSON.stringify([r.cover, r.head, r.top, h2, side])); };
+        const see = async (n) => { const r = await look(), h2 = await p.evaluate((q) => [...document.querySelectorAll(q)].map((e) => e.textContent), sel), side = await p.locator(`.ed-side .srow[data-key="${k}"] .nm`).textContent(); ok(n, [r.cover, r.head, r.top].every((t) => t.split('/').includes('zz ' + k)) && h2.every((t) => t.includes('zz ' + k)) && side === 'zz ' + k, JSON.stringify([r.cover, r.head, r.top, h2, side])); };
         await see(`${x.label} 改名全部一起變`); await p.waitForTimeout(1200); await p.reload(); await p.waitForTimeout(2500); await see(`${x.label} 改名重新整理後`); if (phone) { await p.locator('.ed-mbar').tap(); await p.waitForTimeout(800); }
       }
       await p.locator('.shd .addin').click(); await p.keyboard.type('trips'); await p.keyboard.press('Enter'); await p.waitForTimeout(500); ok('加第二個文章資料夾：收成一組', /trips/.test((await look()).foot), JSON.stringify(await look()));

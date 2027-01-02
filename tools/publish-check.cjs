@@ -1,7 +1,7 @@
 // 檢查 Publish 狀態列：有沒發佈的修改要提示、沒有就不提示；已是最新時不重複發佈；文章 ⋯ 沒有重複的 Post
 // 用法：BASE=網址 node tools/publish-check.cjs（假登入，GitHub 的呼叫全部換成假的，不會真的發佈）
 const { chromium, devices } = require('playwright');
-const B = process.env.BASE || 'http://localhost:8765/ame-museum/preview/';
+const { BASE: B } = require('./check-env.cjs');
 let bad = 0;
 const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? '✓' : '✗', n, x); };
 (async () => {

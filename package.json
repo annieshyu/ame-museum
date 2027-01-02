@@ -7,6 +7,9 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "check:all": "node tools/check.cjs all",
+    "check:self": "node tools/check-self.cjs",
+    "check:serve": "node tools/check.cjs serve",
     "check:studio": "node tools/check.cjs studio",
     "check:panel": "node tools/check.cjs panel",
     "check:buttons": "node tools/check.cjs buttons",
@@ -15,6 +18,7 @@
     "check:cover": "node tools/check.cjs cover",
     "check:views": "node tools/check.cjs views",
     "check:links": "node tools/check.cjs links",
+    "check:shelf": "node tools/check.cjs shelf",
     "check:size": "node tools/check-size.cjs"
   },
   "dependencies": {

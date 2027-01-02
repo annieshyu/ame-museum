@@ -1,7 +1,7 @@
 // 存檔檢查：每種修改做一次，然後「馬上重新整理」「馬上關掉再打開」「存好後重新整理（網站還沒重建）」，看修改還在不在
 // 用有記憶的假 GitHub（存進去的讀得回來），不會存到真的 GitHub。用法：BASE=網址 node tools/save-check.cjs
-const hub = require('./studio-mock-hub.cjs'), fs = require('fs'), path = require('path'), { chromium, devices } = require('playwright');
-const R = path.resolve(__dirname, '..') + '/', B = process.env.BASE || 'http://127.0.0.1:8765/ame-museum/preview/';
+const hub = require('./studio-mock-hub.cjs'), fs = require('fs'), { chromium, devices } = require('playwright');
+const { BASE: B, SITE: R } = require('./check-env.cjs');
 const wait = (p, ms) => new Promise((k) => setTimeout(k, ms));
 const until = async (f, ms = 6000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await wait(0, 100); } return false; };
 (async () => {

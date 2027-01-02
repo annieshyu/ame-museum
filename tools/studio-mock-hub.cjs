@@ -1,5 +1,5 @@
 // 測試用的假 GitHub，有記憶：存進去的讀得回來（不會存到真的 GitHub）。S.file／S.json 讀現在的檔案、S.log 每次存檔的說明、S.fail＝假裝壞掉
-const fs = require('fs'), R = require('path').resolve(__dirname, '..') + '/';
+const fs = require('fs'), { SITE: R } = require('./check-env.cjs');
 module.exports = function hub() {
   const S = { blobs: {}, trees: {}, commits: { c0: { files: {} } }, head: 'c0', n: 0, log: [], delay: 120, fail: 0 };
   const disk = (f) => (fs.existsSync(R + f) && fs.statSync(R + f).isFile() ? fs.readFileSync(R + f, 'utf8') : null);

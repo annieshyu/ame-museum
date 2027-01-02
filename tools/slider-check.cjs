@@ -1,8 +1,8 @@
 // Studio 滑桿檢查（iPhone 手指）：每個面板的每條滑桿 → 上下滑、斜滑、點線、按住圓鈕都不改；按住圓鈕左右拖才會改，而且小點在圓鈕正中間
 // 用法：node tools/slider-check.cjs   BASE=網址 可檢查真網址（假登入，不會存）
 const { chromium, devices } = require('playwright'), { walk } = require('./studio-pages.cjs');
-const BASE = process.env.BASE || 'http://localhost:8765/preview/';
-let bad = 0, n = 0; const say = (ok, t) => { if (!ok) bad++; if (!ok || process.env.FULL) console.log(`${ok ? '✓' : '✗'} ${t}`); };
+const { BASE, add } = require('./check-env.cjs');
+let bad = 0, good = 0, n = 0; const say = (ok, t) => { ok ? good++ : bad++; if (!ok || process.env.FULL) console.log(`${ok ? '✓' : '✗'} ${t}`); };
 (async () => {
   const b = await chromium.launch();
   // '#1'＝第 2 個資料夾（名稱 Ann 會改，所以照順序找）
@@ -34,5 +34,5 @@ let bad = 0, n = 0; const say = (ok, t) => { if (!ok) bad++; if (!ok || process.
     });
     await c.close();
   } }));
-  await b.close(); console.log(`滑桿 ${n} 條　不對 ${bad} 項`); process.exitCode = bad || !n ? 1 : 0;
+  await b.close(); console.log(`滑桿 ${n} 條　不對 ${bad} 項`); add(good, bad); process.exitCode = bad || !n ? 1 : 0;
 })();

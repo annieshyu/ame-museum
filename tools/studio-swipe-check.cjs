@@ -1,7 +1,7 @@
 // Studio 檢查（iPhone）：往下滑會關、滑不夠彈回去、不該關的不會關、改的設定還在
 // 用法：node tools/studio-swipe-check.cjs [截圖資料夾]   BASE=網址 可檢查真網址（假登入，不會存）
 const { chromium, devices } = require('playwright');
-const BASE = process.env.BASE || 'http://localhost:8765/preview/', OUT = process.argv[2];
+const { BASE } = require('./check-env.cjs'), OUT = process.argv[2];
 let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log(`${ok ? '✓' : '✗'} ${t}`); };
 (async () => {
   const b = await chromium.launch();

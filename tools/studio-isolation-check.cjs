@@ -1,4 +1,4 @@
-// Studio 自動檢查：每個設定改一次，看網站上「不該跟著變」的外觀（顏色、字型、透明度、圓角…）有沒有變。用法：先 SITE_BASE=/preview npm run build，dist 放在 http://localhost:8765/preview/，再 node tools/studio-isolation-check.cjs "Header,Cover"
+// Studio 自動檢查：每個設定改一次，看網站上「不該跟著變」的外觀（顏色、字型、透明度、圓角…）有沒有變。用法：npm run check:studio；單獨跑：node tools/studio-isolation-check.cjs "Header,Cover"
 // 每個面板的每個設定：改一次，看網站（不含 Studio）有沒有變
 const { chromium } = require('playwright'), { walk, goPage } = require('./studio-pages.cjs');
 const sharp = require('sharp');
@@ -17,9 +17,9 @@ function diff(a, b, masks = []) {
   let n = 0; for (let i = 0; i < a.data.length; i += 3) if (px(a, b, i) && !masks.some(([x, y]) => x.info.height === a.info.height && px(x, y, i))) n++;
   return n;
 }
-const PANELS = (process.argv[2] || 'Header,Cover,What\'s new!,article,Footer,General,@article,@diary').split(',');
-// PART=1/3：只跑第 1 份（共 3 份），可以同時跑；PORT＝本機網站的埠；ONLY=文字：只跑名稱有這個字的
-const ROOT = `http://localhost:${process.env.PORT || 8765}/preview/`, [PI, PN] = (process.env.PART || '1/1').split('/').map(Number);
+const PANELS = (process.argv[2] || 'Header,Cover,What\'s new!,article,photography,Footer,General,@article,@album,@diary').split(',');
+// PART=1/3：只跑第 1 份（共 3 份），可以同時跑；BASE＝網址；ONLY=文字：只跑名稱有這個字的
+const { BASE: ROOT, add } = require('./check-env.cjs'), [PI, PN] = (process.env.PART || '1/1').split('/').map(Number);
 const W = +(process.argv[3] || 1440), H = +(process.argv[4] || 900);
 const SIG = () => {
   const P = ['color', 'background-color', 'opacity', 'font-family', 'font-weight', 'font-style', 'letter-spacing', 'border-radius', 'backdrop-filter', 'filter', 'text-transform', '-webkit-text-fill-color'];
@@ -65,7 +65,7 @@ const LIST = () => {
     await p.evaluate(() => sessionStorage.clear()); await p.waitForTimeout(1200);
     if (hall) await p.locator(`.ed-ptree li[data-file*="${hall}"] > .prow .nm`).first().click();
     else if (name === 'Footer') await p.locator('.ed-side .srow[data-key="footer:"]').first().click();
-    else await p.locator('.ed-side').getByText(name, { exact: true }).first().click();
+    else await p.locator('.ed-side .srow .nm').filter({ hasText: new RegExp('^' + name + '$', 'i') }).first().click();
     await p.waitForTimeout(2200);
   };
   const show = () => p.evaluate(() => document.querySelectorAll('.ed-pg:not([hidden]) :is(.ed-sub, [hidden])').forEach((e) => (e.hidden = false)));
@@ -80,7 +80,7 @@ const LIST = () => {
       const c = ctrls[i];
       await goPage(p, c.at); await show(); await p.evaluate(LIST);
       const row = await p.evaluateHandle((n) => document.querySelector(`.ed-pg:not([hidden]) [data-n="${n}"]`), c.n);
-      if (!(await row.evaluate((e) => !!e))) { console.log('?	找不到這一列 ' + c.lab); continue; } await row.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      if (!(await row.evaluate((e) => !!e))) { add(0, 1); console.log('✗	找不到這一列 ' + c.lab); continue; } await row.evaluate((e) => e.scrollIntoView({ block: 'center' }));
       const n0 = await p.evaluate(SIG); await p.waitForTimeout(1500); const before = await p.evaluate(SIG); const noisy = new Set(); for (const k in n0) if (n0[k] !== before[k]) noisy.add(k);
       let note = '';
       try {
@@ -95,7 +95,8 @@ const LIST = () => {
       await p.waitForTimeout(1500);
       const after = await p.evaluate(SIG);
       const d = diffs(before, after, noisy), A = allow(c); const bad = Object.keys(d).filter((x) => !A.has(x));
-      console.log(`${bad.length ? '⚠' : '·'}\t${[c.cat, ...c.at, c.lab].join(' › ')} [${c.kind}${note ? ' → ' + note : ''}]` + (bad.length ? '\n' + bad.map((x) => `    ${x}: ${d[x].length} 處，例 ${d[x].slice(0, 2).join(' ; ')}`).join('\n') : ''));
+      const err = /^ERR /.test(note); add(+!(err || bad.length), +err, 0, +(!err && !!bad.length));
+      console.log(`${err ? '✗' : bad.length ? '⚠' : '·'}\t${[c.cat, ...c.at, c.lab].join(' › ')} [${c.kind}${note ? ' → ' + note : ''}]` + (bad.length ? '\n' + bad.map((x) => `    ${x}: ${d[x].length} 處，例 ${d[x].slice(0, 2).join(' ; ')}`).join('\n') : ''));
     }
   }
   await b.close();

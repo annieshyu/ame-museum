@@ -1,8 +1,7 @@
 // Studio 自動檢查（補 studio-effect-check 看不出來的）：自動播放、秒數、預覽、平滑捲動、上傳照片、重新整理後還在
 // 用法跟 studio-effect-check 一樣：node tools/studio-motion-check.cjs [mac|iphone]   BASE=網址 可檢查真網址（假登入，不會存）
 const { chromium, devices } = require('playwright'), { goPage } = require('./studio-pages.cjs');
-const BASE = process.env.BASE || 'http://localhost:8765/preview/', PHONE = process.argv[2] === 'iphone';
-const JPG = require('path').resolve(__dirname, '../src/assets/uploads', require('fs').readdirSync(require('path').resolve(__dirname, '../src/assets/uploads')).find((f) => /\.jpe?g$/.test(f)));
+const { BASE, PHOTO: JPG, has, DEMO } = require('./check-env.cjs'), PHONE = process.argv[2] === 'iphone';
 const say = (ok, t) => console.log(`${ok ? '✓' : '✗'} ${t}`);
 (async () => {
   const b = await chromium.launch();
@@ -15,6 +14,7 @@ const say = (ok, t) => console.log(`${ok ? '✓' : '✗'} ${t}`);
     if (await p.locator('.ed-back').isVisible().catch(() => false)) await goPage(p, []), await p.locator('.ed-back').click(); else if (PHONE) await p.locator('.ed-mbar').click();
     await p.waitForTimeout(500);
     if (name[0] === '@') await p.locator(`.ed-ptree li[data-file$="/${name.slice(1)}.json"] > .prow .nm`).first().click();
+    else if (name === 'article') await p.locator('.ed-side .srow[data-key="allart"] .nm').click(); // 名稱會跟著下面改的 Articles group 變，用固定的代號找
     else await p.locator('.ed-side .srow .nm').filter({ hasText: new RegExp('^' + name + '$', 'i') }).first().click();
     await p.waitForTimeout(1200); await p.waitForSelector('.ed-pg:not([hidden]) .ed-row'); await p.waitForTimeout(1200);
   };
