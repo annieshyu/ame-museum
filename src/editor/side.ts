@@ -6,9 +6,10 @@
 import { leaveTo, saveField } from './store';
 import { CFG } from './config';
 import { h, initBar, saveBar, canEdit, statusDot, icon } from './ui';
-import { openPanel, openPart, panelBlk, close, secEl, saveSectionOrder, removeBlock, showBlock, blockBase, BLOCK_NAMES, focusField, topicBlock, createBlock } from './panels';
-import { pageTree, openPage, findNav, renameTo } from './nav';
-import { artHalls, secNow, applySec, applyText, applyOnHome } from './live';
+import { openPanel, openPart, panelBlk, close, secEl, saveSectionOrder, removeBlock, showBlock, blockBase, BLOCK_NAMES, focusField } from './panels';
+import { pageTree, openPage, findNav } from './nav';
+import { artHalls } from './live';
+import { latestName, latestOn, setLatest, renameLatest, homeOn, setHome, renameFolder, plainTitle } from './folders';
 import { sortable } from './drag';
 import { toast } from './ui';
 import { swipeSheet } from './swipe';
@@ -117,33 +118,23 @@ function homeGroup() {
   paint();
   const header = srow(null, 'Header', 'head', () => openHome('head', () => (onHome() ? homeOnly.head : null)));
   const hero = srow(null, 'Cover', 'hero', () => openHome('hero', () => document.querySelector<HTMLElement>('.hero[data-blk]')));
-  // Inside：What's new!、All articles（加在首頁的其他區塊也放在這裡）；▶ 收合，記在這台裝置
-  //   每一列的 ⋯：Hide／Show（首頁上那一區）、Rename（跟資料夾同一個名字，全站一起變）（Ann 1/2）
+  // Home：What's new!、article、photography、bookshelf（加在首頁的其他區塊也放在這裡）；▶ 收合，記在這台裝置
+  //   每一列的 ⋯：Hide／Show（首頁上那一區）、Rename；跟 Folders 那張表改的是同一個東西（folders.ts）（Ann 1/2）
   const sh = CFG.hallInfo.find((x) => x.shelf), al = CFG.hallInfo.find((x) => x.album);
-  const strips = () => CFG.blocks.filter((b) => b.type === 'posts' && b.id !== 'latest' && artHalls().includes(b.hall));
+  const arts = () => artHalls().map((k) => findNav(CFG.hallInfo.find((i) => i.key === k)!.file)).filter((x) => !!x);
   const parts: Part[] = [
-    { key: 'sec:latest', name: () => findNav('@latest')?.label || "What's new!", go: () => openHome('sec:latest', () => secEl('latest')),
-      on: () => CFG.blocks.find((b) => b.id === 'latest')?.show !== false,
-      set: (on) => { const b = CFG.blocks.find((x) => x.id === 'latest'); if (b) b.show = on; showBlock('latest', blockBase('latest'), on); dispatchEvent(new CustomEvent('ame:blocks', { detail: { id: 'latest', show: on } })); },
-      rename: (v) => { saveField(HOME, 'latest.title', v, "What's new!"); applyText(`${HOME}#latest.title`, v); } },
+    { key: 'sec:latest', name: latestName, go: () => openHome('sec:latest', () => secEl('latest')), on: latestOn, set: setLatest, rename: renameLatest },
     { key: 'allart', name: () => CFG.groups.article, go: () => openHome('allart', () => (onHome() ? homeOnly.allart : null)),
-      on: () => strips().some((b) => b.show),
-      set: (on) => {
-        for (const k of artHalls()) { const b = topicBlock(k); if (b) { b.show = on; showBlock(b.id, blockBase(b.id), on); } else if (on) CFG.blocks.push({ id: createBlock(k), type: 'posts', name: '', show: true, hall: k }); }
-        applySec('all');
-      },
+      on: () => arts().some(homeOn), set: (on) => arts().forEach((x) => setHome(x, on)),
       rename: (v) => {
-        const a = artHalls(), x = a.length === 1 ? findNav(CFG.hallInfo.find((i) => i.key === a[0])!.file) : null;
-        if (x) renameTo(x, v); else { CFG.groups.group = v; saveField('src/data/labels.json', 'navArticle', v, '改名'); dispatchEvent(new Event('ame:names')); }
-        plain('all', CFG.groups.article);
+        const a = arts();
+        if (a.length === 1) return renameFolder(a[0], v);
+        CFG.groups.group = v; saveField('src/data/labels.json', 'navArticle', v, '改名'); dispatchEvent(new Event('ame:names')); plainTitle('all', CFG.groups.article);
       } },
-    ...([[al, 'allphoto'], [sh, 'shelf']] as const).filter(([i]) => i).map(([i, key]): Part => ({
-      key, name: () => findNav(i!.file)?.label || '', go: key === 'shelf' ? () => openPage(i!.file) : () => openHome('allphoto', () => (onHome() ? homeOnly.allphoto : null)),
-      on: () => i!.onHome !== false, set: (on) => { saveField(i!.file, 'onHome', on, on ? '顯示首頁區塊' : '隱藏首頁區塊'); applyOnHome(i!.file, on); },
-      rename: (v) => { const x = findNav(i!.file); if (x) renameTo(x, v); if (key === 'allphoto') plain('photos', v); } })),
+    ...([[al, 'allphoto'], [sh, 'shelf']] as const).filter(([i]) => i).map(([i, key]): Part => { const x = () => findNav(i!.file); return {
+      key, name: () => x()?.label || '', go: key === 'shelf' ? () => openPage(i!.file) : () => openHome('allphoto', () => (onHome() ? homeOnly.allphoto : null)),
+      on: () => i!.onHome !== false, set: (on) => { const y = x(); if (y) setHome(y, on); }, rename: (v) => { const y = x(); if (y) renameFolder(y, v); } }; }),
   ];
-  // 以前在面板另外取過標題的：改名後回到跟資料夾同名
-  const plain = (k: 'all' | 'photos', v: string) => { if (secNow(k).title) { applySec(k, { title: '' }); saveField(HOME, `${k}.title`, '', '改名'); applyText(`${HOME}#${k}.title`, v); } };
   const fixed = h('div', {});
   const draw = () => {
     fixed.replaceChildren(...parts.map((p) => {
@@ -173,14 +164,13 @@ function homeGroup() {
   addEventListener('ame:inside', draw); addEventListener('ame:blocks', draw);
   const kids = h('div.sindent', {}, fixed, list);
   const tri = h('span.car', { 'aria-hidden': 'true' }, '▶');
-  const inside = srow(tri, 'Inside', 'inside', () => setInside(!!kids.hidden), [], false, false);
+  const inside = srow(tri, 'Home', 'inside', () => setInside(!!kids.hidden), [], false, false);
   const setInside = (on: boolean) => { kids.hidden = !on; inside.classList.toggle('open', on); inside.setAttribute('aria-expanded', String(on)); localStorage.setItem(INSIDE_OFF, on ? '' : '1'); };
   setInside(!localStorage.getItem(INSIDE_OFF));
   const footer = srow(null, 'Footer', 'footer:', () => { sheet(false); openPart(document.querySelector<HTMLElement>('[data-blk="footer"]')!, '', 'Footer'); });
-  return h('section.sgroup', {}, h('h5.l1', {}, 'Home'), hero, header, inside, kids, footer);
+  return h('section.sgroup', {}, h('h5.l1', {}, 'Site'), hero, header, inside, kids, footer);
 }
 type Part = { key: string; name: () => string; go: () => void; on: () => boolean; set: (on: boolean) => void; rename: (v: string) => void };
-const HOME = 'src/data/home.json';
 const INSIDE_OFF = 'ame-inside-off';
 
 // Home 裡沒有自己一區的設定（All articles 共用設定）：在首頁才打開
@@ -189,10 +179,12 @@ const homeOnly = {
   allart: h('div', { 'data-blk': 'allart', hidden: true }),
   allphoto: h('div', { 'data-blk': 'allphoto', hidden: true }),
 };
-// Folders：標題列右邊「＋」＝新資料夾（放在最上面）
+// Folders：點標題＝打開那張表（名稱、在哪裡出現）；右邊「＋」＝新資料夾（放在最上面）
+const folders = h('div', { 'data-blk': 'folders', 'data-name': 'Folders', hidden: true });
 function foldersGroup() {
   const add = btn('addin', 'New folder', icon('plus'), () => dispatchEvent(new Event('ame:new-folder')));
-  return h('section.sgroup', {}, h('h5.l1.shd', {}, h('span', {}, 'Folders'), add), pageTree());
+  const open = h('button.shopen', { type: 'button', onclick: () => { sheet(false); openPanel(folders); } }, 'Folders', h('span.chev', { 'aria-hidden': 'true' }, '›'));
+  return h('section.sgroup', {}, h('h5.l1.shd', {}, open, add), pageTree());
 }
 // General：跟 Home、Folders 同一層；整列可以點，右邊 ›
 const general = h('div', { 'data-blk': 'general', 'data-name': 'General', hidden: true });
@@ -208,6 +200,7 @@ function generalRow() {
 function mark() {
   const b = panelBlk();
   const key = !b ? '' : b.dataset.sec ? `sec:${b.dataset.sec}` : b.dataset.blk === 'hero' ? 'hero' : ['head', 'general', 'allart', 'allphoto'].includes(b.dataset.blk!) ? b.dataset.blk! : b.dataset.blk === 'footer' ? 'footer:' : `${b.dataset.blk}:${b.dataset.file}`;
+  document.querySelector('.ed-side .shd')?.classList.toggle('sel', b?.dataset.blk === 'folders');
   document.querySelectorAll<HTMLElement>('.ed-side .srow').forEach((r) => r.classList.toggle('sel', !!key && r.dataset.key === key));
 }
 
@@ -221,7 +214,7 @@ export function initSide() {
   const bar = initBar();
   const collapse = btn('ed-scollapse', 'Hide Studio', '«', () => setCollapsed(true));
   const closeSheet = btn('ed-sclose', 'Close', '✕', () => sheet(false));
-  // 由上到下照首頁的順序（Ann 12/28）：Home（Cover → Header → Inside → Footer；封面滑過去 Header 才出現）→ Folders → General
+  // 由上到下照首頁的順序（Ann 12/28）：Site（Cover → Header → Home → Footer；封面滑過去 Header 才出現）→ Folders → General
   const body = h('div.ed-sbody', {},
     homeGroup(),
     foldersGroup(),

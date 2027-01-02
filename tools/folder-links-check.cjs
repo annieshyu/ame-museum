@@ -3,9 +3,9 @@ const hub = require('./studio-mock-hub.cjs'), { chromium, devices } = require('p
 const B = process.env.BASE || 'http://127.0.0.1:8765/ame-museum/preview/';
 (async () => {
   const b = await chromium.launch(); let bad = 0;
-  // 首頁各區（Home › Inside）：沒有內容也出現；每一區 ⋯ 的 Hide、Show、Rename 都有用，重新整理後還在（Ann 1/2）
+  // 首頁各區（Site › Home）：沒有內容也出現；每一區 ⋯ 的 Hide、Show、Rename 都有用，重新整理後還在（Ann 1/2）
   const inside = async (phone) => {
-    const who = phone ? 'iPhone' : 'Mac', ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? '✓' : '✗', who, 'Inside', n, v ? '' : x); };
+    const who = phone ? 'iPhone' : 'Mac', ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? '✓' : '✗', who, 'Home', n, v ? '' : x); };
     const S = hub(), c = await b.newContext(phone ? { ...devices['iPhone 13'] } : { viewport: { width: 1440, height: 900 } });
     await c.addInitScript(() => localStorage.setItem('ame-token', 'x')); await c.route('https://api.github.com/**', S.route);
     const p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e) => ok('程式錯誤', false, e.message));
@@ -28,6 +28,38 @@ const B = process.env.BASE || 'http://127.0.0.1:8765/ame-museum/preview/';
     await p.waitForTimeout(3500); await load(); r = await see(); ok('重新整理後名字還在、四區都在', named(r) && Object.values(r).every((x) => x.h > 300), JSON.stringify(r));
     await c.close();
   };
+  // Folders 那張表：每一顆開關只動那個地方、改名全站變，跟 Home 的 ⋯ 互相連動，重新整理後還在（Ann 1/2）
+  const table = async (phone) => {
+    const who = phone ? 'iPhone' : 'Mac', ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? '✓' : '✗', who, 'Folders 表', n, v ? '' : x); };
+    const S = hub(), c = await b.newContext(phone ? { ...devices['iPhone 13'] } : { viewport: { width: 1440, height: 900 } });
+    await c.addInitScript(() => localStorage.setItem('ame-token', 'x')); await c.route('https://api.github.com/**', S.route);
+    const p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e) => ok('程式錯誤', false, e.message));
+    const tap = (l) => (phone ? l.tap() : l.click());
+    const side = async () => { if (phone) { await tap(p.locator('.ed-mbar')); await p.waitForTimeout(700); } };
+    const openIt = async () => { await p.goto(B); await p.waitForTimeout(2200); await side(); await tap(p.locator('.ed-side .shopen')); await p.waitForSelector('.ed-ftr[data-file]'); await p.waitForTimeout(600); };
+    // 網站上現在真的有沒有 ↔ 表上的開關
+    const see = () => p.evaluate(() => {
+      const t = (q) => [...document.querySelectorAll(q)].map((a) => a.textContent.trim()), on = { Cover: t('.cover-nav a'), Header: t('.nav .links a'), Footer: t('.footer-links a'), Home: [...document.querySelectorAll('.sections > section, .sections .section')].filter((s) => s.offsetHeight > 100).flatMap((s) => [...s.querySelectorAll('h2')].map((e) => e.textContent.trim())) };
+      return [...document.querySelectorAll('.ed-ftr[data-file]')].map((r) => { const n = r.querySelector('input').value; return { n, k: Object.fromEntries([...r.querySelectorAll('.ed-sw')].map((s) => [s.dataset.place, [s.getAttribute('aria-checked') === 'true', on[s.dataset.place].includes(n)]])) }; });
+    });
+    const agree = (r) => r.every((x) => Object.values(x.k).every(([a, z]) => a === z)), all = (r, v) => r.every((x) => Object.values(x.k).every(([a]) => a === v));
+    await openIt(); let r = await see(); ok('一列一個資料夾，開關跟網站一樣', r.length >= 2 && agree(r), JSON.stringify(r));
+    const sws = p.locator('.ed-ftr .ed-sw'), n = await sws.count(), base = await see(); let only = true;
+    for (let i = 0; i < n; i++) { await tap(sws.nth(i)); await p.waitForTimeout(250); r = await see(); const diff = r.flatMap((x, a) => Object.keys(x.k).filter((q) => x.k[q][1] !== base[a].k[q][1])).length; if (!agree(r) || diff !== 1) { only = false; console.log(i, JSON.stringify(r)); } await tap(sws.nth(i)); await p.waitForTimeout(250); }
+    ok(`${n} 顆開關：每一顆只動自己那個地方`, only); r = await see(); ok('再按一次都回來', agree(r) && JSON.stringify(r) === JSON.stringify(base), JSON.stringify(r));
+    for (let i = 0; i < n; i++) { await tap(sws.nth(i)); await p.waitForTimeout(80); } await p.waitForTimeout(300); r = await see(); ok('全部關掉', agree(r) && all(r, false), JSON.stringify(r));
+    await p.waitForTimeout(3500); await openIt(); r = await see(); ok('重新整理後還是關的', agree(r) && all(r, false), JSON.stringify(r));
+    for (let i = 0; i < n; i++) { await tap(sws.nth(i)); await p.waitForTimeout(80); } await p.waitForTimeout(300); r = await see(); ok('全部打開', agree(r) && all(r, true), JSON.stringify(r));
+    const ins = p.locator('.ed-ftr input'), m = await ins.count();
+    for (let i = 0; i < m; i++) { await ins.nth(i).fill('yy' + i); await ins.nth(i).press('Enter'); await p.waitForTimeout(200); }
+    r = await see(); const names = (r) => r.every((x, i) => x.n === 'yy' + i); ok('改名全站一起變', names(r) && agree(r), JSON.stringify(r));
+    const rows = () => p.evaluate(() => [...document.querySelectorAll('.ed-side .sindent .srow .nm, .ed-ptree .prow .nm')].map((e) => e.textContent)); ok('左邊清單也是新名字', (await rows()).every((t) => /^yy/.test(t)), JSON.stringify(await rows()));
+    await ins.nth(1).fill(''); await ins.nth(1).press('Enter'); ok('名稱清空：變回原本的', (await ins.nth(1).inputValue()) === 'yy1');
+    await p.waitForTimeout(3500); await openIt(); r = await see(); ok('重新整理後名字還在', names(r) && agree(r) && all(r, true), JSON.stringify(r));
+    if (!phone) { await p.locator('.ed-side .srow[data-key="allart"] .more').click(); await p.locator('.ed-ctx button', { hasText: /^Hide$/ }).click(); await p.waitForTimeout(300); r = await see(); ok('Home 的 ⋯ Hide：表上那一顆跟著關', agree(r) && r.flatMap((x) => Object.values(x.k)).filter(([a]) => !a).length === 1, JSON.stringify(r)); }
+    const fit = await p.evaluate(() => { const P = document.querySelector('.ed-panel').getBoundingClientRect(); return [...document.querySelectorAll('.ed-ftr *')].every((e) => { const q = e.getBoundingClientRect(); return q.right <= P.right - 12 && q.left >= P.left + 12; }); }); ok('沒有超出卡片', fit);
+    await c.close();
+  };
   await Promise.all([false, true].map(async (phone) => {
     const who = phone ? 'iPhone' : 'Mac', ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? '✓' : '✗', who, n, x); };
     const S = hub(), c = await b.newContext(phone ? { ...devices['iPhone 13'] } : { viewport: { width: 1440, height: 900 } });
@@ -44,7 +76,7 @@ const B = process.env.BASE || 'http://127.0.0.1:8765/ame-museum/preview/';
     const group = want().length > 1; // 兩個以上文章資料夾才收成一組
     const same = async (n, posts) => { const r = await look(); if (!group) { ok(n + '：沒有多一層', !r.menu && !r.side && !r.foot, JSON.stringify(r)); return; } const w = want(posts), m = w.filter((x) => !x.off).map((x) => x.label).sort().join('/'), f = w.filter((x) => x.foot !== false).map((x) => x.label).sort().join('/'); ok(n, r.menu === m && r.side === m && r.foot === f, JSON.stringify(r)); };
     await same('一打開', cfg.posts);
-    // 封面、頁首、頁尾的大項：同一份清單、同順序；沒有文章也要有 article（Ann 1/2）。資料夾在 Show in 分開設定時才會不同
+    // 封面、頁首、頁尾的大項：同一份清單、同順序；沒有文章也要有 article（Ann 1/2）。資料夾在 Folders 那張表分開設定時才會不同
     const three = async (n) => { const r = await look(); ok(n, r.cover === r.head && r.head === r.top && !!r.cover, `${r.cover}｜${r.head}｜${r.top}`); };
     await three('封面＝頁首＝頁尾');
     { const r = await look(), q = await p.evaluate(async (u) => (await (await fetch(u)).json()).links.map((l) => l.t), B + 'search.json'); const tops = q.filter((t) => r.head.split('/').includes(t)).join('/'); ok('搜尋的 Quick links＝頁首', tops === r.head && q.every((t) => r.head.split('/').includes(t) || r.menu.split('/').includes(t)), q.join('/')); }
@@ -67,7 +99,7 @@ const B = process.env.BASE || 'http://127.0.0.1:8765/ame-museum/preview/';
     await same(`${first.label} 的文章都藏起來或刪掉：資料夾還在`, left);
     if (mine.length > 1) { await tap(p.locator('.ed-undo')); await p.waitForTimeout(300); await same('Undo 後一樣', [...left, mine.at(-1)]); await act(mine.at(-1).id, 'Delete'); }
     await p.reload(); await p.waitForTimeout(2500); await same('重新整理後一樣', left);
-    // 改一次名：選單、封面、頁尾、首頁那一區、Inside 一起變；重新整理後也一樣（Ann 1/2）
+    // 改一次名：選單、封面、頁尾、首頁那一區、Studio 的 Home 一起變；重新整理後也一樣（Ann 1/2）
     if (!group) {
       await p.evaluate(() => 0); if (phone) { await p.locator('.ed-mbar').tap(); await p.waitForTimeout(800); }
       for (const [x, k, sel] of [[first, 'allart', '.section.allart h2'], [cfg.nav.find((y) => cfg.hallInfo.find((h) => h.file === y.file)?.album), 'allphoto', '.section.allphoto h2'], [cfg.nav.find((y) => cfg.hallInfo.find((h) => h.file === y.file)?.shelf), 'shelf', '.section.allshelf h2']]) {
@@ -77,7 +109,7 @@ const B = process.env.BASE || 'http://127.0.0.1:8765/ame-museum/preview/';
       }
       await p.locator('.shd .addin').click(); await p.keyboard.type('trips'); await p.keyboard.press('Enter'); await p.waitForTimeout(500); ok('加第二個文章資料夾：收成一組', /trips/.test((await look()).foot), JSON.stringify(await look()));
     }
-    await c.close(); await inside(phone);
+    await c.close(); await inside(phone); await table(phone);
   }));
   await b.close(); console.log(bad ? `✗ ${bad} 項沒過` : '✓ 全部通過'); process.exitCode = bad ? 1 : 0;
 })();

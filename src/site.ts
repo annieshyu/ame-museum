@@ -306,7 +306,7 @@ export function navGroups(items: NavItem[], albums: { href: string; label: strin
     } else if (isPhoto(x)) {
       if (x !== photo) continue;
       const children = albums.map((a) => ({ href: a.href, label: a.label, file: '', field: '', off: false, foot: true, kind: 'page' as const, children: [] }));
-      out.push({ ...x, label: NAMES.photo, children, group: 'photo' }); // file 留著相冊集資料夾：Studio 的 Show in 關掉時馬上藏起來
+      out.push({ ...x, label: NAMES.photo, children, group: 'photo' }); // file 留著相冊集資料夾：Studio 關掉時馬上藏起來
     } else out.push(x);
   }
   return out;

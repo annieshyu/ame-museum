@@ -826,3 +826,22 @@ html.ed-cmp-open { overflow: hidden; }
 .ed-cmp-th button.cov { top: auto; bottom: 4px; border: 0; width: 24px; height: 24px; padding: 0; border-radius: 50%; font: 600 13px/24px var(--ed-font); cursor: pointer; }
 .ed-cmp-th button.cov::after { content: ''; position: absolute; inset: -12px -6px -6px; }
 .ed-cmp-th button.cov.on { background: var(--ed-blue); }
+/* Folders 標題可以點；那張表：名稱＋每個地方一顆開關 */
+.sgroup h5.shd .shopen { flex: 1; display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.sgroup h5.shd .shopen .chev { flex: none; }
+.sgroup h5.shd { border-radius: 6px; }
+.sgroup h5.shd:hover { background: var(--ed-field); }
+.sgroup h5.shd.sel { background: color-mix(in srgb, var(--ed-blue) 14%, transparent); }
+.ed-ftr { display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--n, 4), 48px); align-items: center; min-height: 52px; padding: 0 8px 0 16px; }
+.ed-ftr + .ed-ftr { border-top: .5px solid var(--ed-line); }
+.ed-ftr > span { display: grid; place-items: center; }
+.ed-ftr.head { min-height: 36px; font-size: var(--es-note); color: var(--ed-muted); }
+.ed-ftr.head > span:first-child { place-items: center start; }
+.ed-ftr .none { color: var(--ed-muted); opacity: .6; }
+.ed-ftr .ed-input { padding: 10px 6px 10px 0; background: none; border-radius: 0; text-overflow: ellipsis; }
+.ed-ftr .ed-input:focus { box-shadow: inset 0 -2px 0 var(--ed-blue); }
+.ed-ftr .ed-sw { width: 40px; height: 24px; }
+.ed-ftr .ed-sw::before { content: ''; position: absolute; inset: -14px -4px; } /* 好點：整格都按得到 */
+.ed-ftr .ed-sw::after { width: 20px; height: 20px; }
+.ed-ftr .ed-sw[aria-checked='true']::after { left: 18px; }
+@media (max-width: 833px), (max-height: 500px) { .sgroup h5.shd .shopen { min-height: 42px; } }
