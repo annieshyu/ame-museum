@@ -35,11 +35,11 @@
 
 | 網站上看到的 | Studio | 檔案 |
 |---|---|---|
-| 網站名稱、Logo 字樣開關 | Home → Header → Site name、Logo | [`src/data/site.json`](src/data/site.json) `title`、[`src/data/theme.json`](src/data/theme.json) `logo`（字樣圖 `public/img/ame-logo.svg`） |
-| Header 的排法、高度、底色、透明度、毛玻璃、選單分組名稱、搜尋 | Home → Header | [`src/data/theme.json`](src/data/theme.json) `navLayout`、`navAlign`、`navGap`、`navBg`、`navClear`、`search`、`look.head`；字在 [`src/data/labels.json`](src/data/labels.json) |
-| Cover 的排法、背景（照片／純色／霧光）、副標題、標題大小和顏色 | Home → Cover | [`src/data/home.json`](src/data/home.json) `hero` |
+| 網站名稱、Logo 字樣開關 | Site → Header → Site name、Logo | [`src/data/site.json`](src/data/site.json) `title`、[`src/data/theme.json`](src/data/theme.json) `logo`（字樣圖 `public/img/ame-logo.svg`） |
+| Header 的排法、高度、底色、透明度、毛玻璃、選單分組名稱、搜尋 | Site → Header | [`src/data/theme.json`](src/data/theme.json) `navLayout`、`navAlign`、`navGap`、`navBg`、`navClear`、`search`、`look.head`；字在 [`src/data/labels.json`](src/data/labels.json) |
+| Cover 的排法、背景（照片／純色／霧光）、副標題、標題大小和顏色 | Site → Cover | [`src/data/home.json`](src/data/home.json) `hero` |
 | What's new!、article、photography（View、Color、Title、Sort、Max、Card shows、Corners、Autoplay、Speed；photography 另有 Animation、Direction） | Site → Home → 各區 | [`src/data/home.json`](src/data/home.json) `latest`、`all`、`photos`（預設值在 `src/theme-css.ts` 的 `SECTIONS`） |
-| Footer 的排法、留白、分隔線、底色、照片、文字、連結、© | Home → Footer | [`src/data/footer.json`](src/data/footer.json) |
+| Footer 的排法、留白、分隔線、底色、照片、文字、連結、© | Site → Footer | [`src/data/footer.json`](src/data/footer.json) |
 | 資料夾的名稱、副標題、介紹、底色、Featured、卡片顯示什麼 | Folders → 資料夾 | [`src/content/halls/`](src/content/halls/)（底色沒選＝跟首頁那一區一樣，`src/site.ts` 的 `pageBg`） |
 | 資料夾的順序 | Folders 拖曳 ≡ | [`src/data/nav.json`](src/data/nav.json) |
 | 網站簡介、小圖示、瀏覽數（GoatCounter） | General → Site info | [`src/data/site.json`](src/data/site.json) `intro`、`favicon`、`goatcounter` |
