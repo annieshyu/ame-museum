@@ -10,14 +10,14 @@ Ann 的個人雜誌型部落格（文章、圖文、影片、音樂）。這份�
 - `src/content/`（文章和資料夾）不改、不搬、不刪。內容只由 Ann 在 Studio 改。
 - 正式網站只由 Ann 按 Publish。不推 `live` 分支，不執行發佈流程。
 - 不刪原有功能。刪功能、檔案、規則前，先列清單給 Ann，等她確認。
-- 登入金鑰、token、`.env` 的內容不寫進 repo、記憶或聊天。這個 repo 是公開的，個人的事也不寫進來。
+- 登入金鑰、token、`.env` 的內容不寫進 repo、筆記或聊天。這個 repo 是公開的，個人的事也不寫進來。
 
 ## 開工
 
-1. 讀這份和已定案清單；對話被濃縮後重讀。
-2. 看下面的索引表，只讀這次主題要的記憶。
+1. 讀這份、`notes/已定案清單.md`、`notes/待辦.md`；對話被濃縮後重讀。
+2. 看下面的索引表，只讀這次主題要的筆記。
 3. 要改程式：讀 `README.md`（檔案在哪裡）。
-4. 一次一個大功能，一個需求一個工作串。優先順序：壞掉的 → 已核准的 → 新需求 → 整理。
+4. 一次一個大功能，一個需求一個對話。優先順序：壞掉的 → 已核准的 → 新需求 → 整理。
 
 ## 分工
 
@@ -36,7 +36,7 @@ Ann 的個人雜誌型部落格（文章、圖文、影片、音樂）。這份�
 - 要 Ann 動手時，給一個連結和要按的按鈕，最短的做法先講。只給「後台」「正式網站」這兩個網站連結。
 - 過程放進度清單；有結果、卡住、要問才發訊息；停工要說原因。
 - 等 Ann 動手的事寫進待辦，不反覆提醒。
-- 轉話附 Ann 的原話；回饋寫錯串，就轉給負責的串，並告訴她轉到哪。
+- 轉話附 Ann 的原話；回饋跟這個對話的主題無關，先記進待辦，並告訴她。
 
 ## 修改
 
@@ -60,31 +60,29 @@ Ann 的個人雜誌型部落格（文章、圖文、影片、音樂）。這份�
 | 驗收、畫面稿、整理的流程 | `.claude/skills/` 的 `ame-verify`、`ame-mockup`、`ame-tidy` |
 | 檢查指令 | `package.json` 的 `check:*` |
 | 檔案在哪裡、Studio 怎麼用 | `README.md` |
-| Ann 說定案的設計 | 專案檔案 `指令/已定案清單.md` |
+| Ann 說定案的設計 | `notes/已定案清單.md` |
 | Studio 每一區有什麼 | [後台功能規則](https://claude.ai/artifact/QFCb4V6mFPRNhhqcV8vHg4) |
-| 技術現況、待辦、地雷 | 專案記憶（每份 4 KB 內） |
+| 待辦、等 Ann 決定的事 | `notes/待辦.md` |
+| 技術現況、地雷 | `notes/筆記/`（一個主題一份，每份 6 KB 內） |
+| 畫面稿、素材 | `notes/素材/` |
 
-專案檔案在 `/mnt/project-files/`，記憶用記憶工具讀；不在專案裡開工時讀不到，要先跟 Ann 說。
+`notes/` 只在 Ann 的 Mac 上，不進 GitHub（repo 是公開的）；看不到時要先跟 Ann 說。
 
 分區規則只在用讀檔工具打開對應檔案時才會載入。用指令改檔案前，先自己讀那一份。
 
-## 主題和要讀的記憶
+## 主題和要讀的筆記
 
-| 主題 | 先讀 | 需要時再讀 |
-|---|---|---|
-| Ann 的習慣與限制（每次） | ann-preferences | |
-| 全站架構、上線流程 | ame-museum-site | ame-editor-roadmap |
-| Studio | studio-tidy、studio-save | studio-build、studio-optimize |
-| 發文章、發照片 | compose、iphone-share | article-upload |
-| 字體、字級 | text-styles | |
-| Cover | cover-redesign | |
-| 首頁文章預覽 | home-preview | |
-| 首頁相簿區、內頁底色 | all-photograph | |
-| 相簿 | album | |
-| about AME 小書 | about-book | |
-| 按鈕點擊效果 | tap-effect | |
-| iPhone 橫拿 | landscape | |
-| Logo、字樣 | ame-museum-figma、star-logo | logo、logo-wordmark、ame-wordmark-final、ame-wordmark-v2、museum-wordmark、star-keyframes |
-| 書櫃、書牆 | bookshelf-room、bookshelf、book-list | bookshelf-3sides |
-| 展示廳 | gallery | |
-| 文件和規則 | project-docs | |
+都在 `notes/筆記/`。
+
+| 主題 | 讀 |
+|---|---|
+| 全站架構、上線流程、效能 | 網站.md |
+| 首頁、Cover、文章頁、預覽、點擊效果、iPhone 橫拿、內頁底色 | 首頁和文章頁.md |
+| 字體、字級、照片說明 | 文字.md |
+| Studio、存檔、資料夾和選單 | studio.md、`notes/Studio規則.md` |
+| 寫文章、發照片、從 iPhone 分享 | 編輯頁和iPhone分享.md |
+| 相簿 | 相簿.md |
+| 書櫃、書單 | 書櫃.md |
+| about AME 小書 | 小書.md |
+| Logo、字樣、開場動畫 | logo和字樣.md |
+| 展示廳 | 展示廳.md |

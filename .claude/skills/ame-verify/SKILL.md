@@ -64,6 +64,6 @@ description: AME museum 交付前的驗收和回報。改完網站或 Studio、�
 
 ## 更新資料
 
-- Ann 說定案的設計 → 已定案清單。
-- 技術現況、待辦 → 記憶，每份 4 KB 內。
+- Ann 說定案的設計 → `notes/已定案清單.md`。
+- 待辦 → `notes/待辦.md`；技術現況 → `notes/筆記/`，每份 6 KB 內。
 - 檔案搬動、新增 → `README.md`。
