@@ -17,6 +17,7 @@ const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? '✓' : '✗', n, 
     const text = () => p.locator('.ed-st span').textContent();
     const sent = () => log.filter((x) => x.includes('dispatches')).length;
     await p.goto(B, { waitUntil: 'load' }); await p.waitForTimeout(1500);
+    await p.waitForFunction(() => document.querySelector('.ed-st span')?.textContent === 'Changes not published', null, { timeout: 6000 }).catch(() => {}); // 等它問完版本
     ok(n + ' 有修改沒發佈：有提示', (await text()) === 'Changes not published' && await p.locator('.ed-st .ed-dot.new').count() === 1, await text());
     if (n === 'iPhone') {
       ok('iPhone Studio 鈕也有藍點', await p.locator('.ed-mbar .ed-dot.new').count() === 1);
