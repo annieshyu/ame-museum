@@ -19,7 +19,7 @@ const LAYOUT = () => { const P = document.querySelector('.ed-panel').getBounding
     p.on('pageerror', (e) => say(false, '程式錯誤 ' + e.message)); await require('./studio-mock-login.cjs')(p); await p.goto(BASE, { waitUntil: 'load' }); await p.waitForTimeout(1500);
     await into(p, phone, name); return p;
   };
-  const into = async (p, phone, name) => { if (phone) { await p.locator('.ed-mbar').click(); await p.waitForTimeout(500); } await (typeof name === 'number' ? p.locator('.ed-ptree .prow .nm').nth(name) : p.locator('.ed-side .srow .nm').filter({ hasText: new RegExp(`^${name}$`) }).first()).click(); await p.waitForTimeout(2200); await p.waitForSelector(PG + ' .ed-row'); };
+  const into = async (p, phone, name) => { if (phone) { await p.locator('.ed-mbar').click(); await p.waitForTimeout(500); } await (typeof name === 'number' ? p.locator('.ed-ptree .prow .nm').nth(name) : p.locator('.ed-side .srow .nm').filter({ hasText: new RegExp(`^${name}$`, 'i') }).first()).click(); await p.waitForTimeout(2200); await p.waitForSelector(PG + ' .ed-row'); };
   const head = (p) => p.evaluate(() => [document.querySelector('.ed-back').textContent, document.querySelector('.ed-dhead b').textContent].join('｜'));
   const val = (p, k) => p.locator(`${PG} .ed-nav[data-page="${k}"] .ed-val`).textContent();
   const jobs = [];

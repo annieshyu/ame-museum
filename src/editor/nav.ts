@@ -14,7 +14,7 @@ import { stamp } from './files';
 import { openCompose, type Done } from './compose';
 import { nameInput } from './add';
 import { token } from './gh';
-import { textHooks, applyText, applySec } from './live';
+import { textHooks, applyText, applySec, applyOnHome } from './live';
 import { HOLD, MOVE, undoToast, commitPending } from './gesture';
 
 const NAV = 'src/data/nav.json';
@@ -86,7 +86,7 @@ function syncNames() {
     }));
   }
   const go = document.querySelector<HTMLAnchorElement>('.section.allart .longgo'); if (go) go.href = one?.href || g.all;
-  const names: Record<string, string | undefined> = { allart: g.article, allphoto: g.photo, shelf: halls().find((x) => info(x)?.shelf)?.label };
+  const names: Record<string, string | undefined> = { 'sec:latest': tree.find((x) => x.file === LATEST)?.label, allart: g.article, allphoto: g.photo, shelf: halls().find((x) => info(x)?.shelf)?.label };
   for (const [k, v] of Object.entries(names)) { const el = document.querySelector(`.ed-side .srow[data-key="${k}"] .nm`); if (el && v) el.textContent = v; }
 }
 function groups(items: NavItem[]): G[] {
@@ -397,6 +397,9 @@ export function applyNavDocs(docs: Map<string, Doc | null>) {
       else list.unshift({ id: post[1], file: path, href: `${CFG.base}/${CFG.hallInfo.find((x) => x.key === hk)?.album ? 'album' : 'posts'}/${post[1]}/`, ...v });
     }
   }
+  // What's new! 改過的標題
+  const title = docs.get('src/data/home.json')?.json?.latest?.title, latest = find(LATEST)?.item;
+  if (latest && typeof title === 'string') { latest.label = title || "What's new!"; hit = true; }
   // 順序（What's new! 也在裡面）；清單裡沒寫到的接在後面
   const nav = docs.get(NAV)?.json;
   if (nav && Array.isArray(nav.items)) {
@@ -462,15 +465,14 @@ function hide(x: NavItem) {
     x.off = !x.off; // 上面先反過來了，這裡照「全部」重新算
     const on = allOff(x);
     const t = topicOf(x);
-    const shelf = CFG.hallInfo.some((i) => i.file === x.file && i.shelf); // 書櫃：首頁那一區也一起
-    if (shelf) document.querySelector<HTMLElement>('.section.allshelf')?.toggleAttribute('hidden', !on);
+    const shelf = CFG.hallInfo.some((i) => i.file === x.file && (i.shelf || i.album)); // 相簿、書櫃：首頁那一區也一起
+    applyOnHome(x.file, on);
     x.off = !on;
     x.foot = on;
     save({ kind: 'set', path: x.file, fields: { nav: on, footer: on, onCover: on, ...(shelf ? { onHome: on } : {}) } }, on ? '顯示資料夾' : '隱藏資料夾');
     const me = info(x);
     if (me) me.onCover = on; // 封面跟著 render() 一起換
-    if (t && t.show !== on) { t.show = on; showBlock(t.id, blockBase(t.id), on); applySec('all'); }
-   
+    if (t && t.show !== on) { t.show = on; showBlock(t.id, blockBase(t.id), on); applySec('all'); dispatchEvent(new Event('ame:inside')); }
     render();
     refresh();
     return toast(on ? 'Shown' : 'Hidden everywhere on the live site');

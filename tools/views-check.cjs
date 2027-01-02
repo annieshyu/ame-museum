@@ -8,10 +8,10 @@ const BASE = process.env.BASE || 'http://localhost:8765/preview/', OUT = process
     const c = await b.newContext(o), p = await c.newPage(); p.on('pageerror', (e) => { bad++; console.log('✗', k, e.message); }); await require('./studio-mock-login.cjs')(p);
     await p.goto(BASE, { waitUntil: 'load' }); await p.waitForTimeout(1500); if (k !== 'Mac') { await p.locator('.ed-mbar').click(); await p.waitForTimeout(500); }
     const rows = {};
-    for (const [name, sel] of [["What's new!", '.sec-latest'], ['All articles', '.section.allart']]) {
+    for (const [name, sel] of [["What's new!", '.sec-latest'], ['article', '.section.allart']]) {
       const K = `${k} ${name}`, file = `${k}_${sel.slice(-6)}`;
       if (await p.locator('.ed-back').count()) { await p.locator('.ed-back').click(); await p.waitForTimeout(500); }
-      await p.locator('.ed-side .srow .nm').filter({ hasText: new RegExp(`^${name}$`) }).first().click(); await p.waitForSelector('.ed-dbody .ed-sk'); await p.waitForTimeout(900);
+      await p.locator('.ed-side .srow .nm').filter({ hasText: new RegExp(`^${name}$`, 'i') }).first().click(); await p.waitForSelector('.ed-dbody .ed-sk'); await p.waitForTimeout(900);
       const pics = await p.locator('.ed-lays .ed-sk').evaluateAll((e) => e.map((x) => x.querySelector('svg')?.innerHTML || getComputedStyle(x, '::before').width + x.dataset.pic));
       const uniq = new Set(pics).size === pics.length && pics.length === 5; if (!uniq) bad++; console.log(`${uniq ? '✓' : '✗'} ${K}　View 選項圖 ${pics.length} 張都不一樣`); if (OUT) await p.screenshot({ path: `${OUT}/${file}_panel.png` });
       const now = await p.locator('.ed-lays [aria-checked=true]').textContent();

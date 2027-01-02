@@ -11,7 +11,7 @@ let bad = 0, n = 0; const say = (ok, t) => { if (!ok) bad++; if (!ok || process.
     const c = await b.newContext({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 } }), p = await c.newPage(), s = await c.newCDPSession(p);
     p.on('pageerror', (e) => say(false, `${name} 程式錯誤 ${e.message}`)); await require('./studio-mock-login.cjs')(p);
     await p.goto(BASE, { waitUntil: 'load' }); await p.waitForTimeout(1200); await p.locator('.ed-mbar').click(); await p.waitForTimeout(500);
-    const row = name[0] === '#' ? p.locator('.ed-ptree .prow .nm').nth(+name[1]) : p.locator('.ed-side .srow .nm').filter({ hasText: new RegExp('^' + name + '$') }).first();
+    const row = name[0] === '#' ? p.locator('.ed-ptree .prow .nm').nth(+name[1]) : p.locator('.ed-side .srow .nm').filter({ hasText: new RegExp('^' + name + '$', 'i') }).first();
     name = await row.textContent(); await row.click(); await p.waitForSelector('.ed-pg:not([hidden]) .ed-row'); await p.waitForTimeout(900);
     await p.waitForTimeout(400);
     const T = (type, x, y) => s.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });

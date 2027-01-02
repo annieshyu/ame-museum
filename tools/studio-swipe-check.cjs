@@ -19,7 +19,7 @@ let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log(`${ok ? '✓' 
     };
     const mid = async (sel, n = 0) => { const r = await p.locator(sel).nth(n).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
     const list = async () => { await p.locator('.ed-mbar').click(); await p.waitForTimeout(500); };
-    const panel = async (name) => { await list(); await p.locator('.ed-side .srow .nm').filter({ hasText: new RegExp('^' + name + '$') }).first().click(); await p.waitForSelector('.ed-pg:not([hidden]) .ed-row'); await p.waitForTimeout(700); };
+    const panel = async (name) => { await list(); await p.locator('.ed-side .srow .nm').filter({ hasText: new RegExp('^' + name + '$', 'i') }).first().click(); await p.waitForSelector('.ed-pg:not([hidden]) .ed-row'); await p.waitForTimeout(700); };
     const st = () => p.evaluate(() => { const c = document.documentElement.classList, e = document.querySelector('.ed-drawer'); return { list: c.contains('ed-sheet-open'), panel: !!e, tall: !!e?.classList.contains('tall'), top: Math.round(e?.getBoundingClientRect().top ?? 0), bar: !!document.querySelector('.ed-mbar')?.offsetParent || getComputedStyle(document.querySelector('.ed-mbar')).display !== 'none' }; });
     return { p, c, swipe, mid, list, panel, st };
   };

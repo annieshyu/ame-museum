@@ -8,7 +8,7 @@ import { h, requireLogin, toast, saveBar } from './ui';
 import { socialSvg } from '../social';
 import { load, save, saveField, getField, flush, leaveTo, type Doc } from './store';
 import { uploadImage, stamp } from './files';
-import { applyTheme, applyText, showImage, applyHero, applyFooter, applyLook, applyDates, applySearch, applySec, secOf, secHalls, artHalls, canReadViews, applyCoverNav, applyName, applyPageBg, baseBg, pageBg } from './live';
+import { applyTheme, applyText, showImage, applyHero, applyFooter, applyLook, applyDates, applySearch, applySec, secOf, secHalls, artHalls, canReadViews, applyCoverNav, applyOnHome, applyName, applyPageBg, baseBg, pageBg } from './live';
 import type { SecKey } from './live';
 import { sortable } from './drag';
 import { token } from './gh';
@@ -745,14 +745,14 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
   const art = !book && !getField(d, 'album'); // 放文章的資料夾：可以放進 What's new!、All articles
   const strip = () => topicBlock(key); // 在 All articles 的那一塊
   const navOn = getField(d, 'nav') !== false;
-  const places: [string, string][] = [['onCover', 'Cover'], ['nav', 'Header'], ...(getField(d, 'shelf') ? [['onHome', 'Home']] as [string, string][] : []), ...(art ? [...(artHalls().length > 1 ? [['latest', "What's new!"]] : []), ['all', 'Home']] as [string, string][] : []), ['footer', 'Footer']];
+  const places: [string, string][] = [['onCover', 'Cover'], ['nav', 'Header'], ...(getField(d, 'shelf') || getField(d, 'album') ? [['onHome', 'Home']] as [string, string][] : []), ...(art ? [...(artHalls().length > 1 ? [['latest', "What's new!"]] : []), ['all', 'Home']] as [string, string][] : []), ['footer', 'Footer']];
   const cur = { nav: navOn, onCover: (getField(d, 'onCover') ?? navOn) !== false, footer: getField(d, 'footer') !== false, onHome: getField(d, 'onHome') !== false, latest: secHalls('latest').includes(key), all: !!strip()?.show } as Record<string, boolean>;
   const showIn = C.multi('Show in', places, places.map((p) => p[0]).filter((k) => cur[k]), () => {}, (k, on) => {
     // 封面沒設定過時是跟著頁首的：只關 Header 前先記下封面現在的樣子，重建後封面才不會跟著不見
     if (k === 'nav' && getField(d, 'onCover') === undefined) set('onCover', cur.onCover);
     if (k === 'nav') { set('nav', on); dispatchEvent(new CustomEvent('ame:hide', { detail: { file: d.path, off: !on } })); requestAnimationFrame(() => lookAt('menu')); }
     if (k === 'footer') { set('footer', on); dispatchEvent(new CustomEvent('ame:foot', { detail: { file: d.path, on } })); requestAnimationFrame(() => lookAt('.footer')); }
-    if (k === 'onHome') { set('onHome', on); const s = document.querySelector<HTMLElement>('.section.allshelf'); if (s) s.hidden = !on; if (on) requestAnimationFrame(() => lookAt('.section.allshelf')); seeHome(on ? 'On Home now.' : 'Off Home now.'); } // 首頁的書櫃那一區
+    if (k === 'onHome') { set('onHome', on); applyOnHome(d.path, on); if (on) requestAnimationFrame(() => lookAt(getField(d, 'shelf') ? '.section.allshelf' : '.section.allphoto')); seeHome(on ? 'On Home now.' : 'Off Home now.'); } // 首頁的照片、書櫃那一區
     if (k === 'onCover') {
       set('onCover', on);
       const me = CFG.hallInfo.find((x) => x.file === d.path);

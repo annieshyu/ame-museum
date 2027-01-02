@@ -3,11 +3,12 @@
 // iPhone（窄螢幕）：最下面一條「後台」，點一下從下面升起整張（像 iPhone 的分享選單）
 // 內容由上到下：發佈列｜（文章）｜網站的四個部位，照網站由上到下：頁首／首頁／資料夾／頁尾｜全站共用：外觀（配色、字型、圓角）／設定（網站資料、瀏覽方式）
 // 規則：每一列都是一個東西的名字；每個東西只出現一次；每一組只放同一類東西
-import { leaveTo } from './store';
+import { leaveTo, saveField } from './store';
 import { CFG } from './config';
 import { h, initBar, saveBar, canEdit, statusDot, icon } from './ui';
-import { openPanel, openPart, panelBlk, close, secEl, saveSectionOrder, removeBlock, showBlock, blockBase, BLOCK_NAMES, focusField } from './panels';
-import { pageTree, openPage } from './nav';
+import { openPanel, openPart, panelBlk, close, secEl, saveSectionOrder, removeBlock, showBlock, blockBase, BLOCK_NAMES, focusField, topicBlock, createBlock } from './panels';
+import { pageTree, openPage, findNav, renameTo } from './nav';
+import { artHalls, secNow, applySec, applyText, applyOnHome } from './live';
 import { sortable } from './drag';
 import { toast } from './ui';
 import { swipeSheet } from './swipe';
@@ -117,12 +118,60 @@ function homeGroup() {
   const header = srow(null, 'Header', 'head', () => openHome('head', () => (onHome() ? homeOnly.head : null)));
   const hero = srow(null, 'Cover', 'hero', () => openHome('hero', () => document.querySelector<HTMLElement>('.hero[data-blk]')));
   // Inside：What's new!、All articles（加在首頁的其他區塊也放在這裡）；▶ 收合，記在這台裝置
-  const latest = srow(null, "What's new!", 'sec:latest', () => openHome('sec:latest', () => secEl('latest')));
-  const allArt = srow(null, CFG.groups.article, 'allart', () => openHome('allart', () => (onHome() ? homeOnly.allart : null)));
-  const allPhoto = srow(null, CFG.groups.photo, 'allphoto', () => openHome('allphoto', () => (onHome() ? homeOnly.allphoto : null)));
-  // 書櫃：首頁那一區的設定就是它的資料夾設定（Show in › Home）
-  const sh = CFG.hallInfo.find((x) => x.shelf), shelf = sh && srow(null, CFG.allHalls.find((x) => x.key === sh.key)?.name || 'bookshelf', 'shelf', () => openPage(sh.file));
-  const kids = h('div.sindent', {}, latest, allArt, allPhoto, shelf || null, list);
+  //   每一列的 ⋯：Hide／Show（首頁上那一區）、Rename（跟資料夾同一個名字，全站一起變）（Ann 1/2）
+  const sh = CFG.hallInfo.find((x) => x.shelf), al = CFG.hallInfo.find((x) => x.album);
+  const strips = () => CFG.blocks.filter((b) => b.type === 'posts' && b.id !== 'latest' && artHalls().includes(b.hall));
+  const parts: Part[] = [
+    { key: 'sec:latest', name: () => findNav('@latest')?.label || "What's new!", go: () => openHome('sec:latest', () => secEl('latest')),
+      on: () => CFG.blocks.find((b) => b.id === 'latest')?.show !== false,
+      set: (on) => { const b = CFG.blocks.find((x) => x.id === 'latest'); if (b) b.show = on; showBlock('latest', blockBase('latest'), on); dispatchEvent(new CustomEvent('ame:blocks', { detail: { id: 'latest', show: on } })); },
+      rename: (v) => { saveField(HOME, 'latest.title', v, "What's new!"); applyText(`${HOME}#latest.title`, v); } },
+    { key: 'allart', name: () => CFG.groups.article, go: () => openHome('allart', () => (onHome() ? homeOnly.allart : null)),
+      on: () => strips().some((b) => b.show),
+      set: (on) => {
+        for (const k of artHalls()) { const b = topicBlock(k); if (b) { b.show = on; showBlock(b.id, blockBase(b.id), on); } else if (on) CFG.blocks.push({ id: createBlock(k), type: 'posts', name: '', show: true, hall: k }); }
+        applySec('all');
+      },
+      rename: (v) => {
+        const a = artHalls(), x = a.length === 1 ? findNav(CFG.hallInfo.find((i) => i.key === a[0])!.file) : null;
+        if (x) renameTo(x, v); else { CFG.groups.group = v; saveField('src/data/labels.json', 'navArticle', v, '改名'); dispatchEvent(new Event('ame:names')); }
+        plain('all', CFG.groups.article);
+      } },
+    ...([[al, 'allphoto'], [sh, 'shelf']] as const).filter(([i]) => i).map(([i, key]): Part => ({
+      key, name: () => findNav(i!.file)?.label || '', go: key === 'shelf' ? () => openPage(i!.file) : () => openHome('allphoto', () => (onHome() ? homeOnly.allphoto : null)),
+      on: () => i!.onHome !== false, set: (on) => { saveField(i!.file, 'onHome', on, on ? '顯示首頁區塊' : '隱藏首頁區塊'); applyOnHome(i!.file, on); },
+      rename: (v) => { const x = findNav(i!.file); if (x) renameTo(x, v); if (key === 'allphoto') plain('photos', v); } })),
+  ];
+  // 以前在面板另外取過標題的：改名後回到跟資料夾同名
+  const plain = (k: 'all' | 'photos', v: string) => { if (secNow(k).title) { applySec(k, { title: '' }); saveField(HOME, `${k}.title`, '', '改名'); applyText(`${HOME}#${k}.title`, v); } };
+  const fixed = h('div', {});
+  const draw = () => {
+    fixed.replaceChildren(...parts.map((p) => {
+      const menu = (at: { x: number; y: number }) => popMenu([
+        [p.on() ? 'Hide' : 'Show', () => { if (!canEdit()) return; const on = !p.on(); p.set(on); draw(); toast(on ? 'On Home now.' : 'Hidden on Home'); }],
+        ['Rename', () => { if (canEdit()) edit(p); }],
+      ], at);
+      const more = btn('more', 'More', icon('more'), (el) => { const r = el.getBoundingClientRect(); menu({ x: r.left, y: r.bottom + 4 }); });
+      const r = srow(null, p.name(), p.key, p.go, [more], !p.on());
+      r.addEventListener('contextmenu', (e) => { e.preventDefault(); menu({ x: e.clientX, y: e.clientY }); });
+      return r;
+    }));
+    mark();
+  };
+  // 名字就地變成輸入框，按 return 或點旁邊就存（跟 Folders 的 Rename 一樣）
+  const edit = (p: Part) => {
+    const nm = fixed.querySelector(`.srow[data-key="${p.key}"] .nm`); if (!nm) return;
+    const input = h('input.ed-input.pname', { value: p.name(), enterkeyhint: 'done' }) as HTMLInputElement;
+    let done = false;
+    const finish = (ok: boolean) => { if (done) return; done = true; const v = input.value.trim(); if (ok && v && v !== p.name()) p.rename(v); draw(); };
+    input.addEventListener('click', (e) => e.stopPropagation());
+    input.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) finish(true); if (e.key === 'Escape') finish(false); });
+    input.addEventListener('blur', () => finish(true));
+    nm.replaceWith(input); input.focus(); input.select();
+  };
+  draw();
+  addEventListener('ame:inside', draw); addEventListener('ame:blocks', draw);
+  const kids = h('div.sindent', {}, fixed, list);
   const tri = h('span.car', { 'aria-hidden': 'true' }, '▶');
   const inside = srow(tri, 'Inside', 'inside', () => setInside(!!kids.hidden), [], false, false);
   const setInside = (on: boolean) => { kids.hidden = !on; inside.classList.toggle('open', on); inside.setAttribute('aria-expanded', String(on)); localStorage.setItem(INSIDE_OFF, on ? '' : '1'); };
@@ -130,6 +179,8 @@ function homeGroup() {
   const footer = srow(null, 'Footer', 'footer:', () => { sheet(false); openPart(document.querySelector<HTMLElement>('[data-blk="footer"]')!, '', 'Footer'); });
   return h('section.sgroup', {}, h('h5.l1', {}, 'Home'), hero, header, inside, kids, footer);
 }
+type Part = { key: string; name: () => string; go: () => void; on: () => boolean; set: (on: boolean) => void; rename: (v: string) => void };
+const HOME = 'src/data/home.json';
 const INSIDE_OFF = 'ame-inside-off';
 
 // Home 裡沒有自己一區的設定（All articles 共用設定）：在首頁才打開

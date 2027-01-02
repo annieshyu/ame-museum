@@ -15,7 +15,7 @@ const say = (ok, t) => console.log(`${ok ? '✓' : '✗'} ${t}`);
     if (await p.locator('.ed-back').isVisible().catch(() => false)) await goPage(p, []), await p.locator('.ed-back').click(); else if (PHONE) await p.locator('.ed-mbar').click();
     await p.waitForTimeout(500);
     if (name[0] === '@') await p.locator(`.ed-ptree li[data-file$="/${name.slice(1)}.json"] > .prow .nm`).first().click();
-    else await p.locator('.ed-side .srow .nm').filter({ hasText: new RegExp('^' + name + '$') }).first().click();
+    else await p.locator('.ed-side .srow .nm').filter({ hasText: new RegExp('^' + name + '$', 'i') }).first().click();
     await p.waitForTimeout(1200); await p.waitForSelector('.ed-pg:not([hidden]) .ed-row'); await p.waitForTimeout(1200);
   };
   const row = (p, l) => p.locator('.ed-pg:not([hidden]) .ed-row').filter({ has: p.locator('label', { hasText: new RegExp('^' + l + '$') }) }).first();

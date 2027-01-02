@@ -3,6 +3,31 @@ const hub = require('./studio-mock-hub.cjs'), { chromium, devices } = require('p
 const B = process.env.BASE || 'http://127.0.0.1:8765/ame-museum/preview/';
 (async () => {
   const b = await chromium.launch(); let bad = 0;
+  // 首頁各區（Home › Inside）：沒有內容也出現；每一區 ⋯ 的 Hide、Show、Rename 都有用，重新整理後還在（Ann 1/2）
+  const inside = async (phone) => {
+    const who = phone ? 'iPhone' : 'Mac', ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? '✓' : '✗', who, 'Inside', n, v ? '' : x); };
+    const S = hub(), c = await b.newContext(phone ? { ...devices['iPhone 13'] } : { viewport: { width: 1440, height: 900 } });
+    await c.addInitScript(() => localStorage.setItem('ame-token', 'x')); await c.route('https://api.github.com/**', S.route);
+    const p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e) => ok('程式錯誤', false, e.message));
+    const load = async () => { await p.goto(B); await p.waitForTimeout(2200); if (phone) { await p.locator('.ed-mbar').tap(); await p.waitForTimeout(700); } };
+    const tap = (l) => (phone ? l.tap() : l.click());
+    const P = { 'sec:latest': '.sec-latest', allart: '.section.allart', allphoto: '.section.allphoto', shelf: '.section.allshelf' };
+    const see = () => p.evaluate((P) => Object.fromEntries(Object.entries(P).map(([k, q]) => { const s = document.querySelector(q), r = document.querySelector(`.ed-side .srow[data-key="${k}"]`); return [k, { h: s?.offsetHeight || 0, t: [...(s?.querySelectorAll('h2') || [])].map((e) => e.textContent), n: r?.querySelector('.nm')?.textContent, off: !!r?.classList.contains('off') }]; })), P);
+    const act = async (k, name) => { await tap(p.locator(`.ed-side .srow[data-key="${k}"] .more`)); await tap(p.locator('.ed-ctx button', { hasText: new RegExp(`^${name}$`) })); await p.waitForTimeout(300); };
+    await load(); let r = await see();
+    ok('四區都出現在首頁', Object.values(r).every((x) => x.h > 300 && !x.off), JSON.stringify(r));
+    for (const k in P) await act(k, 'Hide');
+    r = await see(); ok('Hide 後四區都不見、列寫 Hidden', Object.values(r).every((x) => !x.h && x.off), JSON.stringify(r));
+    ok('Hide 只動首頁，選單還在', (await p.locator('.nav .links > li').count()) >= 4);
+    await p.waitForTimeout(3500); await load(); r = await see(); ok('重新整理後還是 Hide', Object.values(r).every((x) => !x.h && x.off), JSON.stringify(r));
+    for (const k in P) await act(k, 'Show');
+    r = await see(); ok('Show 都回來', Object.values(r).every((x) => x.h > 300 && !x.off), JSON.stringify(r));
+    for (const k in P) { await act(k, 'Rename'); await p.keyboard.press('Control+A'); await p.keyboard.type('zz ' + k); await p.keyboard.press('Enter'); await p.waitForTimeout(300); }
+    const named = (r) => Object.entries(r).every(([k, x]) => x.n === 'zz ' + k && x.t.every((t) => t === 'zz ' + k));
+    r = await see(); ok('Rename：列和首頁標題一起變', named(r), JSON.stringify(r));
+    await p.waitForTimeout(3500); await load(); r = await see(); ok('重新整理後名字還在、四區都在', named(r) && Object.values(r).every((x) => x.h > 300), JSON.stringify(r));
+    await c.close();
+  };
   await Promise.all([false, true].map(async (phone) => {
     const who = phone ? 'iPhone' : 'Mac', ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? '✓' : '✗', who, n, x); };
     const S = hub(), c = await b.newContext(phone ? { ...devices['iPhone 13'] } : { viewport: { width: 1440, height: 900 } });
@@ -52,7 +77,7 @@ const B = process.env.BASE || 'http://127.0.0.1:8765/ame-museum/preview/';
       }
       await p.locator('.shd .addin').click(); await p.keyboard.type('trips'); await p.keyboard.press('Enter'); await p.waitForTimeout(500); ok('加第二個文章資料夾：收成一組', /trips/.test((await look()).foot), JSON.stringify(await look()));
     }
-    await c.close();
+    await c.close(); await inside(phone);
   }));
   await b.close(); console.log(bad ? `✗ ${bad} 項沒過` : '✓ 全部通過'); process.exitCode = bad ? 1 : 0;
 })();

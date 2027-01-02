@@ -67,7 +67,7 @@ async function press(p, where, it, say) {
   } else {
     const side = async (p, u = '') => { await at(u)(p); if (PHONE) { await p.locator('.ed-mbar').click(); await p.waitForTimeout(450); } };
     scene('Studio 目錄', true, side, '.ed-side');
-    const panel = (n, folder) => async (p) => { await side(p); await (folder ? p.locator('.ed-ptree .prow .nm').nth(n) : p.locator('.ed-side .srow .nm').filter({ hasText: new RegExp(`^${n}$`) }).first()).click(); await p.waitForSelector('.ed-pg:not([hidden]) .ed-row'); await p.waitForTimeout(700); await p.waitForTimeout(250); };
+    const panel = (n, folder) => async (p) => { await side(p); await (folder ? p.locator('.ed-ptree .prow .nm').nth(n) : p.locator('.ed-side .srow .nm').filter({ hasText: new RegExp(`^${n}$`, 'i') }).first()).click(); await p.waitForSelector('.ed-pg:not([hidden]) .ed-row'); await p.waitForTimeout(700); await p.waitForTimeout(250); };
     for (const n of ['Header', 'Cover', "What's new!", 'article', 'photography', 'Footer', 'General']) scene(n, true, panel(n), '.ed-panel');
     for (const n of [0, 1, 2, 3]) scene(`第 ${n + 1} 個資料夾`, true, panel(n, true), '.ed-panel'); // 名稱 Ann 會改，照順序找
     // ⋯ 選單：資料夾、文章
