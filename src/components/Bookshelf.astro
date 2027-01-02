@@ -34,12 +34,15 @@ const FILTERS = [['all', 'All'], ['read', 'Read'], ['reading', 'Reading'], ['to 
   .bks .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bks button, .bkv button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .bks button:focus-visible, .bkv button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-  /* 篩選：疊在書櫃上緣的木頭上，往下滑時留在頁首下面 */
-  .bks-filter { position: sticky; top: var(--bks-top, 49px); z-index: 3; display: flex; justify-content: center; gap: 28px; height: 44px; margin-bottom: -44px; }
-  .bks-filter::before { content: ''; position: absolute; inset: 0; background: rgba(18, 10, 6, .94); opacity: 0; transition: opacity .3s; }
-  .bks-filter.on::before { opacity: 1; }
-  .bks-filter button { position: relative; font-size: var(--fs-label, 11px); font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: rgba(245, 245, 247, .66); min-height: 44px; transition: color .3s; text-shadow: 0 1px 6px rgba(0, 0, 0, .7); }
-  .bks-filter button[aria-pressed='true'] { color: #fff; }
+  /* 書櫃的頁首配色：跟木頭同一個色系（書櫃那一頁、首頁捲到書櫃那一區時） */
+  html:is(.shelf-lit, :has(.bks:not(.home))) { --shelf-bg: #1d0d08; --shelf-ink: #f1e6d6; }
+  html body .nav.nav.nav.nav { transition: background .45s, border-color .45s; }
+  html:is(.shelf-lit, :has(.bks:not(.home))) body .nav.nav.nav.nav, html:is(.shelf-lit, :has(.bks:not(.home))) body .nav .drop { background: var(--shelf-bg) !important; backdrop-filter: none !important; border-bottom-color: transparent !important; }
+  html:is(.shelf-lit, :has(.bks:not(.home))) body .nav :is(.brand, .links a, button) { color: var(--shelf-ink) !important; }
+  /* 篩選：頁首下面同一條，字跟選單一樣；往下滑時留著 */
+  .bks-filter { position: sticky; top: var(--bks-top, 49px); z-index: 3; display: flex; justify-content: center; gap: 32px; height: 42px; background: var(--shelf-bg); color: var(--shelf-ink); }
+  .bks-filter button { font-size: 13px; text-transform: lowercase; opacity: .5; min-height: 42px; transition: opacity .3s; }
+  .bks-filter button[aria-pressed='true'], .bks-filter button:hover { opacity: 1; }
   /* 書櫃：簷口＋一層一層，層高配合那層最高的書；--s＝每公尺幾 px。左右木柱 --pw 寬、貼齊邊緣，中間跟著畫面變寬 */
   .bks-wall { position: relative; overflow: hidden; }
   .bks-wall .crown, .bks-wall .row { position: absolute; left: 0; width: 100%; }
@@ -110,7 +113,7 @@ const FILTERS = [['all', 'All'], ['read', 'Read'], ['reading', 'Reading'], ['to 
   .bkv .x svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
   @media (max-height: 500px) { .bkv .info > div { padding: 28px 0; } }
   @media (max-width: 833px) and (min-height: 501px) {
-    .bks-filter { gap: 24px; }
+    .bks-filter { gap: 28px; } .bks-filter button { font-size: 15px; }
     .bkv .info { left: 22px; right: 22px; top: calc(49px + 47vh); }
     .bkv .info > div { margin: 0; padding: 0 0 60px; max-width: none; }
     .bkv h2 { font-size: 30px; margin-top: 10px; }

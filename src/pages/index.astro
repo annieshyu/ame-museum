@@ -229,7 +229,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     </section>
   )}
   {shelfHall && (shelfHall.onHome !== false || IS_PREVIEW) && (
-    <section class="section allshelf" hidden={shelfHall.onHome === false}>
+    <section class="section psec toned allshelf" style={toneVars('#1d0d08')} hidden={shelfHall.onHome === false}>
       <div class="wrap sh-head">
         <h2 class="headline reveal" {...ed(shelfHall.file, 'name')}>{shelfHall.name}</h2>
         <a class="longgo reveal" href={url(`hall/${shelfHall.key}/`)} aria-label={`${shelfHall.name} — all`}>
