@@ -28,7 +28,7 @@ const heroHeight = heroH(cover.height); // 螢幕高度的 %（舊的 full/tall/
 // 封面名稱固定一種（Ann 選定）：名稱淡淡在後，下面直排頁首的分類
 const heroStyle = `--hero-bg:${cover.color};--hero-text:${cover.textColor};--hero-h:${heroHeight};--hero-dim:${Number(cover.dim) / 100};--hero-fs:${Number(cover.titleSize) / 100};--name-o:1`;
 // 封面上的分類：跟頁首同一份、同順序（後台「資料夾」排的順序）；往下捲時一個個飛回頁首（logo-nav.ts）
-// 封面名稱下面那一排：每個資料夾自己決定要不要出現（Studio → 資料夾 → Show in → Cover；沒設定＝跟頁首一樣）
+// 封面名稱下面那一排：每個資料夾自己決定要不要出現（Studio → Folders 那張表 → Cover；沒設定＝跟頁首一樣）
 const onCover = (file: string) => { const hl = HALL_LIST.find((x) => x.file === file); return hl?.onCover ?? hl?.nav ?? true; };
 // 分組跟頁首一樣（Ann 12/22）：about AME｜article｜photo
 // 有沒有 article 看資料夾開沒開，不看有沒有文章（跟頁首、頁尾同一個規則）；後台由 editor/nav.ts 的 renderCover 重畫，規則要一樣
@@ -49,12 +49,12 @@ function hallsFor(opt: any) {
     })
     .filter((h) => IS_PREVIEW || !h.off);
 }
-// All articles：哪些資料夾放進來＝各資料夾的 Show in（home.json 裡 layout: strip 的那幾塊）；併成一區，放在第一個的位置，設定在 home.json 的 all
+// All articles：哪些資料夾放進來＝Folders 那張表的 Home（home.json 裡 layout: strip 的那幾塊）；併成一區，放在第一個的位置，設定在 home.json 的 all
 const stripBlocks = blocks.filter((b) => b.type === 'posts' && b.id !== 'latest' && b.opt.layout === 'strip');
 const allOpt = settings.home.all as any;
 // 放文章的資料夾（相冊、翻頁小書不算）：Columns 一個資料夾一欄
 const artHalls = HALL_LIST.filter((h) => !h.album && !h.book);
-// All photography：所有相簿（設定在 home.json 的 photos）；還沒有相簿也照樣出現（Ann 1/2），不要就在 Studio › Inside Hide
+// All photography：所有相簿（設定在 home.json 的 photos）；還沒有相簿也照樣出現（Ann 1/2），不要就在 Studio › Home Hide
 const photoOpt = settings.home.photos as any;
 const albumHall = HALL_LIST.find((h) => h.album);
 const shelfHall = HALL_LIST.find((h) => h.shelf); // 書櫃那一區：標題＝資料夾的名稱

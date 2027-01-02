@@ -16,8 +16,8 @@
 | 文章的其他動作 | **⋯**：Edit、Open page、Hide、Pin、Duplicate、Delete |
 | 新增資料夾 | Studio 的 Folders 標題右邊 **＋** |
 | 資料夾的其他動作 | 按住 **≡** 拖曳排順序；**⋯**：Open page、Hide、Rename、Duplicate、Delete |
-| 資料夾出現在哪裡 | 點資料夾 → **Show in**（Cover、Header、Home、Footer；文章資料夾有兩個以上時多 What's new!） |
-| 首頁的每一區 | Home → Inside 那一列的 **⋯**：Hide／Show（只動首頁）、Rename（跟資料夾同一個名字）。還沒有內容的區也會出現 |
+| 資料夾的名稱、出現在哪裡 | 點 **Folders** 標題 → 一張表：改名稱（全站一起變），開關 Cover、Header、Home、Footer（文章資料夾有兩個以上時多 New＝What's new!）。程式在 `src/editor/folders.ts` |
+| 首頁的每一區 | Site → Home 那一列的 **⋯**：Hide／Show（只動首頁）、Rename（跟資料夾同一個名字）。跟 Folders 那張表連動。還沒有內容的區也會出現 |
 | 存檔 | 會自動存；最下面的 **Save** 可以馬上存：有修改變藍、存好顯示 Saved、沒存到變紅（再按一次） |
 | 放上正式網站 | Studio 最上面 **Publish** → 再按一次確認。有修改還沒發佈時顯示 Changes not published |
 | 從 iPhone 分享進來（試做中） | Notes 或 Photos 按 Share → **AME** → 打開編輯頁，看過再按 Share |
@@ -38,7 +38,7 @@
 | 網站名稱、Logo 字樣開關 | Home → Header → Site name、Logo | [`src/data/site.json`](src/data/site.json) `title`、[`src/data/theme.json`](src/data/theme.json) `logo`（字樣圖 `public/img/ame-logo.svg`） |
 | Header 的排法、高度、底色、透明度、毛玻璃、選單分組名稱、搜尋 | Home → Header | [`src/data/theme.json`](src/data/theme.json) `navLayout`、`navAlign`、`navGap`、`navBg`、`navClear`、`search`、`look.head`；字在 [`src/data/labels.json`](src/data/labels.json) |
 | Cover 的排法、背景（照片／純色／霧光）、副標題、標題大小和顏色 | Home → Cover | [`src/data/home.json`](src/data/home.json) `hero` |
-| What's new!、article、photography（View、Color、Title、Sort、Max、Card shows、Corners、Autoplay、Speed；photography 另有 Animation、Direction） | Home → Inside → 各區 | [`src/data/home.json`](src/data/home.json) `latest`、`all`、`photos`（預設值在 `src/theme-css.ts` 的 `SECTIONS`） |
+| What's new!、article、photography（View、Color、Title、Sort、Max、Card shows、Corners、Autoplay、Speed；photography 另有 Animation、Direction） | Site → Home → 各區 | [`src/data/home.json`](src/data/home.json) `latest`、`all`、`photos`（預設值在 `src/theme-css.ts` 的 `SECTIONS`） |
 | Footer 的排法、留白、分隔線、底色、照片、文字、連結、© | Home → Footer | [`src/data/footer.json`](src/data/footer.json) |
 | 資料夾的名稱、副標題、介紹、底色、Featured、卡片顯示什麼 | Folders → 資料夾 | [`src/content/halls/`](src/content/halls/)（底色沒選＝跟首頁那一區一樣，`src/site.ts` 的 `pageBg`） |
 | 資料夾的順序 | Folders 拖曳 ≡ | [`src/data/nav.json`](src/data/nav.json) |

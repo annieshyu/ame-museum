@@ -73,7 +73,7 @@ const isArticles = (x: NavItem) => x.kind === 'hall' && !info(x)?.book && !info(
 // 只有一個文章資料夾＝不收成一組，直接用它的名稱和頁面
 const halls = () => tree.flatMap((x) => [x, ...x.children]).filter((x) => x.kind === 'hall');
 const oneArticle = () => { const a = halls().filter(isArticles); return a.length === 1 ? a[0] : null; };
-// 一類一個名字（跟 site.ts 的 NAMES 同一套）：資料夾改名，首頁那一區、頁面標題、Studio 的 Inside 一起換；自己另外取過標題的不動
+// 一類一個名字（跟 site.ts 的 NAMES 同一套）：資料夾改名，首頁那一區、頁面標題、Studio 的 Home 那幾列一起換；自己另外取過標題的不動
 function syncNames() {
   const g = CFG.groups, one = oneArticle();
   const now = { article: one?.label || g.group, photo: halls().find((x) => info(x)?.album)?.label || 'photography' };
@@ -163,6 +163,7 @@ function render() {
   }
   renderCover();
   renderSide();
+  dispatchEvent(new Event('ame:nav')); // Folders 那張表跟著變
 }
 // ---- 後台側欄的資料夾清單 ----
 // 眼睛＝整個資料夾顯示／隱藏：頁首選單、首頁、頁尾三個地方一起開或關（個別開關在資料夾設定的「顯示」）
@@ -211,7 +212,7 @@ function postRow(p: P): HTMLElement {
       h('span.acts', {}, h('span.addsp'), btn('more', 'More', icon('more')))));
 }
 function renderSide() {
-  // What's new! 在 Home → Inside；新增資料夾用 Folders 標題列的「＋」
+  // What's new! 在 Site → Home；新增資料夾用 Folders 標題列的「＋」
   const list = tree.filter((x) => x.kind !== 'latest');
   ul.replaceChildren(...list.map((x) => row(x, true)));
 }
@@ -242,6 +243,7 @@ export function openPage(file: string) {
   const v = h('div', { 'data-blk': f?.item.kind === 'page' ? 'page' : 'hall', 'data-file': file, 'data-name': f?.item.label || 'Folder', hidden: true });
   openPanel(v);
 }
+export const folderList = () => halls(); // Folders 那張表：所有資料夾，照清單的順序
 export const findNav = (file: string) => find(file)?.item ?? null;
 
 // 改名：名字就地變成輸入框，按 return 或點旁邊就存（網站上的名字一起換）

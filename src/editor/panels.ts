@@ -8,12 +8,13 @@ import { h, requireLogin, toast, saveBar } from './ui';
 import { socialSvg } from '../social';
 import { load, save, saveField, getField, flush, leaveTo, type Doc } from './store';
 import { uploadImage, stamp } from './files';
-import { applyTheme, applyText, showImage, applyHero, applyFooter, applyLook, applyDates, applySearch, applySec, secOf, secHalls, artHalls, canReadViews, applyCoverNav, applyOnHome, applyName, applyPageBg, baseBg, pageBg } from './live';
+import { applyTheme, applyText, showImage, applyHero, applyFooter, applyLook, applyDates, applySearch, applySec, secOf, secHalls, artHalls, canReadViews, applyName, applyPageBg, baseBg, pageBg } from './live';
 import type { SecKey } from './live';
 import { sortable } from './drag';
 import { token } from './gh';
 import { undoToast } from './gesture';
 import * as C from './controls';
+import { folderTable } from './folders';
 import { isPhone } from '../phone';
 import { swipeSheet } from './swipe';
 import { TYPE, SECTIONS, googleFonts, PHOTO_TEXT } from '../theme-css';
@@ -72,8 +73,8 @@ export function createBlock(hall: string): string {
 export const topicBlock = (key: string) => CFG.blocks.find((b) => b.type === 'posts' && b.id !== 'latest' && b.hall === key) ?? null;
 
 // 抽屜的標題
-const TITLE: Record<string, string> = { hero: 'Cover', posts: "What's new!", hall: 'Folder', page: 'Folder', footer: 'Footer', head: 'Header', general: 'General' };
-const FIXED_NAME = ['hero', 'footer', 'head', 'general']; // 這幾個一律用 Studio 的名稱；文章、照片那兩區＝資料夾的名稱
+const TITLE: Record<string, string> = { hero: 'Cover', posts: "What's new!", hall: 'Folder', page: 'Folder', footer: 'Footer', head: 'Header', general: 'General', folders: 'Folders' };
+const FIXED_NAME = ['hero', 'footer', 'head', 'general', 'folders']; // 這幾個一律用 Studio 的名稱；文章、照片那兩區＝資料夾的名稱
 const titleOf = (blk: HTMLElement) => blk.dataset.blk === 'allart' ? CFG.groups.article : blk.dataset.blk === 'allphoto' ? CFG.groups.photo : (FIXED_NAME.includes(blk.dataset.blk!) ? TITLE[blk.dataset.blk!] : blk.dataset.name) || TITLE[blk.dataset.blk!] || 'Studio';
 
 // 打開設定：寬螢幕從右邊滑出、窄螢幕從下面升起一半；網站露在旁邊／上面，改了馬上看得到
@@ -151,7 +152,7 @@ const heading = (panel: HTMLElement, blk: HTMLElement) => (title: string, back: 
 // at('.footer', 列…)＝這幾列改的是網站上的 .footer；沒寫的用整個面板的 PLACE
 const PLACE: Record<string, string> = { hero: 'top', head: 'below', posts: '[data-sec="latest"]', allart: '.section.allart', allphoto: '.section.allphoto', footer: '.footer', hall: '[data-head]' };
 const at = <T extends Node | null>(sel: string, ...rows: T[]) => { rows.forEach((r) => r instanceof HTMLElement && (r.dataset.at = sel)); return rows; };
-function lookAt(sel: string) {
+export function lookAt(sel: string) {
   // iPhone：連結和 Search 都在右上 ≡ 側欄裡 → 打開側欄才看得到；碰到別的設定就收起來
   const inMenu = sel === 'menu' && !!document.querySelector<HTMLElement>('[data-pd-btn]')?.offsetParent;
   dispatchEvent(new CustomEvent('ame:pdraw', { detail: inMenu }));
@@ -250,6 +251,7 @@ async function contents(blk: HTMLElement): Promise<Node[]> {
     case 'footer': return footerPanel(blk, await load(FILES.footer));
     case 'head': return headPanel();
     case 'general': return generalPanel();
+    case 'folders': return [D('', folderTable())];
     case 'allart': return sectionPanel('all', await load(FILES.home), await load(FILES.theme));
     case 'allphoto': return sectionPanel('photos', await load(FILES.home), await load(FILES.theme));
   }
@@ -384,7 +386,7 @@ function themeSetter(theme: Doc) {
 }
 
 // 這個改變在首頁，這一頁看不到：馬上說清楚，附一個連結
-function seeHome(msg: string) {
+export function seeHome(msg: string) {
   if (document.querySelector('.hero[data-blk]')) return;
   toast(msg);
   document.querySelector('.ed-toast')?.append(' ', h('a.ed-toastlink', { href: CFG.base + '/' }, 'See it ›'));
@@ -615,9 +617,9 @@ function coverPanel(blk: HTMLElement, d: Doc): Node[] {
   ];
 }
 
-// Home → Inside → What's new!
+// Site → Home → What's new!
 // 首頁放文章的區塊共用這一個面板：What's new!（latest）、All articles（all）→ 設定項目、順序完全一樣
-//   放哪些資料夾在 Folders › 資料夾 › Show in 選（同一件事只有一個地方）
+//   放哪些資料夾在 Folders 那張表選（同一件事只有一個地方）
 function sectionPanel(k: SecKey, d: Doc, theme: Doc): Node[] {
   const name = k === 'all' ? CFG.groups.article : k === 'photos' ? CFG.groups.photo : SECTIONS[k].title, L = lookIO(theme), photos = k === 'photos'; // All photography：名單＋大封面，只有一種排法；其他設定都一樣
   const set = (f: string, v: any) => saveField(d.path, `${k}.${f}`, v, name);
@@ -734,55 +736,18 @@ async function footerPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
   ];
 }
 
-// Folders → 每一個資料夾（dear diary、reviews 都一樣；about AME 是翻頁小書，只有 Show in 和 Name）
+// Folders → 每一個資料夾（dear diary、reviews 都一樣；about AME 是翻頁小書，只有 Name）
 async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
-  const [theme, labels, home] = await Promise.all([load(FILES.theme), load(FILES.labels), load(FILES.home)]);
+  const [theme, labels] = await Promise.all([load(FILES.theme), load(FILES.labels)]);
   const L = lookIO(theme);
   const set = setter(d, '資料夾');
-  const key = d.path.split('/').pop()!.replace(/\.json$/, '');
   const book = !!getField(d, 'book');
-  // Show in：這個資料夾出現在哪裡（一個地方一顆，可以複選）；What's new! 至少要有一個資料夾，只有一個時關不掉 → 不列
-  const art = !book && !getField(d, 'album'); // 放文章的資料夾：可以放進 What's new!、All articles
-  const strip = () => topicBlock(key); // 在 All articles 的那一塊
-  const navOn = getField(d, 'nav') !== false;
-  const places: [string, string][] = [['onCover', 'Cover'], ['nav', 'Header'], ...(getField(d, 'shelf') || getField(d, 'album') ? [['onHome', 'Home']] as [string, string][] : []), ...(art ? [...(artHalls().length > 1 ? [['latest', "What's new!"]] : []), ['all', 'Home']] as [string, string][] : []), ['footer', 'Footer']];
-  const cur = { nav: navOn, onCover: (getField(d, 'onCover') ?? navOn) !== false, footer: getField(d, 'footer') !== false, onHome: getField(d, 'onHome') !== false, latest: secHalls('latest').includes(key), all: !!strip()?.show } as Record<string, boolean>;
-  const showIn = C.multi('Show in', places, places.map((p) => p[0]).filter((k) => cur[k]), () => {}, (k, on) => {
-    // 封面沒設定過時是跟著頁首的：只關 Header 前先記下封面現在的樣子，重建後封面才不會跟著不見
-    if (k === 'nav' && getField(d, 'onCover') === undefined) set('onCover', cur.onCover);
-    if (k === 'nav') { set('nav', on); dispatchEvent(new CustomEvent('ame:hide', { detail: { file: d.path, off: !on } })); requestAnimationFrame(() => lookAt('menu')); }
-    if (k === 'footer') { set('footer', on); dispatchEvent(new CustomEvent('ame:foot', { detail: { file: d.path, on } })); requestAnimationFrame(() => lookAt('.footer')); }
-    if (k === 'onHome') { set('onHome', on); applyOnHome(d.path, on); if (on) requestAnimationFrame(() => lookAt(getField(d, 'shelf') ? '.section.allshelf' : '.section.allphoto')); seeHome(on ? 'On Home now.' : 'Off Home now.'); } // 首頁的照片、書櫃那一區
-    if (k === 'onCover') {
-      set('onCover', on);
-      const me = CFG.hallInfo.find((x) => x.file === d.path);
-      if (me) me.onCover = on;
-      applyCoverNav();
-      // 封面上文章資料夾合成一項（article）：別的資料夾還開著時，封面看起來不會變 → 直接說清楚
-      const rest = me && !me.album && !me.book ? CFG.hallInfo.filter((x) => x !== me && !x.album && !x.book && x.onCover).map((x) => CFG.allHalls.find((k) => k.key === x.key)?.name || x.key) : [];
-      seeHome(rest.length ? `Cover still shows “${CFG.groups.article}” because ${rest.join(', ')} is on it.` : on ? 'On the Cover now.' : 'Off the Cover now.');
-    }
-    if (k === 'latest') {
-      const all = artHalls(), now = secHalls('latest'), next = on ? all.filter((x) => x === key || now.includes(x)) : now.filter((x) => x !== key);
-      if (!next.length) { toast("What's new! needs at least one folder."); refresh(); return; }
-      const v = next.length === all.length ? '' : next.length > 1 ? next : next[0]; // 全部都放＝空白（以後新的資料夾也會放進來）
-      applySec('latest', { hall: v }); saveField(home.path, 'latest.hall', v, "What's new!");
-      seeHome(on ? "In What's new! now." : "Out of What's new! now.");
-    }
-    if (k === 'all') {
-      const st = strip();
-      if (st) { st.show = on; showBlock(st.id, blockBase(st.id), on); dispatchEvent(new CustomEvent('ame:blocks', { detail: { id: st.id, show: on } })); }
-      else if (on) CFG.blocks.push({ id: createBlock(key), type: 'posts', name: '', show: true, hall: key }); // 新的資料夾：第一次放進來
-      applySec('all');
-      seeHome(on ? 'On Home now.' : 'Off Home now.');
-    }
-  }, (n) => `${n} place${n > 1 ? 's' : ''}`);
   let was = String(getField(d, 'name') || '');
   const name = textField('Name', d, 'name', 'e.g. dear diary', false, '', (v) => {
     document.querySelectorAll<HTMLElement>('[data-whall]').forEach((e) => { if (e.dataset.whall === was) e.dataset.whall = v; }); // 卡片上「資料夾 · 日期」也換
     was = v; applyDates();
   });
-  if (book) return [D('', showIn), D('Content', name)];
+  if (book) return [D('Content', name)]; // 出現在哪裡：Folders 那張表（folders.ts）
   // 放在一起的一組：名稱、順序跟首頁的 What's new!、All articles 一樣（Title、Card shows、Corners、Autoplay、Speed）
   const list = (c: string, on: boolean) => document.querySelector('section.list')?.classList.toggle(c, on);
   const CLS: Record<string, string> = { showDate: 'no-date', showSummary: 'no-sum' };
@@ -797,7 +762,6 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
   const words = (label: string, field: string, multi = false) => textRow(label, d, field, multi, (has) => (styles[field].hidden = !has));
   const label = (k: string, def: string) => { const now = (v: string) => applyText(`${labels.path}#${k}`, v || def); return C.textInput('Title', String(getField(labels, k) || ''), def, (v) => { now(v); saveField(labels.path, k, v, '資料夾'); }, '', now); };
   return [
-    D('', showIn),
     D('Background', C.swatches('Color', String(getField(d, 'bg') || ''), (c) => { applyPageBg(d.path, c); set('bg', c); }, '', baseBg(CFG.hallInfo.find((x) => x.file === d.path)) || siteBg())),
     D('Content', // 照頁面由上到下：Subtitle 在大標題上面
       words('Subtitle', 'en'),

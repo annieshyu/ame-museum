@@ -35,14 +35,12 @@ const LAYOUT = () => { const P = document.querySelector('.ed-panel').getBounding
       await goPage(p, ['text:Intro']); await p.locator(`${PG} textarea`).fill('page test'); await p.locator('.ed-back').click(); await p.waitForTimeout(500);
       say((await val(p, 'text:Intro')) === 'page test' && await p.locator(`${PG} .ed-nav[data-page="look:hallIntro"]`).isVisible(), `${W} Intro 打完字按 ‹：灰字換了，Style 出現 Intro`);
       await goPage(p, ['hall:featured']); await p.locator(`${PG} .ed-sw`).first().click(); await p.waitForTimeout(300); const n = await p.locator(`${PG} .ed-row:visible`).count(); await p.locator('.ed-back').click(); await p.waitForTimeout(300); say(n === 1 && (await val(p, 'hall:featured')) === 'Off', `${W} Featured 關掉：只剩開關（${n} 列），外面寫 ${await val(p, 'hall:featured')}`);
-      await goPage(p, ['Show in']); const o = p.locator(`${PG} .ed-opt`, { hasText: 'Footer' }); await o.click(); await p.locator('.ed-back').click(); await p.waitForTimeout(300); say(/^3 places$/.test(await val(p, 'Show in')), `${W} Show in 拿掉一個：${await val(p, 'Show in')}`);
-      await p.waitForTimeout(3500); await p.goto(BASE, { waitUntil: 'load' }); await p.waitForTimeout(1500); await into(p, phone, 1); say((await val(p, 'text:Intro')) === 'page test' && (await val(p, 'Show in')) === '3 places' && (await val(p, 'hall:featured')) === 'Off', `${W} 重新整理後，剛改的都還在（${await val(p, 'text:Intro')}｜${await val(p, 'Show in')}｜${await val(p, 'hall:featured')}）`);
-      await goPage(p, ['Show in']); await p.locator('body').press('Escape'); await p.waitForTimeout(300); const one = (await path(p)).length === 0; await p.locator('body').press('Escape'); await p.waitForTimeout(400); say(one && !(await p.locator('.ed-dbody').count()), `${W} Esc：先回上一頁，再關掉`);
+      await p.waitForTimeout(3500); await p.goto(BASE, { waitUntil: 'load' }); await p.waitForTimeout(1500); await into(p, phone, 1); say((await val(p, 'text:Intro')) === 'page test' && (await val(p, 'hall:featured')) === 'Off', `${W} 重新整理後，剛改的都還在（${await val(p, 'text:Intro')}｜${await val(p, 'hall:featured')}）`);
+      await goPage(p, ['look:hallName']); await p.locator('body').press('Escape'); await p.waitForTimeout(300); const one = (await path(p)).length === 0; await p.locator('body').press('Escape'); await p.waitForTimeout(400); say(one && !(await p.locator('.ed-dbody').count()), `${W} Esc：先回上一頁，再關掉`);
       await p.context().close();
     });
-    jobs.push(async () => { // 重畫時留在同一頁：What's new! 至少要一個資料夾
-      const p = await open(phone, 1); await goPage(p, ['Show in']); const t = (await p.locator(`${PG} .ed-opt`).allTextContents()).map((x) => x.replace('✓', '').trim()).join('/');
-      say(t === 'Cover/Header/Home/Footer', `${W} 只有一個文章資料夾：Show in 不列關不掉的 What's new!（${t}）`);
+    jobs.push(async () => { // 在下一頁往下滑
+      const p = await open(phone, 1); await goPage(p, ['look:hallName']);
       if (phone) { const s = await p.context().newCDPSession(p), T = (type, y) => s.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 195, y }] }), r = await p.locator('.ed-dhead b').boundingBox(); await T('touchStart', r.y + 8); for (let i = 1; i <= 12; i++) { await T('touchMove', r.y + 8 + i * 27); await p.waitForTimeout(20); } await T('touchEnd'); await p.waitForTimeout(700); say(!(await p.locator('.ed-dbody').count()), 'iPhone 在下一頁往下滑：關掉 Studio'); }
       await p.context().close();
     });
