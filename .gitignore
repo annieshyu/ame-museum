@@ -2,3 +2,8 @@ node_modules/
 dist/
 .astro/
 .DS_Store
+# 只在 Ann 的 Mac 上：私人筆記、素材、個人設定（repo 是公開的，不能傳上來）
+notes/
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
