@@ -50,9 +50,10 @@ const tall = Math.max(...show.map((b) => b.height)), wide = show.slice(0, 4).red
   @media (hover: hover) { .hb-book:hover { transform: translateY(-10px); } }
   /* iPhone 直拿：一次一本，兩邊露出前後本 */
   @media (max-width: 833px) and (min-height: 501px) {
-    .hb { --f: 64px; --g: 28px; --side: 18cqw; }
+    .hb { --f: 64px; --g: 28px; --side: 0px; }
     .hb-row { --u: min(calc((100cqh - var(--f)) * .74 / var(--tall)), calc(68cqw / 21)); scroll-snap-type: x mandatory; scroll-padding: 0; }
     .hb-book { scroll-snap-align: center; }
+    .hb-book:first-child { margin-left: calc(50cqw - var(--w) * var(--u) / 2); } .hb-book:last-child { margin-right: calc(50cqw - var(--w) * var(--u) / 2); } /* 頭尾兩本也能停在正中間 */
   }
   @media (max-height: 500px) { .hb { --f: 34px; --g: 24px; } .hb-row { --u: calc((100cqh - var(--f)) * .9 / var(--tall)); } }
   @media (prefers-reduced-motion: reduce) { .hb-book { transition: none; } }
