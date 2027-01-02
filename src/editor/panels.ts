@@ -14,7 +14,8 @@ import { sortable } from './drag';
 import { token } from './gh';
 import { undoToast } from './gesture';
 import * as C from './controls';
-import { folderTable } from './folders';
+import { folderTable, followFolder } from './folders';
+import { findNav } from './nav';
 import { isPhone } from '../phone';
 import { swipeSheet } from './swipe';
 import { TYPE, SECTIONS, googleFonts, PHOTO_TEXT } from '../theme-css';
@@ -747,6 +748,8 @@ async function hallPanel(blk: HTMLElement, d: Doc): Promise<Node[]> {
     document.querySelectorAll<HTMLElement>('[data-whall]').forEach((e) => { if (e.dataset.whall === was) e.dataset.whall = v; }); // 卡片上「資料夾 · 日期」也換
     was = v; applyDates();
   });
+  let before = was; // 名稱改好了（離開欄位）：首頁那一區的標題跟著換
+  name.addEventListener('focusout', () => { const x = findNav(d.path); if (x && was.trim() && was !== before) { followFolder(x, before); before = was; } });
   if (book) return [D('Content', name)]; // 出現在哪裡：Folders 那張表（folders.ts）
   // 放在一起的一組：名稱、順序跟首頁的 What's new!、All articles 一樣（Title、Card shows、Corners、Autoplay、Speed）
   const list = (c: string, on: boolean) => document.querySelector('section.list')?.classList.toggle(c, on);

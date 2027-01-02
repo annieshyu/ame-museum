@@ -15,6 +15,7 @@ import { openCompose, type Done } from './compose';
 import { nameInput } from './add';
 import { token } from './gh';
 import { textHooks, applyText, applySec, applyOnHome } from './live';
+import { followFolder } from './folders';
 import { HOLD, MOVE, undoToast, commitPending } from './gesture';
 
 const NAV = 'src/data/nav.json';
@@ -268,10 +269,12 @@ function rename(x: NavItem) {
   input.addEventListener('blur', () => finish(true));
 }
 export function renameTo(x: NavItem, v: string) {
+  const old = x.label; // 先記下來：下面 applyText 就會換掉
   saveField(x.file, x.field, v, '改名');
   applyText(`${x.file}#${x.field}`, v); // 網站上這一頁的名字（標題、卡片、導覽列）跟著換
   x.label = v;
   render();
+  followFolder(x, old); // 首頁那一區的標題
 }
 
 // ---- 右鍵／⋯／iPhone 按住不動：選單 ----

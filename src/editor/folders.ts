@@ -8,6 +8,7 @@ import { applySec, applyText, applyOnHome, applyCoverNav, secNow, secHalls, artH
 import { findNav, folderList, renameTo } from './nav';
 
 const HOME = 'src/data/home.json';
+const isLatest = (x: NavItem) => x.kind === 'latest';
 const keyOf = (x: NavItem) => x.file.split('/').pop()!.replace(/\.json$/, '');
 // 剛新增的資料夾還沒有資料：補一份（一般的文章資料夾）
 function info(x: NavItem) {
@@ -35,17 +36,25 @@ export function setHome(x: NavItem, on: boolean) {
   dispatchEvent(new Event('ame:inside'));
 }
 
-// ---- 改名：全站一起變；以前在面板另外取過標題的，回到跟資料夾同名 ----
-export function plainTitle(k: 'all' | 'photos', v: string) { if (secNow(k).title) { applySec(k, { title: '' }); saveField(HOME, `${k}.title`, '', '改名'); applyText(`${HOME}#${k}.title`, v); } }
-export function renameFolder(x: NavItem, v: string) {
+// ---- 改名：全站一起變 ----
+// 首頁標題另外寫過字的（例如 all article）：只換裡面的名稱，多寫的字留著；裡面沒有這個名稱，就改成跟新名稱一樣
+export function followTitle(k: 'all' | 'photos', old: string, v: string) {
+  const t = String(secNow(k).title || '');
+  if (!t || !v || old === v) return;
+  const word = old && new RegExp(`(?<![A-Za-z0-9])${old.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9])`, 'gi');
+  const next = word && word.test(t) ? t.replace(word, () => v) : v;
+  const keep = next === v ? '' : next; // 跟名稱一樣＝不用另外存
+  applySec(k, { title: keep }); saveField(HOME, `${k}.title`, keep, '改名'); applyText(`${HOME}#${k}.title`, next);
+}
+// 資料夾從 old 改名成現在的名稱：它在首頁的標題跟著換（nav.ts 的 renameTo、資料夾面板的 Name 都會叫）
+export function followFolder(x: NavItem, old: string) {
+  if (isLatest(x)) return;
   const i = info(x);
-  renameTo(x, v);
-  if (i.album) plainTitle('photos', v); else if (!i.book && artHalls().length === 1) plainTitle('all', v);
+  if (i.album) followTitle('photos', old, x.label); else if (!i.book && artHalls().length === 1) followTitle('all', old, x.label);
 }
 
 // ---- 表 ----
 type Place = { name: string; has: (x: NavItem) => boolean; on: (x: NavItem) => boolean; set: (x: NavItem, on: boolean) => void };
-const isLatest = (x: NavItem) => x.kind === 'latest';
 const isArt = (x: NavItem) => !isLatest(x) && !info(x).book && !info(x).album;
 const PLACES: Place[] = [
   { name: 'Cover', has: (x) => !isLatest(x), on: (x) => info(x).onCover, set: (x, on) => {
@@ -90,7 +99,7 @@ export function folderTable(): HTMLElement {
     box.style.setProperty('--n', String(cols.length));
     box.replaceChildren(h('div.ed-ftr.head', {}, h('span', {}, 'Name'), ...cols.map((c) => h('span', {}, c.name))), ...list.map((x) => {
       const name = h('input.ed-input', { value: x.label, 'aria-label': `Name of ${x.label}`, enterkeyhint: 'done' }) as HTMLInputElement;
-      const commit = () => { const v = name.value.trim(); if (!v || v === x.label || !canEdit()) { name.value = x.label; return; } if (isLatest(x)) renameLatest(v); else renameFolder(x, v); };
+      const commit = () => { const v = name.value.trim(); if (!v || v === x.label || !canEdit()) { name.value = x.label; return; } if (isLatest(x)) renameLatest(v); else renameTo(x, v); };
       name.addEventListener('keydown', (e) => { if (e.isComposing) return; if (e.key === 'Enter') name.blur(); if (e.key === 'Escape') { name.value = x.label; name.blur(); } });
       name.addEventListener('blur', commit);
       rows.push(() => { if (document.activeElement !== name) name.value = x.label; });

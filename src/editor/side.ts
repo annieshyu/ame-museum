@@ -7,9 +7,9 @@ import { leaveTo, saveField } from './store';
 import { CFG } from './config';
 import { h, initBar, saveBar, canEdit, statusDot, icon } from './ui';
 import { openPanel, openPart, panelBlk, close, secEl, saveSectionOrder, removeBlock, showBlock, blockBase, BLOCK_NAMES, focusField } from './panels';
-import { pageTree, openPage, findNav } from './nav';
+import { pageTree, openPage, findNav, renameTo } from './nav';
 import { artHalls } from './live';
-import { latestName, latestOn, setLatest, renameLatest, homeOn, setHome, renameFolder, plainTitle } from './folders';
+import { latestName, latestOn, setLatest, renameLatest, homeOn, setHome, followTitle } from './folders';
 import { sortable } from './drag';
 import { toast } from './ui';
 import { swipeSheet } from './swipe';
@@ -128,12 +128,12 @@ function homeGroup() {
       on: () => arts().some(homeOn), set: (on) => arts().forEach((x) => setHome(x, on)),
       rename: (v) => {
         const a = arts();
-        if (a.length === 1) return renameFolder(a[0], v);
-        CFG.groups.group = v; saveField('src/data/labels.json', 'navArticle', v, '改名'); dispatchEvent(new Event('ame:names')); plainTitle('all', CFG.groups.article);
+        if (a.length === 1) return renameTo(a[0], v);
+        const old = CFG.groups.article; CFG.groups.group = v; saveField('src/data/labels.json', 'navArticle', v, '改名'); dispatchEvent(new Event('ame:names')); followTitle('all', old, v);
       } },
     ...([[al, 'allphoto'], [sh, 'shelf']] as const).filter(([i]) => i).map(([i, key]): Part => { const x = () => findNav(i!.file); return {
       key, name: () => x()?.label || '', go: key === 'shelf' ? () => openPage(i!.file) : () => openHome('allphoto', () => (onHome() ? homeOnly.allphoto : null)),
-      on: () => i!.onHome !== false, set: (on) => { const y = x(); if (y) setHome(y, on); }, rename: (v) => { const y = x(); if (y) renameFolder(y, v); } }; }),
+      on: () => i!.onHome !== false, set: (on) => { const y = x(); if (y) setHome(y, on); }, rename: (v) => { const y = x(); if (y) renameTo(y, v); } }; }),
   ];
   const fixed = h('div', {});
   const draw = () => {
