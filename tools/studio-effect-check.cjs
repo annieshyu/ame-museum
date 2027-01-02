@@ -61,7 +61,7 @@ async function run(browser, name) {
   await p.goto(BASE + START, { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(1500);
   if (PHONE) { await p.locator('.ed-mbar').click(); await p.waitForTimeout(500); }
   if (hall) await p.locator(`.ed-ptree li[data-file$="/${hall}.json"] > .prow .nm`).first().click();
-  else await p.locator('.ed-side .srow').filter({ has: p.locator('.nm', { hasText: new RegExp('^' + name.replace('!', '!') + '$') }) }).first().click();
+  else await p.locator('.ed-side .srow').filter({ has: p.locator('.nm', { hasText: new RegExp('^' + name.replace('!', '!') + '$', 'i') }) }).first().click();
   const ready = async () => { await p.waitForSelector('.ed-pg:not([hidden]) .ed-row', { timeout: 15000 }); await p.waitForTimeout(1300); };
   await p.waitForTimeout(800); await ready();
   const only = process.env.ONLY && new RegExp(process.env.ONLY); // ONLY="Layout|Content"：只檢查這幾項（分開跑比較快）

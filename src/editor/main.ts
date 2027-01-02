@@ -8,7 +8,7 @@ import { initShare } from './share';
 import { initSide } from './side';
 import { hasPending, myShas, overlay, readBases, freshFile, getField } from './store';
 import { readBlob } from './gh';
-import { applyTheme, applyText, applyHero, applyFooter, applySec, applyDates, applySearch, applyName, applyCoverNav, applyHall, applyPageBg, showImage } from './live';
+import { applyTheme, applyText, applyHero, applyFooter, applySec, applyDates, applySearch, applyName, applyCoverNav, applyOnHome, applyHall, applyPageBg, showImage } from './live';
 import css from './editor.css?inline';
 
 // 文章預覽（iframe）裡面不載入編輯功能：要改文章請按 ↗ 打開完整頁面
@@ -37,7 +37,7 @@ function start() {
       if (d.path === 'src/data/site.json' && typeof j.title === 'string') applyName(j.title, CFG.logo);
       // 資料夾的 Show in（Cover、All articles）和 Header 分組名稱
       const hall = CFG.hallInfo.find((x) => x.file === d.path);
-      if (hall) { applyPageBg(hall.file, j.bg || ''); hall.onCover = (j.onCover ?? j.nav) !== false; applyCoverNav(); if (hall.shelf) document.querySelector('.section.allshelf')?.toggleAttribute('hidden', j.onHome === false); }
+      if (hall) { applyPageBg(hall.file, j.bg || ''); hall.onCover = (j.onCover ?? j.nav) !== false; applyCoverNav(); applyOnHome(hall.file, j.onHome !== false); }
       if (hall && (location.pathname.includes(`/hall/${hall.key}/`) || (hall.album && location.pathname.includes('/album/')))) applyHall(j);
       if (d.path === 'src/data/home.json') for (const b of CFG.blocks) {
         const gone = Array.isArray(j.blocks) && !j.blocks.some((x: any) => x?.id === b.id); // 刪掉的區塊
@@ -48,7 +48,7 @@ function start() {
       // What's new!、All articles（資料夾開關先更新好才重排）；剛加進 All articles 的資料夾也算
       if (d.path === 'src/data/home.json') {
         for (const b of (Array.isArray(j.blocks) ? j.blocks : [])) if (b?.type === 'posts' && b.hall && !CFG.blocks.some((x) => x.id === b.id)) CFG.blocks.push({ id: b.id, type: 'posts', name: '', show: b.show !== false, hall: b.hall });
-        applySec('latest', j.latest || {}); applySec('all', j.all || {}); applySec('photos', j.photos || {});
+        applySec('latest', j.latest || {}); applySec('all', j.all || {}); applySec('photos', j.photos || {}); dispatchEvent(new Event('ame:inside'));
       }
       if (d.path === 'src/data/labels.json') if ('navArticle' in j) {
         CFG.groups.group = j.navArticle || 'article'; dispatchEvent(new Event('ame:names'));

@@ -54,7 +54,7 @@ const stripBlocks = blocks.filter((b) => b.type === 'posts' && b.id !== 'latest'
 const allOpt = settings.home.all as any;
 // 放文章的資料夾（相冊、翻頁小書不算）：Columns 一個資料夾一欄
 const artHalls = HALL_LIST.filter((h) => !h.album && !h.book);
-// All photography：所有相簿（設定在 home.json 的 photos）；一本公開的相簿都沒有就不出現
+// All photography：所有相簿（設定在 home.json 的 photos）；還沒有相簿也照樣出現（Ann 1/2），不要就在 Studio › Inside Hide
 const photoOpt = settings.home.photos as any;
 const albumHall = HALL_LIST.find((h) => h.album);
 const shelfHall = HALL_LIST.find((h) => h.shelf); // 書櫃那一區：標題＝資料夾的名稱
@@ -112,7 +112,6 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
       const list = isAll && !on.length ? [] : sortPosts(posts, { ...S, hall: on });
       const count = Math.max(1, Number(S.count) || 7);
       const shown = list.slice(0, count);
-      if (!shown.length && !IS_PREVIEW) return null;
       const href = one && !isAll ? url(`hall/${one}/`) : articleHref();
       const titleAttrs = isAll ? ed(FILES.home, 'all.title', NAMES.article) : o.titleFile ? ed(o.titleFile, 'name') : ed(FILES.home, f('title'), "What's new!");
       // Columns：一個資料夾一欄，每欄最多 count 篇。後台把沒選到的也先放好（藏起來），Studio 一改馬上看得到
@@ -127,8 +126,8 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
       const every = IS_PREVIEW ? [...shown, ...byDate.filter((p) => !shown.includes(p))] : S.sort === 'views' ? list : shown;
       const ids = IS_PREVIEW ? shown.map((p) => p.id).join(' ') : undefined;
       return (
-        <section class:list={['section psec', isAll ? 'allart' : b.id === 'latest' ? 'latest sec-latest' : 'latest', { 'is-gallery': view === 'gallery', 'is-wheel': view === 'wheel', 'is-strip': view === 'strip', toned: !!S.bg, 'ed-off': !isAll && !S.show, flat: !S.bigFirst, 'no-meta': !S.showMeta, 'no-sum': !S.showSummary }]}
-          data-view={view} hidden={isAll && !shown.length} style={S.bg ? Object.entries(toneVars(S.bg)).map((x) => x.join(':')).join(';') : undefined} {...(isAll ? {} : secAttrs(b))}>
+        <section class:list={['section psec', isAll ? 'allart' : b.id === 'latest' ? 'latest sec-latest' : 'latest', { 'is-gallery': view === 'gallery', 'is-wheel': view === 'wheel', 'is-strip': view === 'strip', 'is-empty': !shown.length, toned: !!S.bg, 'ed-off': !isAll && !S.show, flat: !S.bigFirst, 'no-meta': !S.showMeta, 'no-sum': !S.showSummary }]}
+          data-view={view} hidden={isAll && !on.length} style={S.bg ? Object.entries(toneVars(S.bg)).map((x) => x.join(':')).join(';') : undefined} {...(isAll ? {} : secAttrs(b))}>
           {has('gallery') && <PostGallery posts={every} title={S.title} titleAttrs={titleAttrs} opt={S} hideHall={!!one} ids={ids} />}
           {(IS_PREVIEW || ['columns', 'grid', 'wheel'].includes(view)) && (
             /* 標題列（照 Kinfolk）：名稱靠左、圓形箭頭固定在右邊，下面一條跟照片同寬的細線；點名稱或圓圈都進到那一頁 */
@@ -150,6 +149,7 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
           )}
           {has('wheel') && <PostWheel posts={every} opt={S} count={IS_PREVIEW ? every.length : count} hideHall={!!one} ids={ids} />}
           {has('strip') && <AllArticles title={S.title} titleAttrs={titleAttrs} strips={strips} speed={Number(S.speed) || 3} auto={S.auto !== false} ids={IS_PREVIEW ? strips.flatMap((x) => x.mine.map((p) => p.id)) : undefined} />}
+          {(IS_PREVIEW || !shown.length) && <p class="wrap lead sec-empty" {...ed(FILES.labels, 'emptyHall', 'Nothing here yet.')}>{settings.labels.emptyHall}</p>}
         </section>
       );
     }
@@ -222,9 +222,10 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     }
     return null;
   })}
-  {albums.length > 0 && albumHall && (
-    <section class:list={['section psec allphoto', { toned: !!photoOpt.bg }]} style={photoOpt.bg ? toneVars(photoOpt.bg) : undefined} data-auto={photoOpt.auto ? 'on' : 'off'} data-speed={photoOpt.speed} data-dir={photoOpt.dir} data-motion={photoOpt.motion}>
+  {albumHall && (albumHall.onHome !== false || IS_PREVIEW) && (
+    <section hidden={albumHall.onHome === false} class:list={['section psec allphoto', { toned: !!photoOpt.bg, 'is-empty': !albums.length }]} style={photoOpt.bg ? toneVars(photoOpt.bg) : undefined} data-auto={photoOpt.auto ? 'on' : 'off'} data-speed={photoOpt.speed} data-dir={photoOpt.dir} data-motion={photoOpt.motion}>
       <AllPhoto title={photoOpt.title || NAMES.photo} titleAttrs={ed(FILES.home, 'photos.title', NAMES.photo)} albums={albums} count={Number(photoOpt.count) || 50} hall={albumHall.key} />
+      {!albums.length && <p class="wrap lead sec-empty" {...ed(FILES.labels, 'emptyHall', 'Nothing here yet.')}>{settings.labels.emptyHall}</p>}
     </section>
   )}
   {shelfHall && (shelfHall.onHome !== false || IS_PREVIEW) && (
@@ -464,6 +465,14 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
     :global(html.snap) .section.is-gallery, :global(html.snap) .section.is-strip, :global(html.snap) .section.allphoto { --vpad: 28px; }
     :global(html.snap) .section.is-gallery { --vfix: 12px; }
   }
+  /* 還沒有內容的區：標題照舊，下面一行 Nothing here yet.（字在 General › Interface text › Empty folder） */
+  .section.allphoto[hidden] { display: none !important; }
+  .sec-empty { display: none; color: var(--muted); }
+  .section.is-empty .sec-empty { display: block; }
+  .section.is-empty.is-gallery .sec-empty { text-align: center; margin-top: 28px; }
+  .section.is-empty > :global(.strips), .section.is-empty > :global(.cols), .section.is-empty > .posts, .section.is-empty :global([data-wheel]), .section.is-empty :global(.ap-body) { display: none; }
+  :global(html.snap) .section.is-empty:not(.is-gallery) { justify-content: flex-start; }
+  :global(html.snap) .section.is-empty.is-gallery :global(.gal) { flex: none; }
   /* 書櫃那一區：標題跟 All photograph 同一種排法，下面整個是書櫃，貼齊左右和畫面底 */
   .section.allshelf[hidden] { display: none !important; }
   .section.allshelf { --vpad: 51px; --gap: 54px; height: 100svh; height: 100dvh; min-height: 0; justify-content: flex-start; display: flex; flex-direction: column; padding-top: calc(var(--nav-h, 49px) + var(--vpad)); padding-bottom: 0; }
@@ -495,9 +504,9 @@ const secAttrs = (b: (typeof blocks)[number]) => ({
   }
 
   /* 後台：五種 View 都在頁面裡，只顯示選到的那一種 */
-  .psec[data-view='gallery'] > :global(:not(.gal)), .psec[data-view='columns'] > :global(:not(.section-head):not(.cols)),
-  .psec[data-view='grid'] > :global(:not(.section-head):not(.posts)), .psec[data-view='wheel'] > :global(:not(.section-head):not(.wheel)),
-  .psec[data-view='strip'] > :global(:not(.aa-head):not(.strips)),
+  .psec[data-view='gallery'] > :global(:not(.sec-empty):not(.gal)), .psec[data-view='columns'] > :global(:not(.sec-empty):not(.section-head):not(.cols)),
+  .psec[data-view='grid'] > :global(:not(.sec-empty):not(.section-head):not(.posts)), .psec[data-view='wheel'] > :global(:not(.sec-empty):not(.section-head):not(.wheel)),
+  .psec[data-view='strip'] > :global(:not(.sec-empty):not(.aa-head):not(.strips)),
   .psec :global([hidden]), .psec[hidden] { display: none !important; }
 
   /* ===== 分類卡：電腦是格子 ===== */

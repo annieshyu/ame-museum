@@ -48,7 +48,7 @@ const list = albums.map((p) => ({ p, href: url(`album/${p.id}/`), img: getImage(
 <script>
   import { push } from '../push';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.querySelectorAll<HTMLElement>('.allphoto').forEach((sec) => {
+  document.querySelectorAll<HTMLElement>('.allphoto:not(.is-empty)').forEach((sec) => {
     const stage = sec.querySelector<HTMLElement>('.ap-stage')!, win = sec.querySelector<HTMLElement>('.ap-win')!, box = sec.querySelector<HTMLElement>('.ap-list')!;
     const sets = [...sec.querySelectorAll<HTMLElement>('.ap-set')], allNames = [...sec.querySelectorAll<HTMLAnchorElement>('.ap-name')];
     const inSet = (s: HTMLElement) => [...s.querySelectorAll<HTMLElement>('.ap-img:not([hidden])')];

@@ -203,7 +203,7 @@ export async function applySec(k: SecKey, change: any = {}) {
   // All photography：名單＋大封面，只有一種排法
   if (k === 'photos') {
     sec.dataset.auto = o.auto === true ? 'on' : 'off'; sec.dataset.speed = String(o.speed ?? 3); sec.dataset.dir = String(o.dir || 'up'); sec.dataset.motion = String(o.motion || 'over');
-    if ('sort' in change || 'custom' in change || 'count' in change || 'dir' in change || 'motion' in change) {
+    if (!sec.matches('.is-empty') && ('sort' in change || 'custom' in change || 'count' in change || 'dir' in change || 'motion' in change)) {
       const ul = sec.querySelector<HTMLElement>('.ap-list')!, rows = [...ul.children] as HTMLElement[];
       rows.forEach((r) => (r.hidden = !ids.includes(r.dataset.id!)));
       ids.forEach((id) => { const r = rows.find((x) => x.dataset.id === id); if (r) ul.append(r); });
@@ -214,7 +214,8 @@ export async function applySec(k: SecKey, change: any = {}) {
   }
   const view = viewOf(o.layout);
   sec.dataset.view = view;
-  sec.hidden = k === 'all' && !ids.length; // 一個資料夾都沒放：網站上不會有這一區
+  sec.hidden = k === 'all' && !hs.length; // 一個資料夾都沒放：網站上不會有這一區；有放但還沒文章＝照樣出現
+  cls('is-empty', !ids.length);
   cls('is-gallery', view === 'gallery'); cls('is-wheel', view === 'wheel'); cls('is-strip', view === 'strip');
   cls('flat', o.bigFirst === false); cls('no-meta', o.showMeta === false); cls('no-sum', o.showSummary === false);
   // 只放一個資料夾：日期前面不寫資料夾名稱
@@ -263,6 +264,16 @@ export async function applySec(k: SecKey, change: any = {}) {
   // 只改秒數、自動換、底色：直欄留在現在看到的那一篇；其他（換文章、換排法）才從頭排
   const calm = Object.keys(change).length > 0 && Object.keys(change).every((f) => ['bg', 'auto', 'speed', 'video', 'title'].includes(f));
   requestAnimationFrame(() => { dispatchEvent(new Event('resize')); if (!calm) dispatchEvent(new Event('ame:strip')); dispatchEvent(new Event('ame:tone')); });
+}
+
+// ---- 首頁的照片、書櫃那一區：開或關（記在資料夾的 onHome）----
+export function applyOnHome(file: string, on: boolean) {
+  const i = CFG.hallInfo.find((x) => x.file === file);
+  if (!i || !(i.album || i.shelf)) return;
+  i.onHome = on;
+  document.querySelector<HTMLElement>(i.shelf ? '.section.allshelf' : '.section.allphoto')?.toggleAttribute('hidden', !on);
+  dispatchEvent(new Event('ame:inside')); // Studio 的 Inside 跟著變
+  requestAnimationFrame(() => dispatchEvent(new Event('resize')));
 }
 
 // ---- 封面那一排：跟頁首、頁尾同一份清單，由 nav.ts 一起重畫 ----

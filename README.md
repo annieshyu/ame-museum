@@ -17,6 +17,7 @@
 | 新增資料夾 | Studio 的 Folders 標題右邊 **＋** |
 | 資料夾的其他動作 | 按住 **≡** 拖曳排順序；**⋯**：Open page、Hide、Rename、Duplicate、Delete |
 | 資料夾出現在哪裡 | 點資料夾 → **Show in**（Cover、Header、Home、Footer；文章資料夾有兩個以上時多 What's new!） |
+| 首頁的每一區 | Home → Inside 那一列的 **⋯**：Hide／Show（只動首頁）、Rename（跟資料夾同一個名字）。還沒有內容的區也會出現 |
 | 存檔 | 會自動存；最下面的 **Save** 可以馬上存：有修改變藍、存好顯示 Saved、沒存到變紅（再按一次） |
 | 放上正式網站 | Studio 最上面 **Publish** → 再按一次確認。有修改還沒發佈時顯示 Changes not published |
 | 從 iPhone 分享進來（試做中） | Notes 或 Photos 按 Share → **AME** → 打開編輯頁，看過再按 Share |
